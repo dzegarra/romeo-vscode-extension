@@ -40,6 +40,66 @@ describe("teamSprintsInOrder", () => {
   });
 });
 
+describe("teamSprintsInOrder is independent of the input order", () => {
+  const permutations = <T>(xs: readonly T[]): T[][] =>
+    xs.length <= 1
+      ? [[...xs]]
+      : xs.flatMap((x, i) =>
+          permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((rest) => [x, ...rest]),
+        );
+  const summary = (list: TeamSprint[]): string[] =>
+    teamSprintsInOrder(list).map((s) => `${s.path}@${s.start}..${s.end}`);
+  const sameForAll = (list: TeamSprint[]): string[] => {
+    const [first, ...rest] = permutations(list).map(summary);
+    for (const r of rest) expect(r).toEqual(first);
+    return first ?? [];
+  };
+
+  it("same dates: the path decides, case-insensitively", () => {
+    const out = sameForAll([
+      sp("A", "b", "2026-01-05", "2026-01-16"),
+      sp("A", "A", "2026-01-05", "2026-01-16"),
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toContain("P\\A@");
+  });
+  it("partial overlap", () => {
+    expect(
+      sameForAll([
+        sp("A", "S1", "2026-01-05", "2026-01-16"),
+        sp("A", "S2", "2026-01-12", "2026-01-23"),
+        sp("A", "S3", "2026-01-12", "2026-01-20"),
+      ]),
+    ).toHaveLength(3);
+  });
+  it("inside another", () => {
+    expect(
+      sameForAll([
+        sp("A", "S1", "2026-01-05", "2026-01-30"),
+        sp("A", "S2", "2026-01-12", "2026-01-16"),
+        sp("A", "S3", "2026-01-31", "2026-02-13"),
+      ]),
+    ).toHaveLength(2);
+  });
+  it("three equal", () => {
+    expect(
+      sameForAll([
+        sp("A", "x", "2026-01-05", "2026-01-16"),
+        sp("A", "Y", "2026-01-05", "2026-01-16"),
+        sp("A", "z", "2026-01-05", "2026-01-16"),
+      ]),
+    ).toHaveLength(1);
+  });
+  it("four sprints", () => {
+    sameForAll([
+      sp("A", "S1", "2026-01-05", "2026-01-16"),
+      sp("A", "S2", "2026-01-05", "2026-01-16"),
+      sp("A", "S3", "2026-01-12", "2026-01-23"),
+      sp("A", "S4", "2026-01-19", "2026-01-30"),
+    ]);
+  });
+});
+
 describe("buildCadences", () => {
   const order = ["A", "B", "C"];
   const end = d("2026-02-27");
@@ -92,5 +152,27 @@ describe("buildCadences", () => {
   it("a name without a number gives projected sprints no label", () => {
     const r = buildCadences([sp("A", "Alpha", "2026-01-05", "2026-01-16")], ["A"], d("2026-01-30"));
     expect(r[0]?.sprints.at(-1)).toMatchObject({ projected: true, label: "" });
+  });
+});
+
+describe("unique sprint labels (046/FR-004)", () => {
+  const sp = (team: string, path: string, name: string): TeamSprint => ({
+    team,
+    path,
+    name,
+    start: 10,
+    end: 20,
+  });
+  it("labels same-named sprints of different paths by their path end", () => {
+    const [c] = buildCadences(
+      [sp("A", "P\\R1\\Sprint 6", "Sprint 6"), sp("B", "P\\R2\\Sprint 6", "Sprint 6")],
+      ["A", "B"],
+      30,
+    );
+    expect(c?.sprints[0]?.names).toEqual(["R1 / Sprint 6", "R2 / Sprint 6"]);
+  });
+  it("keeps the plain name with no collision", () => {
+    const cs = buildCadences([sp("A", "P\\R1\\Sprint 6", "Sprint 6")], ["A"], 30);
+    expect(cs[0]?.sprints[0]?.label).toBe("Sprint 6");
   });
 });

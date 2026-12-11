@@ -1933,9 +1933,8 @@ export function activate(context: vscode.ExtensionContext): void {
         .find((sp) => sp.members.some((m) => m.team === team && samePath(m.path, sprintPath)));
       const capacity = plannerStore.capacity;
       if (!sprint || !capacity?.mode) return undefined;
-      const name = sprint.members.find((m) => m.team === team)?.name ?? sprint.label;
       return personMeter(capacity, capacity.mode, [person], team, {
-        name,
+        path: sprintPath,
         start: sprint.start,
         end: sprint.end,
       }).meter;

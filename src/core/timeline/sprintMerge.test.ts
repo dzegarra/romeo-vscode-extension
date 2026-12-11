@@ -45,3 +45,26 @@ describe("mergeSprints", () => {
     expect(g[1]?.names).toBeUndefined();
   });
 });
+
+describe("unique labels (046)", () => {
+  const lab = (id: string, name: string, label: string, start: string, finish: string) => ({
+    ...sp(id, name, start, finish),
+    label,
+  });
+  it("different dates: each bracket carries its unique label", () => {
+    const g = mergeSprints([
+      lab("a", "Sprint 6", "R1 / Sprint 6", "2026-11-16", "2026-11-27"),
+      lab("b", "Sprint 6", "R2 / Sprint 6", "2026-11-23", "2026-12-04"),
+    ]);
+    expect(g.map((x) => x.label)).toEqual(["R1 / Sprint 6", "R2 / Sprint 6"]);
+  });
+  it("same dates: the bracket stays Sprint 6, the tooltip lists the labels", () => {
+    const g = mergeSprints([
+      lab("a", "Sprint 6", "R1 / Sprint 6", "2026-11-16", "2026-11-27"),
+      lab("b", "Sprint 6", "R2 / Sprint 6", "2026-11-16", "2026-11-27"),
+    ]);
+    expect(g).toHaveLength(1);
+    expect(g[0]?.label).toBe("Sprint 6");
+    expect(g[0]?.names).toEqual(["R1 / Sprint 6", "R2 / Sprint 6"]);
+  });
+});

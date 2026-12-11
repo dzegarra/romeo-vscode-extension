@@ -27,10 +27,6 @@ export interface PersonMeter {
 }
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
-/** The name of a sprint: the last segment of its path (a name stays as it is). */
-const nameOf = (path: string): string => path.split("\\").pop() ?? path;
-/** The same sprint, by name or path: availability and loads carry paths, the cadence its names. */
-export const sameSprint = (a: string, b: string): boolean => samePath(nameOf(a), nameOf(b));
 
 /**
  * The meter of `person` (every key they may be recorded under) in `sprint` of `team`. `mode` is how capacity is
@@ -42,17 +38,16 @@ export function personMeter(
   mode: CapacityMode,
   person: readonly string[],
   team: string,
-  sprint: { name: string; start?: number; end?: number },
+  sprint: { path: string; start?: number; end?: number },
 ): PersonMeter {
-  const inSprint = (a: Availability): boolean =>
-    a.team === team && sameSprint(a.sprint, sprint.name);
+  const inSprint = (a: Availability): boolean => a.team === team && samePath(a.sprint, sprint.path);
   const availability = data.availability.find((a) => inSprint(a) && person.includes(a.person));
   let capacity: PersonMeter["capacity"];
   if (availability) {
     const hours = totalHours(availability);
     let factor = 1;
     if (sprint.start !== undefined && sprint.end !== undefined) {
-      const days = { path: sprint.name, start: sprint.start, finish: sprint.end };
+      const days = { path: sprint.path, start: sprint.start, finish: sprint.end };
       const withOff = workingDaysOf({
         sprint: days,
         teamDaysOff: [],
@@ -76,7 +71,7 @@ export function personMeter(
     .filter(
       (l) =>
         l.team === team &&
-        sameSprint(l.sprint, sprint.name) &&
+        samePath(l.sprint, sprint.path) &&
         l.item.assignee !== undefined &&
         person.includes(l.item.assignee),
     )

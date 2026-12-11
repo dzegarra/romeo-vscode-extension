@@ -3,6 +3,7 @@
   {
    "id": "054e8a50-6c46-4da7-8497-1a2f358df451",
    "name": "Sprint 1",
+   "path": "My basic project\\Sprint 1",
    "team": "My basic project Team",
    "start": "2026-11-09",
    "finish": "2026-11-20",
@@ -12,6 +13,7 @@
   {
    "id": "76bcacec-3ce2-4290-8365-e062a5c2287d",
    "name": "Sprint 2",
+   "path": "My basic project\\Sprint 2",
    "team": "My basic project Team",
    "start": "2026-11-23",
    "finish": "2026-12-04",

@@ -50,6 +50,8 @@ export type CadenceSprint = {
   projected?: true;
   /** Each team's own sprint name, when the teams' names differ and `name` is the merged one. */
   teamNames?: Record<string, string>;
+  /** Each team's own sprint iteration path, by team (what capacity is matched by). */
+  teamPaths?: Record<string, string>;
 };
 
 /** Teams with the same sprint dates share a cadence (names merged per 022). */

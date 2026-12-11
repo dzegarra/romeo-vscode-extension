@@ -236,6 +236,7 @@ export interface TeamFooter {
 export interface IterationChoice {
   id: string;
   name: string;
+  path?: string;
   team: string;
   start?: string;
   finish?: string;

@@ -14,6 +14,7 @@ import { teamSprintsInOrder } from "./cadences";
 import {
   releaseRange,
   sprintsInRelease,
+  withSprintLabels,
   type IterationNode,
   type Release,
   type TeamSprint,
@@ -95,13 +96,16 @@ export function buildPlannerModel(input: PlannerInput): PlannerModel {
     }),
   );
 
+  const labelled = withSprintLabels(
+    input.teams.flatMap((t) => sprintsInRelease(input.release, t.sprints)),
+  );
   const lanes = input.teams.map((team) =>
     buildLane({
       team: team.name,
       byId,
       order: input.scopeIds,
       levels: input.levels,
-      sprints: teamSprintsInOrder(sprintsInRelease(input.release, team.sprints)),
+      sprints: teamSprintsInOrder(labelled.filter((s) => s.team === team.name)),
       cardsWithItems,
       badges,
       ...(input.epicColours ? { epicColours: input.epicColours } : {}),

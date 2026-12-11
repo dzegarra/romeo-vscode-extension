@@ -21,8 +21,8 @@ None: no new dependency, no new request (FR-010).
 
 **Independent Test**: unit tests over all permutations of up to 4 sprints (SC-001); two sprints with the same leaf name keep their own capacity.
 
-- [ ] T001 [US1] In `src/core/planner/cadences.ts`, make `teamSprintsInOrder` sort by start, finish, then `path.toLowerCase()` with a plain `<` compare, keeping the trimming loop (FR-001/002, plan Decisions "Winner"). Add tests in the same folder: every permutation of up to 4 sprints gives the same result; same dates, partial, inside, 3 equal.
-- [ ] T002 [P] [US1] In `src/core/planner/people/personMeter.ts`, match capacity by `samePath(a.sprint, path)` instead of the leaf name; remove `sameSprint`; update callers in `src/extension.ts`, `assignMenu.ts`, `capacityBoard.ts` to pass the sprint `path` (FR-003). Test: capacity in "R1\Sprint 6" and "R2\Sprint 6" counts only for its own sprint.
+- [x] T001 [US1] In `src/core/planner/cadences.ts`, make `teamSprintsInOrder` sort by start, finish, then `path.toLowerCase()` with a plain `<` compare, keeping the trimming loop (FR-001/002, plan Decisions "Winner"). Add tests in the same folder: every permutation of up to 4 sprints gives the same result; same dates, partial, inside, 3 equal.
+- [x] T002 [P] [US1] In `src/core/planner/people/personMeter.ts`, match capacity by `samePath(a.sprint, path)` instead of the leaf name; remove `sameSprint`; update callers in `src/extension.ts`, `assignMenu.ts`, `capacityBoard.ts` to pass the sprint `path` (FR-003). Test: capacity in "R1\Sprint 6" and "R2\Sprint 6" counts only for its own sprint.
 
 **Checkpoint**: refreshing the Planner keeps the same sprint; Capacity bars show their own hours.
 
@@ -34,10 +34,10 @@ None: no new dependency, no new request (FR-010).
 
 **Independent Test**: unit tests on the labels (spec scenarios 1–5); two teams on "R1\Sprint 6" and "R2\Sprint 6" show two labelled brackets, or one bracket with a two-label tooltip when dates match.
 
-- [ ] T003 [US2] Create `src/core/sprints/sprintLabels.ts` with `uniqueSprintLabels(sprints: {path; name}[]): Map<string, string>` per plan Decisions "Labels" (keyed by lower-cased path, same path twice is one sprint, case-insensitive leaf, never longer than the full path) + unit tests for spec US2 scenarios 1, 2, 3, 5 and case.
-- [ ] T004 [US2] Planner and Capacity labels (depends on T003): in `src/core/planner/cadences.ts` and `model.ts`, compute the labels once per snapshot over every planner team's sprints in the release (before trimming), carry `label` on `TeamSprint`/lane sprints and use it in `CadenceSprint.names`; use the label in Capacity bars, `CapacityApplyDialog` and `ChangeLogPanel` texts (FR-004/005). Unit tests for the model.
-- [ ] T005 [P] [US2] Timeline labels (depends on T003): add `path` to `AxisIteration` and `IterationChoice` (`src/core/timeline/axis.ts`, `viewModel.ts`); `MergeSprint.label?` in `sprintMerge.ts`, tooltip names from `label ?? name`, `mergedLabel` stays on leaf names (FR-006); label brackets with `uniqueSprintLabels` over the dated chosen iterations. Tests: spec US2 scenarios 4, 5, merge setting off.
-- [ ] T006 [P] [US2] [UI:variant] Add a "colliding names" story to `TimelineAxis` and `PlannerAxis` in `src/webview/components/*/` (text only, look unchanged). Reference: their own stories. Self-check: ui-check
+- [x] T003 [US2] Create `src/core/sprints/sprintLabels.ts` with `uniqueSprintLabels(sprints: {path; name}[]): Map<string, string>` per plan Decisions "Labels" (keyed by lower-cased path, same path twice is one sprint, case-insensitive leaf, never longer than the full path) + unit tests for spec US2 scenarios 1, 2, 3, 5 and case.
+- [x] T004 [US2] Planner and Capacity labels (depends on T003): in `src/core/planner/cadences.ts` and `model.ts`, compute the labels once per snapshot over every planner team's sprints in the release (before trimming), carry `label` on `TeamSprint`/lane sprints and use it in `CadenceSprint.names`; use the label in Capacity bars, `CapacityApplyDialog` and `ChangeLogPanel` texts (FR-004/005). Unit tests for the model.
+- [x] T005 [P] [US2] Timeline labels (depends on T003): add `path` to `AxisIteration` and `IterationChoice` (`src/core/timeline/axis.ts`, `viewModel.ts`); `MergeSprint.label?` in `sprintMerge.ts`, tooltip names from `label ?? name`, `mergedLabel` stays on leaf names (FR-006); label brackets with `uniqueSprintLabels` over the dated chosen iterations. Tests: spec US2 scenarios 4, 5, merge setting off.
+- [x] T006 [P] [US2] [UI:variant] Add a "colliding names" story to `TimelineAxis` and `PlannerAxis` in `src/webview/components/*/` (text only, look unchanged). Reference: their own stories. Self-check: ui-check
 
 **Checkpoint**: SC-002 holds in Timeline, Planner and Capacity.
 

@@ -321,7 +321,11 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     ...(capacity?.daysOffInMeters ? { daysOffInMeters: true } : {}),
   };
   const sprintReads = (person: string, team: string, sprint: CadenceSprint) =>
-    personMeterOf(meterData, mode ?? "pbiEstimates", [person], team, sprint);
+    personMeterOf(meterData, mode ?? "pbiEstimates", [person], team, {
+      path: sprint.teamPaths?.[team] ?? sprint.name,
+      start: sprint.start,
+      end: sprint.end,
+    });
   const availOf = (person: string, team: string, sprint: CadenceSprint): Availability | undefined =>
     sprintReads(person, team, sprint).availability;
   const itemsIn = (team: string, sprint: CadenceSprint, who?: string): LoadItem[] =>

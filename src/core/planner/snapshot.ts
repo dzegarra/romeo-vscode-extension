@@ -66,6 +66,9 @@ export function toPlanSnapshot(input: {
         ...(s.names
           ? { teamNames: Object.fromEntries(s.members.map((m) => [m.team, m.name])) }
           : {}),
+        ...(s.members.length > 0
+          ? { teamPaths: Object.fromEntries(s.members.map((m) => [m.team, m.path])) }
+          : {}),
       })),
     })),
     items: input.model.items.map((i) => ({

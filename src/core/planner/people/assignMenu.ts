@@ -79,7 +79,7 @@ export function rankedPeople(
       capacity,
       items: mine,
     } = personMeter(data, "pbiEstimates", [key, p.signIn.toLowerCase()], p.team, {
-      name: item.sprint,
+      path: item.sprint,
     });
     const person: CandidatePerson = {
       person: `${p.team}\u0000${p.signIn}`,

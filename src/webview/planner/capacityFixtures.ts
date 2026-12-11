@@ -30,7 +30,14 @@ const sprints = (name: string, first: string, days: number, count: number) =>
 export const CAPACITY_CADENCES: Cadence[] = [
   { key: "a", teams: ["Team A"], sprints: sprints("Sprint", "2026-12-07", 14, 3) },
   { key: "b", teams: ["Team B"], sprints: sprints("Iteration", "2026-11-30", 21, 3) },
-];
+].map((c) => ({
+  ...c,
+  // The team's own sprint paths, which capacity is matched by.
+  sprints: c.sprints.map((s) => ({
+    ...s,
+    teamPaths: Object.fromEntries(c.teams.map((t) => [t, `Project\\${s.name}`])),
+  })),
+}));
 
 const level = (id: string, name: string, rank: number, types: string[]) => ({
   id,

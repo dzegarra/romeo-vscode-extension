@@ -2,7 +2,7 @@
 // and finish dates share one header row. Projected sprints run on to the release end. Pure.
 import { mergeSprints } from "../timeline/sprintMerge";
 import { dayToIso, type Day } from "./dates";
-import type { TeamSprint } from "./release";
+import { withSprintLabels, type TeamSprint } from "./release";
 
 export interface CadenceSprint {
   start: Day;
@@ -32,7 +32,16 @@ export interface Cadence {
 export function teamSprintsInOrder(sprints: readonly TeamSprint[]): TeamSprint[] {
   const sorted = sprints
     .filter((s) => s.end >= s.start)
-    .sort((a, b) => a.start - b.start || a.end - b.end);
+    .sort(
+      (a, b) =>
+        a.start - b.start ||
+        a.end - b.end ||
+        (a.path.toLowerCase() < b.path.toLowerCase()
+          ? -1
+          : a.path.toLowerCase() > b.path.toLowerCase()
+            ? 1
+            : 0),
+    );
   const out: TeamSprint[] = [];
   for (const s of sorted) {
     const prev = out.at(-1);
@@ -86,6 +95,7 @@ export function buildCadences(
   teamOrder: readonly string[],
   releaseEnd: Day,
 ): Cadence[] {
+  sprints = withSprintLabels(sprints);
   const byKey = new Map<string, { teams: string[]; per: TeamSprint[][] }>();
   for (const team of teamOrder) {
     const own = teamSprintsInOrder(sprints.filter((s) => s.team === team && !s.projected));

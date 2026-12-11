@@ -22,6 +22,10 @@ export const BEFORE_DAYS = 1;
 export interface AxisIteration {
   id: string;
   name: string;
+  /** The iteration path (046), when known. */
+  path?: string;
+  /** Unique label when leaf names collide (046); the tooltip uses it. */
+  label?: string;
   /** `YYYY-MM-DD…`, the time part is ignored. */
   start: string;
   finish: string;
@@ -149,7 +153,12 @@ export function buildAxis(input: AxisInput): Axis | undefined {
         names: g.names,
         members: g.members,
       }))
-    : dated.map((d) => ({ id: d.it.id, label: d.it.name, names: undefined, members: [d.it] }));
+    : dated.map((d) => ({
+        id: d.it.id,
+        label: d.it.label ?? d.it.name,
+        names: undefined,
+        members: [d.it],
+      }));
   const raw = groups
     .map((g) => {
       const m = g.members[0];

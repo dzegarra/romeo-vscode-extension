@@ -73,6 +73,7 @@ import {
   sprintsInRelease,
   toIterationTree,
   toTeamSprints,
+  withSprintLabels,
   type Release,
   type ReleaseNode,
   type TeamSprint,
@@ -394,6 +395,12 @@ export class PlannerStore {
     const b = this.built;
     if (!c || !b) return undefined;
     const today = (this.deps.today ?? (() => dayOfDate(new Date())))();
+    const labelled = withSprintLabels(
+      b.teams.flatMap((t) => sprintsInRelease(b.release, t.sprints)),
+    );
+    const labelOf = (s: TeamSprint): string =>
+      labelled.find((x) => x.team === s.team && x.path.toLowerCase() === s.path.toLowerCase())
+        ?.label ?? s.name;
     const sprints: SharedBase["sprints"] = [];
     const after: SharedBase["sprints"] = [];
     for (const t of b.teams) {
@@ -405,7 +412,7 @@ export class PlannerStore {
         teamId: info.id,
         teamName: t.name,
         sprintId: id,
-        name: s.name,
+        name: labelOf(s),
         path: s.path,
         start: s.start,
         end: s.end,
