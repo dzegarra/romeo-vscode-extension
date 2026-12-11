@@ -17,6 +17,7 @@ import type {
 import type { TeamPalette } from "../core/cards/teamColors.ts";
 import type { PageMeasureMessage, PageModelMessage } from "./protocol.ts";
 import type { KindOffer, LinkKind } from "../core/planner/linkEdits.ts";
+import type { SprintOverlap } from "../core/planner/cadences.ts";
 import type { SyncItem } from "../core/planner/sync.ts";
 import type { Availability } from "../core/planner/people/availability.ts";
 import type { LoadItem } from "../core/planner/people/load.ts";
@@ -174,6 +175,8 @@ export type PlanSnapshot = {
   release?: Release;
   levels: Levels;
   cadences: Cadence[];
+  /** Sprints of a team that overlap (046/FR-007); left out when none. */
+  overlaps?: SprintOverlap[];
   items: PlanItem[];
   /** Colour and icon of the types of `items`. */
   types?: PlanType[];

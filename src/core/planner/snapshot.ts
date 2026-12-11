@@ -7,7 +7,7 @@ import type {
   PlanSnapshot,
   PlanType,
 } from "../../webview/plannerProtocol";
-import type { Cadence } from "./cadences";
+import type { Cadence, SprintOverlap } from "./cadences";
 import type { PlannerLevel, PlannerLevels } from "./levels";
 import type { PlannerModel } from "./model";
 import type { Release } from "./release";
@@ -45,6 +45,7 @@ export function toPlanSnapshot(input: {
   release?: Release;
   levels: PlannerLevels;
   cadences: readonly Cadence[];
+  overlaps?: readonly SprintOverlap[];
   model: Pick<PlannerModel, "items">;
 }): PlanSnapshot {
   const used = new Set(input.model.items.map((i) => i.type));
@@ -71,6 +72,9 @@ export function toPlanSnapshot(input: {
           : {}),
       })),
     })),
+    ...(input.overlaps && input.overlaps.length > 0
+      ? { overlaps: input.overlaps.map((o) => ({ ...o, others: [...o.others] })) }
+      : {}),
     items: input.model.items.map((i) => ({
       id: i.id,
       rev: i.rev,

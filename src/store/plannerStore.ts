@@ -48,7 +48,7 @@ import { parseRelations } from "../core/links/parseRelations";
 import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
 import type { ParentDropTeam } from "../core/planner/parentDrop";
 import type { TeamRef } from "../azdo/endpoints/teams";
-import { buildCadences, type Cadence } from "../core/planner/cadences";
+import { buildCadences, teamOverlaps, type Cadence } from "../core/planner/cadences";
 import type { SyncSource } from "../core/planner/sync";
 import { dateFieldProblems, datesEnabled, type TypeFieldTypes } from "../core/planner/dateFields";
 import type { Overrides } from "../core/planner/colours";
@@ -1377,8 +1377,10 @@ export class PlannerStore {
       scopeIds: b.scope,
       epicColours: settings.epicColours,
     });
+    const inRelease = sprintsInRelease(b.release, b.sprints);
+    const overlaps = b.teams.flatMap((t) => teamOverlaps(t.name, inRelease));
     const cadences = buildCadences(
-      sprintsInRelease(b.release, b.sprints),
+      inRelease,
       b.teams.map((t) => t.name),
       model.range?.end ?? 0,
     );
@@ -1402,6 +1404,7 @@ export class PlannerStore {
         release: b.release,
         levels: b.levels,
         cadences,
+        overlaps,
         model,
       }),
       dateFields: settings.dateFields,
