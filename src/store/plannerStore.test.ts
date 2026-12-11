@@ -212,6 +212,8 @@ function setup(
         },
       };
     if (path.endsWith("/teamdaysoff")) return { body: { daysOff: [] } };
+    if (path.endsWith("/members"))
+      return { body: { value: [{ identity: { id: "u1", displayName: "U1" } }] } };
     const team = plannerTeams.find((t) => path.includes(`/${t.id}/_apis/work/`));
     if (team) {
       const file = path.endsWith("/backlogconfiguration")
@@ -729,6 +731,9 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
       amount: 5,
     });
     expect(data.activities).toEqual(["Design", "Development"]);
+    // Everyone assigned has an entry (u1), so nothing is outside; both team sprints list who takes part.
+    expect(data.assignedOutside).toBe(0);
+    expect(data.participation?.[0]).toMatchObject({ taking: [{ person: "u1", hoursPerDay: 6 }] });
     expect(t.wiqls.filter((q) => q.includes("IN ('Task')"))).toHaveLength(2); // one per team
     const before = t.calls.length;
     t.capacity.raw = { [KEY]: { mode: "taskHours", checkPersonActivities: true } }; // a hand edit

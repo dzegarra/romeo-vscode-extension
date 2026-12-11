@@ -58,9 +58,9 @@
 **Goal**: count + popup per team sprint, outside-work mark with Add, join/leave in edits and Apply.
 **Independent Test**: plan Check 6.
 
-- [ ] T017 [US5] Feed join/leave edits (this sprint only, from this sprint on, Leave) into sharedSplit/diff and the write (FR-018; entry removal per T001 (g)); count "items assigned outside" for the header; tests.
-- [ ] T018 [US5] [UI:variant] People count per team sprint with its Popover (avatars, names, hours, "Not taking part" + Add) in src/webview/components/PeopleBoard/ (reuse `Popover`, `Avatar`, `PersonCard`); "Team B: not in Sprint 5–6" and Leave on the SharedCapacity row; header count of outside items in CapacityHeader. Reference: 035 board team-sprint header and PeopleBoard stories. Self-check: ui-check
-- [ ] T019 [US5] [UI:variant] "Assigned outside" mark with **Add <name> to this sprint** in src/webview/components/PlanCardItem/ (Release and Capacity planners). Reference: PlanCardItem stories (warning mark). Self-check: ui-check
+- [x] T017 [US5] Feed join/leave edits (this sprint only, from this sprint on, Leave) into sharedSplit/diff and the write (FR-018; entry removal per T001 (g)); count "items assigned outside" for the header; tests.
+- [x] T018 [US5] [UI:variant] People count per team sprint with its Popover (avatars, names, hours, "Not taking part" + Add) in src/webview/components/PeopleBoard/ (reuse `Popover`, `Avatar`, `PersonCard`); "Team B: not in Sprint 5–6" and Leave on the SharedCapacity row; header count of outside items in CapacityHeader. Reference: 035 board team-sprint header and PeopleBoard stories. Self-check: ui-check
+- [x] T019 [US5] [UI:variant] "Assigned outside" mark with **Add <name> to this sprint** in src/webview/components/PlanCardItem/ (Release and Capacity planners). Reference: PlanCardItem stories (warning mark). Self-check: ui-check
 
 ## Phase 8: Polish
 

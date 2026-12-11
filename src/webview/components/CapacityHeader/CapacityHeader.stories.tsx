@@ -156,3 +156,8 @@ export const SharedUpToDate: Story = {
 export const SharedOutOfDateOff: Story = {
   args: { grouping: "team", outOfDate: { count: 2, onApply: () => {} } },
 };
+
+/** Work assigned to people who take no part in their team sprint (045/FR-019). */
+export const AssignedOutside: Story = {
+  args: { grouping: "team", modeLabel: "Task hours", assignedOutside: 3 },
+};

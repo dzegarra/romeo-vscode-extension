@@ -1,9 +1,15 @@
 import type { Gateway } from "../azdo/gateway";
-import { isNoTeamWritePermission, updateMemberCapacity } from "../azdo/endpoints/work";
+import {
+  isNoTeamWritePermission,
+  type MemberCapacity,
+  replaceCapacities,
+  updateMemberCapacity,
+} from "../azdo/endpoints/work";
 import { newGroup, failGroup, withLine } from "../core/planner/changes";
 import {
   participantsWithEdits,
   peopleOf,
+  type SprintPeople,
   type MembershipEdits,
 } from "../core/planner/people/participation";
 import {
@@ -18,6 +24,7 @@ import type { DayRange } from "../core/team/daysOff";
 import type { Day } from "../core/planner/dates";
 import type { ChangeGroup, ChangeLine } from "../webview/plannerProtocol";
 import { CAPACITY_IN_FLIGHT, type CapacityRequest, type CapacityStore } from "./capacityStore";
+import { personKey } from "../core/planner/people/reads";
 import { takesPartIn } from "../core/planner/people/participation";
 
 // Apply of Shared capacity (045/FR-011–FR-013): the preview reads the Team Sprint capacities fresh and builds the
@@ -86,10 +93,17 @@ const bodyOf = (p: CapacityPerson) => ({
   daysOff: p.daysOff.map((r) => ({ start: r.start, end: r.end })),
 });
 
+const entryOf = (m: MemberCapacity): CapacityPerson => ({
+  activities: Object.fromEntries((m.activities ?? []).map((a) => [a.name ?? "", a.capacityPerDay])),
+  daysOff: (m.daysOff ?? []).map((d) => ({ start: d.start, end: d.end })),
+});
+
 const summary = (p: CapacityPerson): string =>
-  Object.entries(p.activities)
-    .map(([a, h]) => `${a === "" ? "(none)" : a} ${String(h)}`)
-    .join(", ");
+  Object.keys(p.activities).length === 0
+    ? "(not taking part)"
+    : Object.entries(p.activities)
+        .map(([a, h]) => `${a === "" ? "(none)" : a} ${String(h)}`)
+        .join(", ");
 
 /** Runs `jobs` with at most `limit` at a time. */
 async function pool<T>(items: readonly T[], limit: number, run: (item: T) => Promise<void>) {
@@ -101,6 +115,8 @@ async function pool<T>(items: readonly T[], limit: number, run: (item: T) => Pro
 }
 
 export class CapacityWriter {
+  private readonly chains = new Map<string, Promise<void>>();
+
   constructor(
     private readonly gateway: Gateway,
     private readonly store: CapacityStore,
@@ -118,6 +134,46 @@ export class CapacityWriter {
     if (!page.capacity) return undefined;
     const e = peopleOf(page.capacity)[person];
     return e ? { activities: e.activities, daysOff: e.daysOff } : { activities: {}, daysOff: [] };
+  }
+
+  /**
+   * Takes people off a sprint's page (a leave, FR-018): the page is read fresh and put back without them, every
+   * other entry as read (API-TEAM-23 f, g). Throws when a person has no identity id to put back.
+   */
+  private removeFrom(
+    r: CapacityScope,
+    team: string,
+    sprint: string,
+    persons: ReadonlySet<string>,
+  ): Promise<void> {
+    // One page PUT at a time per team sprint: each reads the page after the previous one wrote.
+    const key = `${team}/${sprint}`;
+    const run = (this.chains.get(key) ?? Promise.resolve()).then(() =>
+      this.putWithout(r, team, sprint, persons),
+    );
+    const tail = run.catch(() => undefined);
+    this.chains.set(key, tail);
+    void tail.then(() => {
+      if (this.chains.get(key) === tail) this.chains.delete(key);
+    });
+    return run;
+  }
+
+  private async putWithout(
+    r: CapacityScope,
+    team: string,
+    sprint: string,
+    persons: ReadonlySet<string>,
+  ): Promise<void> {
+    const page = await this.store.readFresh(r, team, sprint);
+    if (!page.capacity) throw new Error("The Capacity page could not be read.");
+    const keep: Parameters<typeof replaceCapacities>[5] = [];
+    for (const m of page.capacity.teamMembers) {
+      if (persons.has(personKey(m.teamMember) ?? "")) continue;
+      if (!m.teamMember.id) throw new Error("A person on the Capacity page has no identity id.");
+      keep.push({ id: m.teamMember.id, ...bodyOf(entryOf(m)) });
+    }
+    await replaceCapacities(this.gateway, r.org, r.projectId, team, sprint, keep);
   }
 
   /** Step 1 (FR-011): fresh reads, then the diffs. Nothing is written. */
@@ -141,17 +197,30 @@ export class CapacityWriter {
         if (!page.capacity) return { ...s, leftOut: "noSprint" };
         const read = peopleOf(page.capacity);
         const m = input.membership;
-        const people = m
-          ? Object.fromEntries(
-              participantsWithEdits({
-                read,
-                edits: m.edits,
-                teamId: s.teamId,
-                sprintId: s.sprintId,
-                teamSprintIds: m.sprintIds(s.teamId),
-              }).map((id) => [id, read[id] ?? { activities: { "": 0 }, daysOff: [] }]),
-            )
-          : read;
+        // Joins and leaves reach sprints still running only (a past sprint is not touched).
+        if (m && s.end >= input.today) {
+          const taking = participantsWithEdits({
+            read,
+            edits: m.edits,
+            teamId: s.teamId,
+            sprintId: s.sprintId,
+            teamSprintIds: m.sprintIds(s.teamId),
+          });
+          const people: SprintPeople = Object.fromEntries(
+            taking.map((id) => [id, read[id] ?? { activities: { "": 0 }, daysOff: [] }]),
+          );
+          const left: SprintPeople = Object.fromEntries(
+            Object.entries(read).filter(([id]) => takesPartIn(read, id) && !taking.includes(id)),
+          );
+          return {
+            ...s,
+            people,
+            joined: taking.filter((id) => !takesPartIn(read, id)),
+            left,
+            ...(page.teamDaysOff ? { teamDaysOff: page.teamDaysOff } : {}),
+          };
+        }
+        const people = read;
         return {
           ...s,
           people,
@@ -202,11 +271,37 @@ export class CapacityWriter {
     };
     const lines = new Map<CapacityDiff, ChangeLine>();
     const todo = input.diffs.filter((d) => !d.leftOut && !samePerson(d.old, d.new));
+    const removals: CapacityDiff[] = [];
+    const written = (d: CapacityDiff): void => {
+      result.written.push(d);
+      lines.set(d, {
+        id: 0,
+        rev: 0,
+        field: "capacity",
+        old: summary(d.old),
+        new: summary(d.new),
+        capacity: {
+          team: d.teamId,
+          sprintId: d.sprintId,
+          sprintName: l.sprint?.(d.teamId, d.sprintId) ?? d.sprintId,
+          person: d.personId,
+          ...(l.team ? { teamName: l.team(d.teamId) } : {}),
+          ...(l.person ? { personName: l.person(d.personId) } : {}),
+          before: structuredClone(d.old),
+          after: structuredClone(d.new),
+        },
+      });
+    };
     await pool(todo, CAPACITY_IN_FLIGHT, async (d) => {
       try {
         const cur = await this.current(r, d.teamId, d.sprintId, d.personId);
         if (!cur || !samePerson(cur, d.old)) {
           result.conflicts.push(d);
+          return;
+        }
+        // A leave is a page PUT, one per sprint after the other writes (it would undo them otherwise).
+        if (d.remove) {
+          removals.push(d);
           return;
         }
         await updateMemberCapacity(
@@ -218,27 +313,33 @@ export class CapacityWriter {
           d.personId,
           bodyOf(d.new),
         );
-        result.written.push(d);
-        lines.set(d, {
-          id: 0,
-          rev: 0,
-          field: "capacity",
-          old: summary(d.old),
-          new: summary(d.new),
-          capacity: {
-            team: d.teamId,
-            sprintId: d.sprintId,
-            sprintName: l.sprint?.(d.teamId, d.sprintId) ?? d.sprintId,
-            person: d.personId,
-            ...(l.team ? { teamName: l.team(d.teamId) } : {}),
-            ...(l.person ? { personName: l.person(d.personId) } : {}),
-            before: structuredClone(d.old),
-            after: structuredClone(d.new),
-          },
-        });
+        written(d);
       } catch (e) {
         if (isNoTeamWritePermission(e)) result.leftOut.push({ ...d, leftOut: "forbidden" });
         else result.failed.push({ diff: d, message: messageOf(e) });
+      }
+    });
+    const bySprint = new Map<string, CapacityDiff[]>();
+    for (const d of removals) {
+      const k = `${d.teamId}/${d.sprintId}`;
+      bySprint.set(k, [...(bySprint.get(k) ?? []), d]);
+    }
+    await pool([...bySprint.values()], CAPACITY_IN_FLIGHT, async (group) => {
+      const first = group[0];
+      if (!first) return;
+      try {
+        await this.removeFrom(
+          r,
+          first.teamId,
+          first.sprintId,
+          new Set(group.map((d) => d.personId)),
+        );
+        for (const d of group) written(d);
+      } catch (e) {
+        for (const d of group) {
+          if (isNoTeamWritePermission(e)) result.leftOut.push({ ...d, leftOut: "forbidden" });
+          else result.failed.push({ diff: d, message: messageOf(e) });
+        }
       }
     });
     // The lines in the order the diffs came.
@@ -270,15 +371,19 @@ export class CapacityWriter {
           out.conflicts.push(line);
           return;
         }
-        await updateMemberCapacity(
-          this.gateway,
-          request.org,
-          request.projectId,
-          c.team,
-          c.sprintId,
-          c.person,
-          bodyOf(c.before),
-        );
+        // A join had no entry before: undone, the person goes off the page again.
+        if (Object.keys(c.before.activities).length === 0)
+          await this.removeFrom(request, c.team, c.sprintId, new Set([c.person]));
+        else
+          await updateMemberCapacity(
+            this.gateway,
+            request.org,
+            request.projectId,
+            c.team,
+            c.sprintId,
+            c.person,
+            bodyOf(c.before),
+          );
         out.restored.push(line);
       } catch (e) {
         out.failed.push({ line, message: messageOf(e) });

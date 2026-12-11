@@ -86,6 +86,16 @@ export interface SnapSprint {
   end: Day;
 }
 
+/** A team of the person and where they take part (045/FR-018): "Team B: not in Sprint 5–6", and Leave. */
+export interface TeamPart {
+  teamId: string;
+  team: string;
+  /** "Team B: not in Sprint 5–6"; none when they take part in every sprint shown. */
+  notIn?: string;
+  /** The sprints they take part in, in date order: Leave "from a sprint on" offers them. */
+  taking: { sprintId: string; name: string }[];
+}
+
 export interface PersonRow {
   id: string;
   name: string;
@@ -107,6 +117,8 @@ export interface PersonRow {
   gets: TeamGets[];
   /** The person's teams' sprints, in the order of the teams, to snap a selection to. */
   snap: SnapSprint[];
+  /** Where they take part in each of their teams (FR-018). */
+  parts?: TeamPart[];
 }
 
 export interface SharedModel {
@@ -179,4 +191,21 @@ export function selectionOf(
     );
   }
   return { start, end, name, dates: `${first.team} · ${rangeText(start, end)}`, notes };
+}
+
+/** "Sprint 5–6" for consecutive sprints named alike, else "A – B"; several runs are joined by commas. */
+export function sprintRunsText(
+  names: readonly string[],
+  runs: readonly (readonly number[])[],
+): string {
+  return runs
+    .map((run) => {
+      const first = names[run[0] ?? 0] ?? "";
+      const last = names[run.at(-1) ?? 0] ?? "";
+      if (run.length === 1) return first;
+      const a = /^(.*?)(\d+)$/.exec(first);
+      const b = /^(.*?)(\d+)$/.exec(last);
+      return a && b && a[1] === b[1] ? `${first}–${b[2] ?? ""}` : `${first} – ${last}`;
+    })
+    .join(", ");
 }

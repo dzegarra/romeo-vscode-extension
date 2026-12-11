@@ -1,4 +1,10 @@
-import { peopleOf } from "../core/planner/people/participation";
+import {
+  outsideCards,
+  peopleOf,
+  sprintParticipation,
+  type OutsideCard,
+  type SprintParticipation,
+} from "../core/planner/people/participation";
 import { sharedOutOfDate } from "../core/planner/people/sharedOutOfDate";
 import type { SplitSprint } from "../core/planner/people/sharedSplit";
 import { queryIds, queryLinks } from "../azdo/endpoints/wiql";
@@ -252,7 +258,7 @@ export type PlannerChange =
 
 export interface PlannerDeps {
   gateway: Gateway;
-  teams: Pick<TeamStore, "allTeams" | "myTeams" | "team">;
+  teams: Pick<TeamStore, "allTeams" | "myTeams" | "team"> & Partial<Pick<TeamStore, "teamMembers">>;
   process: Pick<ProcessStore, "processModel" | "teamBacklog" | "activityValues">;
   /** The ready connection; undefined: signed out. */
   connection: () => Connection | undefined;
@@ -1259,6 +1265,46 @@ export class PlannerStore {
         loads.push({ team: i.team ?? "", sprint: i.iterationPath, item });
       }
     }
+    // Who takes part and the items assigned outside (045/FR-004, FR-019): from the reads just made; the members
+    // (cached by the team store) only tell "not a member" from "no capacity" and fill the "Not taking part" list.
+    const members = await this.membersOf(
+      c,
+      teams.map((t) => t.team.id),
+    );
+    const participation: SprintParticipation[] = [];
+    const outside: Record<string, OutsideCard> = {};
+    for (const { team, sprints } of teams) {
+      for (const { s, id } of sprints) {
+        const page = id && s.end >= today ? read.pages.get(`${team.id}/${id}`) : undefined;
+        if (!id || !page?.capacity) continue;
+        const people = peopleOf(page.capacity);
+        const memberKeys = members[team.id];
+        participation.push(
+          sprintParticipation({
+            teamId: team.id,
+            team: team.name,
+            sprintId: id,
+            sprint: s.name,
+            people,
+            ...(memberKeys ? { members: memberKeys } : {}),
+          }),
+        );
+        Object.assign(
+          outside,
+          outsideCards({
+            items: loads
+              .filter(
+                (l) => l.team === team.name && l.sprint.toLowerCase() === s.path.toLowerCase(),
+              )
+              .map((l) => l.item),
+            people,
+            ...(memberKeys ? { members: memberKeys } : {}),
+            team: team.name,
+            sprint: s.name,
+          }),
+        );
+      }
+    }
     // The marker (045/FR-014): from the reads just made, no request.
     const outOfDate = sharedOutOfDate({
       today,
@@ -1302,6 +1348,9 @@ export class PlannerStore {
       loads,
       velocity,
       activities,
+      participation,
+      outside,
+      assignedOutside: Object.keys(outside).length,
       people: [...people].map(([key, name]) => ({
         key,
         name,
@@ -1311,6 +1360,30 @@ export class PlannerStore {
       ...this.flags(b, cfg),
     };
     return { data, outOfDate };
+  }
+
+  /** The members of the planner teams by team id (cached reads); {} when they cannot be read. */
+  private async membersOf(
+    c: { org: string; project: string; projectId: string },
+    teamIds: string[],
+  ): Promise<Record<string, string[]>> {
+    const read = this.deps.teams.teamMembers;
+    if (!read) return {};
+    const out: Record<string, string[]> = {};
+    await Promise.all(
+      teamIds.map(async (id) => {
+        try {
+          const list = await read.call(this.deps.teams, c, { id, name: id });
+          out[id] = list.flatMap(({ identity }) => {
+            const key = personKey(identity);
+            return key ? [key] : [];
+          });
+        } catch {
+          // Unknown members: every assignee counts as a member.
+        }
+      }),
+    );
+    return out;
   }
 
   /** What the dialog needs: the settings as saved, Task hours available, the requirement level's own name, the fields. */

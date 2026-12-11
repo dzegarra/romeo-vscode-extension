@@ -107,3 +107,8 @@
 .root > .warn {
   flex: none;
 }
+
+/* The assigned-outside warning and the mode text after it keep a gap */
+.warn + .mode {
+  margin-left: var(--space-2);
+}

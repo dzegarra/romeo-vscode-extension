@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { CapacityAnswer } from "../../answers";
+import type { LoadItem } from "./load";
 import {
   NO_MEMBERSHIP_EDITS,
   assignedOutside,
   notTakingPart,
+  outsideCards,
   outsideCount,
+  sprintParticipation,
   participantsWithEdits,
   peopleOf,
   takesPartWithEdits,
@@ -14,7 +17,6 @@ import {
   withoutJoin,
   type SprintPeople,
 } from "./participation";
-import type { LoadItem } from "./load";
 
 const who = (p: { id?: string; uniqueName?: string }) => ({
   id: "",
@@ -176,5 +178,46 @@ describe("assignedOutside", () => {
     expect(assignedOutside({ items, participants: new Set(["juan", "rosa", "pedro"]) })).toEqual(
       [],
     );
+  });
+});
+
+describe("outsideCards and sprintParticipation (FR-004, FR-019)", () => {
+  const people: SprintPeople = {
+    ana: { activities: { Dev: 2, Design: 1.25 }, daysOff: [] },
+    zed: { activities: {}, daysOff: [] },
+  };
+  const items: LoadItem[] = [
+    { id: 1, assignee: "ana", category: "Proposed" },
+    { id: 2, assignee: "bob", category: "Proposed" },
+    { id: 3, assignee: "cy", category: "InProgress" },
+    { id: 4, assignee: "bob", category: "Removed" },
+    { id: 5, category: "Proposed" },
+  ];
+  it("marks the items of people who take no part, told apart by membership", () => {
+    expect(
+      outsideCards({ items, people, members: ["ana", "bob"], team: "A", sprint: "S1" }),
+    ).toEqual({
+      "2": { person: "bob", team: "A", sprint: "S1", reason: "noCapacity" },
+      "3": { person: "cy", team: "A", sprint: "S1", reason: "notMember" },
+    });
+  });
+  it("takes every assignee as a member when the members are unknown", () => {
+    const out = outsideCards({ items, people, team: "A", sprint: "S1" });
+    expect(Object.values(out).map((c) => c.reason)).toEqual(["noCapacity", "noCapacity"]);
+  });
+  it("lists who takes part with hours per day and who could", () => {
+    expect(
+      sprintParticipation({
+        teamId: "t",
+        team: "A",
+        sprintId: "s",
+        sprint: "S1",
+        people,
+        members: ["ana", "zed", "bob"],
+      }),
+    ).toMatchObject({
+      taking: [{ person: "ana", hoursPerDay: 3.3 }],
+      notTaking: ["zed", "bob"],
+    });
   });
 });

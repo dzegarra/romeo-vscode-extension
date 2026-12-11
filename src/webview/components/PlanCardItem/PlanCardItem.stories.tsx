@@ -32,6 +32,16 @@ const bug: PlanItemModel = {
   who: undefined as never,
 };
 
+const room = (Story: () => ReactNode) => <div style={{ paddingBottom: 96 }}>{Story()}</div>;
+
+/** Hovers the warning mark so the popup shows in the story. */
+const hoverMark: Story["play"] = async ({ canvasElement }) => {
+  canvasElement
+    .querySelector("[aria-haspopup]")
+    ?.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+  (canvasElement.querySelector("[aria-haspopup]") as HTMLElement | null)?.focus();
+};
+
 const meta = {
   title: "Cards/PlanCardItem",
   component: PlanCardItem,
@@ -57,6 +67,64 @@ export const Badges: Story = {
 };
 export const NoCapacity: Story = {
   args: { model: { ...pbi, skill: "Design", noCapacity: "Design", effort: "3" } },
+};
+const outsideOpen = { play: hoverMark, decorators: [room] };
+export const OutsideNotMember: Story = {
+  args: {
+    model: {
+      ...pbi,
+      who: "Rosa",
+      outside: {
+        text: "Rosa is not a member of Team B",
+        action: "Add Rosa to this sprint",
+        onAdd: () => undefined,
+      },
+    },
+  },
+  ...outsideOpen,
+};
+export const OutsideNoCapacity: Story = {
+  args: {
+    model: {
+      ...pbi,
+      who: "Juan",
+      outside: {
+        text: "Juan has no capacity in Team B · Sprint 3",
+        action: "Add Juan to this sprint",
+        onAdd: () => undefined,
+      },
+    },
+  },
+  ...outsideOpen,
+};
+/** The Release planner keeps no join edits: the action opens the Capacity planner. */
+export const OutsideInReleasePlanner: Story = {
+  args: {
+    model: {
+      ...pbi,
+      who: "Rosa",
+      outside: {
+        text: "Rosa is not a member of Team B",
+        action: "Add Rosa in the Capacity planner…",
+        onAdd: () => undefined,
+      },
+    },
+  },
+  ...outsideOpen,
+};
+export const OutsideAdded: Story = {
+  args: {
+    model: {
+      ...pbi,
+      who: "Juan",
+      outside: {
+        text: "Juan has no capacity in Team B · Sprint 3",
+        action: "Add Juan to this sprint",
+        added: true,
+      },
+    },
+  },
+  ...outsideOpen,
 };
 export const NotPlanned: Story = { args: { model: { ...pbi, unplanned: true, effort: "–" } } };
 export const LongTitle: Story = {
@@ -111,7 +179,6 @@ export const LinkHandleHidden: Story = {
 /** Locked: no `linkHandle`, no handle. */
 export const LinkLocked: Story = { decorators: [forceHover] };
 
-const room = (Story: () => ReactNode) => <div style={{ paddingBottom: 96 }}>{Story()}</div>;
 /** 035/FR-016, editing: a click on the estimate shows the button; its editor opens under the card. */
 export const EstimateEditable: Story = { args: { onEstimate: () => undefined } };
 /** The editor open: Enter writes if the value changed, Esc closes. */

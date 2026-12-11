@@ -1,0 +1,5 @@
+/* Frame of the SprintPeople stories only: room for the popup under the header. */
+.frame {
+  width: 640px;
+  min-height: 420px;
+}

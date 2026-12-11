@@ -65,8 +65,9 @@ export function CapacitySettingsDialog({
   }, []);
   useEffect(() => {
     if (!needsRead) return undefined;
+    // The page keeps the reads on for the marks of work assigned outside: the dialog only asks, never turns off.
     send({ type: "capacityNeeded", visible: true });
-    return () => send({ type: "capacityNeeded", visible: false });
+    return undefined;
   }, [needsRead]);
   useHostMessages(
     useCallback(

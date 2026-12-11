@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Day } from "../../core/planner/dates.ts";
+import {
+  NO_MEMBERSHIP_EDITS,
+  withJoin,
+  withLeave,
+  withoutJoin,
+  type JoinEdit,
+  type LeaveEdit,
+  type MembershipEdits,
+} from "../../core/planner/people/participation.ts";
 import type { PeriodEdit } from "../../core/planner/people/sharedSplit.ts";
 import type { DayRange } from "../../core/team/daysOff.ts";
 import type { SharedModel } from "../components/SharedCapacity/model.ts";
@@ -21,6 +30,7 @@ import {
   buildSharedModel,
   checkDaysOff,
   demandNote,
+  withMembership,
   removeDaysOff,
   sortedPreview,
 } from "./sharedBoard.ts";
@@ -54,6 +64,14 @@ export interface SharedCapacityState {
   removeDaysOff: (personId: string, index: number) => void;
   /** What the adding row says about typed dates: end before start, parts beyond a team's last sprint. */
   checkDaysOff: (personId: string, range: DayRange) => { error?: string; beyond: string[] };
+  /** The join and leave edits held until Apply (FR-018). */
+  membership: MembershipEdits;
+  /** Adds a person to a team's sprint only, or from that sprint on (a 0 h entry, then the split gives their share). */
+  join: (edit: JoinEdit) => void;
+  /** Takes back a join. */
+  undoJoin: (edit: JoinEdit) => void;
+  /** "Leave from a sprint on": the person's entries go off the pages from that sprint. */
+  leave: (edit: LeaveEdit) => void;
   discard: () => void;
   /** Apply…: asks the host for the preview (`applyShared`); the Apply dialog answers it. */
   apply: () => void;
@@ -83,6 +101,7 @@ export function useSharedCapacity(input: {
   const [data, setData] = useState<SharedData | undefined>();
   const [edits, setEdits] = useState<Record<string, PeriodEdit[]>>({});
   const [daysOff, setDaysOff] = useState<Record<string, DayRange[]>>({});
+  const [membership, setMembership] = useState<MembershipEdits>(NO_MEMBERSHIP_EDITS);
   const askedPast = useRef(false);
   const [applying, setApplying] = useState<CapacityApplyState | undefined>();
   const [note, setNote] = useState<string | undefined>();
@@ -98,11 +117,15 @@ export function useSharedCapacity(input: {
     () => Object.fromEntries((capacity?.people ?? []).map((p) => [p.key, p.name])),
     [capacity?.people],
   );
+  const shown = useMemo(
+    () => (data ? withMembership(data, membership) : undefined),
+    [data, membership],
+  );
   const model = useMemo(
     () =>
-      data && releaseEnd !== undefined
+      shown && releaseEnd !== undefined
         ? buildSharedModel({
-            data,
+            data: shown,
             today,
             releaseEnd,
             ...(releaseName ? { releaseName } : {}),
@@ -112,7 +135,7 @@ export function useSharedCapacity(input: {
             daysOff,
           })
         : undefined,
-    [data, today, releaseEnd, releaseName, names, capacity?.activities, edits, daysOff],
+    [shown, today, releaseEnd, releaseName, names, capacity?.activities, edits, daysOff],
   );
 
   // A proposal for someone with nothing in the release needs their past sprints (FR-016): asked once.
@@ -145,6 +168,7 @@ export function useSharedCapacity(input: {
           // The held edits were written: the page reads the capacities again (the host forgot its held ones).
           setEdits({});
           setDaysOff({});
+          setMembership(NO_MEMBERSHIP_EDITS);
           send({ type: "sharedNeeded", past: askedPast.current });
           return true;
         }
@@ -183,7 +207,7 @@ export function useSharedCapacity(input: {
   const apply = (): void => {
     if (!model) return;
     setApplying({ kind: "reading" });
-    send({ type: "applyShared", edits: applyEditsOf(model, daysOff) });
+    send({ type: "applyShared", edits: applyEditsOf(model, daysOff, membership) });
   };
 
   const state: SharedCapacityState["state"] = !model
@@ -197,7 +221,14 @@ export function useSharedCapacity(input: {
   return {
     state,
     model,
-    edited: Object.keys(edits).length > 0 || Object.keys(daysOff).length > 0,
+    edited:
+      Object.keys(edits).length > 0 ||
+      Object.keys(daysOff).length > 0 ||
+      membership.join.length + membership.leave.length > 0,
+    membership,
+    join: (edit) => setMembership((cur) => withJoin(cur, edit)),
+    undoJoin: (edit) => setMembership((cur) => withoutJoin(cur, edit)),
+    leave: (edit) => setMembership((cur) => withLeave(cur, edit)),
     addDaysOff: addOff,
     removeDaysOff: removeOff,
     checkDaysOff: checkOff,
@@ -205,6 +236,7 @@ export function useSharedCapacity(input: {
     discard: () => {
       setEdits({});
       setDaysOff({});
+      setMembership(NO_MEMBERSHIP_EDITS);
     },
     apply,
     dialog: applying

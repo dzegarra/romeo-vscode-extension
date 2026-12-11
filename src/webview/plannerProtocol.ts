@@ -1,5 +1,10 @@
 import type { Period, TeamSprintRead, CapacityDiff } from "../core/planner/people/sharedSplit";
-import type { JoinEdit, LeaveEdit } from "../core/planner/people/participation";
+import type {
+  JoinEdit,
+  LeaveEdit,
+  OutsideCard,
+  SprintParticipation,
+} from "../core/planner/people/participation";
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
 // The contract between the extension host and the Release planner's page (032, plan "Data" and
 // "Messages"). Self-contained: the page cannot import vscode, and the model is plain data. The host
@@ -212,6 +217,11 @@ export type CapacityData = {
   /** The settings of the project as saved (the Capacity dialog's start), and its key `organization/project`. */
   settings?: ProjectCapacity;
   projectKey?: string;
+  /** Who takes part in each team sprint read, and who could (045/FR-004): the people popup. Person keys. */
+  participation?: SprintParticipation[];
+  /** Work items assigned outside, by item id (045/FR-019): the card's mark; `assignedOutside` is their count. */
+  outside?: Record<string, OutsideCard>;
+  assignedOutside?: number;
   /** The numeric fields the estimate can come from: the Effort role's, then the one chosen. */
   estimateFields?: { ref: string; name: string }[];
 };

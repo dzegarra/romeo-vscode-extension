@@ -107,6 +107,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     error,
   });
   const onShared = shared.onHost;
+  const { membership, join: onJoin } = shared;
   const { apply: applyShared } = shared;
   useEffect(() => {
     if (applyAfter && members && shared.state === "ready") {
@@ -196,9 +197,11 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             unassignedOpen,
             onToggleUnassigned: () => setUnassignedOpen((o) => !o),
             onOpenCapacityPage: (team, sprint) => send({ type: "openCapacityPage", team, sprint }),
+            membership,
+            onJoin,
           })
         : undefined,
-    [plan, capacity, grouping, hiddenSet, today, open, unassignedOpen],
+    [plan, capacity, grouping, hiddenSet, today, open, unassignedOpen, membership, onJoin],
   );
   // Dropping a card on a person's lane or a pool, or on its own lane (035/FR-015).
   const nameOf = useCallback(
@@ -329,10 +332,11 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                   },
                 }
               : {})}
-            {...(outOfDate > 0
+            {...(outOfDate > 0 || shared.edited
               ? {
                   outOfDate: {
-                    count: outOfDate,
+                    // Pending edits (an Add from a sprint's people popup) also need Apply.
+                    count: Math.max(outOfDate, shared.edited ? 1 : 0),
                     // Opens the Members capacity view and its Apply preview once its data is in.
                     onApply: () => {
                       setApplyAfter(true);
@@ -340,6 +344,9 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                     },
                   },
                 }
+              : {})}
+            {...(!members && capacity?.assignedOutside
+              ? { assignedOutside: capacity.assignedOutside }
               : {})}
             {...(board?.modeLabel ? { modeLabel: board.modeLabel } : {})}
             {...(board ? { unassigned: board.unassigned, withoutSkill: board.withoutSkill } : {})}
@@ -380,6 +387,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               {...(error ? { error } : {})}
               onRetry={shared.retry}
               onSave={shared.save}
+              onLeave={shared.leave}
               // T012: the days-off range rows of an opened person (opened by a click on a days-off band).
               renderDaysOff={(person, board) => (
                 <DaysOffRanges

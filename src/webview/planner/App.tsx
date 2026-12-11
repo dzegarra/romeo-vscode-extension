@@ -66,6 +66,7 @@ import { createPageStore, RenderCount } from "../pageStore.ts";
 import { markLinkTargets, markPlannerCards } from "../contextMenu.ts";
 import { boardArrows } from "./arrowScene.ts";
 import { buildBoard, type Board } from "./board.ts";
+import { withOutsideMarks } from "./releaseOutside.ts";
 import { ScrollStore, todayHidden, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
 import { usePlannerAnchor } from "./usePlannerAnchor.ts";
 import { anchorsInView } from "./anchor.ts";
@@ -365,6 +366,18 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
       pxPerWeek,
       light,
     ],
+  );
+
+  // The Release page needs the capacity reads for the marks of work assigned outside (045/FR-019).
+  useEffect(() => {
+    send({ type: "capacityNeeded", visible: true });
+  }, [capacityDialog]);
+  const cardItems = useMemo(
+    () =>
+      board
+        ? withOutsideMarks(board.items, capacity, () => send({ type: "openCapacityPlanner" }))
+        : undefined,
+    [board, capacity],
   );
 
   // The write is over when its progress goes (the host sends `pending` with no ids).
@@ -881,7 +894,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                 lanes={board.laneModels}
                 groups={board.groups}
                 cards={board.cards}
-                items={board.items}
+                items={cardItems ?? board.items}
                 density={density}
                 labels={board.labels}
                 onToggleLane={(team) => {

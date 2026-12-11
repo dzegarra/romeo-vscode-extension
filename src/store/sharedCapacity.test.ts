@@ -121,6 +121,21 @@ describe("SharedCapacity (045)", () => {
     ]);
   });
 
+  it("a join and a leave in the edits reach the preview as an entry from nothing and a removal", async () => {
+    const t = setup();
+    await t.shared.preview({
+      ...edits,
+      periods: {},
+      join: [{ personId: "cy", teamId: "A", fromSprintId: "s1", onlyThis: false }],
+      leave: [{ personId: "ana", teamId: "A", fromSprintId: "s1" }],
+    });
+    const preview = t.posted.find((m) => m.type === "applyPreview");
+    const diffs = preview?.type === "applyPreview" ? preview.diffs : [];
+    expect(diffs.find((d) => d.personId === "cy")).toMatchObject({ old: { activities: {} } });
+    expect(diffs.find((d) => d.personId === "ana")).toMatchObject({ remove: true });
+    expect(t.patched).toEqual([]);
+  });
+
   it("previews without writing, confirm writes, records the group and answers; undo restores", async () => {
     const t = setup();
     await t.shared.preview(edits);

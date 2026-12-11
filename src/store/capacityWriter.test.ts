@@ -16,6 +16,7 @@ type Entry = { activities: Record<string, number>; daysOff: { start: string; end
 function setup(state: Record<string, Entry>, fail: Record<string, number> = {}) {
   const patched: string[] = [];
   const bodies: unknown[] = [];
+  const puts: string[][] = [];
   const { gateway } = makeGateway((url, init) => {
     const path = decodeURIComponent(url.pathname);
     const m =
@@ -29,6 +30,24 @@ function setup(state: Record<string, Entry>, fail: Record<string, number> = {}) 
     const [team, sprint, kind, person] =
       m.length === 5 ? [m[1], m[2], m[3], m[4]] : [m[2], m[3], m[4], m[5]];
     if (kind === "teamdaysoff") return { body: { daysOff: [] } };
+    if (init.method === "PUT") {
+      const prefix = `${team}/${sprint}/`;
+      for (const k of Object.keys(state)) if (k.startsWith(prefix)) delete state[k];
+      const body = sentBody<
+        {
+          teamMember: { id: string };
+          activities: { name: string; capacityPerDay: number }[];
+          daysOff: { start: string; end: string }[];
+        }[]
+      >(init);
+      puts.push(body.map((b) => b.teamMember.id));
+      for (const b of body)
+        state[`${prefix}${b.teamMember.id}`] = {
+          activities: Object.fromEntries(b.activities.map((a) => [a.name, a.capacityPerDay])),
+          daysOff: b.daysOff,
+        };
+      return { body: { count: body.length, value: [] } };
+    }
     if (init.method === "PATCH") {
       const key = `${team}/${sprint}/${person}`;
       if (fail[key])
@@ -73,7 +92,7 @@ function setup(state: Record<string, Entry>, fail: Record<string, number> = {}) 
     now: () => 1000,
     newId: () => "g1",
   });
-  return { writer, state, patched, bodies };
+  return { writer, state, patched, bodies, puts };
 }
 
 const entry = (activities: Record<string, number>): Entry => ({ activities, daysOff: [] });
@@ -117,6 +136,94 @@ describe("preview (FR-011)", () => {
     expect(p.diffs.some((d) => d.personId === "ana" && !d.leftOut)).toBe(true);
     expect(p.leftOut).toEqual([]);
     expect(p.upToDate + p.diffs.length).toBe(2);
+  });
+});
+
+describe("join and leave (FR-018)", () => {
+  const sprint: SplitSprint = {
+    teamId: "A",
+    sprintId: "s1",
+    start: parseDay("2026-12-14")!,
+    end: parseDay("2026-12-25")!,
+    people: {},
+  };
+  const edits = (join: boolean) => ({
+    sprintIds: () => ["s1"],
+    edits: join
+      ? { join: [{ personId: "cy", teamId: "A", fromSprintId: "s1", onlyThis: true }], leave: [] }
+      : { join: [], leave: [{ personId: "bob", teamId: "A", fromSprintId: "s1" }] },
+  });
+  const base = {
+    request: R,
+    sprints: [sprint],
+    periods: {},
+    today: parseDay("2026-12-14")!,
+    to: parseDay("2026-12-25")!,
+  };
+
+  it("a join gives a diff from nothing: an entry at 0 h or the person's share", async () => {
+    const { writer } = setup({ "A/s1/ana": entry({ Dev: 2 }) });
+    const p = await writer.preview({
+      ...base,
+      periods: { cy: [{ start: "2026-12-14", end: "2026-12-25", hours: { Dev: 3 } }] },
+      membership: edits(true),
+    });
+    const d = p.diffs.find((x) => x.personId === "cy");
+    expect(d?.old).toEqual({ activities: {}, daysOff: [] });
+    expect(d?.new.activities).toEqual({ Dev: 3 });
+    const none = await writer.preview({ ...base, membership: edits(true) });
+    expect(none.diffs.find((x) => x.personId === "cy")?.new.activities).toEqual({ "": 0 });
+  });
+
+  it("a leave is a diff with remove; confirm puts the page back without the person", async () => {
+    const s = setup({ "A/s1/ana": entry({ Dev: 2 }), "A/s1/bob": entry({ Dev: 4 }) });
+    const p = await s.writer.preview({ ...base, membership: edits(false) });
+    const d = p.diffs.find((x) => x.personId === "bob");
+    expect(d).toMatchObject({ remove: true, new: { activities: {} } });
+    const r = await s.writer.confirm({ request: R, diffs: [d!] });
+    expect(r.written).toHaveLength(1);
+    expect(s.puts).toEqual([["ana"]]);
+    expect(s.state["A/s1/bob"]).toBeUndefined();
+    expect(r.group.lines[0]?.new).toBe("(not taking part)");
+    // Undo writes the entry back.
+    const u = await s.writer.undo(R, r.group);
+    expect(u.restored).toHaveLength(1);
+    expect(s.state["A/s1/bob"]).toEqual(entry({ Dev: 4 }));
+  });
+
+  it("undoing a join takes the person off the page again", async () => {
+    const s = setup({ "A/s1/ana": entry({ Dev: 2 }) });
+    const join: CapacityDiff = {
+      teamId: "A",
+      sprintId: "s1",
+      personId: "cy",
+      old: { activities: {}, daysOff: [] },
+      new: { activities: { Dev: 1 }, daysOff: [] },
+    };
+    const r = await s.writer.confirm({ request: R, diffs: [join] });
+    expect(s.state["A/s1/cy"]).toEqual(entry({ Dev: 1 }));
+    await s.writer.undo(R, r.group);
+    expect(s.state["A/s1/cy"]).toBeUndefined();
+    expect(s.puts).toEqual([["ana"]]);
+  });
+});
+
+describe("removals are serialized per team sprint", () => {
+  it("two undone joins in one sprint do not put back each other's entry", async () => {
+    const s = setup({ "A/s1/ana": entry({ Dev: 2 }) });
+    const joins = ["cy", "di"].map((personId): CapacityDiff => ({
+      teamId: "A",
+      sprintId: "s1",
+      personId,
+      old: { activities: {}, daysOff: [] },
+      new: { activities: { Dev: 1 }, daysOff: [] },
+    }));
+    const r = await s.writer.confirm({ request: R, diffs: joins });
+    expect(r.written).toHaveLength(2);
+    const u = await s.writer.undo(R, r.group);
+    expect(u.restored).toHaveLength(2);
+    expect(Object.keys(s.state)).toEqual(["A/s1/ana"]);
+    expect(s.puts.at(-1)).toEqual(["ana"]);
   });
 });
 

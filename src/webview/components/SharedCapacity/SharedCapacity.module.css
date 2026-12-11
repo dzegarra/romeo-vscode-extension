@@ -415,3 +415,60 @@
 .removeBtn {
   margin-right: auto;
 }
+
+/* Leave on a team's row (045/FR-018) */
+.leave {
+  position: sticky;
+  z-index: 9;
+  left: var(--space-3);
+  height: 20px;
+  margin: 0 0 0 var(--space-3);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  color: var(--link);
+  font: 400 var(--text-caption-size) / 18px var(--font-sans);
+  cursor: pointer;
+}
+.leave:hover {
+  background: var(--raised-hover);
+}
+.leave:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+/* The team row's label may take two lines: "Team B: not in Iteration 14–15" */
+.partLb {
+  padding-left: var(--space-3);
+  overflow: hidden;
+  font: 400 var(--text-caption-size) / 15px var(--font-sans);
+  white-space: normal;
+}
+.leaveCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.leaveTitle {
+  font-weight: 600;
+}
+.leaveItem {
+  height: 24px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.leaveItem:hover {
+  background: var(--raised-hover);
+}
+.leaveItem:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}

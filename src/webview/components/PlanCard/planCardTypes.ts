@@ -48,6 +48,18 @@ export interface PlanParentModel extends PlanCardBase {
   dropTarget?: "ok" | "refused";
 }
 
+/** Work assigned outside (045/FR-019): the assignee takes no part in the card's team sprint. */
+export interface OutsideMark {
+  /** "Rosa is not a member of Team B" or "Juan has no capacity in Team B · Sprint 3". */
+  text: string;
+  /** "Add Rosa to this sprint". */
+  action: string;
+  /** The person is already added (an edit held until Apply). */
+  added?: boolean;
+  /** Adds the person to this sprint only; left out where the page cannot edit. */
+  onAdd?: () => void;
+}
+
 /** A requirement or a bug: a grey card with a border of the hue. */
 export interface PlanItemModel extends PlanCardBase {
   level: "requirement" | "bug";
@@ -56,6 +68,8 @@ export interface PlanItemModel extends PlanCardBase {
   skill?: string;
   /** PBI estimates: the assignee has no hours in this activity in the sprint; the mark says "No capacity in <activity>" (035/FR-014). */
   noCapacity?: string;
+  /** The mark of work assigned outside (045/FR-019). */
+  outside?: OutsideMark;
   /** "3d", or "–"; a bug: the time spent on it. */
   effort: string;
   effortTip?: string;

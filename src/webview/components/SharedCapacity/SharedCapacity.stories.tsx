@@ -25,6 +25,26 @@ const build = (edits: Record<string, PeriodEdit[]> = {}) =>
     edits,
   });
 
+/** User 2's Team B row says it has no part in two sprints. */
+const withPart = (model: ReturnType<typeof build>): ReturnType<typeof build> => ({
+  ...model,
+  people: model.people.map((p) =>
+    p.id === "u2"
+      ? {
+          ...p,
+          parts: [
+            {
+              teamId: "b",
+              team: "Team B",
+              notIn: "Team B: not in Iteration 14–15",
+              taking: [{ sprintId: "13", name: "Iteration 13" }],
+            },
+          ],
+        }
+      : p,
+  ),
+});
+
 const meta = {
   title: "Layout/SharedCapacity",
   component: SharedCapacity,
@@ -127,4 +147,9 @@ export const ReadError: Story = {
     error: "Team B · Iteration 14: 503. Nothing was changed.",
     onRetry: () => {},
   },
+};
+
+/** An opened person's team rows: "Team B: not in Iteration 14–15" and Leave… (45/FR-018). */
+export const TeamRowsWithLeave: Story = {
+  args: { model: withPart(build()), initialOpen: ["u2"] },
 };

@@ -8,6 +8,7 @@ import {
 } from "react";
 import type { Cadence } from "../../../core/planner/cadences.ts";
 import { dayToIso, type Day } from "../../../core/planner/dates.ts";
+import type { LeaveEdit } from "../../../core/planner/people/participation.ts";
 import type { PeriodEdit } from "../../../core/planner/people/sharedSplit.ts";
 import { dayX, LABEL_W } from "../../../core/planner/geometry.ts";
 import { useTeamPaint } from "../../teamPalette.tsx";
@@ -17,6 +18,7 @@ import { parseEstimate } from "../EstimateCard/EstimateCard.tsx";
 import { Glyph } from "../icons.tsx";
 import { NowLine } from "../PlannerAxis/NowLine.tsx";
 import { PlannerAxis } from "../PlannerAxis/PlannerAxis.tsx";
+import { HoverPopover } from "../Popover/Popover.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
 import { ViewState } from "../ViewState/ViewState.tsx";
@@ -27,6 +29,7 @@ import {
   type HourBlock,
   type PersonRow,
   type Selection,
+  type TeamPart,
   type SharedModel,
 } from "./model.ts";
 import s from "./SharedCapacity.module.css";
@@ -56,6 +59,8 @@ export interface SharedCapacityProps {
     person: PersonRow,
     board: { x: (day: Day) => number; width: number },
   ) => ReactNode;
+  /** Leave on a team's row: the person stops taking part in the team from a sprint on (045/FR-018). */
+  onLeave?: (edit: LeaveEdit) => void;
   /** A click on a days-off band (T012 opens the person and its ranges). */
   onOpenDaysOff?: (personId: string) => void;
 }
@@ -157,6 +162,7 @@ export function SharedCapacity({
   initialOpen = [],
   initialSelection,
   onSave,
+  onLeave,
   renderDaysOff,
   onOpenDaysOff,
 }: SharedCapacityProps) {
@@ -472,6 +478,28 @@ export function SharedCapacity({
                         </div>
                       </div>
                     ))}
+                    {person.parts?.map((part) => (
+                      <div key={part.teamId} className={cx(s.row, s.sub1, s.gets)}>
+                        <div className={cx(s.lb, s.partLb)} title={part.notIn}>
+                          {part.notIn ?? `${part.team}: takes part in every sprint`}
+                        </div>
+                        <div className={s.dy}>
+                          {part.taking.length > 0 && (
+                            <LeaveMenu
+                              person={person}
+                              part={part}
+                              onLeave={(fromSprintId) =>
+                                onLeave?.({
+                                  personId: person.id,
+                                  teamId: part.teamId,
+                                  fromSprintId,
+                                })
+                              }
+                            />
+                          )}
+                        </div>
+                      </div>
+                    ))}
                     {renderDaysOff?.(person, { x, width: daysW })}
                   </>
                 )}
@@ -481,6 +509,51 @@ export function SharedCapacity({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Leave on a team's row: a card with the team's sprints, "from <sprint> on" (FR-018). */
+function LeaveMenu({
+  person,
+  part,
+  onLeave,
+  open,
+}: {
+  person: PersonRow;
+  part: TeamPart;
+  onLeave: (fromSprintId: string) => void;
+  open?: boolean;
+}) {
+  return (
+    <HoverPopover
+      label={`Leave ${part.team}`}
+      minWidth={0}
+      openOnClick
+      side="bottom"
+      align="start"
+      {...(open ? { open } : {})}
+      content={
+        <div className={s.leaveCard}>
+          <div className={s.leaveTitle}>
+            {person.name} stops taking part in {part.team}
+          </div>
+          {part.taking.map((sp) => (
+            <button
+              key={sp.sprintId}
+              type="button"
+              className={s.leaveItem}
+              onClick={() => onLeave(sp.sprintId)}
+            >
+              From {sp.name} on
+            </button>
+          ))}
+        </div>
+      }
+    >
+      <button type="button" className={s.leave} aria-label={`Leave ${part.team}`}>
+        Leave…
+      </button>
+    </HoverPopover>
   );
 }
 

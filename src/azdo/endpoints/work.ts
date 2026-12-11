@@ -143,6 +143,36 @@ export function updateMemberCapacity(
   });
 }
 
+/**
+ * Replaces the whole Capacity page of a sprint (API-TEAM-23 f, g): the only way to take people off it (`DELETE` is
+ * 405, an empty `activities` is 400). People left out of `entries` are removed. Callers send every other entry as
+ * read, with their activities and days off.
+ */
+export function replaceCapacities(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  team: string,
+  iterationId: string,
+  entries: {
+    id: string;
+    activities: { name: string; capacityPerDay: number }[];
+    daysOff: { start: string; end: string }[];
+  }[],
+): Promise<unknown> {
+  return gateway.json({
+    org,
+    method: "PUT",
+    path: `${teamPath(project, team)}/teamsettings/iterations/${enc(iterationId)}/capacities`,
+    apiVersion: "7.1",
+    body: entries.map((e) => ({
+      teamMember: { id: e.id },
+      activities: e.activities,
+      daysOff: e.daysOff,
+    })),
+  });
+}
+
 /** A write refused for lack of team write permission: a 500 `TeamSecurityException` (TF400491). */
 export function isNoTeamWritePermission(e: unknown): boolean {
   return (

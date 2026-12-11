@@ -20,6 +20,7 @@ import {
   type PeopleLane,
   type SprintMeter,
 } from "../../core/planner/people/layout.ts";
+import type { JoinEdit, MembershipEdits } from "../../core/planner/people/participation.ts";
 import { peopleSkills } from "../../core/planner/people/skills.ts";
 import {
   activityNeeds,
@@ -48,7 +49,7 @@ import type {
   PeopleGroupModel,
   PeopleLaneModel,
 } from "../components/PeopleBoard/PeopleBoard.tsx";
-import type { PlanItemModel } from "../components/PlanCard/planCardTypes.ts";
+import type { OutsideMark, PlanItemModel } from "../components/PlanCard/planCardTypes.ts";
 import { TeamBadge } from "../components/TeamBadge/TeamBadge.tsx";
 import type { TypeInfo } from "../components/types.ts";
 import { teamsOf } from "./board.ts";
@@ -95,6 +96,10 @@ export interface CapacityBoardInput {
   onToggleUnassigned?: () => void;
   /** The Capacity page action of the No skill group: the team and the sprint's iteration path (or name). */
   onOpenCapacityPage?: (team: string, sprint: string) => void;
+  /** The join edits held on the screen (045/FR-018): the popup shows them as added. */
+  membership?: MembershipEdits;
+  /** Add in a team sprint's people popup: this sprint only, or from it on. */
+  onJoin?: (edit: JoinEdit) => void;
 }
 
 export interface CapacityBoardModel {
@@ -428,6 +433,11 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     return round1(room);
   };
 
+  const participation = (team: string, sprint: string) =>
+    (capacity?.participation ?? []).find(
+      (p) => p.team === team && nameKey(p.sprint) === nameKey(sprint),
+    );
+
   // Cards.
   const teamIndex = (team: string): number => Math.max(0, teams.indexOf(team));
   const cardModel = (id: number): PlanItemModel | undefined => {
@@ -450,6 +460,34 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
               nameKey(a.sprint) === nameKey(item.iterationPath),
           )?.hours[skill] ?? 0) <= 0
         : false;
+    const out = capacity?.outside?.[String(id)];
+    const outPart = out ? participation(out.team, out.sprint) : undefined;
+    const outside: OutsideMark | undefined =
+      out && outPart
+        ? (() => {
+            const name = capacity?.people?.find((p) => p.key === out.person)?.name ?? out.person;
+            const { teamId, sprintId } = outPart;
+            return {
+              text:
+                out.reason === "notMember"
+                  ? `${name} is not a member of ${out.team}`
+                  : `${name} has no capacity in ${out.team} · ${out.sprint}`,
+              action: `Add ${name} to this sprint`,
+              added: joinedOf(outPart).has(out.person),
+              ...(input.onJoin
+                ? {
+                    onAdd: () =>
+                      input.onJoin?.({
+                        personId: out.person,
+                        teamId,
+                        fromSprintId: sprintId,
+                        onlyThis: true,
+                      }),
+                  }
+                : {}),
+            };
+          })()
+        : undefined;
     return {
       level: item.level === "bug" ? "bug" : "requirement",
       id,
@@ -468,6 +506,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       // No avatar: the card always sits in its person's lane (or a pool).
       ...(skill ? { skill } : {}),
       ...(noCapacity && skill ? { noCapacity: skill } : {}),
+      ...(outside ? { outside } : {}),
     };
   };
 
@@ -586,6 +625,57 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       };
     });
 
+  /** The people popup of a team sprint (045/FR-018): who takes part, who could, and the members with work and no part. */
+  /** Who a join edit covers in this sprint: only the one, or the one it names and the later ones of the team. */
+  function joinedOf(here: NonNullable<CapacityData["participation"]>[number]): Set<string> {
+    const list = capacity?.participation ?? [];
+    const startOf = (p: (typeof list)[number]): number =>
+      (spans.get(p.team) ?? []).find((sp) => nameKey(sp.sprint.name) === nameKey(p.sprint))?.sprint
+        .start ?? 0;
+    return new Set(
+      (input.membership?.join ?? [])
+        .filter((j) => {
+          if (j.teamId !== here.teamId) return false;
+          if (j.onlyThis) return j.fromSprintId === here.sprintId;
+          const from = list.find((p) => p.teamId === j.teamId && p.sprintId === j.fromSprintId);
+          return from !== undefined && startOf(here) >= startOf(from);
+        })
+        .map((j) => j.personId),
+    );
+  }
+
+  const peopleOfSprint = (team: string, sprintName: string) => {
+    const list = capacity?.participation ?? [];
+    const here = list.find((p) => p.team === team && nameKey(p.sprint) === nameKey(sprintName));
+    if (!here) return undefined;
+    const nameOfKey = (key: string): string =>
+      capacity?.people?.find((p) => p.key === key)?.name ?? key;
+    const joined = joinedOf(here);
+    const outsideHere = Object.values(capacity?.outside ?? {}).filter(
+      (o) => o.team === team && nameKey(o.sprint) === nameKey(sprintName) && !joined.has(o.person),
+    );
+    const extra = [...joined].filter((k) => !here.taking.some((t) => t.person === k));
+    return {
+      model: {
+        team,
+        sprint: sprintName,
+        taking: [
+          ...here.taking.map((t) => ({
+            key: t.person,
+            name: nameOfKey(t.person),
+            hours: `${String(t.hoursPerDay)} h/day`,
+          })),
+          ...extra.map((k) => ({ key: k, name: nameOfKey(k), hours: "0 h/day", added: true })),
+        ],
+        notTaking: here.notTaking
+          .filter((k) => !joined.has(k))
+          .map((k) => ({ key: k, name: nameOfKey(k) })),
+        outside: new Set(outsideHere.map((o) => o.person)).size,
+      },
+      ids: { teamId: here.teamId, sprintId: here.sprintId },
+    };
+  };
+
   if (grouping === "team") {
     const layout = layoutByTeam(layoutInput);
     const groups: PeopleGroupModel[] = [];
@@ -619,6 +709,22 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
             x: sp.x,
             label: sp.sprint.name,
             ...(mode && current ? { note: `${String(left)} of ${String(all)} days left` } : {}),
+            ...(() => {
+              const p = peopleOfSprint(section.team, sp.sprint.name);
+              if (!p) return {};
+              const { teamId, sprintId } = p.ids;
+              return {
+                people: {
+                  model: p.model,
+                  ...(input.onJoin
+                    ? {
+                        onAdd: (personId: string, onlyThis: boolean) =>
+                          input.onJoin?.({ personId, teamId, fromSprintId: sprintId, onlyThis }),
+                      }
+                    : {}),
+                },
+              };
+            })(),
           };
         }),
         lanes: [],

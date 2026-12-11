@@ -12,6 +12,7 @@ import {
   demandNote,
   removeDaysOff,
   sortedPreview,
+  withMembership,
 } from "./sharedBoard.ts";
 import {
   SHARED_ACTIVITIES,
@@ -273,5 +274,28 @@ describe("days off (T012)", () => {
       "Feb 8 – 16 is after Team A's last sprint: not written",
       "Feb 8 – 16 is after Team B's last sprint: not written",
     ]);
+  });
+});
+
+describe("join and leave (FR-018)", () => {
+  const edit = { teamId: "a", fromSprintId: "43" };
+  it("withMembership shows a joined person at 0 h and takes a leaver off, from the sprint on", () => {
+    const shown = withMembership(SHARED_DATA, {
+      join: [{ personId: "new", onlyThis: true, ...edit }],
+      leave: [{ personId: "u2", ...edit }],
+    });
+    const at = (id: string) => shown.capacities.find((c) => c.sprintId === id)!.people;
+    expect(at("43")["new"]?.activities).toEqual({ "": 0 });
+    expect(at("44")["new"]).toBeUndefined();
+    expect(at("42")["u2"]).toBeDefined();
+    expect(at("43")["u2"]).toBeUndefined();
+    expect(at("44")["u2"]).toBeUndefined();
+  });
+  it("applyEditsOf carries the edits to the host", () => {
+    const join = { personId: "new", onlyThis: false, ...edit };
+    const leave = { personId: "u2", ...edit };
+    const edits = applyEditsOf(model(), {}, { join: [join], leave: [leave] });
+    expect(edits.join).toEqual([join]);
+    expect(edits.leave).toEqual([leave]);
   });
 });

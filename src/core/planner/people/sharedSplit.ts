@@ -361,6 +361,10 @@ export interface SplitSprint extends TeamSprintRead {
   items?: readonly LoadItem[];
   teamDaysOff?: readonly DayRange[];
   workingDays?: readonly string[];
+  /** People who join here (FR-018): in `people` for the split, but with no entry yet, so the diff writes one. */
+  joined?: readonly string[];
+  /** People who leave here (FR-018): their entries as read; no longer in `people`, the diff removes them. */
+  left?: SprintPeople;
   /** Set by the caller when the sprint cannot be written (no dates, projected, not created). */
   leftOut?: Exclude<LeftOut, "forbidden">;
 }
@@ -381,6 +385,8 @@ export interface CapacityDiff {
   /** Activities whose split had no demand to go by (an equal share). */
   equalActivities?: string[];
   leftOut?: LeftOut;
+  /** The entry is taken off the page (a leave, FR-018): `new` is empty. Undone, `old` is written back. */
+  remove?: true;
 }
 
 const isUnassigned = (i: LoadItem): boolean => i.assignee === undefined || i.assignee === "";
@@ -511,10 +517,14 @@ export function capacityDiff(input: {
   for (const s of input.sprints) {
     for (const [personId, entry] of Object.entries(s.people)) {
       if (!takesPartIn(s.people, personId)) continue;
-      const old: CapacityPerson = {
-        activities: { ...entry.activities },
-        daysOff: entry.daysOff.map((r) => ({ ...r })),
-      };
+      const joined = s.joined?.includes(personId) ?? false;
+      // A joined person has no entry yet: the diff starts from nothing.
+      const old: CapacityPerson = joined
+        ? { activities: {}, daysOff: [] }
+        : {
+            activities: { ...entry.activities },
+            daysOff: entry.daysOff.map((r) => ({ ...r })),
+          };
       const base = { teamId: s.teamId, sprintId: s.sprintId, personId, old };
       if (s.leftOut) {
         out.push({ ...base, new: structuredClone(old), leftOut: s.leftOut });
@@ -522,7 +532,7 @@ export function capacityDiff(input: {
       }
       const k = `${s.teamId}/${s.sprintId}`;
       const split = splits.get(personId)?.values.get(k);
-      const activities = { ...entry.activities };
+      const activities = joined ? {} : { ...entry.activities };
       for (const [a, h] of Object.entries(split ?? {}))
         if (h > 0 || a in activities) activities[a] = h;
       if (Object.keys(activities).length === 0) activities[""] = 0;
@@ -540,13 +550,24 @@ export function capacityDiff(input: {
         Object.keys(activities).length === Object.keys(old.activities).length &&
         Object.entries(activities).every(([a, h]) => old.activities[a] === h) &&
         daysOff === entry.daysOff;
-      if (same) continue;
+      if (same && !joined) continue;
       const equal = [...(splits.get(personId)?.equal.get(k) ?? [])];
       out.push({
         ...base,
         new: { activities, daysOff: structuredClone(daysOff) },
         ...(equal.length > 0 ? { equalActivities: equal } : {}),
       });
+    }
+    // Leaves: the entry goes off the page; a sprint that cannot be written keeps it.
+    for (const [personId, entry] of Object.entries(s.left ?? {})) {
+      if (!takesPartIn(s.left ?? {}, personId)) continue;
+      const old: CapacityPerson = {
+        activities: { ...entry.activities },
+        daysOff: entry.daysOff.map((r) => ({ ...r })),
+      };
+      const base = { teamId: s.teamId, sprintId: s.sprintId, personId, old };
+      if (s.leftOut) out.push({ ...base, new: structuredClone(old), leftOut: s.leftOut });
+      else out.push({ ...base, new: { activities: {}, daysOff: [] }, remove: true });
     }
   }
   return out;

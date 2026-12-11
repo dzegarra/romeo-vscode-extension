@@ -165,3 +165,74 @@ export function assignedOutside(input: {
 
 /** The count for the Capacity planner header ("3 items assigned outside"). */
 export const outsideCount = (items: readonly OutsideItem[]): number => items.length;
+
+/** Why a work item counts as assigned outside (FR-019): the person is no member of the team, or has no entry. */
+export type OutsideReason = "notMember" | "noCapacity";
+
+/** The card's mark: who, in which team sprint, and why. */
+export interface OutsideCard {
+  person: string;
+  team: string;
+  sprint: string;
+  reason: OutsideReason;
+}
+
+/** The outside items of one team sprint by item id; `members` unknown: every assignee is taken as a member. */
+export function outsideCards(input: {
+  items: readonly LoadItem[];
+  people: SprintPeople;
+  members?: readonly string[];
+  team: string;
+  sprint: string;
+}): Record<string, OutsideCard> {
+  const memberSet = input.members ? new Set(input.members) : undefined;
+  const out: Record<string, OutsideCard> = {};
+  const found = assignedOutside({
+    items: input.items,
+    participants: new Set(takingPart(input.people)),
+    ...(memberSet ? { members: memberSet } : {}),
+  });
+  for (const o of found)
+    out[String(o.id)] = {
+      person: o.assignee,
+      team: input.team,
+      sprint: input.sprint,
+      reason: memberSet && !o.member ? "notMember" : "noCapacity",
+    };
+  return out;
+}
+
+/** What a team sprint's people popup shows: who takes part (hours per day, all activities) and who could. */
+export interface SprintParticipation {
+  teamId: string;
+  team: string;
+  sprintId: string;
+  sprint: string;
+  taking: { person: string; hoursPerDay: number }[];
+  notTaking: string[];
+}
+
+export function sprintParticipation(input: {
+  teamId: string;
+  team: string;
+  sprintId: string;
+  sprint: string;
+  people: SprintPeople;
+  members?: readonly string[];
+}): SprintParticipation {
+  const { people } = input;
+  return {
+    teamId: input.teamId,
+    team: input.team,
+    sprintId: input.sprintId,
+    sprint: input.sprint,
+    taking: takingPart(people).map((person) => ({
+      person,
+      hoursPerDay:
+        Math.round(
+          Object.values(people[person]?.activities ?? {}).reduce((a, b) => a + b, 0) * 10,
+        ) / 10,
+    })),
+    notTaking: notTakingPart(people, input.members ?? []),
+  };
+}

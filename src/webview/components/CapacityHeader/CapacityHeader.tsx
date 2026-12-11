@@ -17,6 +17,8 @@ export interface CapacityHeaderProps {
   modeLabel?: string;
   /** Unassigned items (By person: "at the bottom"). */
   unassigned?: number;
+  /** Items assigned to a person who takes no part in their team sprint (045/FR-019): "3 items assigned outside". */
+  assignedOutside?: number;
   /** Items no skill rule gave a skill (By team, estimates). */
   withoutSkill?: number;
   /** Skill rules that match no item: quiet, not a warning. */
@@ -78,6 +80,7 @@ export function CapacityHeader({
   modeLabel,
   unassigned = 0,
   withoutSkill = 0,
+  assignedOutside = 0,
   unmatchedRules = 0,
   noVelocity = [],
   people,
@@ -141,6 +144,11 @@ export function CapacityHeader({
       {!shared && !off && grouping === "team" && withoutSkill > 0 && (
         <span className={s.warn} role="status">
           ⚠ {withoutSkill} without skill
+        </span>
+      )}
+      {!shared && !off && assignedOutside > 0 && (
+        <span className={s.warn} role="status">
+          ⚠ {assignedOutside} {assignedOutside === 1 ? "item" : "items"} assigned outside
         </span>
       )}
       {!shared && !off && unmatchedRules > 0 && (

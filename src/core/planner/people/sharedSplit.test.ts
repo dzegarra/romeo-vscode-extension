@@ -423,3 +423,49 @@ describe("unplannedDays (FR-020)", () => {
     expect(r.count).toBe(2);
   });
 });
+
+describe("capacityDiff: join and leave (FR-018)", () => {
+  const periods = [{ start: "2026-12-14", end: "2027-01-08", hours: { Dev: 4 } }];
+  it("a joined person is written from nothing; a person who leaves is removed", () => {
+    const sprint: SplitSprint = {
+      ...cap("A", "A1", "2026-12-14", "2026-12-25", {
+        ana: { Dev: 2 },
+        cy: { "": 0 },
+      }),
+      joined: ["cy"],
+      left: { bob: { activities: { Dev: 5 }, daysOff: [] } },
+    };
+    const out = capacityDiff({ sprints: [sprint], periods: { cy: periods }, today: FROM, to: TO });
+    const cy = out.find((x) => x.personId === "cy");
+    expect(cy?.old.activities).toEqual({});
+    expect(cy?.new.activities).toEqual({ Dev: 4 });
+    expect(out.find((x) => x.personId === "ana")).toBeUndefined();
+    expect(out.find((x) => x.personId === "bob")).toMatchObject({
+      remove: true,
+      old: { activities: { Dev: 5 } },
+      new: { activities: {}, daysOff: [] },
+    });
+  });
+  it("a joined person with no hours is an entry at 0 h; a sprint left out keeps the leaver", () => {
+    const sprint: SplitSprint = {
+      ...cap("A", "A1", "2026-12-14", "2026-12-25", { cy: { "": 0 } }),
+      joined: ["cy"],
+    };
+    const out = capacityDiff({ sprints: [sprint], periods: {}, today: FROM, to: TO });
+    expect(out[0]?.new.activities).toEqual({ "": 0 });
+    const kept = capacityDiff({
+      sprints: [
+        {
+          ...cap("A", "A1", "2026-12-14", "2026-12-25", {}),
+          left: { bob: { activities: { Dev: 5 }, daysOff: [] } },
+          leftOut: "noDates",
+        },
+      ],
+      periods: {},
+      today: FROM,
+      to: TO,
+    });
+    expect(kept[0]).toMatchObject({ leftOut: "noDates" });
+    expect(kept[0]?.remove).toBeUndefined();
+  });
+});

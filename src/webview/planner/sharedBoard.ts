@@ -3,7 +3,12 @@
 // puts the pure functions of `core/planner/people/` side by side. Positions are days, an end is exclusive.
 import type { Cadence, CadenceSprint } from "../../core/planner/cadences.ts";
 import { dayToIso, parseDay, type Day } from "../../core/planner/dates.ts";
-import { takesPartIn } from "../../core/planner/people/participation.ts";
+import {
+  NO_MEMBERSHIP_EDITS,
+  participantsWithEdits,
+  takesPartIn,
+  type MembershipEdits,
+} from "../../core/planner/people/participation.ts";
 import {
   cutRange,
   daysOffBeyond,
@@ -39,7 +44,9 @@ import type {
   SnapSprint,
   StripPart,
   TeamGets,
+  TeamPart,
 } from "../components/SharedCapacity/model.ts";
+import { sprintRunsText } from "../components/SharedCapacity/model.ts";
 import type { ApplyPreview, SharedData, SharedEdits } from "../plannerProtocol.ts";
 import type { CapacityApplyLabels } from "../components/CapacityApplyDialog/CapacityApplyDialog.tsx";
 
@@ -372,6 +379,31 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
       return { team: teamName(team), boxes };
     });
 
+    const parts: TeamPart[] = all.map((team) => {
+      const mine = visible.filter((s) => s.teamId === team).sort((a, b) => a.start - b.start);
+      const inIt = mine.map((s) =>
+        data.capacities.some(
+          (c) => c.teamId === team && c.sprintId === s.sprintId && takesPartIn(c.people, id),
+        ),
+      );
+      const runs: number[][] = [];
+      inIt.forEach((yes, i) => {
+        if (yes) return;
+        const last = runs.at(-1);
+        if (last && last.at(-1) === i - 1) last.push(i);
+        else runs.push([i]);
+      });
+      const names = mine.map((s) => s.name);
+      return {
+        teamId: team,
+        team: teamName(team),
+        ...(runs.length > 0
+          ? { notIn: `${teamName(team)}: not in ${sprintRunsText(names, runs)}` }
+          : {}),
+        taking: mine.filter((_, i) => inIt[i]).map((s) => ({ sprintId: s.sprintId, name: s.name })),
+      };
+    });
+
     const total = new Set(periods.map((p) => sum(p.hours)));
     return {
       id,
@@ -395,6 +427,7 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
       moreActivities: more,
       gets,
       snap,
+      parts,
     };
   });
   people.sort((a, b) => a.name.localeCompare(b.name));
@@ -421,14 +454,46 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
 export function applyEditsOf(
   model: SharedModel,
   daysOff: Readonly<Record<string, readonly DayRange[]>> = {},
+  membership: MembershipEdits = NO_MEMBERSHIP_EDITS,
 ): SharedEdits {
   return {
     periods: model.periods,
     daysOff: Object.fromEntries(
       Object.entries(daysOff).map(([id, list]) => [id, list.map((r) => ({ ...r }))]),
     ),
-    join: [],
-    leave: [],
+    join: [...membership.join],
+    leave: [...membership.leave],
+  };
+}
+
+/**
+ * The data with the join and leave edits on top (FR-018), so the screen shows them before Apply: a joined person
+ * has an entry at 0 h, a person who leaves has none. Sprints are taken in date order per team.
+ */
+export function withMembership(data: SharedData, edits: MembershipEdits): SharedData {
+  if (edits.join.length + edits.leave.length === 0) return data;
+  const order = (teamId: string): string[] =>
+    data.sprints
+      .filter((s) => s.teamId === teamId)
+      .sort((a, b) => a.start - b.start)
+      .map((s) => s.sprintId);
+  return {
+    ...data,
+    capacities: data.capacities.map((c) => {
+      const ids = participantsWithEdits({
+        read: c.people,
+        edits,
+        teamId: c.teamId,
+        sprintId: c.sprintId,
+        teamSprintIds: order(c.teamId),
+      });
+      return {
+        ...c,
+        people: Object.fromEntries(
+          ids.map((id) => [id, c.people[id] ?? { activities: { "": 0 }, daysOff: [] }]),
+        ),
+      };
+    }),
   };
 }
 
