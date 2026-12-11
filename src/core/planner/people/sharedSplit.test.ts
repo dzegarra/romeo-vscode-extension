@@ -469,3 +469,32 @@ describe("capacityDiff: join and leave (FR-018)", () => {
     expect(kept[0]?.remove).toBeUndefined();
   });
 });
+
+describe("activity sets of every process (plan Check 7)", () => {
+  // Activities are opaque keys: Agile and CMMI's list, Basic with none (""), an inherited custom one.
+  const sets: Record<string, string[]> = {
+    agile: ["Development", "Design", "Testing"],
+    cmmi: ["Development", "Requirements", "Testing"],
+    basic: [""],
+    inherited: ["Development", "Architecture"],
+  };
+  for (const [name, activities] of Object.entries(sets)) {
+    it(`${name}: 8 h per activity split 4 and 4 with no demand`, () => {
+      const hours = Object.fromEntries(activities.map((a) => [a, 8]));
+      const mk = (teamId: string): SplitSprint => ({
+        ...cap(teamId, `${teamId}1`, "2026-12-14", "2026-12-25", { juan: hours }),
+        items: [],
+      });
+      const diffs = capacityDiff({
+        sprints: [mk("A"), mk("B")],
+        periods: { juan: [{ start: "2026-12-14", end: "2026-12-25", hours }] },
+        today: FROM,
+        to: TO,
+      });
+      expect(diffs.map((x) => [x.teamId, x.new.activities])).toEqual([
+        ["A", Object.fromEntries(activities.map((a) => [a, 4]))],
+        ["B", Object.fromEntries(activities.map((a) => [a, 4]))],
+      ]);
+    });
+  }
+});

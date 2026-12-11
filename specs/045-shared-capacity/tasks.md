@@ -64,7 +64,7 @@
 
 ## Phase 8: Polish
 
-- [ ] T020 Add "Shared people and days off" to docs/guide/people-and-capacity.md; check `noProcessNames` over `core/planner/people/` and plan Check 7 (Agile, CMMI, Basic, inherited with a custom activity).
+- [x] T020 Add "Shared people and days off" to docs/guide/people-and-capacity.md; check `noProcessNames` over `core/planner/people/` and plan Check 7 (Agile, CMMI, Basic, inherited with a custom activity).
 - [ ] T021 Run `npm run check` once; fix what it reports; walk plan Checks 1–7 on the test org.
 
 ## Dependencies
