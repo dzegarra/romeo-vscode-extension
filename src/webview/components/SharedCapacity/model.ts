@@ -1,27 +1,64 @@
-// The Members capacity view's model (045/FR-001–FR-007, FR-020): what `planner/sharedBoard.ts` builds from the
+// The Members capacity view's model (045/FR-001–FR-005, FR-020): what `planner/sharedBoard.ts` builds from the
 // host's data and the screen draws. Positions are days (`Day`); an end is exclusive. Pure.
 import type { Cadence } from "../../../core/planner/cadences.ts";
 import type { Day } from "../../../core/planner/dates.ts";
-import type { Period } from "../../../core/planner/people/sharedSplit.ts";
-import { monthDay, rangeText } from "../PlannerAxis/PlannerAxis.tsx";
 
-/** In Azure DevOps (solid), proposed (dashed), edited and not applied (accent). */
-export type BlockStatus = "ado" | "proposed" | "edited";
-
-/** A team's part of a block: the thin strip under it. */
-export interface StripPart {
-  team: string;
+/** One activity's hours in a day or a team sprint; `key` "" is the unassigned activity. */
+export interface Segment {
+  key: string;
   hours: number;
 }
 
-/** Hours per day over a range of days: its height is `hours`. */
-export interface HourBlock {
-  start: Day;
-  end: Day;
+/** A team sprint's share of a day, for the day card (FR-002). */
+export interface CardRow {
+  team: string;
+  /** "Sprint 44"; for a team day off: "Team B day off". */
+  sprint: string;
+  /** The activities with hours, in activity order. */
+  segments: Segment[];
   hours: number;
-  status: BlockStatus;
-  strip: StripPart[];
+  /** Typed on this screen, not applied. */
+  edited: boolean;
+  teamOff?: boolean;
+}
+
+/** One working day in a person's header (FR-001): hours per activity and what makes them. */
+export interface DayBar {
+  day: Day;
+  /** "Thu Jan 14". */
+  label: string;
+  segments: Segment[];
+  total: number;
+  card: CardRow[];
+}
+
+/** A team sprint of a person as a bar in the team's lane (FR-003). */
+export interface SprintBar {
+  teamId: string;
+  sprintId: string;
+  name: string;
+  start: Day;
+  /** Exclusive. */
+  end: Day;
+  segments: Segment[];
+  total: number;
+  /** Typed on this screen, not applied. */
+  edited: boolean;
+  /** Ended before today: faded, locked. */
+  past: boolean;
+  /** No hours: "Add hours…". */
+  empty: boolean;
+  /** "Sprint 44 · <activity> 3, <activity> 1 · 4 h/day". */
   title: string;
+}
+
+/** One lane per team of the person. */
+export interface TeamLane {
+  teamId: string;
+  team: string;
+  bars: SprintBar[];
+  /** Where they take part (045/FR-018): Leave, and "not in Sprint 5–6" after the badge. */
+  part?: TeamPart;
 }
 
 /** Working days with no hours (FR-020). */
@@ -31,12 +68,27 @@ export interface Hole {
   text: string;
 }
 
-/** Days off, merged across the person's teams; `warning` when only some of the teams have them. */
+/**
+ * Days off, merged across the person's teams (045 T023): a band on the person's row, with no text on it. `warning`:
+ * a problem to show as a ⚠ (`problem` says it); `status`: not applied yet (edited) or taken off, not applied (removed).
+ */
 export interface OffBand {
   start: Day;
   end: Day;
-  label: string;
+  /** "Dec 24 – Jan 1". */
+  range: string;
+  /** ISO dates, end inclusive: the editor's fields. */
+  from: string;
+  to: string;
+  /** Position in the person's days-off list; none for a removed one. */
+  index?: number;
+  status?: "edited" | "removed";
   warning?: boolean;
+  /** "Off only in Team A. Apply adds it to Team B." or "Feb 15 is after Team A's last sprint (Sprint 46): not written." */
+  problem?: string;
+  /** "Team A Sprint 44, Team B Iteration 15": what Apply cuts it into. */
+  cuts: string;
+  /** What hovering the band (or its ⚠) says. */
   title: string;
 }
 
@@ -57,40 +109,11 @@ export interface DaysOffBeyondRow {
   text: string;
 }
 
-/** One activity of an opened person: its hours per period. */
-export interface ActivityRow {
-  key: string;
-  label: string;
-  blocks: HourBlock[];
-}
-
-/** What a team sprint gets; `avg`: the average of days with different hours (another cadence). */
-export interface GetBox {
-  start: Day;
-  end: Day;
-  hours: number;
-  avg: boolean;
-  title: string;
-}
-
-export interface TeamGets {
-  team: string;
-  boxes: GetBox[];
-}
-
-/** A sprint of one of the person's teams: where a selection snaps. */
-export interface SnapSprint {
-  team: string;
-  name: string;
-  start: Day;
-  end: Day;
-}
-
-/** A team of the person and where they take part (045/FR-018): "Team B: not in Sprint 5–6", and Leave. */
+/** A team of the person and where they take part (045/FR-018): Leave, and "not in Sprint 5–6" after the badge. */
 export interface TeamPart {
   teamId: string;
   team: string;
-  /** "Team B: not in Sprint 5–6"; none when they take part in every sprint shown. */
+  /** "not in Sprint 5–6" (the badge names the team); none when they take part in every sprint shown. */
   notIn?: string;
   /** The sprints they take part in, in date order: Leave "from a sprint on" offers them. */
   taking: { sprintId: string; name: string }[];
@@ -99,10 +122,12 @@ export interface TeamPart {
 export interface PersonRow {
   id: string;
   name: string;
-  /** Under the name: "8 h/day", "Team A only", "no history". */
-  sub: string;
   teams: string[];
-  blocks: HourBlock[];
+  /** Days over and under the daily target (FR-002), for the line under the name. */
+  over: number;
+  under: number;
+  /** The header: a bar per working day with hours, from the current sprint to the release's end. */
+  days: DayBar[];
   holes: Hole[];
   off: OffBand[];
   /** The ranges of the days-off rows: the typed list when the lead changed it, else the merged days read. */
@@ -111,14 +136,15 @@ export interface PersonRow {
   daysOffEdited: boolean;
   /** Typed parts beyond a team's last sprint. */
   daysOffBeyond: DaysOffBeyondRow[];
-  activities: ActivityRow[];
-  /** Activities with no hours: "3 more activities: no hours". */
-  moreActivities: number;
-  gets: TeamGets[];
-  /** The person's teams' sprints, in the order of the teams, to snap a selection to. */
-  snap: SnapSprint[];
-  /** Where they take part in each of their teams (FR-018). */
-  parts?: TeamPart[];
+  /** One lane per team they take part in or are a member of. */
+  lanes: TeamLane[];
+}
+
+/** An activity of the editor, in the process's order; `colour` is its index for `activityColor` (none: grey). */
+export interface ActivityInfo {
+  key: string;
+  label: string;
+  colour?: number;
 }
 
 export interface SharedModel {
@@ -133,64 +159,12 @@ export interface SharedModel {
   people: PersonRow[];
   /** The people with holes: the header's "N people with unplanned days". */
   unplanned: number;
-  /** The activities of the editor, in order ("" is the unassigned activity). */
-  activities: { key: string; label: string }[];
-  /** Each person's periods after proposals and edits: what `applyShared` sends. */
-  periods: Record<string, Period[]>;
-}
-
-/** The sprints a click or a drag covers, snapped to the person's teams' sprint starts and ends (FR-003). */
-export interface Selection {
-  start: Day;
-  end: Day;
-  /** "Sprint 45", or "Sprint 44 – Sprint 45". */
-  name: string;
-  /** "Team A · Jan 18 – 29". */
-  dates: string;
-  /** What the other teams do with it. */
-  notes: string[];
-}
-
-/** The sprint of the first team that covers `day`, else the next one that starts, else the last. */
-function sprintAt(snap: readonly SnapSprint[], day: Day): SnapSprint | undefined {
-  return (
-    snap.find((s) => s.start <= day && day <= s.end) ??
-    [...snap].filter((s) => s.start > day).sort((a, b) => a.start - b.start)[0] ??
-    [...snap].sort((a, b) => b.end - a.end)[0]
-  );
-}
-
-/** The selection from the day of the press to the day of the release (either order); undefined: no sprint. */
-export function selectionOf(
-  snap: readonly SnapSprint[],
-  a: Day,
-  b: Day,
-  today?: Day,
-): Selection | undefined {
-  const first = sprintAt(snap, Math.min(a, b));
-  const last = sprintAt(snap, Math.max(a, b));
-  if (!first || !last) return undefined;
-  // The same team's sprints from the first to the last; the others only for the notes.
-  const start = first.start;
-  const end = Math.max(last.end, first.end);
-  if (today !== undefined && end < today) return undefined;
-  const mine = snap.filter(
-    (s) => s.team === first.team && s.start >= start && s.end <= end && s.end >= start,
-  );
-  const names = mine.map((s) => s.name);
-  const name = names.length > 1 ? `${names[0] ?? ""} – ${names.at(-1) ?? ""}` : (names[0] ?? "");
-  const notes: string[] = [];
-  for (const team of new Set(snap.map((s) => s.team))) {
-    if (team === first.team) continue;
-    const over = snap.filter((s) => s.team === team && s.end >= start && s.start <= end);
-    if (over.length === 0) continue;
-    const aligned = over[0]?.start === start && over.at(-1)?.end === end;
-    notes.push(
-      `${team}: ${over.map((s) => s.name).join(", ")} from ${monthDay(start)}` +
-        (aligned ? "" : " (gets the average of its days)"),
-    );
-  }
-  return { start, end, name, dates: `${first.team} · ${rangeText(start, end)}`, notes };
+  /** The working days of the weeks ("Monday"…), to count days. */
+  workingDays?: readonly string[];
+  /** The daily target in hours (`planner.dailyTarget`): the dashed line and the scale (FR-002). */
+  dailyTarget: number;
+  /** The activities in the process's order, then any others in use; "" (unassigned) is grey. */
+  activities: ActivityInfo[];
 }
 
 /** "Sprint 5–6" for consecutive sprints named alike, else "A – B"; several runs are joined by commas. */
@@ -208,4 +182,103 @@ export function sprintRunsText(
       return a && b && a[1] === b[1] ? `${first}–${b[2] ?? ""}` : `${first} – ${last}`;
     })
     .join(", ");
+}
+
+/** The two days of a drag, first to last. */
+export const orderedDays = (a: Day, b: Day): { first: Day; last: Day } => ({
+  first: Math.min(a, b),
+  last: Math.max(a, b),
+});
+
+/** One day of the calendar popover (T024). */
+export interface CalendarDay {
+  day: Day;
+  /** Day of the month. */
+  date: number;
+  weekend: boolean;
+  /** Before today or after the board's last day: not editable. */
+  outside: boolean;
+  today: boolean;
+  /** The band that covers it: as read (`off`), added or changed (`edited`), taken off (`removed`). */
+  status?: "off" | "edited" | "removed";
+  /** A problem on its band: a dot. */
+  warning?: boolean;
+  /** The band's position in the person's list (none for a removed one). */
+  index?: number;
+}
+
+export interface CalendarMonth {
+  key: string;
+  /** "December 2026". */
+  title: string;
+  /** Empty cells before the 1st (the week starts on Monday). */
+  lead: number;
+  days: CalendarDay[];
+}
+
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const DAY_MS = 86_400_000;
+
+/** The months from `from` to `to`, each day with the status of the band that covers it. */
+export function calendarMonths(input: {
+  from: Day;
+  to: Day;
+  today: Day;
+  bands: readonly OffBand[];
+}): CalendarMonth[] {
+  const { from, to, today, bands } = input;
+  const start = new Date(from * DAY_MS);
+  const out: CalendarMonth[] = [];
+  let y = start.getUTCFullYear();
+  let m = start.getUTCMonth();
+  for (;;) {
+    const first = Math.round(Date.UTC(y, m, 1) / DAY_MS);
+    if (first > to) break;
+    const count = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    const days: CalendarDay[] = [];
+    for (let i = 0; i < count; i++) {
+      const day = first + i;
+      // A removed band never hides one that stands.
+      const band =
+        bands.find((b) => b.status !== "removed" && b.start <= day && day < b.end) ??
+        bands.find((b) => b.start <= day && day < b.end);
+      const wd = (((day + 4) % 7) + 7) % 7;
+      days.push({
+        day,
+        date: i + 1,
+        weekend: wd === 0 || wd === 6,
+        outside: day < today || day > to,
+        today: day === today,
+        ...(band ? { status: band.status ?? ("off" as const) } : {}),
+        ...(band?.warning ? { warning: true } : {}),
+        ...(band?.index === undefined ? {} : { index: band.index }),
+      });
+    }
+    const wd = (((first + 4) % 7) + 7) % 7;
+    out.push({
+      key: `${String(y)}-${String(m + 1)}`,
+      title: `${MONTHS[m] ?? ""} ${String(y)}`,
+      lead: (wd + 6) % 7,
+      days,
+    });
+    m++;
+    if (m > 11) {
+      m = 0;
+      y++;
+    }
+  }
+  return out;
 }

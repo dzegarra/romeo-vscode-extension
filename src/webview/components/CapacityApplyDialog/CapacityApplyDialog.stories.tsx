@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { CapacityDiff } from "../../../core/planner/people/sharedSplit.ts";
+import type { CapacityDiff } from "../../../core/planner/people/memberEdits.ts";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { CapacityApplyDialog, type CapacityApplyLabels } from "./CapacityApplyDialog.tsx";
@@ -93,10 +93,10 @@ export const UpToDate: Story = {
 /** Capacity Off (equal split), and what cannot be written: dates, projected, permission, days off beyond. */
 export const LeftOut: Story = {
   args: {
-    note: "Equal split: capacity is Off, no demand read",
+    note: "A note of the preview",
     state: {
       kind: "preview",
-      diffs: DIFFS.slice(2, 3).map((d) => ({ ...d, equalActivities: ["Development"] })),
+      diffs: DIFFS.slice(2, 3),
       leftOut: LEFT,
       upToDate: 0,
       daysOffBeyond: BEYOND,

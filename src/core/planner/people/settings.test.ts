@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanConversion, readCapacitySettings } from "./settings";
+import { cleanConversion, cleanSharedSettings, readCapacitySettings } from "./settings";
 
 const KEY = "org/proj";
 
@@ -78,6 +78,19 @@ describe("readCapacitySettings", () => {
     expect(readCapacitySettings({ [KEY]: { hiddenPeople: [] } }, KEY)).not.toHaveProperty(
       "hiddenPeople",
     );
+  });
+
+  it("the shared settings fall back to 8 h and Ctrl when invalid (045/FR-021)", () => {
+    expect(cleanSharedSettings(undefined, undefined)).toEqual({
+      dailyTarget: 8,
+      repeatModifier: "ctrl",
+    });
+    expect(cleanSharedSettings(6.5, "shift")).toEqual({
+      dailyTarget: 6.5,
+      repeatModifier: "shift",
+    });
+    expect(cleanSharedSettings(0, "meta")).toEqual({ dailyTarget: 8, repeatModifier: "ctrl" });
+    expect(cleanSharedSettings("9", "alt")).toEqual({ dailyTarget: 8, repeatModifier: "alt" });
   });
 
   it("velocity sprints are a whole number of at least 1", () => {

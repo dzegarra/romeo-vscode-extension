@@ -1,21 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { parseDay, type Day } from "../../core/planner/dates.ts";
-import type { PeriodEdit } from "../../core/planner/people/sharedSplit.ts";
-import { selectionOf } from "../components/SharedCapacity/model.ts";
-import type { CapacityDiff } from "../../core/planner/people/sharedSplit.ts";
+import type { CapacityDiff } from "../../core/planner/people/memberEdits.ts";
 import {
   addDaysOff,
+  changeDaysOff,
   applyEditsOf,
   applyLabelsOf,
   buildSharedModel,
   checkDaysOff,
-  demandNote,
   removeDaysOff,
   sortedPreview,
   withMembership,
 } from "./sharedBoard.ts";
 import {
   SHARED_ACTIVITIES,
+  SHARED_BUSY,
   SHARED_DATA,
   SHARED_NAMES,
   SHARED_RELEASE_END,
@@ -23,7 +22,7 @@ import {
 } from "./sharedFixtures.ts";
 
 const d = (iso: string): Day => parseDay(iso) as Day;
-const model = (edits: Record<string, PeriodEdit[]> = {}) =>
+const model = () =>
   buildSharedModel({
     data: SHARED_DATA,
     today: SHARED_TODAY,
@@ -31,7 +30,6 @@ const model = (edits: Record<string, PeriodEdit[]> = {}) =>
     releaseName: "R3",
     names: SHARED_NAMES,
     activities: SHARED_ACTIVITIES,
-    edits,
   });
 const person = (m: ReturnType<typeof model>, id: string) => {
   const found = m.people.find((p) => p.id === id);
@@ -53,74 +51,104 @@ describe("buildSharedModel", () => {
     expect(person(m, "u3").holes.map((h) => h.text)).toEqual([
       "no hours · Iteration 15, Sprint 45",
     ]);
-    expect(person(m, "u4").holes.map((h) => h.text)).toEqual([
-      "no hours planned in R3 · select sprints to add hours",
-    ]);
+    expect(person(m, "u4").holes.map((h) => h.text)).toEqual(["no hours planned in R3"]);
     expect(person(m, "you").holes).toEqual([]);
   });
 
-  it("draws read hours solid with the teams' parts, proposals dashed", () => {
-    const m = model();
-    const you = person(m, "you");
-    expect(you.blocks).toHaveLength(1);
-    expect(you.blocks[0]).toMatchObject({ hours: 8, status: "ado" });
-    expect(you.blocks[0]?.strip).toEqual([
-      { team: "Team A", hours: 6 },
-      { team: "Team B", hours: 2 },
+  it("draws a bar per working day with hours, stacked by activity, with the day's card (FR-001)", () => {
+    const you = person(model(), "you");
+    // Mon Dec 14: Team A 6 + Team B 2 in Development.
+    const day = you.days.find((b) => b.day === d("2026-12-14"));
+    expect(day).toMatchObject({ total: 8, label: "Mon Dec 14" });
+    expect(day?.segments).toEqual([{ key: "Development", hours: 8 }]);
+    expect(day?.card.map((r) => [r.team, r.sprint, r.hours])).toEqual([
+      ["Team A", "Sprint 42", 6],
+      ["Team B", "Iteration 13", 2],
     ]);
-    expect(person(m, "u3").blocks.map((b) => b.status)).toEqual(["ado", "ado", "proposed"]);
+    // No bar on a weekend or a day off (Dec 24 on).
+    expect(you.days.some((b) => b.day === d("2026-12-19"))).toBe(false);
+    expect(you.days.some((b) => b.day === d("2026-12-25"))).toBe(false);
+  });
+
+  it("counts the days over and under the target (FR-002)", () => {
+    const m = model();
+    expect(m.dailyTarget).toBe(8);
+    expect(person(m, "you").over).toBe(0);
+    expect(person(m, "you").under).toBe(5);
+    expect(person(m, "u3").under).toBeGreaterThan(0);
+    const busy = buildSharedModel({
+      data: SHARED_BUSY,
+      today: SHARED_TODAY,
+      releaseEnd: SHARED_RELEASE_END,
+      activities: SHARED_ACTIVITIES,
+    });
+    expect(person(busy, "u5").over).toBeGreaterThan(0);
+    expect(person(busy, "u5").days.find((b) => b.day === d("2027-01-20"))?.total).toBe(18);
+  });
+
+  it("colours the activities in the process's order, all of them whatever is in use", () => {
+    const m = model();
+    expect(m.activities.map((a) => [a.key, a.colour])).toEqual(
+      SHARED_ACTIVITIES.map((k, i) => [k, i]),
+    );
+  });
+
+  it("draws a lane per team with a bar per team sprint (FR-003)", () => {
+    const u2 = person(model(), "u2");
+    expect(u2.lanes.map((l) => l.team)).toEqual(["Team A", "Team B"]);
+    const a = u2.lanes[0];
+    expect(a?.bars.map((b) => b.name)).toEqual([
+      "Sprint 42",
+      "Sprint 43",
+      "Sprint 44",
+      "Sprint 45",
+      "Sprint 46",
+    ]);
+    expect(a?.bars[0]).toMatchObject({
+      total: 5,
+      segments: [
+        { key: "Development", hours: 3 },
+        { key: "Analysis", hours: 2 },
+      ],
+      edited: false,
+      empty: false,
+      past: false,
+      end: d("2026-12-19"),
+    });
+    // Sprint 46 has no read capacity: "Add hours…".
+    expect(a?.bars[4]).toMatchObject({ empty: true, total: 0 });
+  });
+
+  it("marks past sprints and the typed ones (FR-003)", () => {
+    const m = buildSharedModel({
+      data: SHARED_DATA,
+      today: d("2027-01-06"),
+      releaseEnd: SHARED_RELEASE_END,
+      activities: SHARED_ACTIVITIES,
+      hoursEdits: { u2: { "a/44": { Development: 3, Analysis: 1, Testing: 1 } } },
+    });
+    const bars = person(m, "u2").lanes[0]?.bars ?? [];
+    expect(bars.find((b) => b.sprintId === "44")).toMatchObject({ edited: true, total: 5 });
+    expect(bars.find((b) => b.sprintId === "44")?.segments.map((g) => g.key)).toEqual([
+      "Development",
+      "Analysis",
+      "Testing",
+    ]);
+    expect(bars.find((b) => b.sprintId === "43")?.past).toBe(true);
+    expect(bars.find((b) => b.sprintId === "45")?.past).toBe(false);
+    // The card marks the typed sprint.
+    const day = person(m, "u2").days.find((b) => b.day === d("2027-01-14"));
+    expect(day?.card.find((r) => r.sprint === "Sprint 44")?.edited).toBe(true);
   });
 
   it("shows days off, warning when only some teams have them", () => {
     const off = person(model(), "you").off;
-    expect(off.map((o) => o.label)).toEqual(["Off", expect.stringContaining("off only in Team A")]);
+    expect(off.map((o) => o.range)).toEqual(["Dec 24 – Jan 1", "Jan 11 – 15"]);
+    expect(off[0]?.warning).toBeUndefined();
+    expect(off[0]?.title).toBe("Dec 24 – Jan 1 · days off");
     expect(off[1]?.warning).toBe(true);
-  });
-
-  it("an added period is an edited block inside the one it cuts, and a team sprint crossing it gets the average", () => {
-    const edit: PeriodEdit = {
-      kind: "add",
-      start: "2027-01-04",
-      end: "2027-01-15",
-      hours: { Development: 3, Analysis: 1 },
-    };
-    const m = model({ u2: [edit] });
-    const u2 = person(m, "u2");
-    expect(u2.blocks.map((b) => [b.hours, b.status])).toEqual([
-      [8, "ado"],
-      [4, "edited"],
-      [8, "ado"],
-    ]);
-    expect(m.periods["u2"]?.map((p) => p.edited ?? false)).toEqual([false, true, false]);
-    const crossed = u2.gets.flatMap((g) => g.boxes).filter((b) => b.avg);
-    expect(crossed.length).toBeGreaterThan(0);
-    expect(crossed[0]?.title).toMatch(/crosses .*days at .* h, so .* h\/day is written/);
-  });
-
-  it("a change edits the period's hours and a remove gives its days back", () => {
-    const add: PeriodEdit = {
-      kind: "add",
-      start: "2027-01-04",
-      end: "2027-01-15",
-      hours: { Development: 3, Analysis: 1 },
-    };
-    const changed = person(
-      model({ u2: [add, { kind: "change", start: "2027-01-04", hours: { Development: 2 } }] }),
-      "u2",
-    );
-    expect(changed.blocks.map((b) => [b.hours, b.status])).toEqual([
-      [8, "ado"],
-      [2, "edited"],
-      [8, "ado"],
-    ]);
-    const removed = person(model({ u2: [add, { kind: "remove", start: "2027-01-04" }] }), "u2");
-    expect(removed.blocks.map((b) => [b.hours, b.status])).toEqual([[8, "ado"]]);
-  });
-
-  it("lists the activities of an opened person and counts the others", () => {
-    const u2 = person(model(), "u2");
-    expect(u2.activities.map((a) => a.label)).toEqual(["Development", "Analysis"]);
-    expect(u2.moreActivities).toBe(3);
+    expect(off[1]?.problem).toBe("Off only in Team A. Apply adds it to Team B.");
+    expect(off[1]?.cuts).toBe("Team A Sprint 44, Team B Iteration 15");
   });
 
   it("is empty with no sprint", () => {
@@ -131,27 +159,6 @@ describe("buildSharedModel", () => {
     });
     expect(m.people).toEqual([]);
     expect(m.cadences).toEqual([]);
-  });
-});
-
-describe("selectionOf", () => {
-  const snap = () => person(model(), "u2").snap;
-
-  it("a click takes the sprint of the first team and says what the others do", () => {
-    const sel = selectionOf(snap(), d("2027-01-20"), d("2027-01-20"));
-    expect(sel).toMatchObject({ start: d("2027-01-18"), end: d("2027-01-29"), name: "Sprint 45" });
-    expect(sel?.dates).toBe("Team A · Jan 18 – 29");
-    expect(sel?.notes).toEqual(["Team B: Iteration 15 from Jan 18 (gets the average of its days)"]);
-  });
-
-  it("a drag across sprints, in either direction, snaps to their starts and ends", () => {
-    const sel = selectionOf(snap(), d("2027-01-20"), d("2027-01-05"));
-    expect(sel).toMatchObject({ start: d("2027-01-04"), end: d("2027-01-29") });
-    expect(sel?.name).toBe("Sprint 44 – Sprint 45");
-  });
-
-  it("nothing before today", () => {
-    expect(selectionOf(snap(), d("2026-12-08"), d("2026-12-08"), d("2027-01-04"))).toBeUndefined();
   });
 });
 
@@ -196,11 +203,6 @@ describe("Apply dialog helpers", () => {
       "zed",
     ]);
   });
-
-  it("names what the demand was split by", () => {
-    expect(demandNote("taskHours")).toContain("Task hours");
-    expect(demandNote(undefined)).toBeUndefined();
-  });
 });
 
 describe("days off (T012)", () => {
@@ -233,11 +235,42 @@ describe("days off (T012)", () => {
     const you = person(withOff({ you: list }), "you");
     expect(you.daysOffEdited).toBe(true);
     expect(you.daysOff.map((r) => r.warning)).toEqual([undefined, undefined]);
-    expect(you.off).toHaveLength(2);
+    expect(you.off.filter((o) => o.status !== "removed")).toHaveLength(2);
     // Team A and Team B read nothing after Jan 29.
     expect(you.daysOffBeyond).toEqual([
       { team: "Team A", text: "Feb 8 – 16" },
       { team: "Team B", text: "Feb 8 – 16" },
+    ]);
+  });
+
+  it("a typed list marks the bands added or changed, and the ones taken off", () => {
+    const xmas = { start: "2026-12-24", end: "2027-01-01" };
+    const off = person(
+      withOff({ you: [xmas, { start: "2027-01-21", end: "2027-01-22" }] }),
+      "you",
+    ).off;
+    expect(off.map((o) => [o.range, o.status, o.index])).toEqual([
+      ["Dec 24 – Jan 1", undefined, 0],
+      ["Jan 21 – 22", "edited", 1],
+      ["Jan 11 – 15", "removed", undefined],
+    ]);
+    expect(off[2]?.title).toBe("Jan 11 – 15 · days off · removed, not applied");
+  });
+
+  it("names the part after a team's last sprint as the band's problem", () => {
+    const off = person(withOff({ you: [{ start: "2027-02-08", end: "2027-02-16" }] }), "you").off;
+    expect(off[0]?.warning).toBe(true);
+    expect(off[0]?.problem).toContain("is after Team A's last sprint (Sprint 46): not written.");
+  });
+
+  it("changes a range by index; ranges that touch or overlap merge", () => {
+    const a = { start: "2027-01-11", end: "2027-01-15" };
+    const b = { start: "2027-01-20", end: "2027-01-22" };
+    expect(changeDaysOff([a, b], 1, { start: "2027-01-16", end: "2027-01-22" })).toEqual([
+      { start: "2027-01-11", end: "2027-01-22" },
+    ]);
+    expect(addDaysOff([a], { start: "2027-01-14", end: "2027-01-18" })).toEqual([
+      { start: "2027-01-11", end: "2027-01-18" },
     ]);
   });
 

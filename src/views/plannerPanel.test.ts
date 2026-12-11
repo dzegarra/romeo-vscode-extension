@@ -154,34 +154,6 @@ describe("PlannerPanel", () => {
     expect(panels[0]?.posted.at(-1)).toEqual({ type: "capacityLoading", loading: false });
   });
 
-  it("sends the shared-split marker with each capacity, 0 while Off (045/FR-014)", () => {
-    const count = { value: 2 };
-    const capacity: { value: CapacityData | undefined } = {
-      value: { mode: "taskHours", availability: [], loads: [], velocity: [], activities: [] },
-    };
-    const panels: FakePanel[] = [];
-    const panel = new PlannerPanel({
-      createPanel: () => {
-        const p = new FakePanel();
-        panels.push(p);
-        return p;
-      },
-      plan: () => plan([1]),
-      loading: () => false,
-      error: () => undefined,
-      capacity: () => capacity.value,
-      sharedOutOfDate: () => count.value,
-      lockAfterMinutes: () => 5,
-    });
-    panel.open();
-    panels[0]?.post({ type: "ready" });
-    panel.sendCapacity();
-    expect(panels[0]?.posted.at(-1)).toEqual({ type: "sharedOutOfDate", count: 2 });
-    capacity.value = { availability: [], loads: [], velocity: [], activities: [] };
-    panel.sendCapacity();
-    expect(panels[0]?.posted.at(-1)).toEqual({ type: "sharedOutOfDate", count: 0 });
-  });
-
   it("ignores invalid messages", () => {
     const { panel, panels, onMessage } = setup();
     panel.open();
@@ -484,15 +456,15 @@ describe("plannerFeatureHandler", () => {
       });
       return { run, sh, writer };
     };
-    const edits = { periods: {}, daysOff: {}, join: [], leave: [] };
+    const edits = { hours: {}, daysOff: {}, join: [], leave: [] };
 
     it("routes the screen's messages to the shared handler", async () => {
       const t = setup();
-      await t.run({ type: "sharedNeeded", past: true });
+      await t.run({ type: "sharedNeeded" });
       await t.run({ type: "applyShared", edits });
       await t.run({ type: "confirmApply" });
       await t.run({ type: "cancelApply" });
-      expect(t.sh.data).toHaveBeenCalledWith(true);
+      expect(t.sh.data).toHaveBeenCalled();
       expect(t.sh.preview).toHaveBeenCalledWith(edits);
       expect(t.sh.confirm).toHaveBeenCalled();
       expect(t.sh.cancel).toHaveBeenCalled();

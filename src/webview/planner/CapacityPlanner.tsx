@@ -7,7 +7,6 @@ import {
   EstimateCard,
   MoveDialog,
   PeopleBoard,
-  DaysOffRanges,
   SharedCapacity,
   TimelineFooter,
   ViewState,
@@ -37,6 +36,8 @@ interface Saved {
   open?: string[];
   /** The Members capacity view (045) is the one shown. */
   members?: boolean;
+  /** The width of the people column of Members capacity (T025). */
+  labelWidth?: number;
 }
 
 export interface CapacityPlannerProps {
@@ -69,7 +70,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   // The capacity read runs (the host says so); the footer and Refresh show it.
   const [capacityBusy, setCapacityBusy] = useState(false);
   // Shared people whose capacities differ from the split (045/FR-014), and Apply… clicked in the header meanwhile.
-  const [outOfDate, setOutOfDate] = useState(0);
   const [applyAfter, setApplyAfter] = useState(false);
   // The people filter: the keys left out, as saved in the project's settings (shown at once when ticked).
   const [hidden, setHidden] = useState<readonly string[]>([]);
@@ -134,9 +134,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
         switch (m?.type) {
           case "capacity":
             setCapacity(m);
-            break;
-          case "sharedOutOfDate":
-            setOutOfDate(m.count);
             break;
           case "capacityLoading":
             setCapacityBusy(m.loading);
@@ -332,11 +329,11 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                   },
                 }
               : {})}
-            {...(outOfDate > 0 || shared.edited
+            {...(shared.edited
               ? {
                   outOfDate: {
                     // Pending edits (an Add from a sprint's people popup) also need Apply.
-                    count: Math.max(outOfDate, shared.edited ? 1 : 0),
+                    count: 1,
                     // Opens the Members capacity view and its Apply preview once its data is in.
                     onApply: () => {
                       setApplyAfter(true);
@@ -385,22 +382,15 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               state={shared.state}
               {...(shared.model ? { model: shared.model } : {})}
               {...(error ? { error } : {})}
+              bars={shared.bars}
               onRetry={shared.retry}
-              onSave={shared.save}
               onLeave={shared.leave}
-              // T012: the days-off range rows of an opened person (opened by a click on a days-off band).
-              renderDaysOff={(person, board) => (
-                <DaysOffRanges
-                  person={person.name}
-                  ranges={person.daysOff}
-                  beyond={person.daysOffBeyond}
-                  x={board.x}
-                  width={board.width}
-                  check={(range) => shared.checkDaysOff(person.id, range)}
-                  onAdd={(range) => shared.addDaysOff(person.id, range)}
-                  onRemove={(index) => shared.removeDaysOff(person.id, index)}
-                />
-              )}
+              // T023, T024: days off are edited on the person's row; nothing is written before Apply.
+              onAddDaysOff={shared.addDaysOff}
+              onChangeDaysOff={shared.changeDaysOff}
+              onRemoveDaysOff={shared.removeDaysOff}
+              {...(saved.labelWidth ? { labelWidth: saved.labelWidth } : {})}
+              onLabelWidth={(labelWidth) => setSaved({ labelWidth })}
             />
           ) : board ? (
             <PeopleBoard
@@ -490,7 +480,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
           <CapacityApplyDialog
             state={shared.dialog.state}
             labels={shared.dialog.labels}
-            {...(shared.dialog.note ? { note: shared.dialog.note } : {})}
             onConfirm={shared.confirm}
             onCancel={shared.cancel}
             onRetry={shared.apply}

@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { cleanSharedSettings, type SharedSettings } from "../core/planner/people/settings";
 import type { TimelineView } from "../core/timeline/types";
 import { normalizeZoom, normalizeZoomModifier } from "../core/timeline/zoom";
 import { DEFAULT_DONE_FOR_DEPENDENCIES } from "../core/links/openPredecessors";
@@ -436,6 +437,13 @@ export const plannerCapacitySetting = (): unknown => config().get<unknown>("plan
 
 export const plannerDaysOffInMeters = (): boolean =>
   config().get<boolean>("planner.daysOffInMeters") === true;
+
+/** 045/FR-021: the daily target and the repeat modifier of the Members capacity view. */
+export const plannerSharedSettings = (): SharedSettings =>
+  cleanSharedSettings(
+    config().get<unknown>("planner.dailyTarget"),
+    config().get<unknown>("planner.repeatModifier"),
+  );
 
 export const plannerLockMinutes = (): number => {
   const n = config().get<number>("planner.lockAfterMinutes");

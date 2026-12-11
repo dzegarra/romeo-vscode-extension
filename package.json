@@ -1842,6 +1842,26 @@
             "scope": "application",
             "order": 9,
             "markdownDescription": "The load meters of the planner count days off: the capacity of a person with days off is shown reduced, as the Capacity page does."
+          },
+          "romeo-azdo.planner.dailyTarget": {
+            "type": "number",
+            "default": 8,
+            "exclusiveMinimum": 0,
+            "scope": "application",
+            "order": 10,
+            "markdownDescription": "Hours per day a person is expected to be planned in the Members capacity view: the dashed target line. The same for everyone."
+          },
+          "romeo-azdo.planner.repeatModifier": {
+            "type": "string",
+            "enum": [
+              "ctrl",
+              "alt",
+              "shift"
+            ],
+            "default": "ctrl",
+            "scope": "application",
+            "order": 11,
+            "markdownDescription": "The key that, held while changing an activity's hours on a bar, repeats the same step on the person's other team sprints covering that day."
           }
         }
       },

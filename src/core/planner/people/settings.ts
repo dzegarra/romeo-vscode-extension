@@ -121,3 +121,23 @@ export function readCapacitySettings(raw: unknown, projectKey: string): ProjectC
     ...(hiddenPeople.length ? { hiddenPeople } : {}),
   };
 }
+
+// ---- The two settings of the Members capacity view (045/FR-021): project-wide, no personal data.
+
+export type RepeatModifier = "ctrl" | "alt" | "shift";
+
+export interface SharedSettings {
+  /** Hours per day a person is expected to be planned (> 0). */
+  dailyTarget: number;
+  repeatModifier: RepeatModifier;
+}
+
+export const DEFAULT_DAILY_TARGET = 8;
+
+/** The raw values of `planner.dailyTarget` and `planner.repeatModifier`; a bad value falls back to its default. */
+export function cleanSharedSettings(target: unknown, modifier: unknown): SharedSettings {
+  return {
+    dailyTarget: positive(target, DEFAULT_DAILY_TARGET),
+    repeatModifier: modifier === "alt" || modifier === "shift" ? modifier : "ctrl",
+  };
+}

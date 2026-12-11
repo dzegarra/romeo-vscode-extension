@@ -238,6 +238,8 @@ export function usePlannerScroll(
     let wheel = 0;
     let reset: number | undefined;
     const onWheel = (event: WheelEvent): void => {
+      // A bar of the Members capacity view took it (045/FR-009: Ctrl + wheel over bars never zooms).
+      if (event.defaultPrevented) return;
       if (!isZoomWheel(event, "ctrl", IS_MAC)) return;
       event.preventDefault();
       const unit = [1, 33, 400].at(event.deltaMode) ?? 1;
@@ -275,7 +277,9 @@ export function usePlannerScroll(
         event.button !== 0 ||
         event.pointerType !== "mouse" ||
         onBar ||
-        target?.closest('button, a, input, select, [role="button"], [role="dialog"], [data-nopan]')
+        target?.closest(
+          'button, a, input, select, [role="button"], [role="dialog"], [role="separator"], [data-nopan]',
+        )
       )
         return;
       drag = {

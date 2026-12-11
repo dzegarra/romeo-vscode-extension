@@ -1,3 +1,4 @@
+import "./LabelResizer.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DEFAULT_LABEL_WIDTH,
@@ -5,7 +6,7 @@ import {
   clampLabelWidth,
   maxLabelWidth,
   widthAfterKey,
-} from "../../core/timeline/labelWidth";
+} from "../core/timeline/labelWidth";
 
 // The resize handle of the pinned label column (014 T040): a focusable vertical separator on the
 // right edge of the column. `width` is the applied width; `onResize` is live, `onCommit` fires at
@@ -16,12 +17,20 @@ const RESIZING = "tl-resizing";
 
 interface Props {
   width: number;
+  /** What a double-click and Enter reset to (default: the timeline's 300 px). */
+  defaultWidth?: number;
   panelWidth: number;
   onResize: (width: number) => void;
   onCommit: (width: number) => void;
 }
 
-export function LabelResizer({ width, panelWidth, onResize, onCommit }: Props) {
+export function LabelResizer({
+  width,
+  defaultWidth = DEFAULT_LABEL_WIDTH,
+  panelWidth,
+  onResize,
+  onCommit,
+}: Props) {
   const [active, setActive] = useState(false);
   const drag = useRef<{ x: number; start: number } | undefined>(undefined);
   const latest = useRef(width);
@@ -87,7 +96,7 @@ export function LabelResizer({ width, panelWidth, onResize, onCommit }: Props) {
         stop();
         onResize(d.start);
       }}
-      onDoubleClick={() => change(clampLabelWidth(DEFAULT_LABEL_WIDTH, panelWidth), true)}
+      onDoubleClick={() => change(clampLabelWidth(defaultWidth, panelWidth), true)}
       onKeyDown={(e) => {
         const d = drag.current;
         if (e.key === "Escape" && d) {
@@ -96,7 +105,10 @@ export function LabelResizer({ width, panelWidth, onResize, onCommit }: Props) {
           onResize(d.start);
           return;
         }
-        const next = widthAfterKey(e.key, latest.current, panelWidth);
+        const next =
+          e.key === "Enter"
+            ? clampLabelWidth(defaultWidth, panelWidth)
+            : widthAfterKey(e.key, latest.current, panelWidth);
         if (next === undefined) return;
         e.preventDefault();
         change(next, false);

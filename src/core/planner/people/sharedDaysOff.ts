@@ -4,7 +4,7 @@
 import { dayToIso, parseDay, type Day } from "../dates";
 import { expandRanges, type DayRange } from "../../team/daysOff";
 import { takesPartIn } from "./participation";
-import type { TeamSprintRead } from "./sharedSplit";
+import type { TeamSprintRead } from "./memberEdits";
 
 type Sprint = Pick<TeamSprintRead, "teamId" | "sprintId" | "start" | "end" | "people">;
 
@@ -120,6 +120,8 @@ export function daysOffInSprint(input: {
   sprints: readonly Sprint[];
   personId: string;
   edit?: readonly DayRange[];
+  /** Days before it are left as read: only today on is copied, typed or removed. */
+  today?: Day;
 }): DayRange[] {
   const { sprint, personId } = input;
   const old = sprint.people[personId]?.daysOff ?? [];
@@ -128,7 +130,8 @@ export function daysOffInSprint(input: {
       ? toDays(input.edit)
       : theirs(input.sprints, personId).flatMap((s) => daysIn(s, personId)),
   );
-  const inside = (d: Day): boolean => sprint.start <= d && d <= sprint.end;
+  const from = Math.max(sprint.start, input.today ?? sprint.start);
+  const inside = (d: Day): boolean => from <= d && d <= sprint.end;
   const oldDays = toDays(old);
   const oldInside = new Set(oldDays.filter(inside));
   const next = new Set([...wanted].filter(inside));

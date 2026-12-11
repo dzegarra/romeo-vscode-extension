@@ -9,8 +9,17 @@ import {
   type LeaveEdit,
   type MembershipEdits,
 } from "../../core/planner/people/participation.ts";
-import type { PeriodEdit } from "../../core/planner/people/sharedSplit.ts";
+import {
+  dragActivities,
+  dragSteps,
+  removeActivity,
+  sprintKey,
+  stepActivity,
+  type Hours,
+  type SharedEdits,
+} from "../../core/planner/people/memberEdits.ts";
 import type { DayRange } from "../../core/team/daysOff.ts";
+import type { BarAddress, BarEdits } from "../components/SharedCapacity/SharedCapacity.tsx";
 import type { SharedModel } from "../components/SharedCapacity/model.ts";
 import type {
   CapacityData,
@@ -28,8 +37,8 @@ import {
   applyLabelsOf,
   addDaysOff,
   buildSharedModel,
+  changeDaysOff,
   checkDaysOff,
-  demandNote,
   withMembership,
   removeDaysOff,
   sortedPreview,
@@ -55,15 +64,17 @@ export interface SharedCapacityState {
   /** `reading` until the host's `sharedData` arrives; `error` when the read failed. */
   state: "reading" | "ready" | "empty" | "error";
   model: SharedModel | undefined;
-  /** The lead's period edits are held (Discard edits is shown). */
+  /** The lead's edits are held (Discard edits is shown). */
   edited: boolean;
-  /** Save or Remove in the editor: one more period edit (add, change, remove) for the person. */
-  save: (personId: string, edit: PeriodEdit) => void;
   /** Add a range to a person's days off (their whole list is then held until Apply). */
   addDaysOff: (personId: string, range: DayRange) => void;
+  /** Replaces the range at `index` of the person's list (an end dragged, new dates typed). */
+  changeDaysOff: (personId: string, index: number, range: DayRange) => void;
   removeDaysOff: (personId: string, index: number) => void;
   /** What the adding row says about typed dates: end before start, parts beyond a team's last sprint. */
   checkDaysOff: (personId: string, range: DayRange) => { error?: string; beyond: string[] };
+  /** The hours typed on the bars (FR-006, FR-007) are held until Apply. */
+  bars: BarEdits;
   /** The join and leave edits held until Apply (FR-018). */
   membership: MembershipEdits;
   /** Adds a person to a team's sprint only, or from that sprint on (a 0 h entry, then the split gives their share). */
@@ -76,7 +87,7 @@ export interface SharedCapacityState {
   /** Apply…: asks the host for the preview (`applyShared`); the Apply dialog answers it. */
   apply: () => void;
   /** The Apply dialog: undefined while it is closed. */
-  dialog: { state: CapacityApplyState; labels: CapacityApplyLabels; note?: string } | undefined;
+  dialog: { state: CapacityApplyState; labels: CapacityApplyLabels } | undefined;
   confirm: () => void;
   cancel: () => void;
   retry: () => void;
@@ -99,15 +110,15 @@ export function useSharedCapacity(input: {
 }): SharedCapacityState {
   const { active, send, plan, capacity, today, error } = input;
   const [data, setData] = useState<SharedData | undefined>();
-  const [edits, setEdits] = useState<Record<string, PeriodEdit[]>>({});
   const [daysOff, setDaysOff] = useState<Record<string, DayRange[]>>({});
+  const [hours, setHours] = useState<SharedEdits["hours"]>({});
+  // The same edits, current at once: several pointer or wheel events may come before the page draws again.
+  const heldHours = useRef(hours);
   const [membership, setMembership] = useState<MembershipEdits>(NO_MEMBERSHIP_EDITS);
-  const askedPast = useRef(false);
   const [applying, setApplying] = useState<CapacityApplyState | undefined>();
-  const [note, setNote] = useState<string | undefined>();
 
   useEffect(() => {
-    if (active) send({ type: "sharedNeeded", past: false });
+    if (active) send({ type: "sharedNeeded" });
   }, [active, send]);
 
   const release = releaseOf(plan);
@@ -131,23 +142,53 @@ export function useSharedCapacity(input: {
             ...(releaseName ? { releaseName } : {}),
             names,
             activities: capacity?.activities ?? [],
-            edits,
             daysOff,
+            hoursEdits: hours,
           })
         : undefined,
-    [shown, today, releaseEnd, releaseName, names, capacity?.activities, edits, daysOff],
+    [shown, today, releaseEnd, releaseName, names, capacity?.activities, daysOff, hours],
   );
 
-  // A proposal for someone with nothing in the release needs their past sprints (FR-016): asked once.
-  const needsPast = model?.people.some((p) => p.blocks.length === 0) ?? false;
-  useEffect(() => {
-    if (!active || !needsPast || askedPast.current || !data || data.pastCapacities.length > 0)
-      return;
-    askedPast.current = true;
-    send({ type: "sharedNeeded", past: true });
-  }, [active, needsPast, data, send]);
-
   const sprints = data?.sprints;
+  const putHours = useCallback((next: SharedEdits["hours"]): void => {
+    heldHours.current = next;
+    setHours(next);
+  }, []);
+  /** The person's activities in a sprint: typed, else as read. */
+  const hoursOf = (bar: BarAddress): Hours | undefined => {
+    const key = sprintKey(bar);
+    const typed = heldHours.current[bar.personId]?.[key];
+    if (typed) return typed;
+    const cap = data?.capacities.find((c) => sprintKey(c) === key);
+    const entry = cap?.people[bar.personId];
+    return entry ? { ...entry.activities } : undefined;
+  };
+  const setBar = (bar: BarAddress, next: Hours): void => {
+    const cur = heldHours.current;
+    putHours({
+      ...cur,
+      [bar.personId]: { ...cur[bar.personId], [sprintKey(bar)]: next },
+    });
+  };
+  const bars: BarEdits = {
+    step: (bar, activity, notches) => {
+      const cur = hoursOf(bar);
+      const next = cur && stepActivity(cur, activity, notches);
+      if (next) setBar(bar, next);
+    },
+    remove: (bar, activity) => {
+      const cur = hoursOf(bar);
+      const next = cur && removeActivity(cur, activity);
+      if (next) setBar(bar, next);
+    },
+    drag: (bar, left, right, steps) => {
+      const cur = hoursOf(bar);
+      if (!cur) return 0;
+      const taken = dragSteps([cur], left, right, steps);
+      if (taken !== 0) setBar(bar, dragActivities(cur, left, right, taken));
+      return taken;
+    },
+  };
   const onHost = useCallback(
     (m: PlannerHostMessage): boolean => {
       switch (m.type) {
@@ -158,7 +199,6 @@ export function useSharedCapacity(input: {
         }
         case "applyPreview": {
           const { type: _type, ...rest } = m;
-          setNote(demandNote(rest.demandKind));
           setApplying({ kind: "preview", ...sortedPreview(rest, sprints ?? []) });
           return true;
         }
@@ -166,10 +206,10 @@ export function useSharedCapacity(input: {
           const { type: _type, ...rest } = m;
           setApplying({ kind: "result", ...rest });
           // The held edits were written: the page reads the capacities again (the host forgot its held ones).
-          setEdits({});
           setDaysOff({});
           setMembership(NO_MEMBERSHIP_EDITS);
-          send({ type: "sharedNeeded", past: askedPast.current });
+          putHours({});
+          send({ type: "sharedNeeded" });
           return true;
         }
         case "error":
@@ -181,12 +221,8 @@ export function useSharedCapacity(input: {
           return false;
       }
     },
-    [applying?.kind, send, sprints],
+    [applying?.kind, send, sprints, putHours],
   );
-  const save: SharedCapacityState["save"] = useCallback((personId, edit) => {
-    setEdits((cur) => ({ ...cur, [personId]: [...(cur[personId] ?? []), edit] }));
-  }, []);
-
   // A person's list starts from the days off read (merged across their teams), then each change is held whole.
   const listOf = useCallback(
     (personId: string): DayRange[] =>
@@ -199,6 +235,8 @@ export function useSharedCapacity(input: {
   );
   const addOff: SharedCapacityState["addDaysOff"] = (personId, range) =>
     setDaysOff((cur) => ({ ...cur, [personId]: addDaysOff(listOf(personId), range) }));
+  const changeOff: SharedCapacityState["changeDaysOff"] = (personId, index, range) =>
+    setDaysOff((cur) => ({ ...cur, [personId]: changeDaysOff(listOf(personId), index, range) }));
   const removeOff: SharedCapacityState["removeDaysOff"] = (personId, index) =>
     setDaysOff((cur) => ({ ...cur, [personId]: removeDaysOff(listOf(personId), index) }));
   const checkOff: SharedCapacityState["checkDaysOff"] = (personId, range) =>
@@ -207,7 +245,7 @@ export function useSharedCapacity(input: {
   const apply = (): void => {
     if (!model) return;
     setApplying({ kind: "reading" });
-    send({ type: "applyShared", edits: applyEditsOf(model, daysOff, membership) });
+    send({ type: "applyShared", edits: applyEditsOf(model, daysOff, membership, hours) });
   };
 
   const state: SharedCapacityState["state"] = !model
@@ -222,26 +260,25 @@ export function useSharedCapacity(input: {
     state,
     model,
     edited:
-      Object.keys(edits).length > 0 ||
       Object.keys(daysOff).length > 0 ||
+      Object.keys(hours).length > 0 ||
       membership.join.length + membership.leave.length > 0,
+    bars,
     membership,
     join: (edit) => setMembership((cur) => withJoin(cur, edit)),
     undoJoin: (edit) => setMembership((cur) => withoutJoin(cur, edit)),
     leave: (edit) => setMembership((cur) => withLeave(cur, edit)),
     addDaysOff: addOff,
+    changeDaysOff: changeOff,
     removeDaysOff: removeOff,
     checkDaysOff: checkOff,
-    save,
     discard: () => {
-      setEdits({});
       setDaysOff({});
       setMembership(NO_MEMBERSHIP_EDITS);
+      putHours({});
     },
     apply,
-    dialog: applying
-      ? { state: applying, labels: applyLabelsOf(sprints ?? [], names), ...(note ? { note } : {}) }
-      : undefined,
+    dialog: applying ? { state: applying, labels: applyLabelsOf(sprints ?? [], names) } : undefined,
     confirm: () => {
       if (applying?.kind !== "preview") return;
       const label = applyLabelsOf(sprints ?? [], names);
@@ -261,7 +298,7 @@ export function useSharedCapacity(input: {
         send({ type: "cancelApply" });
       setApplying(undefined);
     },
-    retry: () => send({ type: "sharedNeeded", past: askedPast.current }),
+    retry: () => send({ type: "sharedNeeded" }),
     onHost,
   };
 }

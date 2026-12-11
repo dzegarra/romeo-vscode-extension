@@ -327,6 +327,6 @@ export {
 } from "./EstimateCard/EstimateCard.tsx";
 export { SkillBar, skillMeterOf, type SkillBarModel } from "./SkillBar/SkillBar.tsx";
 export { EditLockButton, type EditLockButtonProps } from "./EditLockButton/EditLockButton.tsx";
-export { DaysOffRanges, type DaysOffRangesProps } from "./DaysOffRanges/DaysOffRanges.tsx";
+export { DaysOffCalendar, type DaysOffCalendarProps } from "./DaysOffCalendar/DaysOffCalendar.tsx";
 export { SharedCapacity, type SharedCapacityProps } from "./SharedCapacity/SharedCapacity.tsx";
 export type { SharedModel, PersonRow } from "./SharedCapacity/model.ts";

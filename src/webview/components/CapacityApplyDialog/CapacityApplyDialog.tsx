@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import type { CapacityDiff } from "../../../core/planner/people/sharedSplit.ts";
+import type { CapacityDiff } from "../../../core/planner/people/memberEdits.ts";
 import type { ApplyPreview, ApplyResult } from "../../plannerProtocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
@@ -72,7 +72,6 @@ function diffLines(d: CapacityDiff, labels: CapacityApplyLabels): Line[] {
             <span className={s.old}>{hours(was)}</span> →{" "}
             <span className={s.new}>{hours(now)}</span>
             {was === undefined && <span className={s.hint}> (proposed)</span>}
-            {d.equalActivities?.includes(k) && <span className={s.hint}> (equal split)</span>}
           </span>
         </>
       ),

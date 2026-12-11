@@ -65,7 +65,7 @@ import {
   clampLabelWidth,
   sanitizeLabelWidth,
 } from "../../core/timeline/labelWidth";
-import { LabelResizer } from "./LabelResizer.tsx";
+import { LabelResizer } from "../LabelResizer.tsx";
 import { useDragPan } from "./useDragPan.ts";
 import { REVEAL_EVENT, VirtualFlow } from "../virtual/VirtualFlow.tsx";
 

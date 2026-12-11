@@ -16,9 +16,9 @@ import {
   capacityDiff,
   type CapacityDiff,
   type CapacityPerson,
-  type SplitSprint,
-} from "../core/planner/people/sharedSplit";
-import type { Period } from "../core/planner/people/sharedSplit";
+  type EditSprint,
+  type SharedEdits,
+} from "../core/planner/people/memberEdits";
 import { daysOffBeyond } from "../core/planner/people/sharedDaysOff";
 import type { DayRange } from "../core/team/daysOff";
 import type { Day } from "../core/planner/dates";
@@ -44,8 +44,6 @@ export interface Preview {
   upToDate: number;
   /** Typed days-off parts beyond a team's last sprint: not written, named (FR-010). */
   daysOffBeyond: { personId: string; teamId: string; range: DayRange }[];
-  /** What the demand was by (the project's mode), as given. */
-  demandKind: string | undefined;
 }
 
 export interface Labels {
@@ -179,18 +177,15 @@ export class CapacityWriter {
   /** Step 1 (FR-011): fresh reads, then the diffs. Nothing is written. */
   async preview(input: {
     request: CapacityScope;
-    sprints: readonly SplitSprint[];
-    periods: Readonly<Record<string, readonly Period[]>>;
-    /** Days off typed per person (FR-010). */
-    daysOff?: Readonly<Record<string, readonly DayRange[]>>;
+    sprints: readonly EditSprint[];
+    /** The typed hours and days off per person (FR-010, FR-013). */
+    edits: Pick<SharedEdits, "hours" | "daysOff">;
     today: Day;
-    to: Day;
-    demandKind?: string;
     /** Joins and leaves of the screen (FR-018): who takes part on top of the fresh read; a joined person starts at 0 h. */
     membership?: { edits: MembershipEdits; sprintIds: (teamId: string) => readonly string[] };
   }): Promise<Preview> {
     const sprints = await Promise.all(
-      input.sprints.map(async (s): Promise<SplitSprint> => {
+      input.sprints.map(async (s): Promise<EditSprint> => {
         if (s.leftOut) return s;
         const page = await this.store.readFresh(input.request, s.teamId, s.sprintId);
         // A capacity that cannot be read is not written (II).
@@ -230,10 +225,8 @@ export class CapacityWriter {
     );
     const all = capacityDiff({
       sprints,
-      periods: input.periods,
-      ...(input.daysOff ? { daysOff: input.daysOff } : {}),
+      edits: input.edits,
       today: input.today,
-      to: input.to,
     });
     const entries = sprints.reduce(
       (n, s) => n + Object.keys(s.people).filter((p) => takesPartIn(s.people, p)).length,
@@ -243,8 +236,7 @@ export class CapacityWriter {
       diffs: all,
       leftOut: all.filter((d) => d.leftOut),
       upToDate: entries - all.length,
-      daysOffBeyond: daysOffBeyond(sprints, input.daysOff ?? {}),
-      demandKind: input.demandKind,
+      daysOffBeyond: daysOffBeyond(sprints, input.edits.daysOff),
     };
   }
 

@@ -271,6 +271,7 @@ import {
   affectsPlanner,
   plannerCapacitySetting,
   plannerDaysOffInMeters,
+  plannerSharedSettings,
   plannerSettings,
   plannerLockMinutes,
   affectsAvatars,
@@ -1961,6 +1962,7 @@ export function activate(context: vscode.ExtensionContext): void {
       plannerPanel.send(m);
       capacityPanel.send(m);
     },
+    settings: plannerSharedSettings,
     afterWrite: () => {
       plannerStore.capacityStore.clear();
       plannerStore.rebuildCapacity();
@@ -2024,7 +2026,6 @@ export function activate(context: vscode.ExtensionContext): void {
       unread: () => plannerStore.state.unread,
       capacity: () => plannerStore.capacity,
       capacityLoading: () => plannerStore.capacityLoading,
-      sharedOutOfDate: () => plannerStore.sharedOutOfDate,
       changes: () => plannerWriter.changes(),
       dateFields: () => {
         const f = plannerStore.state.plan?.dateFields;
@@ -2092,6 +2093,12 @@ export function activate(context: vscode.ExtensionContext): void {
       if (s.focused && eitherVisible()) void plannerStore.returned();
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
+      // The target line and the repeat key (045/FR-021): the screen gets its data again.
+      if (
+        e.affectsConfiguration("romeo-azdo.planner.dailyTarget") ||
+        e.affectsConfiguration("romeo-azdo.planner.repeatModifier")
+      )
+        void sharedCapacity.settingsChanged();
       if (affectsPlanner(e) && eitherVisible()) {
         if (e.affectsConfiguration("romeo-azdo.planner.dateFields")) plannerStore.rebuild();
         else if (
@@ -2099,6 +2106,11 @@ export function activate(context: vscode.ExtensionContext): void {
           e.affectsConfiguration("romeo-azdo.planner.daysOffInMeters")
         )
           plannerStore.rebuildCapacity(); // no request for a hand edit (035/FR-005)
+        else if (
+          e.affectsConfiguration("romeo-azdo.planner.dailyTarget") ||
+          e.affectsConfiguration("romeo-azdo.planner.repeatModifier")
+        )
+          return; // sent to the screen above: the plan itself is not read again
         else void plannerStore.refresh();
       }
     }),

@@ -1,5 +1,6 @@
-/* Members capacity (045 T010), from the approved board "Capacity planner · Members capacity". Positions and heights are runtime values (inline left/width/--h). */
+/* Members capacity (045 T030), from the approved boards "Capacity planner · Members capacity (045)", "… team sprint bar (045)" and "… activity palette and day card (045)". Positions are runtime values (inline left/width, --t/--o/--g in hours, --hs px per hour). */
 .root {
+  --bb: 6px;
   --page-bg: var(--page, var(--bg));
   display: flex;
   flex-direction: column;
@@ -16,11 +17,20 @@
 .sub {
   color: var(--fg-subtle);
 }
+.so {
+  color: var(--danger);
+}
+.su {
+  color: var(--warning-fg);
+}
 
 /* Legend */
 .legend {
   position: sticky;
   left: 0;
+  box-sizing: border-box;
+  /* the board scrolls wider than the panel: the legend wraps at the panel's width */
+  max-width: 100vw;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) 14px;
@@ -32,26 +42,42 @@
   align-items: center;
   gap: 5px;
 }
+.sep {
+  width: 1px;
+  height: 12px;
+  background: var(--hairline-strong);
+}
 .key {
+  position: relative;
   display: inline-block;
   width: 14px;
   height: 10px;
   border-radius: 2px;
 }
-.ado {
-  background: color-mix(in oklab, var(--page-bg), var(--fg) 16%);
-  box-shadow: inset 0 2px 0 color-mix(in oklab, var(--page-bg), var(--fg) 50%);
+.underKey,
+.overKey {
+  width: 6px;
+  height: 12px;
+  border-radius: 1px;
 }
-.proposed {
-  background: color-mix(in oklab, var(--page-bg), var(--fg) 5%);
-  outline: 1px dashed var(--fg-subtle);
+.underKey {
+  background: linear-gradient(
+    to top,
+    color-mix(in oklab, var(--page-bg), var(--fg) 42%) 50%,
+    transparent 50%
+  );
+  outline: 1px dashed var(--warning);
   outline-offset: -1px;
-  font-style: italic;
-  color: var(--fg-muted);
 }
-.edited {
-  background: color-mix(in oklab, var(--page-bg), var(--accent) 32%);
-  box-shadow: inset 0 2px 0 var(--accent);
+.overKey {
+  background: linear-gradient(var(--danger) 25%, var(--activity-3) 25%);
+}
+.editedKey {
+  background: var(--activity-3);
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+.pastKey {
+  background: color-mix(in oklab, var(--page-bg), var(--activity-3) 40%);
 }
 .holeKey {
   background: var(--warning-soft);
@@ -66,14 +92,41 @@
     transparent 2px 6px
   );
 }
-.stripKey {
-  height: 3px;
-  background: linear-gradient(90deg, var(--team-0) 60%, var(--team-1) 60%);
+.offEdKey {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, transparent, var(--accent) 55%) 0 2px,
+    transparent 2px 6px
+  );
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
-
+.offRmKey {
+  outline: 1px dashed var(--fg-subtle);
+  outline-offset: -1px;
+}
+.warnText {
+  color: var(--warning-fg);
+}
+.err {
+  color: var(--danger);
+}
 /* The board: the axis, then the rows over which the lines are drawn */
 .board {
   position: relative;
+  display: flex;
+  width: calc(var(--label-width) + var(--days-width));
+}
+/* Zero wide, as tall as the board, pinned to the left edge: the resize handle stays on the column's edge while the days scroll. */
+.edge {
+  position: sticky;
+  left: 0;
+  z-index: 7;
+  flex: none;
+  align-self: stretch;
+  width: 0;
+}
+.content {
+  flex: none;
   width: calc(var(--label-width) + var(--days-width));
 }
 .axis {
@@ -129,18 +182,27 @@
 .row {
   display: flex;
   position: relative;
-  height: 52px;
+  height: 60px;
 }
-.sub1 {
-  height: 34px;
+.lane {
+  height: auto;
+  min-height: 30px;
   border-top: 1px solid var(--hairline);
   background: color-mix(in oklab, var(--page-bg), var(--fg) 2%);
 }
-.slim {
-  height: 22px;
+.laneLb {
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding-top: 3px;
+  padding-bottom: 3px;
 }
-.gets {
-  height: 24px;
+.laneName {
+  flex: none;
+  max-width: 90px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg);
+  text-overflow: ellipsis;
 }
 .lb {
   position: sticky;
@@ -159,7 +221,7 @@
   white-space: nowrap;
 }
 .subLb {
-  padding-left: 44px;
+  padding-left: 28px;
 }
 .who {
   display: flex;
@@ -180,15 +242,32 @@
   outline-offset: 2px;
 }
 .name {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+}
+.nameText {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.name small {
-  display: block;
+/* Under the name: the teams, then the summary ("8 h/day"), which is cut first. */
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  overflow: hidden;
+}
+.meta small {
+  flex: 0 1 auto;
+  white-space: nowrap;
+  min-width: 0;
+  margin-left: var(--space-1);
+  overflow: hidden;
   color: var(--fg-muted);
   font: 400 10.5px / 13px var(--font-sans);
+  text-overflow: ellipsis;
 }
 .teams {
   display: flex;
@@ -197,52 +276,6 @@
   gap: 3px;
   color: var(--fg-muted);
 }
-.dy {
-  position: relative;
-  flex: none;
-  width: var(--days-width);
-  cursor: crosshair;
-  touch-action: none;
-  user-select: none;
-}
-
-/* Hour blocks: the height is the hours per day */
-.bk {
-  position: absolute;
-  bottom: 10px;
-  box-sizing: border-box;
-  height: var(--h);
-  padding: 1px 6px;
-  border-radius: 3px 3px 0 0;
-  color: var(--fg);
-  font: 600 11px / 14px var(--font-mono);
-  white-space: nowrap;
-}
-.bk u {
-  position: absolute;
-  bottom: 100%;
-  left: 3px;
-  text-decoration: none;
-}
-.sm {
-  bottom: 3px;
-  font-size: 10.5px;
-  line-height: 12px;
-}
-.strip {
-  position: absolute;
-  bottom: 4px;
-  display: flex;
-  gap: 1px;
-  height: 3px;
-  overflow: hidden;
-  border-radius: 2px;
-}
-.part {
-  --t: var(--team-0);
-  background: var(--t);
-}
-
 /* Days off, holes, what a team sprint gets */
 .off {
   position: absolute;
@@ -251,91 +284,62 @@
   z-index: 2;
   cursor: pointer;
 }
-.off em {
+.off:hover {
+  box-shadow: inset 0 0 0 1px var(--fg-muted);
+}
+.off:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.offEd {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, transparent, var(--accent) 55%) 0 2px,
+    transparent 2px 6px
+  );
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.offRm {
+  background: none;
+  box-shadow: none;
+  outline: 1px dashed var(--fg-subtle);
+  outline-offset: -1px;
+  cursor: default;
+}
+.offOn,
+.offOn:hover {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+/* While an end is dragged, the other bands let the pointer through. */
+.offBusy {
+  pointer-events: none;
+}
+/* The ⚠ of a band with a problem: the only thing drawn on a band. */
+.wi {
   position: absolute;
-  top: 2px;
-  left: 3px;
-  padding: 0 3px;
+  top: 3px;
+  left: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 14px;
   border-radius: 2px;
   background: var(--page-bg);
-  color: var(--fg-muted);
-  font: 600 9.5px / 12px var(--font-sans);
+  color: var(--warning-fg);
+  font: 600 10px / 1 var(--font-sans);
   font-style: normal;
-  white-space: nowrap;
 }
-.off em.warn {
-  color: var(--warning-fg);
-}
-.hole {
-  position: absolute;
-  top: 6px;
-  bottom: 6px;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  padding: 0 var(--space-2);
-  overflow: hidden;
-  border-radius: 3px;
-  /* Translucent: a proposal under the hole still shows (it does not count until applied, FR-020) */
-  background:
-    linear-gradient(
-      color-mix(in oklab, transparent, var(--warning) 14%),
-      color-mix(in oklab, transparent, var(--warning) 14%)
-    ),
-    var(--page-bg);
-  outline: 1px dashed var(--warning);
-  outline-offset: -1px;
-  color: var(--warning-fg);
-  font: 500 11px / 14px var(--font-sans);
-  white-space: nowrap;
-}
-/* Glyph only (under a proposal): translucent, in the top-right corner, never on the proposal's label */
-.holeGlyph {
-  align-items: flex-start;
-  justify-content: flex-end;
-  padding: 1px var(--space-1) 0 0;
-  background: color-mix(in oklab, transparent, var(--warning) 14%);
+.wi:hover,
+.wi:focus-visible {
+  box-shadow: 0 0 0 1px var(--warning);
+  outline: none;
 }
 .holeText {
   min-width: 0;
   margin-left: var(--space-1);
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.wv {
-  --t: var(--team-0);
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  padding: 0 6px;
-  border-radius: 3px;
-  background: color-mix(in oklab, var(--page-bg), var(--t) 22%);
-  box-shadow: inset 2px 0 0 var(--t);
-  color: var(--fg);
-  font: 500 10.5px / 14px var(--font-mono);
-}
-.avg {
-  outline: 1px dashed var(--t);
-  outline-offset: -1px;
-}
-.avg:focus-visible {
-  outline: 2px solid var(--ring);
-}
-
-/* The selection and its editor */
-.sel {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 5;
-  background: color-mix(in oklab, transparent, var(--accent) 14%);
-  outline: 1.5px solid var(--accent);
-  outline-offset: -1px;
-  pointer-events: none;
 }
 .hd {
   position: absolute;
@@ -353,6 +357,28 @@
 }
 .hr {
   right: -3px;
+}
+/* A drag across days (T023): the days it covers, day ticks while it runs */
+.selb {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  z-index: 5;
+  background: color-mix(in oklab, transparent, var(--accent) 14%);
+  outline: 1.5px solid var(--accent);
+  outline-offset: -1px;
+  pointer-events: none;
+}
+.dragLabel {
+  position: absolute;
+  top: -24px;
+  left: 0;
+  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font: 600 10.5px / 16px var(--font-sans);
+  white-space: nowrap;
 }
 .pop {
   position: absolute;
@@ -373,18 +399,6 @@
 }
 .popTitle {
   font: 600 var(--text-title-size) / var(--text-title-line) var(--font-display);
-}
-.fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px var(--space-3);
-}
-.fields label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1\.5);
-  color: var(--fg-muted);
 }
 .input {
   box-sizing: border-box;
@@ -415,14 +429,32 @@
 .removeBtn {
   margin-right: auto;
 }
+.popSub {
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.dates {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  color: var(--fg-muted);
+}
+.date {
+  width: 118px;
+  padding: 0 var(--space-1);
+}
+
+/* The calendar popover, under the person's row (T024) */
+.calPop {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: calc(var(--label-width) + var(--space-2));
+  z-index: 8;
+}
 
 /* Leave on a team's row (045/FR-018) */
 .leave {
-  position: sticky;
-  z-index: 9;
-  left: var(--space-3);
+  flex: none;
   height: 20px;
-  margin: 0 0 0 var(--space-3);
   padding: 0 var(--space-2);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-sm);
@@ -438,12 +470,14 @@
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
-/* The team row's label may take two lines: "Team B: not in Iteration 14–15" */
-.partLb {
-  padding-left: var(--space-3);
+/* "not in Iteration 14–15" after Leave, cut first; the full text is the row's title. */
+.notIn {
+  flex: 1 0 100%;
+  min-width: 0;
   overflow: hidden;
+  color: var(--fg-muted);
   font: 400 var(--text-caption-size) / 15px var(--font-sans);
-  white-space: normal;
+  text-overflow: ellipsis;
 }
 .leaveCard {
   display: flex;
@@ -471,4 +505,317 @@
 .leaveItem:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
+}
+
+/* The days area of a row; the header (60 px) draws bars from the bottom, the lanes a bar per team sprint */
+.dy {
+  position: relative;
+  flex: none;
+  width: var(--days-width);
+  touch-action: none;
+  user-select: none;
+}
+.dy:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.grid {
+  background: linear-gradient(90deg, var(--hairline) 1px, transparent 1px) 0 0 /
+    calc(var(--day-w) * 7) 100%;
+}
+
+/* The target: a dashed line at the daily target, labelled; the scale is 0 to 1.5 x the target (FR-002) */
+.target {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--bb) + var(--target) * var(--hs));
+  left: 0;
+  z-index: 2;
+  height: 0;
+  border-top: 1px dashed color-mix(in oklab, var(--page-bg), var(--fg) 35%);
+  pointer-events: none;
+}
+.target em {
+  position: sticky;
+  left: calc(var(--label-width) + 2px);
+  display: inline-block;
+  padding: 0 3px;
+  background: var(--page-bg);
+  color: var(--fg-subtle);
+  font: 500 9.5px / 11px var(--font-sans);
+  font-style: normal;
+  transform: translateY(-100%);
+}
+
+/* A day of the header: bars grow from 6 px above the row's bottom */
+.col {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.stack {
+  position: absolute;
+  right: 0;
+  bottom: var(--bb);
+  left: 0;
+  height: calc(var(--t) * var(--hs));
+  overflow: hidden;
+  border-radius: 1px;
+}
+.stackOn {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+  overflow: visible;
+}
+.seg {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--o) * var(--hs));
+  left: 0;
+  height: calc(var(--g) * var(--hs));
+  background: var(--c);
+  box-shadow: inset 0 1px 0 var(--page-bg);
+}
+/* Under the target: the gap up to the line, amber */
+.gap {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--bb) + var(--t) * var(--hs));
+  left: 0;
+  height: calc(var(--g) * var(--hs));
+  border-top: 1.5px solid var(--warning);
+  background: color-mix(in oklab, transparent, var(--warning) 22%);
+}
+/* Over the target: a red top on the bar */
+.excess {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--bb) + var(--t) * var(--hs) - min(3px, (var(--t) - var(--target)) * var(--hs)));
+  left: 0;
+  height: min(3px, calc((var(--t) - var(--target)) * var(--hs)));
+  background: var(--danger);
+}
+/* Above 1.5 x the target: cut with a red break, the total above */
+.cut {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--bb) + 42px - 4px);
+  left: 0;
+  height: 5px;
+  background: var(--danger);
+  -webkit-mask: linear-gradient(135deg, transparent 30%, #000 30% 55%, transparent 55%) 0 0 /
+    var(--day-w) 100%;
+  mask: linear-gradient(135deg, transparent 30%, #000 30% 55%, transparent 55%) 0 0 / var(--day-w)
+    100%;
+}
+.tot {
+  position: absolute;
+  bottom: calc(var(--bb) + 42px + 1px);
+  left: 0;
+  color: var(--danger);
+  font: 600 9.5px / 10px var(--font-mono);
+  font-style: normal;
+}
+
+/* The day card */
+.card {
+  position: absolute;
+  top: calc(100% + 4px);
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 340px;
+  padding: 10px var(--space-3);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised-hover);
+  box-shadow: var(--shadow-pop);
+  color: var(--fg-muted);
+  pointer-events: none;
+}
+.cardHead {
+  display: flex;
+  justify-content: space-between;
+  color: var(--fg);
+  font: 600 var(--text-meta-size) / 16px var(--font-sans);
+}
+.cardRow {
+  display: grid;
+  grid-template-columns: auto 84px 1fr 20px;
+  align-items: center;
+  gap: 6px;
+}
+.cardRow b {
+  color: var(--fg);
+  font: 600 var(--text-caption-size) / 15px var(--font-mono);
+  text-align: right;
+}
+.edited {
+  color: var(--link);
+}
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 3px;
+  border-radius: 2px;
+  background: var(--c);
+}
+
+/* A team sprint's bar in its lane: activities in proportion, labelled where they fit */
+.sb {
+  position: absolute;
+  z-index: 3;
+  top: 4px;
+  bottom: 4px;
+  display: flex;
+  gap: 1px;
+  box-sizing: border-box;
+  border-radius: 3px;
+  background: var(--page-bg);
+}
+.cell {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.part {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--c);
+  color: var(--activity-fg);
+  font: 600 10.5px / 14px var(--font-mono);
+  font-style: normal;
+  white-space: nowrap;
+}
+.cell:first-child .part {
+  border-radius: 3px 0 0 3px;
+}
+.cell:last-child .part {
+  border-radius: 0 3px 3px 0;
+}
+.cell:only-child .part {
+  border-radius: 3px;
+}
+/* A boundary between two activities: a 2 px line with a small grip on hover or focus (FR-006); a handle only on a writable bar */
+.cutAt {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  margin-left: -4px;
+  pointer-events: none;
+}
+.cutAt[role="separator"] {
+  z-index: 2;
+  pointer-events: auto;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.cutAt[role="separator"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background: var(--fg);
+  opacity: 0;
+}
+.cutAt[role="separator"]::after {
+  content: "";
+  position: absolute;
+  /* on the bar's top edge, clear of the centred label */
+  top: -4px;
+  left: 1px;
+  width: 6px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--fg) radial-gradient(circle, var(--page-bg) 0.8px, transparent 1px) 0 0 / 3px 3px;
+  opacity: 0;
+}
+.sb:hover .cutAt[role="separator"]::before,
+.cutAt[role="separator"]:focus-visible::before,
+.cutAt[role="separator"]:hover::after,
+.cutAt[role="separator"]:focus-visible::after {
+  opacity: 1;
+}
+.sb[data-writable]:focus-visible {
+  outline: 1.5px solid var(--accent);
+  outline-offset: 1px;
+}
+.part[data-picked] {
+  box-shadow: inset 0 0 0 1.5px var(--fg);
+}
+.sb:not(:focus-within) .part[data-picked] {
+  box-shadow: none;
+}
+.edt {
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+.pastBar .part {
+  opacity: 0.4;
+}
+.lk {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  z-index: 1;
+  display: flex;
+  padding: 2px;
+  margin-top: -8px;
+  border-radius: 3px;
+  background: var(--page-bg);
+  color: var(--fg-muted);
+}
+.lk svg {
+  width: 10px;
+  height: 10px;
+}
+.noHours {
+  align-items: center;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  background: var(--warning-soft);
+  outline: 1px dashed var(--warning);
+  outline-offset: -1px;
+  color: var(--warning-fg);
+}
+.add {
+  overflow: hidden;
+  font: 500 10.5px / 14px var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Holes in the header (FR-020) */
+.hole {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--warning-soft);
+  outline: 1px dashed var(--warning);
+  outline-offset: -1px;
+  color: var(--warning-fg);
+  font: 500 11px / 14px var(--font-sans);
+  white-space: nowrap;
+}
+.holeGlyph {
+  justify-content: center;
+  padding: 0;
 }

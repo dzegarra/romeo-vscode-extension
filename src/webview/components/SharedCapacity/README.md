@@ -1,20 +1,17 @@
 # SharedCapacity
 
-The Members capacity view of the Capacity planner (045 T010, FR-001–FR-007, FR-015, FR-016, FR-020): the third value of the view switch (By team | By person | Members capacity). Reference: the approved board "Capacity planner · Members capacity (045)". `planner/sharedBoard.ts` builds its model from the host's `sharedData` and the lead's period edits with the pure functions of `core/planner/people/`; the component only draws it.
+The Members capacity view of the Capacity planner (045 T030, FR-001–FR-005, FR-015, FR-016, FR-020): the third value of the view switch (By team | By person | Members capacity). Reference: the approved boards "Capacity planner · Members capacity (045)", "… team sprint bar (045)" and "… activity palette and day card (045)". `planner/sharedBoard.ts` builds its model from the host's `sharedData` and the typed hours/days off with the pure functions of `core/planner/people/` (`totalsOf` gives the day totals); the component only draws it. Editing on the bars is T031.
 
 ## Props
 
-`state` (`ready` | `reading` | `empty` | `error`), `model` (`SharedModel`, `model.ts`), `error?`, `onRetry?`, `onSave?(personId, edit)` (a `PeriodEdit`: add, change or remove), `renderDaysOff?(person)` and `onOpenDaysOff?(personId)` (the days-off range rows of an opened person: T012), `initialOpen?` and `initialSelection?` (stories).
+`state` (`ready` | `reading` | `empty` | `error`), `model` (`SharedModel`, `model.ts`), `error?`, `onRetry?`, `onAddDaysOff?`, `onChangeDaysOff?`, `onRemoveDaysOff?` (days off, T023/T024; ISO dates, end inclusive), `onLeave?`, `labelWidth?` and `onLabelWidth?` (the people column, T025), `initialOpen?`, `initialHover?`, `initialBand?`, `initialCalendar?` (stories).
 
 ## Rules
 
-- Axis: `PlannerAxis` (one ruler per cadence, months row, today chip and line), from the current sprint to the last sprint the host sends; a dashed line after the release's last day; the days before today are dimmed. 80 px a week.
-- A person is a row: avatar, name, a line ("8 h/day", "Team A only", "no history"), team badges. Hours per day are blocks under the sprints: the height is the total of all activities, the number is on top, a change of hours is a step, a thin strip in the teams' colours shows their parts. In Azure DevOps solid; proposed dashed; edited, not applied: accent.
-- Holes (amber, dashed): "no hours · <sprint names>", or "no hours planned in <release> · select sprints to add hours" when nothing is planned at all. Days off are hatched; one team only: amber label.
-- A row opens (click on the name) into one sub-row per activity with hours, "N more activities: no hours", and "<Team> gets": what each team sprint is given; an average over days with different hours is dashed "2.5 avg", its tooltip says the days.
-- Selecting: a press on a person's cells, or a drag across sprints; the edges snap to the sprint starts and ends of the person's teams (`selectionOf`) and can be dragged by their handles. The editor names the sprints and the other teams' part, one hours field per activity (empty: none), Cancel / Save (Esc cancels, Enter saves). When the selection starts where a period starts, the editor reads "Change period" and has "Remove period" (its days take the period before). Hours are typed, no percentage. Save calls `onSave`; nothing is written before Apply.
-- Library check: baby-ui's Number Input is a Tailwind component and no webview component uses Tailwind, and no library has a sprint-snapping selection or hour blocks: the field is a plain input styled like `EstimateCard`'s (its `parseEstimate` is reused) and the editor card is built here. Tooltip: `Hint`; badges, avatar, buttons are the in-house ones.
-
-## Behaviour
-
-Pointer selection only (the editor opens on release); the rows scroll sideways with the name column fixed. The model's positions are days; the component turns them into pixels with `dayX`.
+- Axis: `PlannerAxis`, from the current sprint to the last sprint the host sends; a dashed line after the release's last day; days before today dimmed. 80 px a week.
+- A person's header (60 px): one 8 px bar per working day, stacked by activity (`--activity-n`, `activityColor`), from the bottom. Scale fixed 0 to 1.5 x the daily target (`dailyTarget`, default 8); the dashed target line is labelled. Under the target: an amber gap up to the line; over: a red top; above 1.5 x: cut with a red break and the total above. Holes (FR-020): amber dashed "no hours · <sprints>". Days off: hatched bands, with their editor and the Days off… calendar (T023, T024). Under the name: team badges, "▲ n over", "▽ n under".
+- Hover (or ← / → on the focused header) a day: the card lists per team sprint the activities, hours and the total; team days off show 0; typed values are marked "edited".
+- A person opens (click on the name) into one lane per team: a bar per team sprint, activities in proportion, labelled "Dev 3", then "3", then nothing where they do not fit (the full name is the title). States: edited (accent ring), past (faded, lock), no hours ("Add hours…"). Leave… and "not in …" (FR-018) are on the lane's label.
+- Every segment and boundary carries `data-person`, `data-team`, `data-sprint` and `data-activity` (boundaries `data-boundary`, `data-before`, `data-after`) for T031.
+- People column (T025): `LabelResizer`, min 200 px, max 60 % of the panel.
+- Library check: baby-ui's hover-card, popover and tooltip are Tailwind components and follow a trigger; the day card follows the pointer along one row, so it is built here; `HoverPopover` stays for Leave, `Hint` for days-off tooltips. No library has a stacked-bar header with a target line.

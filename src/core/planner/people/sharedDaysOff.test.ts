@@ -8,7 +8,7 @@ import {
   mergedDaysOff,
   oneTeamWarnings,
 } from "./sharedDaysOff";
-import { capacityDiff, type SplitSprint } from "./sharedSplit";
+import { capacityDiff, type EditSprint } from "./memberEdits";
 
 const d = (iso: string) => parseDay(iso)!;
 const sprint = (
@@ -18,7 +18,7 @@ const sprint = (
   end: string,
   daysOff: { start: string; end: string }[] = [],
   person = "juan",
-): SplitSprint => ({
+): EditSprint => ({
   teamId,
   sprintId,
   start: d(start),
@@ -115,6 +115,22 @@ describe("days off in a sprint and in the diff", () => {
     );
   });
 
+  it("copies only from today on: past days are left as read", () => {
+    const sprints = [A1(), B1([r("2026-12-14"), r("2026-12-16")])];
+    expect(
+      daysOffInSprint({ sprint: sprints[0]!, sprints, personId: "juan", today: d("2026-12-15") }),
+    ).toEqual([r("2026-12-16")]);
+    const past = [A1(), B1([r("2026-12-08", "2026-12-09")])];
+    expect(
+      daysOffInSprint({
+        sprint: past[1]!,
+        sprints: past,
+        personId: "juan",
+        today: d("2026-12-15"),
+      }),
+    ).toBe(past[1]!.people.juan!.daysOff);
+  });
+
   it("a typed list replaces the person's days off, a removed range goes", () => {
     const sprints = [A1([r("2026-12-15")]), B1([r("2026-12-15")])];
     expect(daysOffInSprint({ sprint: sprints[0]!, sprints, personId: "juan", edit: [] })).toEqual(
@@ -125,10 +141,8 @@ describe("days off in a sprint and in the diff", () => {
   const diffOf = (daysOff?: Record<string, ReturnType<typeof r>[]>) =>
     capacityDiff({
       sprints: [A1(), A2(), B1(), B2()],
-      periods: {},
-      ...(daysOff ? { daysOff } : {}),
+      edits: { hours: {}, ...(daysOff ? { daysOff } : {}) },
       today: d("2026-12-14"),
-      to: d("2027-01-08"),
     });
 
   it("a range crossing two sprints in two cadences is one diff per sprint", () => {
@@ -146,10 +160,8 @@ describe("days off in a sprint and in the diff", () => {
     expect(diffOf()).toEqual([]);
     const out = capacityDiff({
       sprints: [A1(), B1()],
-      periods: {},
-      daysOff: { juan: [r("2026-12-15")] },
+      edits: { hours: {}, daysOff: { juan: [r("2026-12-15")] } },
       today: d("2027-01-04"),
-      to: d("2027-01-08"),
     });
     expect(out).toEqual([]);
   });

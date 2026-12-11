@@ -6,11 +6,18 @@ import { resetRegistry } from "./data/dataLayer";
 import { CapacityStore } from "./capacityStore";
 import { CapacityWriter } from "./capacityWriter";
 import { SharedCapacity } from "./sharedCapacity";
+import type { SharedSettings } from "../core/planner/people/settings";
 import type { SharedBase } from "./plannerStore";
 
 beforeEach(resetRegistry);
 
-function setup(extra: { after?: SharedBase["sprints"]; members?: Record<string, string[]> } = {}) {
+function setup(
+  extra: {
+    after?: SharedBase["sprints"];
+    members?: Record<string, string[]>;
+    noPlan?: boolean;
+  } = {},
+) {
   const state: Record<string, { name: string; capacityPerDay: number }[]> = {
     ana: [{ name: "Dev", capacityPerDay: 2 }],
   };
@@ -37,6 +44,7 @@ function setup(extra: { after?: SharedBase["sprints"]; members?: Record<string, 
     };
   });
   const store = new CapacityStore(gateway);
+  const settings: SharedSettings = { dailyTarget: 8, repeatModifier: "ctrl" };
   const groups: ChangeGroup[] = [];
   const written: string[] = [];
   const posted: PlannerHostMessage[] = [];
@@ -55,13 +63,11 @@ function setup(extra: { after?: SharedBase["sprints"]; members?: Record<string, 
         workingDays: ["monday", "tuesday", "wednesday", "thursday", "friday"],
       },
     ],
-    past: [],
     ...(extra.after ? { after: extra.after } : {}),
-    itemsOf: () => [],
     personName: (k) => k,
   };
   const shared = new SharedCapacity({
-    base: () => base,
+    base: () => (extra.noPlan ? undefined : base),
     store,
     writer: new CapacityWriter(gateway, store, { now: () => 5, newId: () => "g" }),
     record: (g) => {
@@ -72,14 +78,15 @@ function setup(extra: { after?: SharedBase["sprints"]; members?: Record<string, 
     },
     group: (id) => groups.find((g) => g.id === id),
     post: (m) => posted.push(m),
+    settings: () => settings,
     afterWrite: () => written.push("cleared"),
     ...(extra.members ? { members: () => Promise.resolve(extra.members!) } : {}),
   });
-  return { shared, posted, groups, patched, state, written };
+  return { shared, posted, groups, patched, state, written, settings };
 }
 
 const edits = {
-  periods: { ana: [{ start: "2026-12-14", end: "2026-12-25", hours: { Dev: 5 } }] },
+  hours: { ana: { "A/s1": { Dev: 5 } } },
   daysOff: {},
   join: [],
   leave: [],
@@ -88,11 +95,28 @@ const edits = {
 describe("SharedCapacity (045)", () => {
   it("sharedNeeded answers sharedData with the sprint's capacity", async () => {
     const t = setup();
-    await t.shared.data(false);
+    await t.shared.data();
     const m = t.posted[0];
     expect(m).toMatchObject({ type: "sharedData", sprints: [{ sprintId: "s1" }] });
     expect(m?.type === "sharedData" && m.capacities[0]?.people["ana"]?.activities).toEqual({
       Dev: 2,
+    });
+  });
+
+  it("sharedData carries the two settings, and a change sends the data again (FR-021)", async () => {
+    const t = setup();
+    // Not opened yet: a change sends nothing.
+    await t.shared.settingsChanged();
+    expect(t.posted).toEqual([]);
+    await t.shared.data();
+    expect(t.posted[0]).toMatchObject({ dailyTarget: 8, repeatModifier: "ctrl" });
+    t.settings.dailyTarget = 9;
+    t.settings.repeatModifier = "alt";
+    await t.shared.settingsChanged();
+    expect(t.posted[1]).toMatchObject({
+      type: "sharedData",
+      dailyTarget: 9,
+      repeatModifier: "alt",
     });
   });
 
@@ -112,7 +136,7 @@ describe("SharedCapacity (045)", () => {
         },
       ],
     });
-    await t.shared.data(false);
+    await t.shared.data();
     const m = t.posted[0];
     expect(m?.type === "sharedData" && m.members).toEqual({ A: ["ana", "bo"] });
     expect(m?.type === "sharedData" && m.sprints.map((s) => s.name)).toEqual([
@@ -125,7 +149,7 @@ describe("SharedCapacity (045)", () => {
     const t = setup();
     await t.shared.preview({
       ...edits,
-      periods: {},
+      hours: {},
       join: [{ personId: "cy", teamId: "A", fromSprintId: "s1", onlyThis: false }],
       leave: [{ personId: "ana", teamId: "A", fromSprintId: "s1" }],
     });
@@ -161,5 +185,13 @@ describe("SharedCapacity (045)", () => {
     await t.shared.confirm();
     expect(t.patched).toEqual([]);
     expect(t.posted.some((m) => m.type === "applyResult")).toBe(false);
+  });
+
+  it("with no plan loaded, Apply is answered with an error, not left waiting", async () => {
+    const t = setup({ noPlan: true });
+    await t.shared.preview(edits);
+    expect(t.posted).toEqual([
+      { type: "error", message: "Apply could not start: the plan is not loaded." },
+    ]);
   });
 });

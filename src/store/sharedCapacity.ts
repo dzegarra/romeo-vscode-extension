@@ -1,6 +1,5 @@
 import { peopleOf } from "../core/planner/people/participation";
-import type { SplitSprint } from "../core/planner/people/sharedSplit";
-import type { Day } from "../core/planner/dates";
+import type { EditSprint } from "../core/planner/people/memberEdits";
 import type {
   ApplyPreview,
   ApplyResult,
@@ -9,6 +8,7 @@ import type {
   SharedData,
   SharedEdits,
 } from "../webview/plannerProtocol";
+import type { SharedSettings } from "../core/planner/people/settings";
 import type { CapacityStore } from "./capacityStore";
 import type { CapacityWriter } from "./capacityWriter";
 import type { SharedBase } from "./plannerStore";
@@ -25,6 +25,8 @@ export interface SharedCapacityDeps {
   record: (group: ChangeGroup) => Promise<void>;
   group: (id: string) => ChangeGroup | undefined;
   post: (message: PlannerHostMessage) => void;
+  /** `planner.dailyTarget` and `planner.repeatModifier`, read now (FR-021). */
+  settings: () => SharedSettings;
   /** The planner teams' members: team id → person keys (the people with no entry yet, FR-004, FR-020). */
   /** After a write: the held capacity reads are forgotten and the planner's capacity is read again. */
   afterWrite?: () => void;
@@ -38,11 +40,14 @@ const messageOf = (e: unknown): string => (e instanceof Error ? e.message : Stri
 
 export class SharedCapacity {
   private pending: ApplyPreview | undefined;
+  /** The screen asked for its data once: a settings change sends it again. */
+  private requested = false;
 
   constructor(private readonly deps: SharedCapacityDeps) {}
 
-  /** `sharedNeeded`: the capacities (held reads), the past ones when asked, the demand and the sprints. */
-  async data(past: boolean): Promise<void> {
+  /** `sharedNeeded`: the capacities (held reads), the sprints, the members and the two settings (FR-021). */
+  async data(): Promise<void> {
+    this.requested = true;
     const base = this.deps.base();
     if (!base) return;
     try {
@@ -60,10 +65,9 @@ export class SharedCapacity {
       const read = await this.deps.store.read({ ...base.request, teams });
       const data: SharedData = {
         capacities: [],
-        pastCapacities: [],
-        demand: [],
         sprints: [...base.sprints, ...(base.after ?? [])].map(({ path: _path, ...s }) => s),
         teamDaysOff: [],
+        ...this.deps.settings(),
       };
       const members = await this.deps.members?.(base.request, teamIds).catch(() => undefined);
       if (members) data.members = members;
@@ -77,34 +81,8 @@ export class SharedCapacity {
           end: s.end,
           people: peopleOf(page?.capacity),
         });
-        data.demand.push({
-          teamId: s.teamId,
-          sprintId: s.sprintId,
-          items: base.itemsOf(s.teamName, s.path),
-        });
         if (page?.teamDaysOff?.length)
           data.teamDaysOff.push({ teamId: s.teamId, sprintId: s.sprintId, days: page.teamDaysOff });
-      }
-      if (past) {
-        for (const id of new Set(base.past.map((s) => s.teamId))) {
-          const rows = base.past.filter((s) => s.teamId === id);
-          const answers = await this.deps.store.readPast(
-            base.request,
-            id,
-            rows.map((s) => s.sprintId),
-          );
-          for (const s of rows) {
-            const a = answers.get(s.sprintId);
-            if (a)
-              data.pastCapacities.push({
-                teamId: id,
-                sprintId: s.sprintId,
-                start: s.start,
-                end: s.end,
-                people: peopleOf(a),
-              });
-          }
-        }
       }
       this.deps.post({ type: "sharedData", ...data });
     } catch (e) {
@@ -112,31 +90,37 @@ export class SharedCapacity {
     }
   }
 
+  /** A change of the two settings (FR-021): the screen, if it was opened, gets its data again. */
+  settingsChanged(): Promise<void> {
+    return this.requested ? this.data() : Promise.resolve();
+  }
+
   /** `applyShared`: fresh reads and the diffs; nothing is written. The preview is kept for `confirm`. */
   async preview(edits: SharedEdits): Promise<void> {
     const base = this.deps.base();
-    if (!base) return;
+    // The Apply dialog waits for a preview or an error: it is told why there is none.
+    if (!base) {
+      this.deps.post({ type: "error", message: "Apply could not start: the plan is not loaded." });
+      return;
+    }
     this.pending = undefined;
     try {
       const byTeam = (teamId: string) =>
         base.sprints.filter((s) => s.teamId === teamId).map((s) => s.sprintId);
-      const sprints: SplitSprint[] = base.sprints.map((s) => ({
+      const sprints: EditSprint[] = base.sprints.map((s) => ({
         teamId: s.teamId,
         sprintId: s.sprintId,
         start: s.start,
         end: s.end,
         people: {},
         workingDays: s.workingDays,
-        items: base.itemsOf(s.teamName, s.path),
         ...(s.leftOut ? { leftOut: s.leftOut } : {}),
       }));
       const preview = await this.deps.writer.preview({
         request: base.request,
         sprints,
-        periods: edits.periods,
+        edits: { hours: edits.hours, daysOff: edits.daysOff },
         today: base.today,
-        to: Math.max(...base.sprints.map((s) => s.end), base.today) as Day,
-        ...(base.demandKind ? { demandKind: base.demandKind } : {}),
         // Join and leave change who takes part (FR-018) on top of the fresh read.
         ...(edits.join.length + edits.leave.length > 0
           ? {

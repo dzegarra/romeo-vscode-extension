@@ -21,6 +21,7 @@ import type { PlannerOptions, PlannerState, PlannerStore } from "../store/planne
 import { PageChannel } from "./pageChannel";
 import type { ViewMeasures } from "./viewMeasures";
 import {
+  applySharedProblem,
   parsePlannerMessage,
   type CapacityData,
   type ChangeGroup,
@@ -125,8 +126,6 @@ export interface PlannerPanelDeps {
   capacity?: () => CapacityData | undefined;
   /** The capacity read is running (the Capacity planner's footer is busy meanwhile). */
   capacityLoading?: () => boolean;
-  /** Shared split out of date (045/FR-014): the people count; 0 or missing while capacity is Off. */
-  sharedOutOfDate?: () => number;
   error: () => string | undefined;
   /** `romeo-azdo.planner.lockAfterMinutes`, read at each unlock or use. */
   lockAfterMinutes: () => number;
@@ -242,8 +241,6 @@ export class PlannerPanel implements Disposable {
     const capacity = this.deps.capacity?.();
     if (capacity) {
       this.post({ type: "capacity", ...capacity });
-      const count = capacity.mode ? (this.deps.sharedOutOfDate?.() ?? 0) : 0;
-      if (this.deps.sharedOutOfDate) this.post({ type: "sharedOutOfDate", count });
     }
   }
 
@@ -315,7 +312,12 @@ export class PlannerPanel implements Disposable {
     )
       return;
     const m = parsePlannerMessage(raw);
-    if (!m) return;
+    if (!m) {
+      // A refused Apply is answered: its dialog waits for a preview or an error (045).
+      const problem = applySharedProblem(raw);
+      if (problem) this.post({ type: "error", message: `Apply could not start: ${problem}.` });
+      return;
+    }
     if (m.type === "ready") {
       this.ready = true;
       this.channel?.syncMeasure();
@@ -406,7 +408,7 @@ export interface PlannerWriterLike {
 
 /** What the Shared capacity messages need (`store/sharedCapacity.ts`); the answers are posted by it. */
 export interface SharedCapacityLike {
-  data(past: boolean): Promise<void>;
+  data(): Promise<void>;
   preview(edits: SharedEdits): Promise<void>;
   confirm(): Promise<void>;
   cancel(): void;
@@ -624,7 +626,7 @@ export function plannerFeatureHandler(
         if (deps.shared?.owns(m.group)) return deps.shared.undo(m.group);
         return deps.writer?.undo(m.group);
       case "sharedNeeded":
-        return deps.shared?.data(m.past);
+        return deps.shared?.data();
       case "applyShared":
         return deps.shared?.preview(m.edits);
       case "confirmApply":

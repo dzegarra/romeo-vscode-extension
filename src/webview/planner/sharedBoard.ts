@@ -1,8 +1,9 @@
-// The Members capacity view's model (045/FR-001–FR-007, FR-020): the host's `sharedData` and the lead's period
-// edits turned into rows of hour blocks, holes, days off and what each team sprint gets. No logic of its own: it
-// puts the pure functions of `core/planner/people/` side by side. Positions are days, an end is exclusive.
+// The Members capacity view's model (045/FR-001–FR-005, FR-020): the host's `sharedData`, the typed hours and the
+// lead's days off turned into rows: a header of day bars per person, one lane of team sprint bars per team, holes
+// and days off. No logic of its own: it puts the pure functions of `core/planner/people/` side by side (the day
+// totals are `memberEdits.totalsOf`). Positions are days, an end is exclusive.
 import type { Cadence, CadenceSprint } from "../../core/planner/cadences.ts";
-import { dayToIso, parseDay, type Day } from "../../core/planner/dates.ts";
+import { dayToIso, parseDay, weekdayOf, type Day } from "../../core/planner/dates.ts";
 import {
   NO_MEMBERSHIP_EDITS,
   participantsWithEdits,
@@ -16,34 +17,31 @@ import {
   oneTeamWarnings,
 } from "../../core/planner/people/sharedDaysOff.ts";
 import {
-  applyPeriodEdits,
   type CapacityDiff,
-  periodsOf,
-  splitPerson,
+  type EditSprint,
+  type Hours,
+  type SharedEdits as HoursEdits,
+  sprintKey,
   totalsOf,
   unplannedDays,
-  withProposals,
+  withEditedHours,
   workingDayList,
-  type Period,
-  type PeriodEdit,
-  type SplitSprint,
-} from "../../core/planner/people/sharedSplit.ts";
+} from "../../core/planner/people/memberEdits.ts";
 import { expandRanges, type DayRange } from "../../core/team/daysOff.ts";
 import { monthDay, rangeText } from "../components/PlannerAxis/PlannerAxis.tsx";
 import type {
-  ActivityRow,
+  ActivityInfo,
+  CardRow,
+  DayBar,
   DaysOffBeyondRow,
   DaysOffRow,
-  BlockStatus,
-  GetBox,
   Hole,
-  HourBlock,
   OffBand,
   PersonRow,
+  Segment,
   SharedModel,
-  SnapSprint,
-  StripPart,
-  TeamGets,
+  SprintBar,
+  TeamLane,
   TeamPart,
 } from "../components/SharedCapacity/model.ts";
 import { sprintRunsText } from "../components/SharedCapacity/model.ts";
@@ -59,10 +57,10 @@ export interface SharedBoardInput {
   names?: Readonly<Record<string, string>>;
   /** Every activity of the process ("" is the unassigned activity), in order. */
   activities?: readonly string[];
-  /** The lead's edits, per person, in the order made (kept until Apply). */
-  edits?: Readonly<Record<string, readonly PeriodEdit[]>>;
   /** The lead's days-off lists: a person's whole list, replacing the ones read (T012). */
   daysOff?: Readonly<Record<string, readonly DayRange[]>>;
+  /** The typed hours (person → "team/sprint" → activity → h/day), in place of the ones read. */
+  hoursEdits?: HoursEdits["hours"];
 }
 
 const round1 = (v: number): number => Math.round(v * 10) / 10;
@@ -70,8 +68,13 @@ const sum = (h: Readonly<Record<string, number>>): number =>
   round1(Object.values(h).reduce((a, b) => a + b, 0));
 const hoursText = (h: number): string => `${String(h)} h`;
 
-const statusOf = (p: Period): BlockStatus =>
-  p.edited ? "edited" : p.proposed ? "proposed" : "ado";
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** Hours of a day or sprint as segments: with hours only, in the order of `order`, "" (unassigned) last. */
+const segmentsOf = (h: Readonly<Hours>, order: (key: string) => number): Segment[] =>
+  Object.entries(h)
+    .filter(([, v]) => v > 0)
+    .map(([key, v]) => ({ key, hours: round1(v) }))
+    .sort((a, b) => order(a.key) - order(b.key));
 
 /** The sprints (by team) the axis draws, teams with equal sprint dates sharing one cadence row. */
 function cadencesOf(sprints: SharedData["sprints"]): Cadence[] {
@@ -125,27 +128,23 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
     releaseName,
     people: [],
     unplanned: 0,
+    dailyTarget: data.dailyTarget,
     activities: [],
-    periods: {},
   };
   if (visible.length === 0) return empty;
 
   const teamName = (id: string): string => sprints.find((s) => s.teamId === id)?.teamName ?? id;
   const teamOrder = [...new Set(visible.map((s) => s.teamId))];
-  const splitSprints: SplitSprint[] = data.capacities.map((c) => {
+  const editSprints: EditSprint[] = data.capacities.map((c) => {
     const info = sprints.find((s) => s.teamId === c.teamId && s.sprintId === c.sprintId);
-    const items = data.demand.find(
-      (d) => d.teamId === c.teamId && d.sprintId === c.sprintId,
-    )?.items;
     const off = data.teamDaysOff.find((d) => d.teamId === c.teamId && d.sprintId === c.sprintId);
     return {
       ...c,
-      ...(items ? { items } : {}),
       ...(off ? { teamDaysOff: off.days } : {}),
       ...(info?.workingDays ? { workingDays: info.workingDays } : {}),
     };
   });
-  const caps = splitSprints.filter((c) => c.end >= from);
+  const caps = editSprints.filter((c) => c.end >= from);
 
   const personIds = [
     ...new Set([
@@ -167,14 +166,20 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
     };
   };
   const memberTeams = Object.fromEntries(personIds.map((id) => [id, teamsOfPerson(id).all]));
-  const periodEdits = input.edits ?? {};
-  const totals = totalsOf({ capacities: caps, from, to: until, ...wd });
+  const edited = withEditedHours(caps, input.hoursEdits);
+  const totals = totalsOf({
+    capacities: edited,
+    from,
+    to: until,
+    ...wd,
+    ...(input.daysOff ? { daysOff: input.daysOff } : {}),
+  });
   const unplanned = unplannedDays({
     capacities: caps,
     memberTeams,
     from,
     to: until,
-    edits: periodEdits,
+    ...(input.hoursEdits ? { hoursEdits: input.hoursEdits } : {}),
     ...(input.daysOff ? { daysOffEdits: input.daysOff } : {}),
     ...wd,
   });
@@ -186,122 +191,155 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
     while (d <= to && !isWorking(d)) d++;
     return Math.min(d, to + 1);
   };
-  const activityKeys = [...(input.activities ?? [])];
+  // The process's activities in order take the colours in that order; others in use follow; "" is grey.
+  const listed = [...new Set((input.activities ?? []).filter((k) => k !== ""))];
+  const inUse = new Set<string>();
+  for (const c of edited)
+    for (const entry of Object.values(c.people))
+      for (const [k, h] of Object.entries(entry.activities)) if (h > 0) inUse.add(k);
+  const known = [...listed, ...[...inUse].filter((k) => k !== "" && !listed.includes(k))];
+  const order = (key: string): number => (key === "" ? known.length : known.indexOf(key));
+  const activities: ActivityInfo[] = [
+    ...known.map((key, colour) => ({ key, label: key, colour })),
+    ...(inUse.has("") ? [{ key: "", label: "Unassigned" }] : []),
+  ];
   const nameOf = (id: string): string => input.names?.[id] ?? id;
-  const periodsById: Record<string, Period[]> = {};
+  const target = data.dailyTarget;
+  const isEdited = (personId: string, c: { teamId: string; sprintId: string }): boolean =>
+    input.hoursEdits?.[personId]?.[sprintKey(c)] !== undefined;
 
   const people: PersonRow[] = personIds.map((id): PersonRow => {
-    const { taking, all } = teamsOfPerson(id);
-    const byDay = withProposals({
-      totals: totals[id],
-      personId: id,
-      from,
-      to: until,
-      past: data.pastCapacities,
-      memberTeams: memberTeams[id] ?? [],
-      ...wd,
-    });
-    const periods = applyPeriodEdits({
-      periods: periodsOf(byDay, days),
-      edits: periodEdits[id] ?? [],
-      from,
-      to: until,
-      ...wd,
-    });
-    periodsById[id] = periods;
-    const snap: SnapSprint[] = all.flatMap((team) =>
-      visible
-        .filter((s) => s.teamId === team)
-        .sort((a, b) => a.start - b.start)
-        .map((s) => ({ team: teamName(team), name: s.name, start: s.start, end: s.end })),
-    );
+    const { all } = teamsOfPerson(id);
     const typedOff = input.daysOff?.[id];
     const offList: readonly DayRange[] = typedOff ?? mergedDaysOff(caps, id);
-    const personOff = new Set(expandRanges(offList));
-    // What each team sprint gets for each period: the split, run on that period alone.
-    const perPeriod = periods.map((p) => ({
-      p,
-      split: splitPerson({
-        sprints: caps,
-        personId: id,
-        periods: [p],
-        today: Math.max(today, from),
-        to: until,
-      }),
-    }));
 
-    const blocks: HourBlock[] = perPeriod.map(({ p, split }) => {
-      const start = parseDay(p.start) ?? from;
-      const total = sum(p.hours);
-      let strip: StripPart[] = [];
-      if (p.parts) {
-        const byTeam = new Map<string, number>();
-        for (const byT of Object.values(p.parts))
-          for (const [t, h] of Object.entries(byT)) byTeam.set(t, (byTeam.get(t) ?? 0) + h);
-        strip = [...byTeam].map(([t, hours]) => ({ team: teamName(t), hours }));
-      } else {
-        const byTeam = new Map<string, number[]>();
-        for (const [key, h] of split.values) {
-          const t = key.split("/")[0] ?? "";
-          const list = byTeam.get(t) ?? [];
-          list.push(sum(h));
-          byTeam.set(t, list);
+    // The header: one bar per working day with hours, and the card of what makes it (FR-001, FR-002).
+    const byDay = totals[id]?.byDay ?? {};
+    const dayBars: DayBar[] = [];
+    for (const day of days) {
+      const iso = dayToIso(day);
+      const total = byDay[iso];
+      if (!total) continue;
+      const segments = segmentsOf(total.hours, order);
+      const card: CardRow[] = [];
+      for (const team of teamOrder) {
+        const cap = edited.find(
+          (c) => c.teamId === team && c.start <= day && day <= c.end && takesPartIn(c.people, id),
+        );
+        if (!cap) continue;
+        const sprint =
+          sprints.find((s) => s.teamId === team && s.sprintId === cap.sprintId)?.name ??
+          cap.sprintId;
+        if (expandRanges(cap.teamDaysOff ?? []).includes(iso)) {
+          card.push({
+            team: teamName(team),
+            sprint: `${teamName(team)} day off`,
+            segments: [],
+            hours: 0,
+            edited: false,
+            teamOff: true,
+          });
+          continue;
         }
-        strip = [...byTeam].map(([t, list]) => ({
-          team: teamName(t),
-          hours: list.reduce((a, b) => a + b, 0) / list.length,
-        }));
+        const mine: Hours = {};
+        for (const [activity, byTeam] of Object.entries(total.parts))
+          if (byTeam[team] !== undefined) mine[activity] = byTeam[team];
+        const seg = segmentsOf(mine, order);
+        if (seg.length === 0) continue;
+        card.push({
+          team: teamName(team),
+          sprint,
+          segments: seg,
+          hours: sum(mine),
+          edited: isEdited(id, cap),
+        });
       }
-      const status = statusOf(p);
-      const detail =
-        strip.length > 1
-          ? ` (${strip.map((x) => `${x.team} ${String(round1(x.hours))}`).join(" · ")})`
-          : "";
-      const tag =
-        status === "proposed" ? ", proposed" : status === "edited" ? ", edited, not applied" : "";
-      return {
-        start,
-        end: endOf(p.end),
-        hours: total,
-        status,
-        strip: strip.filter((x) => x.hours > 0),
-        title: `${hoursText(total)}/day${detail}${tag}`,
-      };
-    });
+      dayBars.push({
+        day,
+        label: `${WEEKDAYS[weekdayOf(day)] ?? ""} ${monthDay(day)}`,
+        segments,
+        total: sum(total.hours),
+        card,
+      });
+    }
+    const over = dayBars.filter((b) => b.total > target).length;
+    const under = dayBars.filter((b) => b.total > 0 && b.total < target).length;
 
     const holes: Hole[] = (unplanned.byPerson[id] ?? []).map((r) => {
       const start = parseDay(r.start) ?? from;
-      const nothing = !periods.some((p) => !p.proposed) && r.start === dayToIso(days[0] ?? from);
+      const nothing = dayBars.length === 0 && r.start === dayToIso(days[0] ?? from);
       const names = r.sprintIds
         .map((sid) => sprints.find((s) => s.sprintId === sid)?.name ?? sid)
         .filter((n, i, all2) => all2.indexOf(n) === i);
       return {
         start,
         end: endOf(r.end),
-        text: nothing
-          ? `no hours planned in ${releaseName} · select sprints to add hours`
-          : `no hours · ${names.join(", ")}`,
+        text: nothing ? `no hours planned in ${releaseName}` : `no hours · ${names.join(", ")}`,
       };
     });
 
     // A typed list is written to every team the person takes part in: nothing is one team only then.
     const warnings = typedOff ? [] : oneTeamWarnings(caps, id);
-    const off: OffBand[] = offList.map((r) => {
+    const readOff = mergedDaysOff(caps, id);
+    const sameRange = (a: DayRange, b: DayRange): boolean => a.start === b.start && a.end === b.end;
+    const sprintName = (teamId: string, sprintId: string): string =>
+      sprints.find((s) => s.teamId === teamId && s.sprintId === sprintId)?.name ?? sprintId;
+    const bandOf = (
+      r: DayRange,
+      index: number | undefined,
+      status?: "edited" | "removed",
+    ): OffBand => {
       const a = parseDay(r.start) ?? from;
       const b = parseDay(r.end) ?? a;
       const warn = warnings.find((w) => w.start <= r.end && w.end >= r.start);
+      const cut = cutRange(r, caps, id);
+      const beyond = cut.beyond.map((x) => {
+        const last = Math.max(...sprints.filter((s) => s.teamId === x.teamId).map((s) => s.end));
+        const lastName = sprints.find((s) => s.teamId === x.teamId && s.end === last)?.name ?? "";
+        return `${rangeText(parseDay(x.range.start) ?? a, parseDay(x.range.end) ?? b)} is after ${teamName(x.teamId)}'s last sprint (${lastName}): not written.`;
+      });
+      const parts = new Map<string, string[]>();
+      for (const p of cut.parts)
+        parts.set(p.teamId, [...(parts.get(p.teamId) ?? []), sprintName(p.teamId, p.sprintId)]);
+      const cuts = [...parts].map(([t, names]) => `${teamName(t)} ${names.join(", ")}`).join(", ");
+      const warnText = warn
+        ? `Off only in ${warn.onlyIn.map(teamName).join(", ")}. Apply adds it to ${warn.missingIn.map(teamName).join(", ")}.`
+        : undefined;
+      const problem = beyond.length > 0 ? beyond.join(" ") : warnText;
+      const range = rangeText(a, b);
+      const tag =
+        status === "removed"
+          ? " · removed, not applied"
+          : status === "edited"
+            ? " · not applied"
+            : "";
       return {
         start: a,
         end: b + 1,
-        label: warn
-          ? `⚠ ${monthDay(parseDay(warn.start) ?? a)} off only in ${warn.onlyIn.map(teamName).join(", ")}`
-          : "Off",
-        ...(warn ? { warning: true } : {}),
-        title: warn
-          ? `Off only in ${warn.onlyIn.map(teamName).join(", ")}; Apply adds it to ${warn.missingIn.map(teamName).join(", ")}`
-          : `Days off ${monthDay(a)} – ${monthDay(b)}`,
+        range,
+        from: r.start,
+        to: r.end,
+        ...(index === undefined ? {} : { index }),
+        ...(status ? { status } : {}),
+        ...(warn || beyond.length > 0 ? { warning: true } : {}),
+        ...(problem ? { problem } : {}),
+        cuts,
+        title:
+          beyond.length > 0
+            ? `${beyond.join(" ")}${tag}`
+            : warn && warnText
+              ? `${rangeText(parseDay(warn.start) ?? a, parseDay(warn.end) ?? a)} · ${warnText[0]?.toLowerCase() ?? ""}${warnText.slice(1)}${tag}`
+              : `${range} · days off${tag}`,
       };
-    });
+    };
+    const off: OffBand[] = [
+      ...offList.map((r, i) =>
+        bandOf(r, i, typedOff && !readOff.some((x) => sameRange(x, r)) ? "edited" : undefined),
+      ),
+      ...(typedOff ? readOff.filter((r) => !offList.some((x) => sameRange(x, r))) : []).map((r) =>
+        bandOf(r, undefined, "removed"),
+      ),
+    ];
 
     const daysOff: DaysOffRow[] = offList.map((r) => {
       const a = parseDay(r.start) ?? from;
@@ -322,70 +360,52 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
         }))
       : [];
 
-    const usedKeys = [
-      ...new Set(periods.flatMap((p) => Object.keys(p.hours).filter((k) => (p.hours[k] ?? 0) > 0))),
-    ];
-    const keys = [
-      ...activityKeys.filter((k) => usedKeys.includes(k)),
-      ...usedKeys.filter((k) => !activityKeys.includes(k)),
-    ];
-    const activities: ActivityRow[] = keys.map((key) => ({
-      key,
-      label: key === "" ? "Unassigned" : key,
-      blocks: periods
-        .filter((p) => (p.hours[key] ?? 0) > 0)
-        .map((p) => ({
-          start: parseDay(p.start) ?? from,
-          end: endOf(p.end),
-          hours: p.hours[key] ?? 0,
-          status: statusOf(p),
-          strip: [],
-          title: `${key === "" ? "Unassigned" : key}: ${hoursText(p.hours[key] ?? 0)}/day`,
-        })),
-    }));
-    const more = Math.max(0, new Set([...activityKeys, ...usedKeys]).size - keys.length);
-
-    const gets: TeamGets[] = taking.map((team) => {
-      const mine = caps
-        .filter((c) => c.teamId === team && takesPartIn(c.people, id))
-        .sort((a, b) => a.start - b.start);
-      const boxes: GetBox[] = mine.map((c, i) => {
-        const key = `${c.teamId}/${c.sprintId}`;
-        const next = mine[i + 1];
-        const name =
-          sprints.find((s) => s.teamId === c.teamId && s.sprintId === c.sprintId)?.name ??
-          c.sprintId;
-        const teamOff = new Set(expandRanges(c.teamDaysOff ?? []));
-        const parts = perPeriod.flatMap(({ p, split }) => {
-          const h = split.values.get(key);
-          if (!h) return [];
-          const a = Math.max(c.start, parseDay(p.start) ?? c.start, today);
-          const b = Math.min(c.end, parseDay(p.end) ?? c.end, until);
-          const n = workingDayList(a, b, c.workingDays).filter(
-            (d) => !personOff.has(dayToIso(d)) && !teamOff.has(dayToIso(d)),
-          ).length;
-          return n > 0 ? [{ hours: sum(h), n, from: Math.max(a, c.start) }] : [];
-        });
-        const days2 = parts.reduce((a, x) => a + x.n, 0);
-        const read = sum(Object.fromEntries(Object.entries(c.people[id]?.activities ?? {})));
-        const hours =
-          days2 > 0 ? round1(parts.reduce((a, x) => a + x.hours * x.n, 0) / days2) : read;
-        const avg = new Set(parts.map((x) => x.hours)).size > 1;
-        const title = avg
-          ? `${name} crosses ${monthDay(parts[1]?.from ?? c.start)}: ${parts.map((x) => `${String(x.n)} days at ${String(x.hours)} h`).join(", ")}, so ${String(hours)} h/day is written`
-          : `${name}: ${hoursText(hours)}/day`;
-        return { start: c.start, end: next ? next.start : c.end + 1, hours, avg, title };
-      });
-      return { team: teamName(team), boxes };
-    });
-
-    const parts: TeamPart[] = all.map((team) => {
+    // One lane per team: a bar per team sprint the person takes part in (FR-003).
+    const lanes: TeamLane[] = all.map((team) => {
       const mine = visible.filter((s) => s.teamId === team).sort((a, b) => a.start - b.start);
-      const inIt = mine.map((s) =>
-        data.capacities.some(
+      const bars: SprintBar[] = [];
+      const inIt = mine.map((s) => {
+        const cap = edited.find((c) => c.teamId === team && c.sprintId === s.sprintId);
+        const taking = cap !== undefined && takesPartIn(cap.people, id);
+        const past = s.end < today;
+        if (!cap && !past)
+          bars.push({
+            teamId: team,
+            sprintId: s.sprintId,
+            name: s.name,
+            start: s.start,
+            end: s.end + 1,
+            segments: [],
+            total: 0,
+            edited: false,
+            past,
+            empty: true,
+            title: `${s.name} · no hours`,
+          });
+        if (cap && taking) {
+          const segments = segmentsOf(cap.people[id]?.activities ?? {}, order);
+          const total = sum(cap.people[id]?.activities ?? {});
+          bars.push({
+            teamId: team,
+            sprintId: s.sprintId,
+            name: s.name,
+            start: s.start,
+            end: s.end + 1,
+            segments,
+            total,
+            edited: isEdited(id, cap),
+            past,
+            empty: total === 0,
+            title:
+              total === 0
+                ? `${s.name} · no hours`
+                : `${s.name} · ${segments.map((g) => `${g.key === "" ? "Unassigned" : g.key} ${String(g.hours)}`).join(", ")} · ${hoursText(total)}/day`,
+          });
+        }
+        return data.capacities.some(
           (c) => c.teamId === team && c.sprintId === s.sprintId && takesPartIn(c.people, id),
-        ),
-      );
+        );
+      });
       const runs: number[][] = [];
       inIt.forEach((yes, i) => {
         if (yes) return;
@@ -394,56 +414,38 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
         else runs.push([i]);
       });
       const names = mine.map((s) => s.name);
-      return {
+      const part: TeamPart = {
         teamId: team,
         team: teamName(team),
-        ...(runs.length > 0
-          ? { notIn: `${teamName(team)}: not in ${sprintRunsText(names, runs)}` }
-          : {}),
+        ...(runs.length > 0 ? { notIn: `not in ${sprintRunsText(names, runs)}` } : {}),
         taking: mine.filter((_, i) => inIt[i]).map((s) => ({ sprintId: s.sprintId, name: s.name })),
       };
+      return { teamId: team, team: teamName(team), bars, part };
     });
 
-    const total = new Set(periods.map((p) => sum(p.hours)));
     return {
       id,
       name: nameOf(id),
-      sub:
-        periods.length === 0
-          ? "no history"
-          : all.length === 1
-            ? `${teamName(all[0] ?? "")} only`
-            : total.size === 1
-              ? `${String([...total][0])} h/day`
-              : "hours change",
       teams: all.map(teamName),
-      blocks,
+      over,
+      under,
+      days: dayBars,
       holes,
       off,
       daysOff,
       daysOffEdited: typedOff !== undefined,
       daysOffBeyond: daysOffBeyondRows,
-      activities,
-      moreActivities: more,
-      gets,
-      snap,
-      parts,
+      lanes,
     };
   });
   people.sort((a, b) => a.name.localeCompare(b.name));
-  const everyKey = [
-    ...new Set([...activityKeys, ...people.flatMap((p) => p.activities.map((a) => a.key))]),
-  ];
   return {
     ...empty,
     cadences: cadencesOf(visible),
     people,
     unplanned: unplanned.count,
-    activities: (everyKey.length > 0 ? everyKey : [""]).map((key) => ({
-      key,
-      label: key === "" ? "Hours" : key,
-    })),
-    periods: periodsById,
+    activities,
+    ...(workingDays ? { workingDays } : {}),
   };
 }
 
@@ -455,9 +457,15 @@ export function applyEditsOf(
   model: SharedModel,
   daysOff: Readonly<Record<string, readonly DayRange[]>> = {},
   membership: MembershipEdits = NO_MEMBERSHIP_EDITS,
+  hours: SharedEdits["hours"] = {},
 ): SharedEdits {
   return {
-    periods: model.periods,
+    hours: Object.fromEntries(
+      Object.entries(hours).map(([id, bySprint]) => [
+        id,
+        Object.fromEntries(Object.entries(bySprint).map(([k, h]) => [k, { ...h }])),
+      ]),
+    ),
     daysOff: Object.fromEntries(
       Object.entries(daysOff).map(([id, list]) => [id, list.map((r) => ({ ...r }))]),
     ),
@@ -497,11 +505,34 @@ export function withMembership(data: SharedData, edits: MembershipEdits): Shared
   };
 }
 
-/** A person's days-off list with one more range, in date order. */
-export function addDaysOff(list: readonly DayRange[], range: DayRange): DayRange[] {
-  return [...list, range].sort(
+/** Ranges in date order, those that overlap or touch merged into one (the days off are a set of days). */
+export function mergeRanges(list: readonly DayRange[]): DayRange[] {
+  const sorted = [...list].sort(
     (a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end),
   );
+  const out: DayRange[] = [];
+  for (const r of sorted) {
+    const last = out[out.length - 1];
+    const next = last && (parseDay(last.end) ?? 0) + 1 >= (parseDay(r.start) ?? 0);
+    if (last && next) {
+      if (r.end > last.end) last.end = r.end;
+    } else out.push({ start: r.start, end: r.end });
+  }
+  return out;
+}
+
+/** A person's days-off list with one more range, in date order (touching ranges merge). */
+export function addDaysOff(list: readonly DayRange[], range: DayRange): DayRange[] {
+  return mergeRanges([...list, range]);
+}
+
+/** A person's days-off list with the range at `index` replaced (touching ranges merge). */
+export function changeDaysOff(
+  list: readonly DayRange[],
+  index: number,
+  range: DayRange,
+): DayRange[] {
+  return mergeRanges(list.map((r, i) => (i === index ? range : r)));
 }
 
 /** A person's days-off list without the range at `index`. */
@@ -559,13 +590,4 @@ export function applyLabelsOf(
     },
     person: (p) => names[p] ?? p,
   };
-}
-
-/** What the demand was split by, for the dialog's note. */
-export function demandNote(kind: string | undefined): string | undefined {
-  return kind === "taskHours"
-    ? "Split by each person's Task hours"
-    : kind === "pbiEstimates"
-      ? "Split by each person's estimates"
-      : undefined;
 }

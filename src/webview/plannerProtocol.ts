@@ -1,4 +1,8 @@
-import type { Period, TeamSprintRead, CapacityDiff } from "../core/planner/people/sharedSplit";
+import type {
+  CapacityDiff,
+  SharedEdits as CoreSharedEdits,
+  TeamSprintRead,
+} from "../core/planner/people/memberEdits";
 import type {
   JoinEdit,
   LeaveEdit,
@@ -229,13 +233,7 @@ export type CapacityData = {
 // ---- Shared capacity (045): the screen's data, the edits, the Apply preview and its result.
 
 /** The edits of the Shared capacity screen that Apply turns into writes (045 plan, Data). */
-export type SharedEdits = {
-  /** Person key → periods replacing theirs from today. */
-  periods: Record<string, Period[]>;
-  daysOff: Record<string, { start: string; end: string }[]>;
-  join: JoinEdit[];
-  leave: LeaveEdit[];
-};
+export type SharedEdits = CoreSharedEdits;
 
 /** A team sprint of the release as the screen needs it; `leftOut`: it cannot be written. */
 export type SharedSprint = {
@@ -253,14 +251,14 @@ export type SharedSprint = {
 export type SharedData = {
   /** Team Sprint capacities of the release's sprints (held reads). */
   capacities: TeamSprintRead[];
-  /** The last past sprints' capacities, only when asked (a proposal needs them). */
-  pastCapacities: TeamSprintRead[];
-  /** The work by team sprint (the mode's loads of 035). */
-  demand: { teamId: string; sprintId: string; items: LoadItem[] }[];
   sprints: SharedSprint[];
   teamDaysOff: { teamId: string; sprintId: string; days: { start: string; end: string }[] }[];
   /** The planner teams' members: team id → person keys (FR-004, FR-020); none: the people with an entry only. */
   members?: Record<string, string[]>;
+  /** Hours per day of the dashed target line (045/FR-021). */
+  dailyTarget: number;
+  /** The key that repeats a step on the same day of the other sprints (045/FR-021). */
+  repeatModifier: "ctrl" | "alt" | "shift";
 };
 
 /** The preview of Apply: what would be written, what is left out, how many are up to date. */
@@ -270,7 +268,6 @@ export type ApplyPreview = {
   upToDate: number;
   /** Typed days-off parts beyond a team's last sprint: not written, named (FR-010). */
   daysOffBeyond?: { personId: string; teamId: string; range: { start: string; end: string } }[];
-  demandKind?: string;
 };
 
 /** The result of a confirmed Apply. */
@@ -336,8 +333,6 @@ export type PlannerHostMessage =
   | ({ type: "sharedData" } & SharedData)
   /** The answer to `applyShared`: the preview to confirm; `error` when it could not be built. */
   | ({ type: "applyPreview" } & ApplyPreview)
-  /** Shared people whose Team Sprint capacities differ from the split now (045/FR-014); 0: no marker (also Off). */
-  | { type: "sharedOutOfDate"; count: number }
   | ({ type: "applyResult" } & ApplyResult)
   /** The Capacity planner asks to see the Changes log (045): the Release planner opens it. */
   | { type: "showChanges" }
@@ -379,8 +374,8 @@ export type PlannerMessage =
   | { type: "openItem"; id: number }
   /** People or the capacity drawer is shown (or not): the host reads the capacity only while it is (035/FR-023). */
   | { type: "capacityNeeded"; visible: boolean }
-  /** The Shared capacity screen is open (045): the host sends `sharedData`; `past` asks for the past sprints too. */
-  | { type: "sharedNeeded"; past: boolean }
+  /** The Shared capacity screen is open (045): the host sends `sharedData`. */
+  | { type: "sharedNeeded" }
   /** Apply (045/FR-011): the host reads fresh and answers `applyPreview`; nothing is written. */
   | { type: "applyShared"; edits: SharedEdits }
   /** The preview was confirmed / cancelled. Not a plan write: no lock (these are not work item writes). */
@@ -409,6 +404,11 @@ export type PlannerMessage =
 /** Ids and keys are at most this long; lists at most `MAX_LIST` long. */
 export const MAX_ID = 64;
 export const MAX_LIST = 200;
+/**
+ * A period's hours a day are the person's total across their teams (045), so more than 24 is data as read
+ * (10 h in each of three teams is 30): only a bound against nonsense.
+ */
+const MAX_PERIOD_HOURS = 1000;
 const MAX_COLOUR = 32;
 const MAX_HIDDEN = 500;
 const MAX_HIDDEN_KEY = 256;
@@ -631,10 +631,10 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
       };
     }
     case "sharedNeeded":
-      return { type: "sharedNeeded", past: o["past"] === true };
+      return { type: "sharedNeeded" };
     case "applyShared": {
       const edits = readSharedEdits(o["edits"]);
-      return edits ? { type: "applyShared", edits } : undefined;
+      return typeof edits === "string" ? undefined : { type: "applyShared", edits };
     }
     case "confirmApply":
       return { type: "confirmApply" };
@@ -663,31 +663,47 @@ const isIsoDate = (v: unknown): v is string =>
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** The edits of `applyShared`, checked; undefined when the shape is wrong (the page is not trusted). */
-function readSharedEdits(v: unknown): SharedEdits | undefined {
-  if (!isRecord(v) || !isRecord(v["periods"]) || !isRecord(v["daysOff"])) return undefined;
-  const periods: SharedEdits["periods"] = {};
-  for (const [person, list] of Object.entries(v["periods"])) {
-    if (!Array.isArray(list) || list.length > MAX_LIST) return undefined;
-    const out: Period[] = [];
-    for (const p of list) {
-      if (!isRecord(p) || !isIsoDate(p["start"]) || !isIsoDate(p["end"]) || !isRecord(p["hours"]))
-        return undefined;
-      const hours: Record<string, number> = {};
-      for (const [a, h] of Object.entries(p["hours"])) {
-        if (typeof h !== "number" || !Number.isFinite(h) || h < 0 || h > 24) return undefined;
-        hours[a] = h;
+/**
+ * Why the page's `applyShared` was refused, or undefined when it is not one or it is fine. The panel answers
+ * with it, so the Apply dialog does not wait for a preview that never comes.
+ */
+export function applySharedProblem(raw: unknown): string | undefined {
+  if (!isRecord(raw) || raw["type"] !== "applyShared") return undefined;
+  const edits = readSharedEdits(raw["edits"]);
+  return typeof edits === "string" ? edits : undefined;
+}
+
+/** The edits of `applyShared`, checked; a string says what is wrong (the page is not trusted). */
+function readSharedEdits(v: unknown): SharedEdits | string {
+  if (!isRecord(v) || !isRecord(v["hours"]) || !isRecord(v["daysOff"]))
+    return "the edits are malformed";
+  const hours: SharedEdits["hours"] = {};
+  for (const [person, bySprint] of Object.entries(v["hours"])) {
+    if (!isRecord(bySprint)) return `${person}: the hours are not a map of sprints`;
+    if (Object.keys(bySprint).length > MAX_LIST)
+      return `${person}: ${Object.keys(bySprint).length} sprints (at most ${MAX_LIST})`;
+    const out: Record<string, Record<string, number>> = {};
+    for (const [sprint, list] of Object.entries(bySprint)) {
+      if (!isRecord(list)) return `${person}: the hours of ${sprint} are not a list`;
+      const activities: Record<string, number> = {};
+      for (const [a, h] of Object.entries(list)) {
+        if (typeof h !== "number" || !Number.isFinite(h) || h < 0 || h > MAX_PERIOD_HOURS)
+          return `${person}: ${String(h)} h of "${a}" a day in ${sprint} (0 to ${MAX_PERIOD_HOURS} h)`;
+        activities[a] = h;
       }
-      out.push({ start: p["start"], end: p["end"], hours });
+      out[sprint] = activities;
     }
-    periods[person] = out;
+    hours[person] = out;
   }
   const daysOff: SharedEdits["daysOff"] = {};
   for (const [person, list] of Object.entries(v["daysOff"])) {
-    if (!Array.isArray(list) || list.length > MAX_LIST) return undefined;
+    if (!Array.isArray(list)) return `${person}: the days off are not a list`;
+    if (list.length > MAX_LIST)
+      return `${person}: ${list.length} days off ranges (at most ${MAX_LIST})`;
     const out: { start: string; end: string }[] = [];
     for (const r of list) {
-      if (!isRecord(r) || !isIsoDate(r["start"]) || !isIsoDate(r["end"])) return undefined;
+      if (!isRecord(r) || !isIsoDate(r["start"]) || !isIsoDate(r["end"]))
+        return `${person}: a days off range has no dates`;
       out.push({ start: r["start"], end: r["end"] });
     }
     daysOff[person] = out;
@@ -695,7 +711,7 @@ function readSharedEdits(v: unknown): SharedEdits | undefined {
   const join: JoinEdit[] = [];
   for (const j of Array.isArray(v["join"]) ? v["join"] : []) {
     if (!isRecord(j) || !isKey(j["personId"]) || !isKey(j["teamId"]) || !isKey(j["fromSprintId"]))
-      return undefined;
+      return `a join has no person, team or sprint (${JSON.stringify(j).slice(0, 120)})`;
     join.push({
       personId: j["personId"],
       teamId: j["teamId"],
@@ -706,8 +722,8 @@ function readSharedEdits(v: unknown): SharedEdits | undefined {
   const leave: LeaveEdit[] = [];
   for (const l of Array.isArray(v["leave"]) ? v["leave"] : []) {
     if (!isRecord(l) || !isKey(l["personId"]) || !isKey(l["teamId"]) || !isKey(l["fromSprintId"]))
-      return undefined;
+      return `a leave has no person, team or sprint (${JSON.stringify(l).slice(0, 120)})`;
     leave.push({ personId: l["personId"], teamId: l["teamId"], fromSprintId: l["fromSprintId"] });
   }
-  return { periods, daysOff, join, leave };
+  return { hours, daysOff, join, leave };
 }

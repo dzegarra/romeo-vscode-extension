@@ -5,8 +5,6 @@ import {
   type OutsideCard,
   type SprintParticipation,
 } from "../core/planner/people/participation";
-import { sharedOutOfDate } from "../core/planner/people/sharedOutOfDate";
-import type { SplitSprint } from "../core/planner/people/sharedSplit";
 import { queryIds, queryLinks } from "../azdo/endpoints/wiql";
 import {
   iterationTree,
@@ -307,12 +305,8 @@ export interface SharedBase {
     workingDays: string[];
     leftOut?: "projected" | "noSprint";
   }[];
-  /** The last past sprints of each team (their Capacity ids exist). */
-  past: SharedBase["sprints"];
   /** The first sprint after the release, per team: the view runs one sprint past the release end. */
   after?: SharedBase["sprints"];
-  itemsOf: (team: string, sprintPath: string) => LoadItem[];
-  demandKind?: string;
   personName: (key: string) => string;
 }
 
@@ -360,7 +354,6 @@ export class PlannerStore {
   private capacityGeneration = 0;
   private capacityData: CapacityData | undefined;
   /** Shared people whose Team Sprint capacities differ from the split (045/FR-014); 0 while capacity is Off. */
-  private outOfDate = 0;
   /** A capacity read is running (035): the Capacity planner's footer is busy meanwhile. */
   private capacityBusy = false;
 
@@ -402,7 +395,6 @@ export class PlannerStore {
     if (!c || !b) return undefined;
     const today = (this.deps.today ?? (() => dayOfDate(new Date())))();
     const sprints: SharedBase["sprints"] = [];
-    const past: SharedBase["past"] = [];
     const after: SharedBase["sprints"] = [];
     for (const t of b.teams) {
       const info = b.people.find((p) => p.name === t.name);
@@ -425,26 +417,15 @@ export class PlannerStore {
         else if (!id) sprints.push({ ...row(s, ""), leftOut: "noSprint" });
         else if (s.end >= today) sprints.push(row(s, id));
       }
-      for (const s of lastPastSprints(t.sprints, today, 3)) {
-        const id = idOf(s.path);
-        if (id) past.push(row(s, id));
-      }
       const next = nextSprintAfterRelease(b.release, t.sprints);
       if (next) after.push(row(next, idOf(next.path) ?? ""));
     }
-    const loads = this.capacityData?.loads ?? [];
     const names = new Map((this.capacityData?.people ?? []).map((p) => [p.key, p.name]));
     return {
       request: { org: c.org, project: c.project, projectId: c.projectId },
       today,
       sprints,
-      past,
       after,
-      itemsOf: (team, path) =>
-        loads
-          .filter((l) => l.team === team && l.sprint.toLowerCase() === path.toLowerCase())
-          .map((l) => l.item),
-      ...(this.capacityData?.mode ? { demandKind: this.capacityData.mode } : {}),
       personName: (key) => names.get(key) ?? key,
     };
   }
@@ -1076,14 +1057,8 @@ export class PlannerStore {
     ];
   }
 
-  /** The marker of the Capacity planner (045/FR-014), from the last capacity build. */
-  get sharedOutOfDate(): number {
-    return this.outOfDate;
-  }
-
-  private setCapacity(data: CapacityData, outOfDate = 0): void {
+  private setCapacity(data: CapacityData): void {
     this.capacityData = data;
-    this.outOfDate = data.mode ? outOfDate : 0;
     this.changed.fire({ kind: "capacity" });
   }
 
@@ -1106,8 +1081,8 @@ export class PlannerStore {
     }
     this.setCapacityBusy(true);
     try {
-      const { data, outOfDate } = await withFeature(FEATURE, () => this.buildCapacity(c, b, cfg));
-      if (generation === this.capacityGeneration) this.setCapacity(data, outOfDate);
+      const data = await withFeature(FEATURE, () => this.buildCapacity(c, b, cfg));
+      if (generation === this.capacityGeneration) this.setCapacity(data);
     } catch {
       // A failed read keeps what is drawn: load only, never a false warning (II).
     } finally {
@@ -1120,7 +1095,7 @@ export class PlannerStore {
     c: Connection,
     b: Built,
     cfg: ProjectCapacity,
-  ): Promise<{ data: CapacityData; outOfDate: number }> {
+  ): Promise<CapacityData> {
     const mode = cfg.mode;
     const today = (this.deps.today ?? (() => dayOfDate(new Date())))();
     const taskHours = mode === "taskHours";
@@ -1305,32 +1280,6 @@ export class PlannerStore {
         );
       }
     }
-    // The marker (045/FR-014): from the reads just made, no request.
-    const outOfDate = sharedOutOfDate({
-      today,
-      sprints: teams.flatMap(({ team, sprints, working }) =>
-        sprints.flatMap(({ s, id }): SplitSprint[] => {
-          const page = id && s.end >= today ? read.pages.get(`${team.id}/${id}`) : undefined;
-          if (!id || !page?.capacity) return [];
-          return [
-            {
-              teamId: team.id,
-              sprintId: id,
-              start: s.start,
-              end: s.end,
-              people: peopleOf(page.capacity),
-              ...(working.length > 0 ? { workingDays: working } : {}),
-              ...(page.teamDaysOff ? { teamDaysOff: page.teamDaysOff } : {}),
-              items: loads
-                .filter(
-                  (l) => l.team === team.name && l.sprint.toLowerCase() === s.path.toLowerCase(),
-                )
-                .map((l) => l.item),
-            },
-          ];
-        }),
-      ),
-    });
     // The skill of each requirement and bug (FR-011): the first rule that names an allowed Activity.
     const skills: Record<string, string> = {};
     let unmatched = 0;
@@ -1359,7 +1308,7 @@ export class PlannerStore {
       ...(this.deps.daysOffInMeters?.() ? { daysOffInMeters: true } : {}),
       ...this.flags(b, cfg),
     };
-    return { data, outOfDate };
+    return data;
   }
 
   /** The members of the planner teams by team id (cached reads); {} when they cannot be read. */

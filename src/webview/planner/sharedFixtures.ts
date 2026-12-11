@@ -1,7 +1,7 @@
 // The Members capacity view's stories and tests (045 T010): two teams with different cadences (2 and 3 weeks), five
 // people, "today" Thu Dec 10 and a release that ends Jan 29, as the approved board. Placeholder data.
 import { parseDay, type Day } from "../../core/planner/dates.ts";
-import type { TeamSprintRead } from "../../core/planner/people/sharedSplit.ts";
+import type { TeamSprintRead } from "../../core/planner/people/memberEdits.ts";
 import type { SharedData, SharedSprint } from "../plannerProtocol.ts";
 
 const d = (iso: string): Day => parseDay(iso) as Day;
@@ -114,11 +114,47 @@ export const SHARED_DATA: SharedData = {
       u2: { activities: { Development: 2, Analysis: 1 } },
     }),
   ],
-  pastCapacities: [],
-  demand: [],
+  dailyTarget: 8,
+  repeatModifier: "ctrl",
   teamDaysOff: [],
   members: {
     a: ["you", "u2", "u3", "u4", "u5"],
     b: ["you", "u2", "u3", "u4"],
   },
 };
+
+/** The data with a person's hours in a team sprint replaced (stories: over, cut). */
+export function withHours(
+  data: SharedData,
+  personId: string,
+  teamId: string,
+  sprintId: string,
+  activities: Record<string, number>,
+): SharedData {
+  return {
+    ...data,
+    capacities: data.capacities.map((c) =>
+      c.teamId === teamId && c.sprintId === sprintId
+        ? {
+            ...c,
+            people: {
+              ...c.people,
+              [personId]: { activities, daysOff: c.people[personId]?.daysOff ?? [] },
+            },
+          }
+        : c,
+    ),
+  };
+}
+
+/**
+ * The overview with the states of a header: User 5 over the target in Sprint 44 and cut in Sprint 45, User 3
+ * under it (from the fixtures), User 4 with no hours at all (a hole).
+ */
+export const SHARED_BUSY: SharedData = withHours(
+  withHours(SHARED_DATA, "u5", "a", "44", { Development: 9 }),
+  "u5",
+  "a",
+  "45",
+  { Development: 14, Testing: 4 },
+);

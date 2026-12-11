@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeGateway, sentBody } from "../../test/support/fakeGateway";
 import { parseDay } from "../core/planner/dates";
-import type { CapacityDiff, SplitSprint } from "../core/planner/people/sharedSplit";
+import type { CapacityDiff, EditSprint } from "../core/planner/people/memberEdits";
 import { planUndo } from "../core/planner/undo";
 import { resetRegistry } from "./data/dataLayer";
 import { CapacityStore } from "./capacityStore";
@@ -116,7 +116,7 @@ describe("preview (FR-011)", () => {
       "A/s1/ana": entry({ Dev: 2, Design: 2 }),
       "A/s1/bob": entry({ Dev: 4 }),
     });
-    const sprint = (sprintId: string, leftOut?: "noDates"): SplitSprint => ({
+    const sprint = (sprintId: string, leftOut?: "noDates"): EditSprint => ({
       teamId: "A",
       sprintId,
       start: parseDay("2026-12-14")!,
@@ -127,12 +127,9 @@ describe("preview (FR-011)", () => {
     const p = await writer.preview({
       request: R,
       sprints: [sprint("s1"), sprint("s2", "noDates")],
-      periods: { ana: [{ start: "2026-12-14", end: "2026-12-25", hours: { Dev: 3, Design: 2 } }] },
+      edits: { hours: { ana: { "A/s1": { Dev: 3, Design: 2 } } }, daysOff: {} },
       today: parseDay("2026-12-14")!,
-      to: parseDay("2026-12-25")!,
-      demandKind: "taskHours",
     });
-    expect(p.demandKind).toBe("taskHours");
     expect(p.diffs.some((d) => d.personId === "ana" && !d.leftOut)).toBe(true);
     expect(p.leftOut).toEqual([]);
     expect(p.upToDate + p.diffs.length).toBe(2);
@@ -140,7 +137,7 @@ describe("preview (FR-011)", () => {
 });
 
 describe("join and leave (FR-018)", () => {
-  const sprint: SplitSprint = {
+  const sprint: EditSprint = {
     teamId: "A",
     sprintId: "s1",
     start: parseDay("2026-12-14")!,
@@ -156,16 +153,15 @@ describe("join and leave (FR-018)", () => {
   const base = {
     request: R,
     sprints: [sprint],
-    periods: {},
+    edits: { hours: {}, daysOff: {} },
     today: parseDay("2026-12-14")!,
-    to: parseDay("2026-12-25")!,
   };
 
   it("a join gives a diff from nothing: an entry at 0 h or the person's share", async () => {
     const { writer } = setup({ "A/s1/ana": entry({ Dev: 2 }) });
     const p = await writer.preview({
       ...base,
-      periods: { cy: [{ start: "2026-12-14", end: "2026-12-25", hours: { Dev: 3 } }] },
+      edits: { hours: { cy: { "A/s1": { Dev: 3 } } }, daysOff: {} },
       membership: edits(true),
     });
     const d = p.diffs.find((x) => x.personId === "cy");
@@ -230,7 +226,7 @@ describe("removals are serialized per team sprint", () => {
 describe("days off (FR-009, FR-010)", () => {
   it("previews a typed range, names the part beyond the last sprint and writes it in the PATCH", async () => {
     const s = setup({ "A/s1/ana": entry({ Dev: 2 }) });
-    const sprint: SplitSprint = {
+    const sprint: EditSprint = {
       teamId: "A",
       sprintId: "s1",
       start: parseDay("2026-12-14")!,
@@ -240,10 +236,8 @@ describe("days off (FR-009, FR-010)", () => {
     const p = await s.writer.preview({
       request: R,
       sprints: [sprint],
-      periods: {},
-      daysOff: { ana: [{ start: "2026-12-24", end: "2026-12-30" }] },
+      edits: { hours: {}, daysOff: { ana: [{ start: "2026-12-24", end: "2026-12-30" }] } },
       today: parseDay("2026-12-14")!,
-      to: parseDay("2026-12-25")!,
     });
     expect(p.diffs).toHaveLength(1);
     expect(p.diffs[0]!.new.daysOff).toEqual([{ start: "2026-12-24", end: "2026-12-25" }]);
@@ -252,6 +246,37 @@ describe("days off (FR-009, FR-010)", () => {
     ]);
     await s.writer.confirm({ request: R, diffs: p.diffs });
     expect(s.state["A/s1/ana"]!.daysOff).toEqual([{ start: "2026-12-24", end: "2026-12-25" }]);
+  });
+});
+
+describe("applied again (SC-003)", () => {
+  it("after a write, the same edits over the read-back values give no diffs and write nothing", async () => {
+    const s = setup({ "A/s1/ana": entry({ Dev: 2, Design: 2 }) });
+    const sprint: EditSprint = {
+      teamId: "A",
+      sprintId: "s1",
+      start: parseDay("2026-12-14")!,
+      end: parseDay("2026-12-25")!,
+      people: {},
+    };
+    const input = {
+      request: R,
+      sprints: [sprint],
+      edits: {
+        hours: { ana: { "A/s1": { Dev: 3.5, Design: 1 } } },
+        daysOff: { ana: [{ start: "2026-12-24", end: "2026-12-25" }] },
+      },
+      today: parseDay("2026-12-14")!,
+    };
+    const first = await s.writer.preview(input);
+    expect(first.diffs).toHaveLength(1);
+    await s.writer.confirm({ request: R, diffs: first.diffs });
+    expect(s.patched).toEqual(["A/s1/ana"]);
+    const again = await s.writer.preview(input);
+    expect(again.diffs).toEqual([]);
+    expect(again.upToDate).toBe(1);
+    await s.writer.confirm({ request: R, diffs: again.diffs });
+    expect(s.patched).toEqual(["A/s1/ana"]);
   });
 });
 

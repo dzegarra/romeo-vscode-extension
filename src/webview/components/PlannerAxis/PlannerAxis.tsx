@@ -26,6 +26,10 @@ export interface PlannerAxisProps {
   cadenceText?: (cadence: Cadence) => string | undefined;
   /** Leave out the month label that today's chip would cover (the Members capacity view). */
   clearToday?: boolean;
+  /** The width of the label column, px (default `LABEL_W`). */
+  labelWidth?: number;
+  /** End each sprint's header on its last day, not across the weekend after it (the Members capacity view, where days matter). */
+  exactEnds?: boolean;
   /** A drag is over a lane (032 T027): the header of that team's cadence that holds `day` turns blue, or red when refused; a gap there turns red. */
   drop?: AxisDrop | readonly AxisDrop[];
 }
@@ -118,12 +122,14 @@ export function PlannerAxis({
   cadenceText,
   clearToday,
   drop,
+  labelWidth = LABEL_W,
+  exactEnds = false,
 }: PlannerAxisProps) {
   const eagle = isEagle(pxPerWeek);
   const x = (day: Day) => dayX(day, releaseStart, pxPerWeek);
   const end = releaseEnd + 1;
   const daysW = x(end);
-  const root = { "--label-width": `${String(LABEL_W)}px`, "--days-width": `${String(daysW)}px` };
+  const root = { "--label-width": `${String(labelWidth)}px`, "--days-width": `${String(daysW)}px` };
 
   return (
     <div className={s.axis} style={root as CSSProperties}>
@@ -150,11 +156,13 @@ export function PlannerAxis({
             <div className={s.dy}>
               {list.map((box, i) => {
                 const left = Math.max(0, x(box.from));
-                const right = Math.min(daysW, x(box.to));
+                const slotRight = Math.min(daysW, x(box.to));
+                const right = exactEnds ? Math.min(slotRight, x(box.sprint.end + 1)) : slotRight;
                 if (right <= left) return null;
                 const current = today !== undefined && today >= box.from && today < box.to;
                 const next = list[i + 1];
-                const gapW = next ? x(next.from) - right : 0;
+                // The weekend after a sprint is not a gap: the gap starts where the slot ends
+                const gapW = next ? x(next.from) - slotRight : 0;
                 return (
                   <span key={`${String(box.sprint.start)}`}>
                     <Header
@@ -174,7 +182,7 @@ export function PlannerAxis({
                     {gapW > 0 && (
                       <span
                         className={cx(s.gs, holds(box.to, next?.from ?? box.to) && s.no)}
-                        style={{ left: right, width: gapW }}
+                        style={{ left: slotRight, width: gapW }}
                       >
                         {gapW >= 80 ? "No sprint" : ""}
                       </span>
