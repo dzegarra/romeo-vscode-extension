@@ -136,25 +136,22 @@ export const MembersCapacityOff: Story = {
   },
 };
 
-/** Shared split out of date (045/FR-014): the marker with Apply…, drawn as a warning in By team and By person. */
-export const SharedOutOfDate: Story = {
-  args: {
-    grouping: "team",
-    modeLabel: "Task hours",
-    outOfDate: { count: 2, onApply: () => {} },
-  },
+/** Edits wait to be applied (045): the marker with Apply…, in By team and By person. */
+export const UnappliedEdits: Story = {
+  args: { grouping: "team", modeLabel: "Task hours", pendingApply: { onApply: () => {} } },
 };
-/** Nothing differs: no marker. */
-export const SharedUpToDate: Story = {
-  args: {
-    grouping: "team",
-    modeLabel: "Task hours",
-    outOfDate: { count: 0, onApply: () => {} },
-  },
+/** Capacity Off: no marker (II). */
+export const UnappliedEditsOff: Story = {
+  args: { grouping: "team", pendingApply: { onApply: () => {} } },
 };
-/** Capacity Off: no marker even when a count arrives (II). */
-export const SharedOutOfDateOff: Story = {
-  args: { grouping: "team", outOfDate: { count: 2, onApply: () => {} } },
+/** Members capacity: people with unplanned days, items assigned outside, Apply… (045/FR-019, FR-020). */
+export const MembersWarnings: Story = {
+  args: {
+    grouping: "members",
+    modeLabel: "Task hours",
+    assignedOutside: 3,
+    members: { unplanned: 2, edited: true, onApply: () => {}, onDiscard: () => {} },
+  },
 };
 
 /** Work assigned to people who take no part in their team sprint (045/FR-019). */

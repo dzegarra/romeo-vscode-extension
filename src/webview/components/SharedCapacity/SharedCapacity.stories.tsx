@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { parseDay, type Day } from "../../../core/planner/dates.ts";
 import {
   dragActivities,
   dragSteps,
   removeActivity,
+  repeatTargets,
   sprintKey,
   stepActivity,
   type SharedEdits,
@@ -83,6 +84,69 @@ const withTarget = (
   dailyTarget,
 });
 
+/**
+ * The panel's frame (the horizontal scroller of the board); with `scrollTo` (selectors), once a match is drawn
+ * the frame scrolls so that the matches are in view.
+ */
+function Frame(props: { width: number; scrollTo: string | undefined; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const frame = ref.current;
+    const sel = props.scrollTo;
+    if (!frame || !sel) return;
+    let tries = 0;
+    let raf = 0;
+    const go = (): void => {
+      const els = [...frame.querySelectorAll<HTMLElement>(sel)];
+      if (els.length === 0) {
+        if (tries++ < 120) raf = requestAnimationFrame(go);
+        return;
+      }
+      const box = frame.getBoundingClientRect();
+      const left = Math.min(...els.map((e) => e.getBoundingClientRect().left));
+      const right = Math.max(...els.map((e) => e.getBoundingClientRect().right));
+      // The people column is sticky (about 220 px): scroll the matches' right edge into view, never their left under it.
+      const room = left - (box.left + 220);
+      frame.scrollLeft += Math.max(0, Math.min(room, right - box.right + 16));
+    };
+    raf = requestAnimationFrame(go);
+    return () => cancelAnimationFrame(raf);
+  }, [props.scrollTo]);
+  return (
+    <div ref={ref} style={{ width: props.width, overflowX: "auto", paddingBottom: 340 }}>
+      {props.children}
+    </div>
+  );
+}
+
+/** Jan 14 sits in Team A's Sprint 44 and Team B's Iteration 15; Team C's Sprint 7 (Analysis only) covers it too, so a repeat has a target and a skipped sprint. */
+const REPEAT_DATA: SharedData = {
+  ...SHARED_DATA,
+  sprints: [
+    ...SHARED_DATA.sprints,
+    {
+      teamId: "c",
+      teamName: "Team C",
+      sprintId: "7",
+      name: "Sprint 7",
+      start: d("2027-01-11"),
+      end: d("2027-01-22"),
+      workingDays: SHARED_DATA.sprints[0]?.workingDays ?? [],
+    },
+  ],
+  capacities: [
+    ...SHARED_DATA.capacities,
+    {
+      teamId: "c",
+      sprintId: "7",
+      start: d("2027-01-11"),
+      end: d("2027-01-22"),
+      people: { u2: { activities: { Analysis: 2 }, daysOff: [] } },
+    },
+  ],
+  members: { ...SHARED_DATA.members, c: ["u2"] },
+};
+
 const meta = {
   title: "Layout/SharedCapacity",
   component: SharedCapacity,
@@ -91,11 +155,15 @@ const meta = {
     boardsUI: { layout: "stack", padding: 8 },
   },
   // The Capacity planner's panel: 920 px, as the board.
+  // A story can narrow the frame (`frame`: 600) and name what to scroll into view (`scrollTo`, a selector).
   decorators: [
-    (Story) => (
-      <div style={{ width: 920, overflowX: "auto", paddingBottom: 340 }}>
+    (Story, ctx) => (
+      <Frame
+        width={(ctx.parameters.frame as number | undefined) ?? 920}
+        scrollTo={ctx.parameters.scrollTo as string | undefined}
+      >
         <Story />
-      </div>
+      </Frame>
     ),
   ],
 } satisfies Meta<typeof SharedCapacity>;
@@ -219,11 +287,12 @@ export const WidePeopleColumn: Story = {
 };
 
 /** The bars editable on the page: the typed hours are held here, as the screen holds them. */
-function EditableBars(props: SharedCapacityProps) {
+function EditableBars(props: SharedCapacityProps & { data?: SharedData }) {
+  const { data = SHARED_DATA, ...rest } = props;
   const [hours, setHours] = useState<SharedEdits["hours"]>({});
   const read = (p: string, k: string): Record<string, number> =>
     hours[p]?.[k] ?? {
-      ...SHARED_DATA.capacities.find((c) => sprintKey(c) === k)?.people[p]?.activities,
+      ...data.capacities.find((c) => sprintKey(c) === k)?.people[p]?.activities,
     };
   const put = (p: string, k: string, h: Record<string, number>): void =>
     setHours((cur) => ({ ...cur, [p]: { ...cur[p], [k]: h } }));
@@ -243,8 +312,30 @@ function EditableBars(props: SharedCapacityProps) {
       if (taken) put(b.personId, key(b), dragActivities(cur, l, r, taken));
       return taken;
     },
+    set: (b, h) => put(b.personId, key(b), h),
+    preview: (b, activities, day) => {
+      const sprints = data.capacities
+        .filter((c) => b.personId in c.people)
+        .map((c) => ({
+          teamId: c.teamId,
+          sprintId: c.sprintId,
+          start: c.start,
+          end: c.end,
+          hours: read(b.personId, key(c)),
+        }));
+      const out = repeatTargets({ sprints, origin: b, day, today: SHARED_TODAY, activities });
+      const at = (s: { teamId: string; sprintId: string }) => ({
+        personId: b.personId,
+        teamId: s.teamId,
+        sprintId: s.sprintId,
+      });
+      return {
+        targets: out.targets.map(at),
+        skipped: out.skipped.map((k) => ({ bar: at(k.sprint), reason: k.reason })),
+      };
+    },
   };
-  return <SharedCapacity {...props} model={build({}, SHARED_DATA, hours)} bars={bars} />;
+  return <SharedCapacity {...rest} model={build({}, data, hours)} bars={bars} />;
 }
 
 /** Drag a boundary (2 px line and grip on hover, col-resize): hours move in 0.5 h steps, the total stays, 0.5 h is the least. */
@@ -276,4 +367,55 @@ export const EditedOnBars: Story = {
     model: build({}, SHARED_DATA, { u2: { "a/44": { Development: 4, Analysis: 1 } } }),
     initialOpen: ["u2"],
   },
+};
+
+/** The exact-hours card of User 2's Sprint 44 (Team A): hours per day per activity, add or remove an activity, the sprint's days, Save or Cancel. */
+export const ExactHoursCard: Story = {
+  args: { initialOpen: ["u2"], initialExact: { personId: "u2", teamId: "a", sprintId: "44" } },
+  parameters: { frame: 600, scrollTo: '[role="dialog"]' },
+  render: (args) => <EditableBars {...args} />,
+};
+
+/** The key held over Development of Team A's Sprint 44 on Jan 14: the same step also goes to Team B's Iteration 14 (ring); the readout says what and how many. */
+export const RepeatOverActivity: Story = {
+  args: {
+    initialOpen: ["u2"],
+    initialAim: {
+      bar: { personId: "u2", teamId: "a", sprintId: "44" },
+      activities: ["Development"],
+      day: d("2027-01-14"),
+    },
+  },
+  parameters: { frame: 600, scrollTo: "[data-repeat]" },
+  render: (args) => <EditableBars {...args} data={REPEAT_DATA} />,
+};
+
+/** The key held on a boundary (a drag repeats only where both activities exist); sprints without them are dashed and named in their hover. */
+export const RepeatDragBoundary: Story = {
+  args: {
+    initialOpen: ["u2"],
+    initialAim: {
+      bar: { personId: "u2", teamId: "a", sprintId: "44" },
+      activities: ["Development", "Analysis"],
+      day: d("2027-01-14"),
+      sign: 1,
+    },
+  },
+  parameters: { frame: 600, scrollTo: "[data-repeat]" },
+  render: (args) => <EditableBars {...args} data={REPEAT_DATA} />,
+};
+
+/** After a step: the readout shows the direction (Development −0.5 h/day · 1 sprint). */
+export const RepeatAfterStep: Story = {
+  args: {
+    initialOpen: ["u2"],
+    initialAim: {
+      bar: { personId: "u2", teamId: "a", sprintId: "44" },
+      activities: ["Development"],
+      day: d("2027-01-14"),
+      sign: -1,
+    },
+  },
+  parameters: { frame: 600, scrollTo: "[data-repeat]" },
+  render: (args) => <EditableBars {...args} data={REPEAT_DATA} />,
 };

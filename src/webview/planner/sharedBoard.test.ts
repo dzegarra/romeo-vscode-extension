@@ -8,6 +8,9 @@ import {
   applyLabelsOf,
   buildSharedModel,
   checkDaysOff,
+  heldAfterApply,
+  targetNotesOf,
+  withoutConflict,
   removeDaysOff,
   sortedPreview,
   withMembership,
@@ -330,5 +333,72 @@ describe("join and leave (FR-018)", () => {
     const edits = applyEditsOf(model(), {}, { join: [join], leave: [leave] });
     expect(edits.join).toEqual([join]);
     expect(edits.leave).toEqual([leave]);
+  });
+});
+
+describe("Apply notes and conflicts", () => {
+  const diff = (personId: string, sprintId: string, teamId = "a"): CapacityDiff =>
+    ({
+      teamId,
+      sprintId,
+      personId,
+      old: { activities: {}, daysOff: [] },
+      new: { activities: {}, daysOff: [] },
+    }) as unknown as CapacityDiff;
+
+  it("notes the days over and under the daily target, per person and team sprint", () => {
+    const notes = targetNotesOf({
+      data: SHARED_DATA,
+      today: SHARED_TODAY,
+      diffs: [diff("u5", "44"), diff("u3", "44")],
+      hoursEdits: { u5: { "a/44": { Development: 9 } } },
+    });
+    const u5 = notes.find((n) => n.personId === "u5");
+    expect(u5?.kind).toBe("over");
+    expect(u5?.days).toBeGreaterThan(0);
+    // User 3 is on 4 h + 2 h of team B on the same days: under the 8 h target.
+    expect(notes.find((n) => n.personId === "u3")?.kind).toBe("under");
+  });
+
+  it("gives no note for a left out diff, a past sprint or a day on target", () => {
+    const left = { ...diff("u5", "44"), leftOut: "projected" } as CapacityDiff;
+    expect(
+      targetNotesOf({
+        data: SHARED_DATA,
+        today: SHARED_TODAY,
+        diffs: [left],
+        hoursEdits: { u5: { "a/44": { Development: 9 } } },
+      }),
+    ).toEqual([]);
+    expect(
+      targetNotesOf({
+        data: SHARED_DATA,
+        today: d("2030-01-01"),
+        diffs: [diff("u5", "44")],
+      }),
+    ).toEqual([]);
+    const even = targetNotesOf({
+      data: SHARED_DATA,
+      today: SHARED_TODAY,
+      diffs: [diff("u5", "44")],
+      hoursEdits: { u5: { "a/44": { Development: 8 } } },
+    });
+    expect(even.filter((n) => n.kind === "over")).toEqual([]);
+  });
+
+  it("holds only the edits of a conflict after Apply, and Take lets that one go", () => {
+    const held = {
+      hours: {
+        ana: { "a/1": { Dev: 4 }, "a/2": { Dev: 5 } },
+        bo: { "a/1": { Dev: 6 } },
+      },
+      daysOff: { ana: [{ start: "2027-01-04", end: "2027-01-05" }], bo: [] },
+    };
+    const kept = heldAfterApply(held, [diff("ana", "1")]);
+    expect(kept.hours).toEqual({ ana: { "a/1": { Dev: 4 } } });
+    expect(Object.keys(kept.daysOff)).toEqual(["ana"]);
+    const taken = withoutConflict(kept, diff("ana", "1"));
+    expect(taken).toEqual({ hours: {}, daysOff: {} });
+    expect(withoutConflict(held, diff("ana", "1")).hours.ana).toEqual({ "a/2": { Dev: 5 } });
   });
 });

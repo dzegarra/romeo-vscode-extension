@@ -51,56 +51,8 @@
   border-radius: var(--radius-xs);
   background: color-mix(in oklab, var(--raised-hover), var(--fg) 10%);
 }
-.group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--hairline);
-}
-.groupHead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1\.5);
-  font-weight: 600;
-}
-.groupHead .dates {
-  font-weight: 400;
-  color: var(--fg-muted);
-}
-.persons {
-  display: grid;
-  grid-template-columns: 96px 1fr;
-  column-gap: var(--space-2);
-  row-gap: var(--space-0\.5);
-  padding-left: 22px;
-}
-.person {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1\.5);
-}
-.lines {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0\.5);
-}
 .line {
-  display: flex;
-  gap: var(--space-2);
-}
-.key {
-  width: 96px;
-  flex: none;
-  color: var(--fg);
-  font: 400 11px / 17px var(--font-sans);
-}
-.old {
-  color: var(--fg-muted);
-}
-.new {
-  color: var(--fg);
-  font-weight: 600;
+  display: contents;
 }
 .hint {
   color: var(--fg-subtle);
@@ -158,4 +110,50 @@
 }
 .spacer {
   flex: 1;
+}
+.edits {
+  display: grid;
+  /* label | activity | old | → new: the values align in every row; a long label wraps */
+  grid-template-columns: fit-content(45%) auto auto auto;
+  gap: var(--space-1) var(--space-2);
+}
+.oldCell {
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.newCell {
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+/* A days-off line spans the value columns */
+.span {
+  grid-column: 2 / -1;
+}
+.head {
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+.targetNote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) 10px;
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+  color: var(--fg-muted);
+}
+.targetNote b {
+  font-weight: 600;
+  color: var(--fg);
+}
+.conflict {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.choices {
+  display: flex;
+  gap: var(--space-2);
 }

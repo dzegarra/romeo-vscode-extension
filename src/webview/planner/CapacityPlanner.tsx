@@ -331,9 +331,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               : {})}
             {...(shared.edited
               ? {
-                  outOfDate: {
+                  pendingApply: {
                     // Pending edits (an Add from a sprint's people popup) also need Apply.
-                    count: 1,
                     // Opens the Members capacity view and its Apply preview once its data is in.
                     onApply: () => {
                       setApplyAfter(true);
@@ -342,9 +341,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                   },
                 }
               : {})}
-            {...(!members && capacity?.assignedOutside
-              ? { assignedOutside: capacity.assignedOutside }
-              : {})}
+            {...(capacity?.assignedOutside ? { assignedOutside: capacity.assignedOutside } : {})}
             {...(board?.modeLabel ? { modeLabel: board.modeLabel } : {})}
             {...(board ? { unassigned: board.unassigned, withoutSkill: board.withoutSkill } : {})}
             unmatchedRules={
@@ -480,6 +477,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
           <CapacityApplyDialog
             state={shared.dialog.state}
             labels={shared.dialog.labels}
+            targetNotes={shared.dialog.targetNotes}
+            onResolveConflict={shared.resolveConflict}
             onConfirm={shared.confirm}
             onCancel={shared.cancel}
             onRetry={shared.apply}

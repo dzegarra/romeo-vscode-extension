@@ -49,10 +49,10 @@ export interface CapacityHeaderProps {
   lock?: { locked: boolean; minutesLeft?: number };
   onLock?: (locked: boolean) => void;
   /**
-   * The shared split is out of date (045/FR-014): `count` shared people differ from what Apply would write. Drawn as
-   * "Shared split out of date · Apply…" when `count` > 0 and capacity is not Off; Apply… opens the Apply flow.
+   * Capacity edits wait to be applied (045): "Unapplied capacity edits · Apply…" in By team and By person, when capacity
+   * is not Off; Apply… opens the Members capacity view and its preview.
    */
-  outOfDate?: { count: number; onApply: () => void };
+  pendingApply?: { onApply: () => void };
   /**
    * The Members capacity view (045): `unplanned` people with days with no hours, `edited` when the screen holds edits
    * (Discard edits is drawn), Apply… sends them. The view shows these instead of the board's own warnings.
@@ -97,12 +97,12 @@ export function CapacityHeader({
   lock,
   onLock,
   members,
-  outOfDate,
+  pendingApply,
 }: CapacityHeaderProps) {
   const off = modeLabel === undefined;
   const shared = grouping === "members" && members !== undefined;
   return (
-    <div className={s.root} role="toolbar" aria-label="Capacity planner">
+    <div className={cx(s.root, shared && s.wrap)} role="toolbar" aria-label="Capacity planner">
       <span className={s.title}>Capacity planner</span>
       <span className={s.group} role="radiogroup" aria-label="Group by">
         {SWITCH.map((o) => (
@@ -132,7 +132,11 @@ export function CapacityHeader({
       )}
       <span className={s.fill} />
       {shared && members.unplanned > 0 && (
-        <span className={s.warn} role="status">
+        <span
+          className={s.warn}
+          role="status"
+          title={`${members.unplanned} ${members.unplanned === 1 ? "person" : "people"} with unplanned days`}
+        >
           ⚠ {members.unplanned} {members.unplanned === 1 ? "person" : "people"} with unplanned days
         </span>
       )}
@@ -146,8 +150,12 @@ export function CapacityHeader({
           ⚠ {withoutSkill} without skill
         </span>
       )}
-      {!shared && !off && assignedOutside > 0 && (
-        <span className={s.warn} role="status">
+      {!off && assignedOutside > 0 && (
+        <span
+          className={s.warn}
+          role="status"
+          title={`${assignedOutside} ${assignedOutside === 1 ? "item" : "items"} assigned outside`}
+        >
           ⚠ {assignedOutside} {assignedOutside === 1 ? "item" : "items"} assigned outside
         </span>
       )}
@@ -161,13 +169,15 @@ export function CapacityHeader({
           No velocity yet
         </span>
       )}
-      {!shared && !off && outOfDate && outOfDate.count > 0 && (
-        <span className={s.warn} role="status">
-          Shared split out of date ·{" "}
-          <Button variant="link" onClick={outOfDate.onApply}>
+      {!shared && !off && pendingApply && (
+        <>
+          <span className={s.warn} role="status" title="Unapplied capacity edits">
+            Unapplied capacity edits ·
+          </span>
+          <Button variant="link" onClick={pendingApply.onApply}>
             Apply…
           </Button>
-        </span>
+        </>
       )}
       {lock && !shared && (
         <EditLockButton
@@ -182,18 +192,18 @@ export function CapacityHeader({
         </span>
       )}
       {onRefresh && <RefreshButton busy={loading} onRefresh={onRefresh} />}
-      {shared && members.edited && (
-        <Button variant="ghost" onClick={members.onDiscard}>
-          Discard edits
-        </Button>
-      )}
       {shared && (
-        <>
-          {off && <span className={s.quiet}>Equal split: capacity is Off</span>}
+        <span className={s.actions}>
+          {members.edited && (
+            <Button variant="ghost" onClick={members.onDiscard}>
+              Discard edits
+            </Button>
+          )}
+          {off && <span className={s.quiet}>Capacity is Off</span>}
           <Button variant="primary" onClick={members.onApply}>
             Apply…
           </Button>
-        </>
+        </span>
       )}
       {shared ? null : off ? (
         <button type="button" className={s.link} onClick={onSettings}>

@@ -30,13 +30,27 @@ const model = buildSharedModel({
   activities: SHARED_ACTIVITIES,
 });
 
-function render() {
-  const bars: BarEdits = { step: vi.fn(), remove: vi.fn(), drag: vi.fn((_b, _l, _r, n) => n) };
+function render(repeatModifier?: "ctrl" | "alt" | "shift") {
+  const bars: BarEdits = {
+    step: vi.fn(),
+    remove: vi.fn(),
+    drag: vi.fn((_b, _l, _r, n) => n),
+    set: vi.fn(),
+    preview: vi.fn(() => ({ targets: [], skipped: [] })),
+  };
   host = document.createElement("div");
   host.style.width = "920px";
   document.body.append(host);
   root = createRoot(host);
-  act(() => root!.render(<SharedCapacity model={model} bars={bars} initialOpen={["u2"]} />));
+  act(() =>
+    root!.render(
+      <SharedCapacity
+        model={repeatModifier ? { ...model, repeatModifier } : model}
+        bars={bars}
+        initialOpen={["u2"]}
+      />,
+    ),
+  );
   return bars;
 }
 
@@ -56,6 +70,7 @@ describe("edits on a bar", () => {
       expect.objectContaining({ personId: "u2", teamId: "a" }),
       part.dataset["activity"],
       1,
+      undefined,
     );
   });
 
@@ -70,6 +85,64 @@ describe("edits on a bar", () => {
     expect(bars.step).not.toHaveBeenCalled();
   });
 
+  it("Ctrl + wheel repeats on the day under the pointer and never zooms", () => {
+    const bars = render();
+    const part = bar().querySelector<HTMLElement>("[data-activity]")!;
+    const e = new WheelEvent("wheel", {
+      deltaY: -100,
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      part.dispatchEvent(e);
+    });
+    expect(e.defaultPrevented).toBe(true);
+    expect(bars.step).toHaveBeenCalledWith(
+      expect.objectContaining({ personId: "u2", teamId: "a" }),
+      part.dataset["activity"],
+      1,
+      expect.any(Number),
+    );
+  });
+
+  it("with Alt as the key, Ctrl + wheel does not edit but still never zooms", () => {
+    const bars = render("alt");
+    const part = bar().querySelector<HTMLElement>("[data-activity]")!;
+    const e = new WheelEvent("wheel", {
+      deltaY: -100,
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      part.dispatchEvent(e);
+    });
+    expect(e.defaultPrevented).toBe(true);
+    expect(bars.step).not.toHaveBeenCalled();
+  });
+
+  it("with Shift as the key, Shift + wheel over a bar edits and does not pan", () => {
+    const bars = render("shift");
+    const part = bar().querySelector<HTMLElement>("[data-activity]")!;
+    const e = new WheelEvent("wheel", {
+      deltaX: -100,
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      part.dispatchEvent(e);
+    });
+    expect(e.defaultPrevented).toBe(true);
+    expect(bars.step).toHaveBeenCalledWith(
+      expect.anything(),
+      part.dataset["activity"],
+      1,
+      expect.any(Number),
+    );
+  });
+
   it("dragging a boundary moves steps; the arrow keys move one", async () => {
     const bars = render();
     const handle = bar().querySelector<HTMLElement>("[data-boundary]")!;
@@ -80,6 +153,7 @@ describe("edits on a bar", () => {
       handle.dataset["before"],
       handle.dataset["after"],
       1,
+      undefined,
     );
     const target = bar().querySelector<HTMLElement>('[data-activity="Analysis"]')!;
     await userEvent.dragAndDrop(handle, target);
@@ -186,5 +260,40 @@ describe("fit at the default width", () => {
       ...host!.querySelectorAll<HTMLElement>("small, [class*=laneName], [class*=notIn]"),
     ].filter((el) => el.scrollWidth > el.clientWidth);
     expect(clipped.map((el) => el.textContent)).toEqual([]);
+  });
+});
+
+describe("the exact-hours card (FR-008)", () => {
+  it("the button opens it; typing, adding and removing an activity, Save writes the whole list", async () => {
+    const bars = render();
+    const button = bar().querySelector<HTMLButtonElement>("button[aria-label^='Exact hours']")!;
+    act(() => button.click());
+    const card = host!.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(card).not.toBeNull();
+    expect(card.querySelectorAll('[aria-label="Days of the sprint"] > *').length).toBeGreaterThan(
+      0,
+    );
+    const first = card.querySelector<HTMLInputElement>("input")!;
+    await userEvent.fill(first, "4");
+    const select = card.querySelector<HTMLSelectElement>('select[aria-label="Add activity"]')!;
+    await userEvent.selectOptions(select, select.options[1]!.value);
+    const remove = card.querySelector<HTMLButtonElement>('button[aria-label^="Remove"]')!;
+    const removed = remove.getAttribute("aria-label")!.replace("Remove ", "");
+    act(() => remove.click());
+    const save = [...card.querySelectorAll("button")].find((b) => b.textContent === "Save")!;
+    act(() => save.click());
+    expect(bars.set).toHaveBeenCalledTimes(1);
+    const hours = vi.mocked(bars.set!).mock.calls[0]![1];
+    expect(Object.keys(hours)).not.toContain(removed);
+    expect(host!.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it("Cancel closes it without writing", () => {
+    const bars = render();
+    act(() => bar().querySelector<HTMLButtonElement>("button[aria-label^='Exact hours']")!.click());
+    const cancel = [...host!.querySelectorAll("button")].find((b) => b.textContent === "Cancel")!;
+    act(() => cancel.click());
+    expect(bars.set).not.toHaveBeenCalled();
+    expect(host!.querySelector('[role="dialog"]')).toBeNull();
   });
 });

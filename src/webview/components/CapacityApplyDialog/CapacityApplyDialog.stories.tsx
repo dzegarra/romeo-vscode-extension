@@ -67,7 +67,7 @@ const BEYOND = [{ personId: "u2", teamId: "b", range: { start: "2027-02-01", end
 const meta = {
   title: "Planner/CapacityApplyDialog",
   component: CapacityApplyDialog,
-  args: { labels, note: "Split by each person's Task hours" },
+  args: { labels },
   parameters: {
     docs: { description: { component: componentDocs(readme) } },
     boardsUI: { layout: "row", padding: 8 },
@@ -87,13 +87,22 @@ export const Reading: Story = { args: { state: { kind: "reading", done: 5, total
 export const Preview: Story = {
   args: { state: { kind: "preview", diffs: DIFFS, leftOut: [], upToDate: 3 } },
 };
+/** The non-blocking note of days over or under the target: Apply stays enabled. */
+export const TargetNote: Story = {
+  args: {
+    state: { kind: "preview", diffs: DIFFS.slice(0, 3), leftOut: [], upToDate: 0 },
+    targetNotes: [
+      { personId: "u1", teamId: "a", sprintId: "42", days: 2, kind: "over" },
+      { personId: "u2", teamId: "a", sprintId: "44", days: 1, kind: "under" },
+    ],
+  },
+};
 export const UpToDate: Story = {
   args: { state: { kind: "preview", diffs: [], leftOut: [], upToDate: 12 } },
 };
 /** Capacity Off (equal split), and what cannot be written: dates, projected, permission, days off beyond. */
 export const LeftOut: Story = {
   args: {
-    note: "A note of the preview",
     state: {
       kind: "preview",
       diffs: DIFFS.slice(2, 3),

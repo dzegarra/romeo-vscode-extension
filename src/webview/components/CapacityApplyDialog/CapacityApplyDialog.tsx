@@ -1,10 +1,8 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { CapacityDiff } from "../../../core/planner/people/memberEdits.ts";
 import type { ApplyPreview, ApplyResult } from "../../plannerProtocol.ts";
-import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Progress } from "../Progress/Progress.tsx";
-import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import s from "./CapacityApplyDialog.module.css";
 
 /** The names the dialog shows for the ids of the diffs (the host sends ids only). */
@@ -29,13 +27,27 @@ export type CapacityApplyState =
 export interface CapacityApplyDialogProps {
   state: CapacityApplyState;
   labels: CapacityApplyLabels;
-  /** "Split by each person's Task hours" and the like: what the demand was by. */
-  note?: string;
+  /**
+   * Non-blocking: days of a person in a team sprint over or under the daily target once the edits are applied
+   * (FR-013). Listed as a note; Apply stays enabled.
+   */
+  targetNotes?: readonly TargetNote[];
   onConfirm?: () => void;
   onCancel?: () => void;
   onRetry?: () => void;
   onOpenChanges?: () => void;
+  /** A conflict of the result: Take (theirs) leaves Azure DevOps' values, Keep (mine) writes the typed ones on the next Apply. */
+  onResolveConflict?: (diff: CapacityDiff, choice: ConflictChoice) => void;
 }
+
+export interface TargetNote {
+  personId: string;
+  teamId: string;
+  sprintId: string;
+  days: number;
+  kind: "over" | "under";
+}
+export type ConflictChoice = "take" | "keep";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const day = (iso: string) =>
@@ -56,8 +68,13 @@ interface Line {
   node: ReactNode;
 }
 
+const where = (l: CapacityApplyLabels, d: CapacityDiff) =>
+  `${l.person(d.personId)} · ${l.team(d.teamId)} · ${l.sprint(d.teamId, d.sprintId)}`;
+
+/** "Juan · Team A · Sprint 1: Development 3 → 3.5", one per changed activity; days off added (+) and removed (−). */
 function diffLines(d: CapacityDiff, labels: CapacityApplyLabels): Line[] {
   const out: Line[] = [];
+  const head = where(labels, d);
   const keys = [...new Set([...Object.keys(d.old.activities), ...Object.keys(d.new.activities)])];
   for (const k of keys) {
     const was = d.old.activities[k];
@@ -67,10 +84,11 @@ function diffLines(d: CapacityDiff, labels: CapacityApplyLabels): Line[] {
       key: `a:${k}`,
       node: (
         <>
-          <span className={s.key}>{k === "" ? "No activity" : (labels.activity?.(k) ?? k)}</span>
-          <span>
-            <span className={s.old}>{hours(was)}</span> →{" "}
-            <span className={s.new}>{hours(now)}</span>
+          <span className={s.head}>{head}:</span>
+          <span>{k === "" ? "No activity" : (labels.activity?.(k) ?? k)}</span>
+          <span className={s.oldCell}>{hours(was)}</span>
+          <span className={s.newCell}>
+            → {hours(now)}
             {was === undefined && <span className={s.hint}> (proposed)</span>}
           </span>
         </>
@@ -82,18 +100,18 @@ function diffLines(d: CapacityDiff, labels: CapacityApplyLabels): Line[] {
   const after = new Set(d.new.daysOff.map(text));
   const added = d.new.daysOff.filter((r) => !before.has(text(r)));
   const removed = d.old.daysOff.filter((r) => !after.has(text(r)));
-  for (const [sign, list] of [
-    ["+", added],
-    ["−", removed],
+  for (const [sign, label, list] of [
+    ["+", "day off added", added],
+    ["−", "day off removed", removed],
   ] as const) {
     if (list.length === 0) continue;
     out.push({
       key: `d:${sign}`,
       node: (
         <>
-          <span className={s.key}>Days off</span>
-          <span>
-            {sign} {list.map(range).join(", ")}
+          <span className={s.head}>{head}:</span>
+          <span className={s.span}>
+            {label} {list.map(range).join(", ")}
           </span>
         </>
       ),
@@ -114,11 +132,15 @@ function groupBy(diffs: readonly CapacityDiff[]) {
   return [...groups.values()];
 }
 
-const where = (l: CapacityApplyLabels, d: CapacityDiff) =>
-  `${l.team(d.teamId)} · ${l.sprint(d.teamId, d.sprintId)} · ${l.person(d.personId)}`;
-
-function Preview({ p, labels }: { p: ApplyPreview; labels: CapacityApplyLabels }) {
-  const groups = groupBy(p.diffs);
+function Preview({
+  p,
+  labels,
+  targetNotes = [],
+}: {
+  p: ApplyPreview;
+  labels: CapacityApplyLabels;
+  targetNotes?: readonly TargetNote[];
+}) {
   const forbidden = [
     ...new Set(p.leftOut.filter((d) => d.leftOut === "forbidden").map((d) => d.teamId)),
   ];
@@ -127,24 +149,27 @@ function Preview({ p, labels }: { p: ApplyPreview; labels: CapacityApplyLabels }
   const hasLeftOut = forbidden.length + others.length + beyond.length > 0;
   return (
     <div className={s.scroll}>
-      {groups.map((g) => {
-        const team = labels.team(g.teamId);
-        const dates = labels.dates?.(g.teamId, g.sprintId);
-        return (
-          <div key={`${g.teamId}/${g.sprintId}`} className={s.group}>
-            <span className={s.groupHead}>
-              <TeamBadge name={team} size="sm" />
-              {team} · {labels.sprint(g.teamId, g.sprintId)}
-              {dates && <span className={s.dates}>{dates}</span>}
+      <div className={s.edits}>
+        {p.diffs.flatMap((d) =>
+          diffLines(d, labels).map((l) => (
+            <span key={`${where(labels, d)}/${l.key}`} className={s.line}>
+              {l.node}
             </span>
-            <div className={s.persons}>
-              {g.diffs.map((d) => (
-                <PersonRows key={d.personId} d={d} labels={labels} />
-              ))}
-            </div>
-          </div>
-        );
-      })}
+          )),
+        )}
+      </div>
+      {targetNotes.length > 0 && (
+        <div className={s.targetNote} role="note">
+          <b>Not blocking: days off target</b>
+          {targetNotes.map((n) => (
+            <span key={`${n.teamId}/${n.sprintId}/${n.personId}/${n.kind}`}>
+              {labels.person(n.personId)} · {labels.team(n.teamId)} ·{" "}
+              {labels.sprint(n.teamId, n.sprintId)}: {n.days} {n.days === 1 ? "day" : "days"}{" "}
+              {n.kind} target
+            </span>
+          ))}
+        </div>
+      )}
       {hasLeftOut && (
         <div className={s.leftOut}>
           <b>⚠ Left out, not written</b>
@@ -169,25 +194,6 @@ function Preview({ p, labels }: { p: ApplyPreview; labels: CapacityApplyLabels }
   );
 }
 
-function PersonRows({ d, labels }: { d: CapacityDiff; labels: CapacityApplyLabels }) {
-  const name = labels.person(d.personId);
-  return (
-    <>
-      <span className={s.person}>
-        <Avatar name={name} size="sm" card={false} />
-        {name}
-      </span>
-      <span className={s.lines}>
-        {diffLines(d, labels).map((l) => (
-          <span key={l.key} className={s.line}>
-            {l.node}
-          </span>
-        ))}
-      </span>
-    </>
-  );
-}
-
 /**
  * The confirmation of Apply members capacity (045 FR-011): what changes per team sprint and person, what is
  * left out and why, then the progress and the result. Nothing is written before Apply. Props in, callbacks out.
@@ -195,12 +201,14 @@ function PersonRows({ d, labels }: { d: CapacityDiff; labels: CapacityApplyLabel
 export function CapacityApplyDialog({
   state,
   labels,
-  note,
+  targetNotes,
   onConfirm,
   onCancel,
   onRetry,
   onOpenChanges,
+  onResolveConflict,
 }: CapacityApplyDialogProps) {
+  const [chosen, setChosen] = useState<Record<string, ConflictChoice>>({});
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
   const kind = state.kind;
@@ -275,10 +283,9 @@ export function CapacityApplyDialog({
       body = (
         <>
           <span className={s.muted}>
-            {note ? `${note} · read just now. ` : "Read just now. "}
-            Hours per day; Azure DevOps takes days off out itself.
+            Read just now. Hours per day; Azure DevOps takes days off out itself.
           </span>
-          <Preview p={state} labels={labels} />
+          <Preview p={state} labels={labels} targetNotes={targetNotes ?? []} />
         </>
       );
       actions = (
@@ -346,12 +353,36 @@ export function CapacityApplyDialog({
               {state.written.length} written: {sprints.join("; ")}
             </span>
           )}
-          {state.conflicts.map((d) => (
-            <span key={`c:${where(labels, d)}`} className={`${s.row} ${s.warn}`}>
-              <span className={s.mark}>!</span>
-              <span>{where(labels, d)}: skipped, changed in Azure DevOps since the preview</span>
-            </span>
-          ))}
+          {state.conflicts.map((d) => {
+            const key = where(labels, d);
+            const pick = chosen[key];
+            const choose = (choice: ConflictChoice) => {
+              setChosen((cur) => ({ ...cur, [key]: choice }));
+              onResolveConflict?.(d, choice);
+            };
+            return (
+              <span key={`c:${key}`} className={`${s.row} ${s.warn}`}>
+                <span className={s.mark}>!</span>
+                <span className={s.conflict}>
+                  <span>{key}: skipped, changed in Azure DevOps since the preview</span>
+                  <span className={s.choices}>
+                    <Button
+                      variant={pick === "take" ? "primary" : "secondary"}
+                      onClick={() => choose("take")}
+                    >
+                      Take (theirs)
+                    </Button>
+                    <Button
+                      variant={pick === "keep" ? "primary" : "secondary"}
+                      onClick={() => choose("keep")}
+                    >
+                      Keep (mine)
+                    </Button>
+                  </span>
+                </span>
+              </span>
+            );
+          })}
           {state.forbidden.map((d) => (
             <span key={`p:${where(labels, d)}`} className={`${s.row} ${s.error}`} role="alert">
               <span className={s.mark}>×</span>
@@ -373,7 +404,7 @@ export function CapacityApplyDialog({
         {left > 0 && (
           <span className={s.muted}>
             One group in Changes, marked partly applied; Undo there puts the old values back. Apply
-            again to retry the {left} left.
+            again to retry the {left} left; a conflict uses what you chose.
           </span>
         )}
       </>

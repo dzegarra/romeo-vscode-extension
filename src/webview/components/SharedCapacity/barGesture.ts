@@ -19,6 +19,9 @@ export interface WheelState {
 
 export const NO_WHEEL: WheelState = { owner: undefined, at: Number.NEGATIVE_INFINITY, sum: 0 };
 
+/** The key that repeats a step on the same day of the person's other team sprints. */
+export type RepeatKey = "ctrl" | "alt" | "shift";
+
 export interface WheelInput {
   at: number;
   deltaX: number;
@@ -26,6 +29,10 @@ export interface WheelInput {
   deltaMode: number;
   shift: boolean;
   ctrl: boolean;
+  /** Alt is down (the repeat modifier may be Alt). */
+  alt?: boolean;
+  /** The setting `planner.repeatModifier` (FR-021): that key held repeats the step; it is then no scroll, zoom or pan. */
+  repeatKey?: RepeatKey;
   /** The pointer is over an activity of a bar the user may write. */
   onActivity: boolean;
 }
@@ -38,7 +45,16 @@ export interface WheelOutcome {
   fresh: boolean;
   /** Whole notches: positive raises the hours (wheel up). */
   notches: number;
+  /** The repeat modifier is held: the step goes to the same day of the other sprints too (FR-009). */
+  repeat: boolean;
 }
+
+/** Whether the repeat key is down in an event's flags. */
+export const repeatHeld = (
+  key: RepeatKey | undefined,
+  e: { ctrl: boolean; alt?: boolean; shift: boolean },
+): boolean =>
+  key === "ctrl" ? e.ctrl : key === "alt" ? e.alt === true : key === "shift" ? e.shift : false;
 
 /** A pinch on a trackpad arrives as Ctrl + wheel with fractional deltas; it never edits. */
 export const isPinch = (e: { ctrl: boolean; deltaY: number }): boolean =>
@@ -51,14 +67,31 @@ export const isPinch = (e: { ctrl: boolean; deltaY: number }): boolean =>
  */
 export function wheelEvent(state: WheelState, input: WheelInput): WheelOutcome {
   const fresh = input.at - state.at > GESTURE_PAUSE || state.owner === undefined;
-  const vertical = Math.abs(input.deltaY) > Math.abs(input.deltaX) && !input.shift && !input.ctrl;
+  const key = input.repeatKey;
+  // Shift is a pan and Ctrl a zoom unless one of them is the repeat key; a pinch never edits.
+  const stray =
+    (input.shift && key !== "shift") ||
+    (input.ctrl && key !== "ctrl") ||
+    (input.ctrl && !Number.isInteger(input.deltaY));
+  // Shift + wheel often arrives as a horizontal delta: with Shift as the repeat key it is the vertical move.
+  const dy = input.shift && key === "shift" && input.deltaY === 0 ? input.deltaX : input.deltaY;
+  const dx = dy === input.deltaY ? Math.abs(input.deltaX) : 0;
+  const vertical = Math.abs(dy) > dx && !stray;
   const owner = fresh ? (input.onActivity && vertical ? "edit" : "scroll") : state.owner;
   const base = { owner, at: input.at, sum: fresh ? 0 : state.sum };
-  if (owner !== "edit" || !input.onActivity || !vertical)
-    return { state: { ...base, sum: 0 }, action: "scroll", fresh, notches: 0 };
-  const sum = base.sum + input.deltaY * (UNIT[input.deltaMode] ?? 1);
-  if (Math.abs(sum) < NOTCH) return { state: { ...base, sum }, action: "edit", fresh, notches: 0 };
-  return { state: { ...base, sum: 0 }, action: "edit", fresh, notches: sum < 0 ? 1 : -1 };
+  const none = {
+    state: { ...base, sum: 0 },
+    action: "scroll" as const,
+    fresh,
+    notches: 0,
+    repeat: false,
+  };
+  if (owner !== "edit" || !input.onActivity || !vertical) return none;
+  const repeat = repeatHeld(key, input);
+  const sum = base.sum + dy * (UNIT[input.deltaMode] ?? 1);
+  if (Math.abs(sum) < NOTCH)
+    return { state: { ...base, sum }, action: "edit", fresh, notches: 0, repeat };
+  return { state: { ...base, sum: 0 }, action: "edit", fresh, notches: sum < 0 ? 1 : -1, repeat };
 }
 
 /** The steps a pointer has moved a boundary, `dx` pixels at `pxPerHour` (FR-006). */

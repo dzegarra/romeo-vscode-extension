@@ -48,6 +48,36 @@ describe("wheelEvent", () => {
   });
 });
 
+describe("the repeat key (FR-009)", () => {
+  it("Ctrl as the key: a mouse notch edits and repeats; a pinch never edits", () => {
+    expect(wheelEvent(NO_WHEEL, ev({ ctrl: true, repeatKey: "ctrl" }))).toMatchObject({
+      action: "edit",
+      notches: 1,
+      repeat: true,
+    });
+    expect(wheelEvent(NO_WHEEL, ev({ ctrl: true, repeatKey: "ctrl", deltaY: -2.5 })).action).toBe(
+      "scroll",
+    );
+  });
+  it("another key set: Ctrl no longer edits, the key itself repeats", () => {
+    expect(wheelEvent(NO_WHEEL, ev({ ctrl: true, repeatKey: "alt" })).action).toBe("scroll");
+    expect(wheelEvent(NO_WHEEL, ev({ alt: true, repeatKey: "alt" }))).toMatchObject({
+      action: "edit",
+      repeat: true,
+    });
+    expect(wheelEvent(NO_WHEEL, ev({ repeatKey: "alt" }))).toMatchObject({
+      action: "edit",
+      repeat: false,
+    });
+  });
+  it("Shift as the key: Shift + wheel (even as a horizontal delta) edits instead of panning", () => {
+    expect(
+      wheelEvent(NO_WHEEL, ev({ shift: true, repeatKey: "shift", deltaX: -100, deltaY: 0 })),
+    ).toMatchObject({ action: "edit", notches: 1, repeat: true });
+    expect(wheelEvent(NO_WHEEL, ev({ shift: true, repeatKey: "ctrl" })).action).toBe("scroll");
+  });
+});
+
 describe("stepsFromPx", () => {
   it("rounds to half hours", () => {
     expect(stepsFromPx(10, 20)).toBe(1);

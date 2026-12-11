@@ -13,3 +13,4 @@ The header of the Capacity planner (035): title, the By team | By person switch,
 - The people filter is the Whole team control (`PeoplePicker`, no Teams section): ticked = shown. Clear reads "Show everyone" and is off while nobody is hidden. A tick saves at once (the page sends `hiddenPeople`).
 - Refresh is `RefreshButton`: it turns while `loading`; "Up to date" shows when `upToDate` and not loading.
 - The Capacity settings button is an icon button (`sliders`) with the mode label before it; Off shows the "Choose how this project counts capacity…" prompt instead.
+- Members capacity (045): "⚠ N people with unplanned days" (`members.unplanned`, FR-020), Discard edits, Apply…; "⚠ N items assigned outside" (`assignedOutside`) shows in every view. `pendingApply` draws "Unapplied capacity edits · Apply…" in By team and By person.

@@ -1,6 +1,6 @@
 # SharedCapacity
 
-The Members capacity view of the Capacity planner (045 T030, FR-001–FR-005, FR-015, FR-016, FR-020): the third value of the view switch (By team | By person | Members capacity). Reference: the approved boards "Capacity planner · Members capacity (045)", "… team sprint bar (045)" and "… activity palette and day card (045)". `planner/sharedBoard.ts` builds its model from the host's `sharedData` and the typed hours/days off with the pure functions of `core/planner/people/` (`totalsOf` gives the day totals); the component only draws it. Editing on the bars is T031.
+The Members capacity view of the Capacity planner (045 T030, FR-001–FR-005, FR-015, FR-016, FR-020): the third value of the view switch (By team | By person | Members capacity). Reference: the approved boards "Capacity planner · Members capacity (045)", "… team sprint bar (045)" and "… activity palette and day card (045)". `planner/sharedBoard.ts` builds its model from the host's `sharedData` and the typed hours/days off with the pure functions of `core/planner/people/` (`totalsOf` gives the day totals); the component only draws it. Editing on the bars (T031), the exact-hours card and the repeat (T032) are below.
 
 ## Props
 
@@ -15,3 +15,10 @@ The Members capacity view of the Capacity planner (045 T030, FR-001–FR-005, FR
 - Every segment and boundary carries `data-person`, `data-team`, `data-sprint` and `data-activity` (boundaries `data-boundary`, `data-before`, `data-after`) for T031.
 - People column (T025): `LabelResizer`, min 200 px, max 60 % of the panel.
 - Library check: baby-ui's hover-card, popover and tooltip are Tailwind components and follow a trigger; the day card follows the pointer along one row, so it is built here; `HoverPopover` stays for Leave, `Hint` for days-off tooltips. No library has a stacked-bar header with a target line.
+
+## Editing on the bars (FR-006 to FR-009)
+
+- Drag a boundary (2 px handle with a grip) or the bar's end: steps of 0.5 h, stops at 0.5 h; the pure rules are in `barGesture.ts`. Plain wheel over an activity: +-0.5 h per notch, a gesture that starts elsewhere keeps scrolling until the wheel pauses 0.4 s. Keys on a focused bar: Left / Right pick an activity, Up / Down +-0.5 h.
+- Exact hours: the day card (hover a day) takes a typed value for an activity.
+- Repeat: `model.repeatModifier` (`romeo-azdo.planner.repeatModifier`, `ctrl` by default; `alt` or `shift`) held makes the same step on the day under the pointer in the person's other team sprints that cover it and have the activity (`repeatReadout`, `RepeatPreview`: reached sprints are marked, skipped ones say why). The key is then no zoom, pan or scroll; a trackpad pinch never edits.
+- Edits are typed hours per activity and team sprint, unapplied until Apply (no split, no periods, no proposals).

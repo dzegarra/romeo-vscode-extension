@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Day } from "../../core/planner/dates.ts";
 import {
   NO_MEMBERSHIP_EDITS,
+  takesPartIn,
   withJoin,
   withLeave,
   withoutJoin,
@@ -12,14 +13,21 @@ import {
 import {
   dragActivities,
   dragSteps,
+  type CapacityDiff,
   removeActivity,
+  repeatTargets,
   sprintKey,
   stepActivity,
   type Hours,
+  type RepeatSprint,
   type SharedEdits,
 } from "../../core/planner/people/memberEdits.ts";
 import type { DayRange } from "../../core/team/daysOff.ts";
-import type { BarAddress, BarEdits } from "../components/SharedCapacity/SharedCapacity.tsx";
+import type {
+  BarAddress,
+  BarEdits,
+  RepeatPreview,
+} from "../components/SharedCapacity/SharedCapacity.tsx";
 import type { SharedModel } from "../components/SharedCapacity/model.ts";
 import type {
   CapacityData,
@@ -31,6 +39,8 @@ import type {
 import type {
   CapacityApplyLabels,
   CapacityApplyState,
+  ConflictChoice,
+  TargetNote,
 } from "../components/CapacityApplyDialog/CapacityApplyDialog.tsx";
 import {
   applyEditsOf,
@@ -39,7 +49,10 @@ import {
   buildSharedModel,
   changeDaysOff,
   checkDaysOff,
+  heldAfterApply,
+  targetNotesOf,
   withMembership,
+  withoutConflict,
   removeDaysOff,
   sortedPreview,
 } from "./sharedBoard.ts";
@@ -87,7 +100,11 @@ export interface SharedCapacityState {
   /** Apply…: asks the host for the preview (`applyShared`); the Apply dialog answers it. */
   apply: () => void;
   /** The Apply dialog: undefined while it is closed. */
-  dialog: { state: CapacityApplyState; labels: CapacityApplyLabels } | undefined;
+  dialog:
+    | { state: CapacityApplyState; labels: CapacityApplyLabels; targetNotes: TargetNote[] }
+    | undefined;
+  /** A conflict of the result: Take drops the edit for that person and sprint, Keep holds it for the next Apply. */
+  resolveConflict: (diff: CapacityDiff, choice: ConflictChoice) => void;
   confirm: () => void;
   cancel: () => void;
   retry: () => void;
@@ -170,24 +187,70 @@ export function useSharedCapacity(input: {
       [bar.personId]: { ...cur[bar.personId], [sprintKey(bar)]: next },
     });
   };
+  /** The person's team sprints with the hours the screen holds (typed, else read), for a repeat (FR-009). */
+  const repeatSprints = (personId: string): RepeatSprint[] =>
+    (shown?.capacities ?? [])
+      .filter((c) => takesPartIn(c.people, personId))
+      .map((c) => {
+        const info = sprints?.find((s) => s.teamId === c.teamId && s.sprintId === c.sprintId);
+        const typed = heldHours.current[personId]?.[sprintKey(c)];
+        return {
+          teamId: c.teamId,
+          sprintId: c.sprintId,
+          start: c.start,
+          end: c.end,
+          hours: typed ?? { ...c.people[personId]?.activities },
+          ...(info?.leftOut ? { readOnly: true } : {}),
+        };
+      });
+  const addressOf = (personId: string, s: { teamId: string; sprintId: string }): BarAddress => ({
+    personId,
+    teamId: s.teamId,
+    sprintId: s.sprintId,
+  });
+  const preview = (bar: BarAddress, activities: string[], day: Day): RepeatPreview => {
+    const { targets, skipped } = repeatTargets({
+      sprints: repeatSprints(bar.personId),
+      origin: bar,
+      day,
+      today,
+      activities,
+    });
+    return {
+      targets: targets.map((s) => addressOf(bar.personId, s)),
+      skipped: skipped.map((k) => ({ bar: addressOf(bar.personId, k.sprint), reason: k.reason })),
+    };
+  };
+  /** The sprint edited and, with a day, the sprints a repeat on that day reaches. */
+  const reach = (bar: BarAddress, activities: string[], day: Day | undefined): BarAddress[] => [
+    bar,
+    ...(day === undefined ? [] : preview(bar, activities, day).targets),
+  ];
   const bars: BarEdits = {
-    step: (bar, activity, notches) => {
-      const cur = hoursOf(bar);
-      const next = cur && stepActivity(cur, activity, notches);
-      if (next) setBar(bar, next);
+    step: (bar, activity, notches, day) => {
+      for (const b of reach(bar, [activity], day)) {
+        const cur = hoursOf(b);
+        const next = cur && stepActivity(cur, activity, notches);
+        if (next) setBar(b, next);
+      }
     },
     remove: (bar, activity) => {
       const cur = hoursOf(bar);
       const next = cur && removeActivity(cur, activity);
       if (next) setBar(bar, next);
     },
-    drag: (bar, left, right, steps) => {
-      const cur = hoursOf(bar);
-      if (!cur) return 0;
-      const taken = dragSteps([cur], left, right, steps);
-      if (taken !== 0) setBar(bar, dragActivities(cur, left, right, taken));
+    drag: (bar, left, right, steps, day) => {
+      const all = reach(bar, [left, right], day);
+      const held = all.map((b) => hoursOf(b));
+      if (held.some((h) => !h)) return 0;
+      // The step is cut where any of the sprints would leave an activity under 0.5 h.
+      const taken = dragSteps(held as Hours[], left, right, steps);
+      if (taken !== 0)
+        all.forEach((b, i) => setBar(b, dragActivities(held[i] as Hours, left, right, taken)));
       return taken;
     },
+    set: (bar, next) => setBar(bar, next),
+    preview,
   };
   const onHost = useCallback(
     (m: PlannerHostMessage): boolean => {
@@ -206,9 +269,11 @@ export function useSharedCapacity(input: {
           const { type: _type, ...rest } = m;
           setApplying({ kind: "result", ...rest });
           // The held edits were written: the page reads the capacities again (the host forgot its held ones).
-          setDaysOff({});
+          // A conflict keeps its edit until the lead chooses Take or Keep.
+          const kept = heldAfterApply({ hours: heldHours.current, daysOff }, rest.conflicts);
+          setDaysOff(kept.daysOff);
           setMembership(NO_MEMBERSHIP_EDITS);
-          putHours({});
+          putHours(kept.hours);
           send({ type: "sharedNeeded" });
           return true;
         }
@@ -221,7 +286,7 @@ export function useSharedCapacity(input: {
           return false;
       }
     },
-    [applying?.kind, send, sprints, putHours],
+    [applying?.kind, send, sprints, putHours, daysOff],
   );
   // A person's list starts from the days off read (merged across their teams), then each change is held whole.
   const listOf = useCallback(
@@ -278,7 +343,29 @@ export function useSharedCapacity(input: {
       putHours({});
     },
     apply,
-    dialog: applying ? { state: applying, labels: applyLabelsOf(sprints ?? [], names) } : undefined,
+    dialog: applying
+      ? {
+          state: applying,
+          labels: applyLabelsOf(sprints ?? [], names),
+          targetNotes:
+            applying.kind === "preview" && shown
+              ? targetNotesOf({
+                  data: shown,
+                  today,
+                  diffs: applying.diffs,
+                  hoursEdits: hours,
+                  daysOff,
+                })
+              : [],
+        }
+      : undefined,
+    resolveConflict: (diff, choice) => {
+      if (choice === "keep") return; // held already: the next Apply reads the value now in Azure DevOps as "old"
+      const next = withoutConflict({ hours: heldHours.current, daysOff }, diff);
+      putHours(next.hours);
+      setDaysOff(next.daysOff);
+      send({ type: "sharedNeeded" });
+    },
     confirm: () => {
       if (applying?.kind !== "preview") return;
       const label = applyLabelsOf(sprints ?? [], names);

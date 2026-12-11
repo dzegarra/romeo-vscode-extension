@@ -163,6 +163,8 @@ export interface SharedModel {
   workingDays?: readonly string[];
   /** The daily target in hours (`planner.dailyTarget`): the dashed line and the scale (FR-002). */
   dailyTarget: number;
+  /** The key that repeats a step on the same day of the other team sprints (`planner.repeatModifier`, FR-021); default Ctrl. */
+  repeatModifier?: "ctrl" | "alt" | "shift";
   /** The activities in the process's order, then any others in use; "" (unassigned) is grey. */
   activities: ActivityInfo[];
 }
@@ -182,6 +184,67 @@ export function sprintRunsText(
       return a && b && a[1] === b[1] ? `${first}–${b[2] ?? ""}` : `${first} – ${last}`;
     })
     .join(", ");
+}
+
+/** What a repeat reaches, for the readout and the marks (FR-009). */
+export interface RepeatView {
+  /** "Development +0.5 h/day · 3 sprints"; "Development ⇄ Testing 0.5 h/day · 2 sprints · 1 skipped". */
+  text: string;
+  /** Sprints that take the step ("personId/teamId/sprintId"). */
+  targets: string[];
+  /** Sprints skipped, with why ("noActivity" | "past" | "readOnly"). */
+  skipped: { key: string; reason: string }[];
+}
+
+const SKIP_TEXT: Record<string, string> = {
+  noActivity: "does not have the activity",
+  past: "past: read-only",
+  readOnly: "you cannot write it",
+};
+export const skipText = (reason: string): string => SKIP_TEXT[reason] ?? reason;
+
+/** The readout of a repeat before the step (FR-009): `sign` is the last step's direction, none before the first. */
+export function repeatReadout(input: {
+  /** The activity's label, or the two of a drag (left, right). */
+  labels: readonly string[];
+  targets: number;
+  skipped: number;
+  sign?: 1 | -1;
+}): string {
+  const { labels, targets, skipped, sign } = input;
+  const dir = labels.length > 1 ? "" : sign === 1 ? "+" : sign === -1 ? "−" : "±";
+  const name = labels.join(" ⇄ ");
+  const count =
+    targets === 0
+      ? "no other sprint on this day"
+      : `${String(targets)} ${targets === 1 ? "sprint" : "sprints"}`;
+  const skip = skipped > 0 ? ` · ${String(skipped)} skipped` : "";
+  return `${name} ${dir}0.5 h/day · ${count}${skip}`;
+}
+
+/** What a typed hours field says: a number from 0 to 24 (a comma is a point); `undefined` when it is not one. */
+export function parseHours(raw: string): number | undefined {
+  const t = raw.trim().replace(",", ".");
+  if (t === "") return undefined;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 && n <= 24 ? Math.round(n * 100) / 100 : undefined;
+}
+
+/** One row of the exact-hours card: the activity and its typed hours per day. */
+export interface ExactRow {
+  key: string;
+  text: string;
+}
+
+/** The hours the card's rows hold: rows at 0 leave the sprint; `undefined` while a field is not a number. */
+export function exactHours(rows: readonly ExactRow[]): Record<string, number> | undefined {
+  const out: Record<string, number> = {};
+  for (const r of rows) {
+    const h = parseHours(r.text);
+    if (h === undefined) return undefined;
+    if (h > 0) out[r.key] = h;
+  }
+  return out;
 }
 
 /** The two days of a drag, first to last. */

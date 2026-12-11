@@ -46,7 +46,10 @@ import type {
 } from "../components/SharedCapacity/model.ts";
 import { sprintRunsText } from "../components/SharedCapacity/model.ts";
 import type { ApplyPreview, SharedData, SharedEdits } from "../plannerProtocol.ts";
-import type { CapacityApplyLabels } from "../components/CapacityApplyDialog/CapacityApplyDialog.tsx";
+import type {
+  CapacityApplyLabels,
+  TargetNote,
+} from "../components/CapacityApplyDialog/CapacityApplyDialog.tsx";
 
 export interface SharedBoardInput {
   data: SharedData;
@@ -128,6 +131,7 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
     releaseName,
     people: [],
     unplanned: 0,
+    repeatModifier: data.repeatModifier,
     dailyTarget: data.dailyTarget,
     activities: [],
   };
@@ -444,6 +448,7 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
     cadences: cadencesOf(visible),
     people,
     unplanned: unplanned.count,
+    repeatModifier: data.repeatModifier,
     activities,
     ...(workingDays ? { workingDays } : {}),
   };
@@ -590,4 +595,90 @@ export function applyLabelsOf(
     },
     person: (p) => names[p] ?? p,
   };
+}
+
+/**
+ * Days of each person in a team sprint of the preview that the edited totals leave over or under the daily target
+ * (FR-013): a note for the dialog, never a block. Past days are left out (they are not edited); a day with no
+ * hours is not "under" (it is a hole). `data` is the data with the membership edits on top.
+ */
+export function targetNotesOf(input: {
+  data: SharedData;
+  today: Day;
+  diffs: readonly CapacityDiff[];
+  hoursEdits?: HoursEdits["hours"];
+  daysOff?: Readonly<Record<string, readonly DayRange[]>>;
+}): TargetNote[] {
+  const { data, today } = input;
+  const sprints: EditSprint[] = data.capacities.map((c) => {
+    const info = data.sprints.find((s) => s.teamId === c.teamId && s.sprintId === c.sprintId);
+    const off = data.teamDaysOff.find((d) => d.teamId === c.teamId && d.sprintId === c.sprintId);
+    return {
+      ...c,
+      ...(off ? { teamDaysOff: off.days } : {}),
+      ...(info?.workingDays ? { workingDays: info.workingDays } : {}),
+    };
+  });
+  const edited = withEditedHours(sprints, input.hoursEdits);
+  const notes: TargetNote[] = [];
+  for (const d of input.diffs) {
+    if (d.leftOut || d.remove) continue;
+    const sprint = sprints.find((s) => s.teamId === d.teamId && s.sprintId === d.sprintId);
+    if (!sprint || sprint.end < today) continue;
+    const from = Math.max(sprint.start, today);
+    const byDay =
+      totalsOf({
+        capacities: edited,
+        from,
+        to: sprint.end,
+        ...(sprint.workingDays ? { workingDays: sprint.workingDays } : {}),
+        ...(input.daysOff ? { daysOff: input.daysOff } : {}),
+      })[d.personId]?.byDay ?? {};
+    const totals = Object.entries(byDay)
+      .filter(([iso]) => {
+        const day = parseDay(iso);
+        return day !== undefined && day >= from && day <= sprint.end;
+      })
+      .map(([, t]) => sum(t.hours));
+    const target = data.dailyTarget;
+    for (const [kind, days] of [
+      ["over", totals.filter((t) => t > target).length],
+      ["under", totals.filter((t) => t > 0 && t < target).length],
+    ] as const)
+      if (days > 0)
+        notes.push({ personId: d.personId, teamId: d.teamId, sprintId: d.sprintId, days, kind });
+  }
+  return notes;
+}
+
+type HeldEdits = {
+  hours: HoursEdits["hours"];
+  daysOff: Record<string, DayRange[]>;
+};
+
+/**
+ * What stays held after Apply: only the edits of a conflict (a person's hours in that sprint, and their days
+ * off), so Keep (mine) can write them next time; everything written is let go.
+ */
+export function heldAfterApply(held: HeldEdits, conflicts: readonly CapacityDiff[]): HeldEdits {
+  const hours: HoursEdits["hours"] = {};
+  const daysOff: Record<string, DayRange[]> = {};
+  for (const c of conflicts) {
+    const key = sprintKey(c);
+    const typed = held.hours[c.personId]?.[key];
+    if (typed) hours[c.personId] = { ...hours[c.personId], [key]: typed };
+    const off = held.daysOff[c.personId];
+    if (off) daysOff[c.personId] = off;
+  }
+  return { hours, daysOff };
+}
+
+/** Take (theirs): the person's typed hours in that sprint and their typed days off go; Azure DevOps' stay. */
+export function withoutConflict(held: HeldEdits, diff: CapacityDiff): HeldEdits {
+  const { [sprintKey(diff)]: _gone, ...rest } = held.hours[diff.personId] ?? {};
+  const hours = { ...held.hours };
+  if (Object.keys(rest).length > 0) hours[diff.personId] = rest;
+  else delete hours[diff.personId];
+  const { [diff.personId]: _off, ...daysOff } = held.daysOff;
+  return { hours, daysOff };
 }
