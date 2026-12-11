@@ -13,6 +13,8 @@ import {
   type SplitSprint,
 } from "../core/planner/people/sharedSplit";
 import type { Period } from "../core/planner/people/sharedSplit";
+import { daysOffBeyond } from "../core/planner/people/sharedDaysOff";
+import type { DayRange } from "../core/team/daysOff";
 import type { Day } from "../core/planner/dates";
 import type { ChangeGroup, ChangeLine } from "../webview/plannerProtocol";
 import { CAPACITY_IN_FLIGHT, type CapacityRequest, type CapacityStore } from "./capacityStore";
@@ -33,6 +35,8 @@ export interface Preview {
   leftOut: CapacityDiff[];
   /** Persons-in-sprints that already hold the wanted values. */
   upToDate: number;
+  /** Typed days-off parts beyond a team's last sprint: not written, named (FR-010). */
+  daysOffBeyond: { personId: string; teamId: string; range: DayRange }[];
   /** What the demand was by (the project's mode), as given. */
   demandKind: string | undefined;
 }
@@ -121,6 +125,8 @@ export class CapacityWriter {
     request: CapacityScope;
     sprints: readonly SplitSprint[];
     periods: Readonly<Record<string, readonly Period[]>>;
+    /** Days off typed per person (FR-010). */
+    daysOff?: Readonly<Record<string, readonly DayRange[]>>;
     today: Day;
     to: Day;
     demandKind?: string;
@@ -156,6 +162,7 @@ export class CapacityWriter {
     const all = capacityDiff({
       sprints,
       periods: input.periods,
+      ...(input.daysOff ? { daysOff: input.daysOff } : {}),
       today: input.today,
       to: input.to,
     });
@@ -167,6 +174,7 @@ export class CapacityWriter {
       diffs: all,
       leftOut: all.filter((d) => d.leftOut),
       upToDate: entries - all.length,
+      daysOffBeyond: daysOffBeyond(sprints, input.daysOff ?? {}),
       demandKind: input.demandKind,
     };
   }

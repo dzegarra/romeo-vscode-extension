@@ -2,10 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
 import {
+  CapacityApplyDialog,
   CapacityHeader,
   EstimateCard,
   MoveDialog,
   PeopleBoard,
+  DaysOffRanges,
+  SharedCapacity,
   TimelineFooter,
   ViewState,
 } from "../components/index.ts";
@@ -17,6 +20,7 @@ import { createPageStore } from "../pageStore.ts";
 import { buildCapacityBoard, knownPeople, PEOPLE_LABELS } from "./capacityBoard.ts";
 import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
 import { useCapacityDrag } from "./useCapacityDrag.ts";
+import { useSharedCapacity } from "./useSharedCapacity.ts";
 import { usePlannerWrite } from "./usePlannerWrite.ts";
 
 const send = (m: PlannerMessage): void => vsCodeApi().postMessage(m);
@@ -31,6 +35,8 @@ type CapacityMessage = Extract<PlannerHostMessage, { type: "capacity" }>;
 
 interface Saved {
   open?: string[];
+  /** The Members capacity view (045) is the one shown. */
+  members?: boolean;
 }
 
 export interface CapacityPlannerProps {
@@ -57,6 +63,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const [saved, setSaved] = useVsCodeState<Saved>({});
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(saved.open));
   const [unassignedOpen, setUnassignedOpen] = useState(false);
+  // The third value of the view switch (045): the Members capacity view; By team and By person are the host's `grouping`.
+  const [members, setMembers] = useState(saved.members === true);
   const [settings, setSettings] = useState(false);
   // The capacity read runs (the host says so); the footer and Refresh show it.
   const [capacityBusy, setCapacityBusy] = useState(false);
@@ -85,8 +93,17 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const loadingNow = useRef(true);
 
   useEffect(() => {
-    setSaved({ open: [...open] });
-  }, [open, setSaved]);
+    setSaved({ open: [...open], members });
+  }, [open, members, setSaved]);
+  const shared = useSharedCapacity({
+    active: members,
+    send,
+    plan: message?.plan,
+    capacity,
+    today,
+    error,
+  });
+  const onShared = shared.onHost;
   useHostMessages(
     useCallback(
       (data: unknown) => {
@@ -102,6 +119,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
         if (page.receive(data)) return;
         const m = data as PlannerHostMessage | undefined;
         if (m && onHost(m)) return;
+        if (m && onShared(m)) return;
         switch (m?.type) {
           case "capacity":
             setCapacity(m);
@@ -122,7 +140,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             break;
         }
       },
-      [onHost, page],
+      [onHost, onShared, page],
     ),
   );
   useEffect(() => {
@@ -139,6 +157,10 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   };
 
   const grouping = message?.options?.grouping ?? "team";
+  const setGrouping = (value: "team" | "person" | "members"): void => {
+    setMembers(value === "members");
+    if (value !== "members") setOption({ name: "grouping", value });
+  };
   const setOption = (option: { name: "grouping"; value: "team" | "person" }) => {
     send({ type: "setOptions", options: [option] });
     // Shown at once; the host's next plan has the kept value.
@@ -283,7 +305,17 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
       <div className="pl-screen">
         <div className="pl-head">
           <CapacityHeader
-            grouping={grouping}
+            grouping={members ? "members" : grouping}
+            {...(members
+              ? {
+                  members: {
+                    unplanned: shared.model?.unplanned ?? 0,
+                    edited: shared.edited,
+                    onApply: shared.apply,
+                    onDiscard: shared.discard,
+                  },
+                }
+              : {})}
             {...(board?.modeLabel ? { modeLabel: board.modeLabel } : {})}
             {...(board ? { unassigned: board.unassigned, withoutSkill: board.withoutSkill } : {})}
             unmatchedRules={
@@ -300,7 +332,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             loading={loading || capacityBusy}
             upToDate={message !== undefined && !loading && !capacityBusy}
             onRefresh={() => send({ type: "refresh" })}
-            onGrouping={(value) => setOption({ name: "grouping", value })}
+            onGrouping={setGrouping}
             onSettings={() => setSettings(true)}
             settingsOpen={settings}
             lock={{
@@ -316,7 +348,28 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
           tabIndex={0}
           aria-label="Capacity planner board"
         >
-          {board ? (
+          {members ? (
+            <SharedCapacity
+              state={shared.state}
+              {...(shared.model ? { model: shared.model } : {})}
+              {...(error ? { error } : {})}
+              onRetry={shared.retry}
+              onSave={shared.save}
+              // T012: the days-off range rows of an opened person (opened by a click on a days-off band).
+              renderDaysOff={(person, board) => (
+                <DaysOffRanges
+                  person={person.name}
+                  ranges={person.daysOff}
+                  beyond={person.daysOffBeyond}
+                  x={board.x}
+                  width={board.width}
+                  check={(range) => shared.checkDaysOff(person.id, range)}
+                  onAdd={(range) => shared.addDaysOff(person.id, range)}
+                  onRemove={(index) => shared.removeDaysOff(person.id, index)}
+                />
+              )}
+            />
+          ) : board ? (
             <PeopleBoard
               columns={[]}
               axisRows={board.axisRows}
@@ -368,7 +421,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             />
           </div>
         )}
-        {error && board && (
+        {error && board && !(members && shared.state === "error") && (
           <div className="pl-capacity-error" role="alert">
             {error}
           </div>
@@ -398,6 +451,18 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             dontAsk={false}
             onConfirm={write.confirm}
             onCancel={write.cancel}
+          />
+        )}
+        {members && shared.dialog && (
+          <CapacityApplyDialog
+            state={shared.dialog.state}
+            labels={shared.dialog.labels}
+            {...(shared.dialog.note ? { note: shared.dialog.note } : {})}
+            onConfirm={shared.confirm}
+            onCancel={shared.cancel}
+            onRetry={shared.apply}
+            // The planner's Changes log is in the Release planner: the host opens it beside this page.
+            onOpenChanges={() => send({ type: "openChanges" })}
           />
         )}
         {settings && (

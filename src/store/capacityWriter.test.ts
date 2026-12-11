@@ -120,6 +120,34 @@ describe("preview (FR-011)", () => {
   });
 });
 
+describe("days off (FR-009, FR-010)", () => {
+  it("previews a typed range, names the part beyond the last sprint and writes it in the PATCH", async () => {
+    const s = setup({ "A/s1/ana": entry({ Dev: 2 }) });
+    const sprint: SplitSprint = {
+      teamId: "A",
+      sprintId: "s1",
+      start: parseDay("2026-12-14")!,
+      end: parseDay("2026-12-25")!,
+      people: {},
+    };
+    const p = await s.writer.preview({
+      request: R,
+      sprints: [sprint],
+      periods: {},
+      daysOff: { ana: [{ start: "2026-12-24", end: "2026-12-30" }] },
+      today: parseDay("2026-12-14")!,
+      to: parseDay("2026-12-25")!,
+    });
+    expect(p.diffs).toHaveLength(1);
+    expect(p.diffs[0]!.new.daysOff).toEqual([{ start: "2026-12-24", end: "2026-12-25" }]);
+    expect(p.daysOffBeyond).toEqual([
+      { personId: "ana", teamId: "A", range: { start: "2026-12-26", end: "2026-12-30" } },
+    ]);
+    await s.writer.confirm({ request: R, diffs: p.diffs });
+    expect(s.state["A/s1/ana"]!.daysOff).toEqual([{ start: "2026-12-24", end: "2026-12-25" }]);
+  });
+});
+
 describe("confirm (FR-012, FR-013)", () => {
   it("skips a conflict, writes the other and records a partial group", async () => {
     const s = setup({

@@ -249,6 +249,8 @@ export type SharedData = {
   demand: { teamId: string; sprintId: string; items: LoadItem[] }[];
   sprints: SharedSprint[];
   teamDaysOff: { teamId: string; sprintId: string; days: { start: string; end: string }[] }[];
+  /** The planner teams' members: team id → person keys (FR-004, FR-020); none: the people with an entry only. */
+  members?: Record<string, string[]>;
 };
 
 /** The preview of Apply: what would be written, what is left out, how many are up to date. */
@@ -256,6 +258,8 @@ export type ApplyPreview = {
   diffs: CapacityDiff[];
   leftOut: CapacityDiff[];
   upToDate: number;
+  /** Typed days-off parts beyond a team's last sprint: not written, named (FR-010). */
+  daysOffBeyond?: { personId: string; teamId: string; range: { start: string; end: string } }[];
   demandKind?: string;
 };
 
@@ -323,6 +327,8 @@ export type PlannerHostMessage =
   /** The answer to `applyShared`: the preview to confirm; `error` when it could not be built. */
   | ({ type: "applyPreview" } & ApplyPreview)
   | ({ type: "applyResult" } & ApplyResult)
+  /** The Capacity planner asks to see the Changes log (045): the Release planner opens it. */
+  | { type: "showChanges" }
   | { type: "error"; message: string };
 
 /** Page → host. */
@@ -381,6 +387,8 @@ export type PlannerMessage =
   | { type: "skillUnmatched"; seq: number; rules: SkillRule[] }
   /** The Release planner's button: the host opens the Capacity planner beside it (035). */
   | { type: "openCapacityPlanner" }
+  /** The Apply dialog's "Open Changes": the host shows the Release planner with its Changes log open. */
+  | { type: "openChanges" }
   /** The No skill group's action: the host opens the team's Capacity page of the sprint (iteration path or name) in the browser. */
   | { type: "openCapacityPage"; team: string; sprint: string }
   /** A link to a section of our guide (people-and-capacity.md), by anchor; the host opens it. */
@@ -562,6 +570,8 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
         : undefined;
     case "openCapacityPlanner":
       return { type: "openCapacityPlanner" };
+    case "openChanges":
+      return { type: "openChanges" };
     case "openCapacityPage":
       return isKey(o["team"]) &&
         typeof o["sprint"] === "string" &&

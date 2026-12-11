@@ -300,9 +300,22 @@ export interface SharedBase {
   }[];
   /** The last past sprints of each team (their Capacity ids exist). */
   past: SharedBase["sprints"];
+  /** The first sprint after the release, per team: the view runs one sprint past the release end. */
+  after?: SharedBase["sprints"];
   itemsOf: (team: string, sprintPath: string) => LoadItem[];
   demandKind?: string;
   personName: (key: string) => string;
+}
+
+/** The team's first sprint that starts after the release's last one (the Members capacity view shows it). */
+export function nextSprintAfterRelease(
+  release: Release,
+  sprints: readonly TeamSprint[],
+): TeamSprint | undefined {
+  const inside = sprintsInRelease(release, sprints);
+  const end = release.kind === "range" ? release.end : Math.max(...inside.map((s) => s.end), -1);
+  if (end < 0) return undefined;
+  return [...sprints].filter((s) => s.start > end).sort((a, b) => a.start - b.start)[0];
 }
 
 export class PlannerStore {
@@ -379,6 +392,7 @@ export class PlannerStore {
     const today = (this.deps.today ?? (() => dayOfDate(new Date())))();
     const sprints: SharedBase["sprints"] = [];
     const past: SharedBase["past"] = [];
+    const after: SharedBase["sprints"] = [];
     for (const t of b.teams) {
       const info = b.people.find((p) => p.name === t.name);
       if (!info) continue;
@@ -404,6 +418,8 @@ export class PlannerStore {
         const id = idOf(s.path);
         if (id) past.push(row(s, id));
       }
+      const next = nextSprintAfterRelease(b.release, t.sprints);
+      if (next) after.push(row(next, idOf(next.path) ?? ""));
     }
     const loads = this.capacityData?.loads ?? [];
     const names = new Map((this.capacityData?.people ?? []).map((p) => [p.key, p.name]));
@@ -412,6 +428,7 @@ export class PlannerStore {
       today,
       sprints,
       past,
+      after,
       itemsOf: (team, path) =>
         loads
           .filter((l) => l.team === team && l.sprint.toLowerCase() === path.toLowerCase())

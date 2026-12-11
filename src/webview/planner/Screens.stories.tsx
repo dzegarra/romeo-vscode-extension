@@ -18,6 +18,7 @@ import {
   CAPACITY_BY_TEAM_TASK_HOURS,
   CAPACITY_OFF,
 } from "./capacityFixtures.ts";
+import { SHARED_DATA } from "./sharedFixtures.ts";
 import type { PlannerHostMessage } from "../plannerProtocol.ts";
 
 // Screens: the real planner page (App) fed the host's messages, at a wide width so the board scrolls.
@@ -32,20 +33,22 @@ interface ScreenProps {
   hold?: boolean;
   /** The page of the bundle; "capacity" is the Capacity planner (035). */
   view?: "release" | "capacity";
+  /** The Capacity planner opens on the Members capacity view (045). */
+  members?: boolean;
 }
 
-function installApi(): void {
+function installApi(members = false): void {
   const g = globalThis as { acquireVsCodeApi?: () => unknown; __vscodeApi?: unknown };
   g.acquireVsCodeApi = () => ({
     postMessage: () => undefined,
-    getState: () => undefined,
+    getState: () => (members ? { members: true } : undefined),
     setState: <T,>(s: T): T => s,
   });
   delete g.__vscodeApi;
 }
 
-function Screen({ messages, width, height = 640, unfold, hold, view }: ScreenProps) {
-  useState(installApi);
+function Screen({ messages, width, height = 640, unfold, hold, view, members }: ScreenProps) {
+  useState(() => installApi(members));
   useEffect(() => {
     for (const data of messages) window.dispatchEvent(new MessageEvent("message", { data }));
   }, [messages]);
@@ -179,4 +182,51 @@ export const CapacityByPerson: Story = {
 /** Capacity Off: no meters, bars, pools or drawer, and the header asks how to count capacity. */
 export const CapacityOff: Story = {
   args: { messages: CAPACITY_OFF, width: 740, height: 360, view: "capacity" },
+};
+
+// The Members capacity view (045), in the Capacity planner's panel with its header and switch.
+const MEMBERS = CAPACITY_BY_TEAM_TASK_HOURS.map((m) =>
+  "people" in m && m.people ? { ...m, people: [...m.people, { key: "u5", name: "User 5" }] } : m,
+) as PlannerHostMessage[];
+const SHARED: PlannerHostMessage = { type: "sharedData", ...SHARED_DATA };
+
+/** Members capacity: sprint rulers, hours with proposals for several people, holes, days off. */
+export const MembersOverview: Story = {
+  args: {
+    messages: [...MEMBERS, SHARED],
+    width: 920,
+    height: 760,
+    view: "capacity",
+    members: true,
+  },
+};
+
+/** The capacities are being read. */
+export const MembersReading: Story = {
+  args: { messages: MEMBERS, width: 740, height: 360, view: "capacity", members: true },
+};
+
+/** The release has sprints but nobody to plan. */
+export const MembersEmpty: Story = {
+  args: {
+    messages: [...MEMBERS, { type: "sharedData", ...SHARED_DATA, capacities: [], members: {} }],
+    width: 740,
+    height: 360,
+    view: "capacity",
+    members: true,
+  },
+};
+
+/** The read failed: the error and Retry, nothing changed. */
+export const MembersReadError: Story = {
+  args: {
+    messages: [
+      ...MEMBERS,
+      { type: "error", message: "Team B · Iteration 14: 503. Nothing was changed." },
+    ],
+    width: 740,
+    height: 360,
+    view: "capacity",
+    members: true,
+  },
 };

@@ -422,6 +422,8 @@ export interface PlannerFeatureDeps {
   saveHiddenPeople?: (people: string[]) => PromiseLike<void> | void;
   /** The Release planner's button: opens the Capacity planner (035). */
   openCapacityPlanner?: () => void;
+  /** The Apply dialog's "Open Changes": shows the Release planner with its Changes log. */
+  openChanges?: () => void;
   /** The No skill group's action: opens the team's Capacity page of the sprint (iteration path or name) in the browser. */
   openCapacityPage?: (team: string, sprint: string) => void;
   /** A link to a section of the guide, by anchor. TODO(035 T025): the guide's address once the page is written. */
@@ -500,6 +502,9 @@ export function plannerFeatureHandler(
         return;
       case "openCapacityPlanner":
         deps.openCapacityPlanner?.();
+        return;
+      case "openChanges":
+        deps.openChanges?.();
         return;
       case "openCapacityPage":
         deps.openCapacityPage?.(m.team, m.sprint);

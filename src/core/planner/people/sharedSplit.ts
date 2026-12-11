@@ -7,6 +7,7 @@ import type { DayRange } from "../../team/daysOff";
 import { expandRanges } from "../../team/daysOff";
 import { itemsOfPersonIn, type LoadItem } from "./load";
 import { takesPartIn, type SprintPeople } from "./participation";
+import { daysOffInSprint, mergedDaysOff } from "./sharedDaysOff";
 
 /** A Team Sprint capacity as read: the team's sprint dates (end inclusive) and who has an entry. */
 export interface TeamSprintRead {
@@ -494,7 +495,8 @@ export function splitPerson(input: {
 
 /**
  * What Apply would change (FR-011): one diff per person and Team Sprint capacity whose activities change; the
- * split activities replaced, the others kept, the days off unchanged (the days-off edits come with 045/US2).
+ * split activities replaced, the others kept, the days off as typed (`daysOff`) or copied from the person's other
+ * teams (FR-009, FR-010), from `today` on.
  * A sprint that cannot be written gives one diff per person with `new` = `old` and the reason. Never an empty
  * activity list (API-TEAM-23): 0 h of the unassigned activity then.
  */
@@ -502,6 +504,8 @@ export function capacityDiff(input: {
   sprints: readonly SplitSprint[];
   /** Each person's periods after the proposals and the edits. */
   periods: Readonly<Record<string, readonly Period[]>>;
+  /** Days off typed per person (the whole list of the person), replacing theirs. */
+  daysOff?: Readonly<Record<string, readonly DayRange[]>>;
   today: Day;
   to: Day;
 }): CapacityDiff[] {
@@ -533,21 +537,119 @@ export function capacityDiff(input: {
       }
       const k = `${s.teamId}/${s.sprintId}`;
       const split = splits.get(personId)?.values.get(k);
-      if (!split) continue;
       const activities = { ...entry.activities };
-      for (const [a, h] of Object.entries(split)) if (h > 0 || a in activities) activities[a] = h;
+      for (const [a, h] of Object.entries(split ?? {}))
+        if (h > 0 || a in activities) activities[a] = h;
       if (Object.keys(activities).length === 0) activities[""] = 0;
+      const typed = input.daysOff?.[personId];
+      const daysOff =
+        s.end < input.today
+          ? entry.daysOff
+          : daysOffInSprint({
+              sprint: s,
+              sprints: input.sprints.filter((x) => !x.leftOut),
+              personId,
+              ...(typed ? { edit: typed } : {}),
+            });
       const same =
         Object.keys(activities).length === Object.keys(old.activities).length &&
-        Object.entries(activities).every(([a, h]) => old.activities[a] === h);
+        Object.entries(activities).every(([a, h]) => old.activities[a] === h) &&
+        daysOff === entry.daysOff;
       if (same) continue;
       const equal = [...(splits.get(personId)?.equal.get(k) ?? [])];
       out.push({
         ...base,
-        new: { activities, daysOff: structuredClone(old.daysOff) },
+        new: { activities, daysOff: structuredClone(daysOff) },
         ...(equal.length > 0 ? { equalActivities: equal } : {}),
       });
     }
   }
   return out;
+}
+
+// ---- Unplanned days (FR-020)
+
+/** A run of working days with no hours for a person, and the sprint(s) (by id, in date order) it falls in. */
+export interface UnplannedRange extends DayRange {
+  sprintIds: string[];
+}
+
+export interface UnplannedDays {
+  /** Only people with at least one hole. */
+  byPerson: Record<string, UnplannedRange[]>;
+  /** The people with holes, for the header. */
+  count: number;
+}
+
+/**
+ * Unplanned days (FR-020): from `from` to `to`, the working days on which a member of a planner team has no
+ * hours in any team sprint, neither read nor edited. A proposal does not count (only read or edited values do);
+ * the person's days off (`daysOffEdits` replace the ones read) and the team days off are not holes and do not
+ * break a range. Consecutive holes form a range, named by the sprints of the person's teams that cover it.
+ */
+export function unplannedDays(input: {
+  capacities: readonly SplitSprint[];
+  /** Planner team ids by person. */
+  memberTeams: Readonly<Record<string, readonly string[]>>;
+  from: Day;
+  to: Day;
+  edits?: Readonly<Record<string, readonly PeriodEdit[]>>;
+  daysOffEdits?: Readonly<Record<string, readonly DayRange[]>>;
+  workingDays?: readonly string[];
+}): UnplannedDays {
+  const { capacities, from, to } = input;
+  const days = workingDayList(from, to, input.workingDays);
+  const totals = totalsOf({
+    capacities,
+    from,
+    to,
+    ...(input.workingDays ? { workingDays: input.workingDays } : {}),
+  });
+  const byPerson: Record<string, UnplannedRange[]> = {};
+  for (const [personId, teams] of Object.entries(input.memberTeams)) {
+    const mine = capacities.filter(
+      (c) => teams.includes(c.teamId) || takesPartIn(c.people, personId),
+    );
+    const read = readPeriods({
+      totals: totals[personId],
+      from,
+      to,
+      ...(input.workingDays ? { workingDays: input.workingDays } : {}),
+    });
+    const planned = applyPeriodEdits({
+      periods: read,
+      edits: input.edits?.[personId] ?? [],
+      from,
+      to,
+      ...(input.workingDays ? { workingDays: input.workingDays } : {}),
+    }).filter((p) => !p.proposed);
+    const off = new Set(
+      expandRanges(input.daysOffEdits?.[personId] ?? mergedDaysOff(mine, personId)),
+    );
+    const ranges: UnplannedRange[] = [];
+    let open: UnplannedRange | undefined;
+    for (const day of days) {
+      const iso = dayToIso(day);
+      const covering = mine
+        .filter((c) => c.start <= day && day <= c.end)
+        .sort((x, y) => x.start - y.start || x.end - y.end);
+      const teamOff =
+        covering.length > 0 &&
+        covering.every((c) => expandRanges(c.teamDaysOff ?? []).includes(iso));
+      if (off.has(iso) || teamOff) continue;
+      if (planned.some((p) => p.start <= iso && iso <= p.end)) {
+        open = undefined;
+        continue;
+      }
+      if (!open) {
+        open = { start: iso, end: iso, sprintIds: [] };
+        ranges.push(open);
+      }
+      open.end = iso;
+      for (const c of covering)
+        if (!open.sprintIds.includes(c.sprintId)) open.sprintIds.push(c.sprintId);
+    }
+    if (ranges.length > 0) byPerson[personId] = ranges;
+  }
+  return { byPerson, count: Object.keys(byPerson).length };
 }

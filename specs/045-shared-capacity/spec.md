@@ -18,7 +18,7 @@ Owner decisions of 2026-12-10: (1) a shared person's hours are split among their
 
 ### User Story 1 - Split a shared person's hours among their teams (Priority: P1)
 
-In the Capacity planner, the lead opens **Shared capacity**. Each person of the planner teams has a row with their total hours per day per activity across all their teams, read from the Team Sprint capacities (Juan: Development 8, made of A 4 + B 4). The lead can change a total. **Apply** shows, per team and sprint, what changes ("Juan · Team A · Sprint 1: Development 4 → 6"); on confirm, the extension writes the Team Sprint capacities and the Capacity planner reads them back.
+In the Capacity planner, the lead opens the **Members capacity** view (owner 2026-12-11: third value of the view switch, By team | By person | Members capacity). Each person of the planner teams has a row with their total hours per day per activity across all their teams, read from the Team Sprint capacities (Juan: Development 8, made of A 4 + B 4). The lead can change a total. **Apply** shows, per team and sprint, what changes ("Juan · Team A · Sprint 1: Development 4 → 6"); on confirm, the extension writes the Team Sprint capacities and the Capacity planner reads them back.
 
 **Why this priority**: it removes the per-team, per-sprint trips to the Capacity tab and the mental arithmetic, which is the whole request.
 
@@ -37,7 +37,7 @@ In the Capacity planner, the lead opens **Shared capacity**. Each person of the 
 
 ### User Story 2 - Days off as date ranges, once for all teams (Priority: P1)
 
-In Shared capacity, each person's days off are listed as date ranges, merged across their teams and sprints. The lead adds, changes or removes a range (Ann off Dec 22 – Jan 6) once; the extension cuts it into each team sprint it crosses and writes it to every team of the person, after the same preview and confirmation.
+In Members capacity, each person's days off are listed as date ranges, merged across their teams and sprints. The lead adds, changes or removes a range (Ann off Dec 22 – Jan 6) once; the extension cuts it into each team sprint it crosses and writes it to every team of the person, after the same preview and confirmation.
 
 **Why this priority**: today a 2-week holiday across 2 sprints in 4 teams is 8 entries in the web UI.
 
@@ -60,7 +60,7 @@ A person's availability is a list of periods. The lead adds a period with a date
 
 **Acceptance Scenarios**:
 
-1. **Given** a period with a "50%" shortcut, **Then** it holds half the hours of each activity of the period it is cut from, still editable per activity.
+1. **Given** a new period, **Then** its hours per activity are typed by the lead (no percentage shortcut, owner 2026-12-11).
 2. **Given** days off inside a period, **Then** they count 0 as anywhere else.
 
 ---
@@ -112,7 +112,7 @@ Not every member works in every team's sprint: some focus on one team's features
 
 - **FR-001**: **A person's total** per activity on a working day = the sum of their capacity per day in that activity over the Team Sprint capacities they take part in (FR-004) whose sprint covers that day. Consecutive days with the same totals form a **period** (a date range with hours per activity); the row lists the person's periods from today to the release's end, each total with each team's part on hover.
 - **FR-002**: **Proposal**: days where a person takes part in no team sprint take the totals and the teams of the period before them (the teams by their sprint covering those days); with none in the release, the average of their daily totals in their last 3 past sprints (fewer if fewer exist; none: no proposal) and every planner team they are a member of. Marked as proposed until applied.
-- **FR-003**: **Edit periods**: the lead adds a period (from the start of a sprint of one of the person's teams, the only dates offered, to the end of a sprint or the release; hours per activity; a percentage shortcut fills it from the hours it replaces), changes one's range or hours, or removes one (its days take the period before). A new period overrides the days it covers. Edits are kept in the screen until Apply or Cancel, never in settings (owner decision 4).
+- **FR-003**: **Edit periods**: the lead adds a period by selecting sprints on the view's sprint axis (click a sprint, or drag across sprints; owner 2026-12-11: no dates typed): it starts on a sprint start of one of the person's teams and ends on a sprint end or the release end; hours per activity, typed, changes one's range or hours, or removes one (its days take the period before). A new period overrides the days it covers. Edits are kept in the screen until Apply or Cancel, never in settings (owner decision 4).
 - **FR-004**: **Taking part**: a person takes part in a Team Sprint capacity when it has an entry for them with at least one activity, even at 0 h, member of the team or not (API-TEAM-21 (3)). Their hours are split only among the team sprints they take part in; joining and leaving are FR-018. Membership (API-PPL-1, read by 032) only decides who is offered (FR-018) and the first proposal (FR-002).
 
 ### Split
@@ -129,7 +129,7 @@ Not every member works in every team's sprint: some focus on one team's features
 
 ### Writes
 
-- **FR-011**: **Apply**, from the Capacity planner header and the Shared capacity screen: reads every affected Team Sprint capacity fresh (current and future sprints with dates, every planner team; for days off, any existing sprint the ranges cross), builds the preview and writes only on confirm (constitution III). The preview: per team and sprint, per person, each activity "old → new" and the days off added and removed; what is left out and why; the number of writes.
+- **FR-011**: **Apply**, from the Capacity planner header and the Members capacity view: reads every affected Team Sprint capacity fresh (current and future sprints with dates, every planner team; for days off, any existing sprint the ranges cross), builds the preview and writes only on confirm (constitution III). The preview: per team and sprint, per person, each activity "old → new" and the days off added and removed; what is left out and why; the number of writes.
 - **FR-012**: **Write**: per changed Team Sprint capacity and person, one write with their full activity list (split activities replaced, others kept) and their days off in that sprint. Team Sprint capacities have no revision: just before each write it is read again, and if the person's values differ from the preview, it is skipped as a conflict (III). Nothing unchanged is written.
 - **FR-013**: **Changes and Undo** (032/FR-014): one Apply is one group in Changes, partial when writes failed or conflicted; Undo writes the old values back with the same conflict test.
 
@@ -141,10 +141,11 @@ Not every member works in every team's sprint: some focus on one team's features
 ### Out of date
 
 - **FR-014**: While the Capacity planner shows capacity (mode not Off), the split is computed from data already read, and the header shows "Shared split out of date · Apply…" when a shared person's Team Sprint capacities differ from it by more than 0.1 h per day, or a day off is in some of their teams only. No marker in Off (II).
+- **FR-020**: **Unplanned days** (owner 2026-12-11): a working day from the current sprint to the release end on which a member of a planner team has no hours in any team sprint, neither read nor edited (a proposal shown there does not count until applied), is drawn as a hole on the person's row ("no hours · Sprint 45"); the header counts the people with holes ("2 people with unplanned days"). Computed from data already read, pure.
 
 ### UI
 
-- **FR-015**: `[UI:new]` (canvas round, owner approval before code): the Shared capacity screen (periods with hours per activity and team parts, proposals, warnings, the period and days-off range editors) and the Apply preview and result. `[UI:variant]`: the header marker in `CapacityHeader`, the members' avatar strip per team sprint (`Avatar`) and the card mark with its action (`PlanCardItem`). Library components first (CLAUDE.md order). States: reading, empty (no capacity anywhere), error, proposed, edited, up to date, conflicts.
+- **FR-015**: `[UI:new]` (canvas round, owner approval before code): the Members capacity view (owner-approved proposal B: one sprint ruler per team cadence, people as rows of hour blocks under the sprints, expandable per activity, team parts, proposals, holes, warnings, sprint selection with the hours editor, days-off rows) and the Apply preview and result. `[UI:variant]`: the header marker in `CapacityHeader`, the members' avatar strip per team sprint (`Avatar`) and the card mark with its action (`PlanCardItem`). Library components first (CLAUDE.md order). States: reading, empty (no capacity anywhere), error, proposed, edited, up to date, conflicts.
 
 ### Request cost
 

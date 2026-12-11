@@ -25,6 +25,13 @@ export interface SharedCapacityDeps {
   record: (group: ChangeGroup) => Promise<void>;
   group: (id: string) => ChangeGroup | undefined;
   post: (message: PlannerHostMessage) => void;
+  /** The planner teams' members: team id → person keys (the people with no entry yet, FR-004, FR-020). */
+  /** After a write: the held capacity reads are forgotten and the planner's capacity is read again. */
+  afterWrite?: () => void;
+  members?: (
+    request: SharedBase["request"],
+    teamIds: string[],
+  ) => Promise<Record<string, string[]>>;
 }
 
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -39,7 +46,8 @@ export class SharedCapacity {
     const base = this.deps.base();
     if (!base) return;
     try {
-      const teams = [...new Set(base.sprints.map((s) => s.teamId))].map((id) => ({
+      const teamIds = [...new Set(base.sprints.map((s) => s.teamId))];
+      const teams = teamIds.map((id) => ({
         id,
         name: base.sprints.find((s) => s.teamId === id)?.teamName ?? id,
         areas: [],
@@ -54,9 +62,11 @@ export class SharedCapacity {
         capacities: [],
         pastCapacities: [],
         demand: [],
-        sprints: base.sprints.map(({ path: _path, ...s }) => s),
+        sprints: [...base.sprints, ...(base.after ?? [])].map(({ path: _path, ...s }) => s),
         teamDaysOff: [],
       };
+      const members = await this.deps.members?.(base.request, teamIds).catch(() => undefined);
+      if (members) data.members = members;
       for (const s of base.sprints) {
         if (s.leftOut) continue;
         const page = read.pages.get(`${s.teamId}/${s.sprintId}`);
@@ -166,6 +176,7 @@ export class SharedCapacity {
         },
       });
       if (r.group.lines.length > 0) await this.deps.record(r.group);
+      if (r.written.length > 0) this.deps.afterWrite?.();
       const result: ApplyResult = {
         written: r.written,
         conflicts: r.conflicts,

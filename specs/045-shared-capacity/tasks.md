@@ -25,24 +25,25 @@
 - [x] T006 [US1] sharedSplit.ts part 2: per-person demand (FR-005, reusing 035's load per assignee and mode), split per day (FR-006), value per Team Sprint capacity (FR-007), diff with leftOut reasons (FR-011); tests: equal split with no demand, Juan 6/2 case, team day off, Capacity Off equal split, activity with no hours.
 - [x] T007 [US1] Create src/store/capacityWriter.ts: Apply run (fresh reads, preview, per-write re-read with conflict skip, 6 in flight, FR-011, FR-012, Changes group); add capacity lines to `ChangeLine` in src/webview/plannerProtocol.ts and Undo in src/core/planner/undo.ts (FR-013); tests incl. conflict and partial group. Needs T002, T003, T006.
 - [x] T008 [US1] Messages `sharedNeeded`/`sharedData`/`applyShared`/`applyPreview`/`confirmApply`/`cancelApply`/`applyResult` in src/webview/plannerProtocol.ts and src/views/plannerPanel.ts; host test for the handling.
-- [ ] T009 [US1] [UI:new] Design "045 Shared capacity" (periods, team parts on hover, proposals, warnings, period and days-off editors; states per plan UI table) and "045 Apply" (preview, up to date, left out, writing, result with conflicts) with `/ui-design`; owner approves; record the boards and canvas links here.
-- [ ] T010 [US1] [UI:new] Implement SharedCapacity (src/webview/components/SharedCapacity/) and CapacityApplyDialog (src/webview/components/CapacityApplyDialog/) per T009; look in baby-ui, shadcn, spectrum-ui first (table, number input, dialog; reuse `MoveDialog`/`PeoplePicker` if they fit); stories for every state; host them in src/webview/planner/ with the Shared capacity and Apply… buttons in CapacityHeader. Reference: T009 boards. Self-check: ui-check
+- [x] T009 [US1] [UI:new] Design "045 Shared capacity" (periods, team parts on hover, proposals, warnings, period and days-off editors; states per plan UI table) and "045 Apply" (preview, up to date, left out, writing, result with conflicts) with `/ui-design`; owner approves; record the boards and canvas links here. Approved 2026-12-11 (proposal B, view named "Members capacity"): boards "Capacity planner · Members capacity (045)" and "Capacity planner · Apply members capacity (045)", page Capacity planner, https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL
+- [x] T022 [US1] Unplanned days (FR-020) in src/core/planner/people/sharedSplit.ts: holes per person and day, the header count; tests (proposal over a hole still counts, day off is not a hole). Before T010.
+- [x] T010 [US1] [UI:new] Implement SharedCapacity (the "Members capacity" view: third value of the view switch, sprint rulers, rows of hour blocks, holes of T022, sprint selection editor) (src/webview/components/SharedCapacity/) and CapacityApplyDialog (src/webview/components/CapacityApplyDialog/) per T009; look in baby-ui, shadcn, spectrum-ui first (table, number input, dialog; reuse `MoveDialog`/`PeoplePicker` if they fit); stories for every state; host them in src/webview/planner/ with the Shared capacity and Apply… buttons in CapacityHeader. Reference: T009 boards. Self-check: ui-check
 
 ## Phase 4: US2 — Days off as date ranges (P1)
 
 **Goal**: ranges merged across teams, one-team warnings, cut per team sprint, written with Apply.
 **Independent Test**: plan Check 4.
 
-- [ ] T011 [US2] Create src/core/planner/people/sharedDaysOff.ts: merge across teams, one-team warnings (FR-009), cut ranges per team sprint and name parts beyond the last sprint (FR-010); wire into the diff of T006 and the write of T007; tests incl. a range crossing two sprints in two cadences.
-- [ ] T012 [US2] [UI:new] Implement DaysOffRanges (src/webview/components/DaysOffRanges/; date range picker from a library first) inside SharedCapacity and show days-off lines in the Apply preview. Reference: T009 boards (days-off states). Self-check: ui-check
+- [x] T011 [US2] Create src/core/planner/people/sharedDaysOff.ts: merge across teams, one-team warnings (FR-009), cut ranges per team sprint and name parts beyond the last sprint (FR-010); wire into the diff of T006 and the write of T007; tests incl. a range crossing two sprints in two cadences.
+- [x] T012 [US2] [UI:new] Implement DaysOffRanges (src/webview/components/DaysOffRanges/; date range picker from a library first) inside SharedCapacity and show days-off lines in the Apply preview. Reference: T009 boards (days-off states). Self-check: ui-check
 
 ## Phase 5: US3 — Availability that changes over time (P2)
 
-**Goal**: add, change, remove periods (with the 50% shortcut), applied per team sprint as averages.
+**Goal**: add, change, remove periods (hours typed; no percentage shortcut, owner 2026-12-11), applied per team sprint as averages.
 **Independent Test**: plan Check 3.
 
-- [ ] T013 [US3] Wire period edits (add from a sprint start, change, remove, percentage shortcut, days off count 0; FR-003, FR-007) through the screen's edits state in src/webview/planner/ and the split of T006; tests for crossing-sprint averages.
-- [ ] T014 [US3] [UI:new] Period editor in SharedCapacity (add/change/remove, "50%" shortcut, only sprint-start dates offered). Reference: T009 board (periods, 50% period states). Self-check: ui-check
+- [ ] T013 [US3] Wire period edits (add from a sprint start, change, remove, days off count 0; remove the `percent` option and `percentOf` from sharedSplit.ts, owner 2026-12-11; FR-003, FR-007) through the screen's edits state in src/webview/planner/ and the split of T006; tests for crossing-sprint averages.
+- [ ] T014 [US3] [UI:new] Period editor in SharedCapacity (add/change/remove in the table row, only sprint-start dates offered). Reference: T009 board (periods, half-time period, row editor states). Self-check: ui-check
 
 ## Phase 6: US4 — Out-of-date marker (P2)
 
@@ -77,7 +78,7 @@ MVP = US1 (T001–T010): one screen, one confirmation. Then US2 (also P1), then 
 ## Implement chats
 
 1. **Chat A — foundation + split core (T001–T008)**: verification, endpoint, store, pure modules, writer and messages; no UI, so it is one coherent logic chat. If heavy, move T007–T008 to their own chat.
-2. **Chat B — screens (T009–T010, T012)**: the canvas round and the owner's approval come first, then SharedCapacity, Apply dialog and DaysOffRanges (T011 days-off logic goes here too, as T012 needs it).
+2. **Chat B — screens (T009, T022, T010, T012)**: the canvas round and the owner's approval come first, then SharedCapacity, Apply dialog and DaysOffRanges (T011 days-off logic goes here too, as T012 needs it).
 3. **Chat C — periods + marker (T013–T016)**: touches the same screen state and CapacityHeader. Move US4 out if heavy.
 4. **Chat D — participation (T017–T019)**: PeopleBoard and PlanCardItem variants, independent of C.
 5. **Chat E — polish (T020–T021)**: docs and the full check; commit last.

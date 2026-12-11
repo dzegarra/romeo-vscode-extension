@@ -112,3 +112,26 @@ export const UpToDate: Story = {
     onRefresh: () => undefined,
   },
 };
+
+/** Members capacity (045): the unplanned-days count, Discard edits once there are edits, and Apply… */
+export const MembersUnplanned: Story = {
+  args: {
+    grouping: "members",
+    modeLabel: "Task hours",
+    members: { unplanned: 2, edited: false, onApply: () => {}, onDiscard: () => {} },
+  },
+};
+export const MembersEdited: Story = {
+  args: {
+    grouping: "members",
+    modeLabel: "Task hours",
+    members: { unplanned: 0, edited: true, onApply: () => {}, onDiscard: () => {} },
+  },
+};
+/** Capacity Off: the split is equal, and the view still applies. */
+export const MembersCapacityOff: Story = {
+  args: {
+    grouping: "members",
+    members: { unplanned: 0, edited: false, onApply: () => {}, onDiscard: () => {} },
+  },
+};

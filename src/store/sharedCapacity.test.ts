@@ -10,7 +10,7 @@ import type { SharedBase } from "./plannerStore";
 
 beforeEach(resetRegistry);
 
-function setup() {
+function setup(extra: { after?: SharedBase["sprints"]; members?: Record<string, string[]> } = {}) {
   const state: Record<string, { name: string; capacityPerDay: number }[]> = {
     ana: [{ name: "Dev", capacityPerDay: 2 }],
   };
@@ -38,6 +38,7 @@ function setup() {
   });
   const store = new CapacityStore(gateway);
   const groups: ChangeGroup[] = [];
+  const written: string[] = [];
   const posted: PlannerHostMessage[] = [];
   const base: SharedBase = {
     request: { org: "o", project: "P", projectId: "pid" },
@@ -55,6 +56,7 @@ function setup() {
       },
     ],
     past: [],
+    ...(extra.after ? { after: extra.after } : {}),
     itemsOf: () => [],
     personName: (k) => k,
   };
@@ -70,8 +72,10 @@ function setup() {
     },
     group: (id) => groups.find((g) => g.id === id),
     post: (m) => posted.push(m),
+    afterWrite: () => written.push("cleared"),
+    ...(extra.members ? { members: () => Promise.resolve(extra.members!) } : {}),
   });
-  return { shared, posted, groups, patched, state };
+  return { shared, posted, groups, patched, state, written };
 }
 
 const edits = {
@@ -92,6 +96,31 @@ describe("SharedCapacity (045)", () => {
     });
   });
 
+  it("sharedData carries the members and the sprint after the release", async () => {
+    const t = setup({
+      members: { A: ["ana", "bo"] },
+      after: [
+        {
+          teamId: "A",
+          teamName: "Team A",
+          sprintId: "",
+          name: "Sprint 2",
+          path: "P\\Sprint 2",
+          start: parseDay("2027-01-04")!,
+          end: parseDay("2027-01-15")!,
+          workingDays: ["monday"],
+        },
+      ],
+    });
+    await t.shared.data(false);
+    const m = t.posted[0];
+    expect(m?.type === "sharedData" && m.members).toEqual({ A: ["ana", "bo"] });
+    expect(m?.type === "sharedData" && m.sprints.map((s) => s.name)).toEqual([
+      "Sprint 1",
+      "Sprint 2",
+    ]);
+  });
+
   it("previews without writing, confirm writes, records the group and answers; undo restores", async () => {
     const t = setup();
     await t.shared.preview(edits);
@@ -103,6 +132,7 @@ describe("SharedCapacity (045)", () => {
     expect(result?.type === "applyResult" && result.written.length).toBe(1);
     expect(t.state["ana"]).toEqual([{ name: "Dev", capacityPerDay: 5 }]);
     expect(t.groups).toHaveLength(1);
+    expect(t.written).toEqual(["cleared"]);
     expect(t.shared.owns("g")).toBe(true);
     await t.shared.undo("g");
     expect(t.state["ana"]).toEqual([{ name: "Dev", capacityPerDay: 2 }]);

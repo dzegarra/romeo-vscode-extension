@@ -22,6 +22,10 @@ export interface PlannerAxisProps {
   colours?: Readonly<Record<string, number>>;
   /** Left of the date row: "4 teams". */
   summary?: string;
+  /** Text after a cadence's badges ("Team A · 2 weeks"); none: the badges only. */
+  cadenceText?: (cadence: Cadence) => string | undefined;
+  /** Leave out the month label that today's chip would cover (the Members capacity view). */
+  clearToday?: boolean;
   /** A drag is over a lane (032 T027): the header of that team's cadence that holds `day` turns blue, or red when refused; a gap there turns red. */
   drop?: AxisDrop | readonly AxisDrop[];
 }
@@ -39,7 +43,8 @@ const parts = (day: Day) => {
   const d = new Date(day * DAY_MS);
   return { m: d.getUTCMonth(), d: d.getUTCDate(), y: d.getUTCFullYear() };
 };
-const monthDay = (day: Day): string => `${MONTHS[parts(day).m] ?? ""} ${String(parts(day).d)}`;
+export const monthDay = (day: Day): string =>
+  `${MONTHS[parts(day).m] ?? ""} ${String(parts(day).d)}`;
 
 /** "Nov 16 – 27", or "Nov 30 – Dec 11" over two months. */
 export function rangeText(start: Day, end: Day): string {
@@ -60,6 +65,8 @@ type Box = SprintSlot;
 
 /** Room a month label takes: about one character width each, and the space a week number needs */
 const CHAR_W = 7;
+/** The width of the today chip ("Dec 10"). */
+const TODAY_CHIP_W = 52;
 const MONDAY_ROOM = 16;
 
 function Header({ box, left, width, eagle, current, drop }: HeaderProps) {
@@ -108,6 +115,8 @@ export function PlannerAxis({
   today,
   colours,
   summary,
+  cadenceText,
+  clearToday,
   drop,
 }: PlannerAxisProps) {
   const eagle = isEagle(pxPerWeek);
@@ -134,6 +143,9 @@ export function PlannerAxis({
                   {...(colours?.[name] !== undefined ? { colour: colours[name] } : {})}
                 />
               ))}
+              {cadenceText?.(cadence) && (
+                <span className={s.cadenceText}>{cadenceText(cadence)}</span>
+              )}
             </div>
             <div className={s.dy}>
               {list.map((box, i) => {
@@ -181,6 +193,7 @@ export function PlannerAxis({
           releaseEnd={releaseEnd}
           pxPerWeek={pxPerWeek}
           {...(today === undefined ? {} : { today })}
+          {...(clearToday ? { clearToday } : {})}
         />
       </div>
     </div>
@@ -194,6 +207,8 @@ export interface AxisDatesProps {
   today?: Day;
   /** The day of each Monday under the months (the Release planner); the Capacity planner leaves them out. */
   mondays?: boolean;
+  /** Leave out the month label that today's chip would cover (the Capacity planner's Members view). */
+  clearToday?: boolean;
 }
 
 /** The days of the date row: months (year on the first and on January), Mondays, today's chip and the Now line. */
@@ -203,6 +218,7 @@ export function AxisDates({
   pxPerWeek,
   today,
   mondays: withMondays = true,
+  clearToday = false,
 }: AxisDatesProps) {
   const eagle = isEagle(pxPerWeek);
   const x = (day: Day) => dayX(day, releaseStart, pxPerWeek);
@@ -232,10 +248,20 @@ export function AxisDates({
       if (!hidden) mondays.push(day);
     }
   const showToday = today !== undefined && today >= releaseStart && today < end;
+  // The chip is centred on today and about "Dec 10" wide: a month label starting inside it would be cut.
+  const chipLeft = showToday ? x(today + 0.5) - TODAY_CHIP_W / 2 : 0;
+  const chipRight = chipLeft + TODAY_CHIP_W;
+  const clearOfToday = (mo: { left: number; text: string }): boolean =>
+    !(
+      clearToday &&
+      showToday &&
+      mo.left < chipRight &&
+      mo.left + mo.text.length * CHAR_W > chipLeft
+    );
 
   return (
     <div className={s.dy} style={root as CSSProperties}>
-      {months.map((mo) => (
+      {months.filter(clearOfToday).map((mo) => (
         <span key={mo.left} className={s.mo} style={{ left: mo.left }}>
           {mo.text}
         </span>

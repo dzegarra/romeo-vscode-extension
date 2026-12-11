@@ -75,6 +75,7 @@ import {
 } from "./azdo/endpoints/wit";
 import { buildTimeline, prBuilds, projectPrBuilds } from "./azdo/endpoints/builds";
 import { teamMembers } from "./azdo/endpoints/teams";
+import { personKey } from "./core/team/daysOff";
 import { DaysOffStore } from "./store/daysOffStore";
 import { TeamPeopleStore } from "./store/teamPeopleStore";
 import { listFingerprint } from "./core/team/attempt";
@@ -1960,6 +1961,24 @@ export function activate(context: vscode.ExtensionContext): void {
       plannerPanel.send(m);
       capacityPanel.send(m);
     },
+    afterWrite: () => {
+      plannerStore.capacityStore.clear();
+      plannerStore.rebuildCapacity();
+    },
+    // The members of the planner teams, for the people with no capacity entry yet (045/FR-004).
+    members: async (k, ids) => {
+      const out: Record<string, string[]> = {};
+      await Promise.all(
+        ids.map(async (id) => {
+          const list = await teams.teamMembers(k, { id, name: id });
+          out[id] = list.flatMap(({ identity }) => {
+            const key = personKey(identity);
+            return key ? [key] : [];
+          });
+        }),
+      );
+      return out;
+    },
   });
   const plannerFeatures = plannerFeatureHandler({
     store: plannerStore,
@@ -1970,6 +1989,10 @@ export function activate(context: vscode.ExtensionContext): void {
       capacityPanel.send(m);
     },
     openCapacityPlanner: () => capacityPanel.open(),
+    openChanges: () => {
+      plannerPanel.open();
+      plannerPanel.send({ type: "showChanges" });
+    },
     openCapacityPage: (team, sprint) => {
       const c = connection.ready?.connection;
       if (c) void vscode.env.openExternal(vscode.Uri.parse(capacityPageUrl(c, team, sprint)));

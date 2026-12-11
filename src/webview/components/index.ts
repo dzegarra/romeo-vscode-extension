@@ -288,6 +288,12 @@ export { MoveDialog, type MoveDialogLine, type MoveDialogProps } from "./MoveDia
 export { SyncBar, SyncList, type SyncBarProps } from "./SyncBar/SyncBar.tsx";
 export { SyncDialog, type SyncDialogProps } from "./SyncDialog/SyncDialog.tsx";
 export {
+  CapacityApplyDialog,
+  type CapacityApplyDialogProps,
+  type CapacityApplyLabels,
+  type CapacityApplyState,
+} from "./CapacityApplyDialog/CapacityApplyDialog.tsx";
+export {
   ChangeLogPanel,
   type ChangeLogPanelProps,
   type WritingGroup,
@@ -321,3 +327,6 @@ export {
 } from "./EstimateCard/EstimateCard.tsx";
 export { SkillBar, skillMeterOf, type SkillBarModel } from "./SkillBar/SkillBar.tsx";
 export { EditLockButton, type EditLockButtonProps } from "./EditLockButton/EditLockButton.tsx";
+export { DaysOffRanges, type DaysOffRangesProps } from "./DaysOffRanges/DaysOffRanges.tsx";
+export { SharedCapacity, type SharedCapacityProps } from "./SharedCapacity/SharedCapacity.tsx";
+export type { SharedModel, PersonRow } from "./SharedCapacity/model.ts";

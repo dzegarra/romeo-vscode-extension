@@ -53,14 +53,14 @@ docs/guide/people-and-capacity.md    # + "Shared people and days off" section
 
 **UI**:
 
-| Component / screen    | Path    | Reference                                                          | States                                                                   |
-| --------------------- | ------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| SharedCapacity        | new     | canvas board "045 Shared capacity" (to draw)                       | reading, empty, error, proposed, edited, periods, 50% period, warning    |
-| DaysOffRanges         | new     | same board                                                         | empty, ranges, adding, invalid range, beyond last sprint                 |
-| CapacityApplyDialog   | new     | canvas board "045 Apply" (to draw)                                 | reading, preview, up to date, left out, writing, result, error           |
-| CapacityHeader marker | variant | 035 board "Capacity planner · By team" (header)                    | hidden, out of date, Off (hidden)                                        |
-| People count + popup  | variant | same board (team sprint header); `Popover`, `Avatar`, `PersonCard` | 0, some, outside-work mark, popup open, adding (this sprint / from here) |
-| Card outside mark     | variant | same board (warning mark), `PlanCardItem`                          | not a member, no capacity in sprint, added                               |
+| Component / screen    | Path    | Reference                                                          | States                                                                      |
+| --------------------- | ------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| SharedCapacity        | new     | canvas board "Members capacity" (proposal B)                       | reading, empty, error, proposed, edited, periods, half-time period, warning |
+| DaysOffRanges         | new     | same board                                                         | empty, ranges, adding, invalid range, beyond last sprint                    |
+| CapacityApplyDialog   | new     | canvas board "045 Apply" (to draw)                                 | reading, preview, up to date, left out, writing, result, error              |
+| CapacityHeader marker | variant | 035 board "Capacity planner · By team" (header)                    | hidden, out of date, Off (hidden)                                           |
+| People count + popup  | variant | same board (team sprint header); `Popover`, `Avatar`, `PersonCard` | 0, some, outside-work mark, popup open, adding (this sprint / from here)    |
+| Card outside mark     | variant | same board (warning mark), `PlanCardItem`                          | not a member, no capacity in sprint, added                                  |
 
 Look for a table, number input, date range picker and dialog in `baby-ui`, then `shadcn`, then `spectrum-ui` before building any (CLAUDE.md); `MoveDialog` and `PeoplePicker` are the in-house candidates to reuse.
 

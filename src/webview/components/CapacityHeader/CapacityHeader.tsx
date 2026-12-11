@@ -9,7 +9,7 @@ import { RefreshButton } from "../RefreshButton/RefreshButton.tsx";
 import { cx } from "../cx.ts";
 import s from "./CapacityHeader.module.css";
 
-export type CapacityGrouping = "team" | "person";
+export type CapacityGrouping = "team" | "person" | "members";
 
 export interface CapacityHeaderProps {
   grouping: CapacityGrouping;
@@ -46,11 +46,22 @@ export interface CapacityHeaderProps {
   /** The edit lock (assign and estimate write to Azure DevOps): shown when given. */
   lock?: { locked: boolean; minutesLeft?: number };
   onLock?: (locked: boolean) => void;
+  /**
+   * The Members capacity view (045): `unplanned` people with days with no hours, `edited` when the screen holds edits
+   * (Discard edits is drawn), Apply… sends them. The view shows these instead of the board's own warnings.
+   */
+  members?: {
+    unplanned: number;
+    edited: boolean;
+    onApply: () => void;
+    onDiscard: () => void;
+  };
 }
 
 const SWITCH: readonly { value: CapacityGrouping; text: string }[] = [
   { value: "team", text: "By team" },
   { value: "person", text: "By person" },
+  { value: "members", text: "Members capacity" },
 ];
 
 /**
@@ -77,8 +88,10 @@ export function CapacityHeader({
   settingsOpen = false,
   lock,
   onLock,
+  members,
 }: CapacityHeaderProps) {
   const off = modeLabel === undefined;
+  const shared = grouping === "members" && members !== undefined;
   return (
     <div className={s.root} role="toolbar" aria-label="Capacity planner">
       <span className={s.title}>Capacity planner</span>
@@ -96,7 +109,7 @@ export function CapacityHeader({
           </button>
         ))}
       </span>
-      {people && (
+      {people && !shared && (
         <PeoplePicker
           picker={people}
           open={peopleOpen}
@@ -109,27 +122,32 @@ export function CapacityHeader({
         />
       )}
       <span className={s.fill} />
-      {!off && grouping === "person" && unassigned > 0 && (
+      {shared && members.unplanned > 0 && (
+        <span className={s.warn} role="status">
+          ⚠ {members.unplanned} {members.unplanned === 1 ? "person" : "people"} with unplanned days
+        </span>
+      )}
+      {!shared && !off && grouping === "person" && unassigned > 0 && (
         <span className={s.warn} role="status">
           ⚠ {unassigned} unassigned · at the bottom
         </span>
       )}
-      {!off && grouping === "team" && withoutSkill > 0 && (
+      {!shared && !off && grouping === "team" && withoutSkill > 0 && (
         <span className={s.warn} role="status">
           ⚠ {withoutSkill} without skill
         </span>
       )}
-      {!off && unmatchedRules > 0 && (
+      {!shared && !off && unmatchedRules > 0 && (
         <span className={s.quiet}>
           {unmatchedRules} skill {unmatchedRules === 1 ? "rule matches" : "rules match"} nothing
         </span>
       )}
-      {!off && noVelocity.length > 0 && (
+      {!shared && !off && noVelocity.length > 0 && (
         <span className={s.quiet} title={`No velocity yet: ${noVelocity.join(", ")}`}>
           No velocity yet
         </span>
       )}
-      {lock && (
+      {lock && !shared && (
         <EditLockButton
           locked={lock.locked}
           {...(lock.minutesLeft === undefined ? {} : { minutesLeft: lock.minutesLeft })}
@@ -142,7 +160,20 @@ export function CapacityHeader({
         </span>
       )}
       {onRefresh && <RefreshButton busy={loading} onRefresh={onRefresh} />}
-      {off ? (
+      {shared && members.edited && (
+        <Button variant="ghost" onClick={members.onDiscard}>
+          Discard edits
+        </Button>
+      )}
+      {shared && (
+        <>
+          {off && <span className={s.quiet}>Equal split: capacity is Off</span>}
+          <Button variant="primary" onClick={members.onApply}>
+            Apply…
+          </Button>
+        </>
+      )}
+      {shared ? null : off ? (
         <button type="button" className={s.link} onClick={onSettings}>
           Choose how this project counts capacity…
         </button>

@@ -293,6 +293,9 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
         const m = data as PlannerHostMessage | undefined;
         if (m && onWriteMessage(m)) return;
         switch (m?.type) {
+          case "showChanges":
+            setLogOpen(true);
+            break;
           case "capacity":
             setCapacity(m);
             break;

@@ -108,6 +108,10 @@ const UI_COPY = new Set([
   '"Task hours"',
   '"Remaining Work of each person\'s Tasks against their hours."',
   '"Task hours needs the Activity and Remaining Work fields, and this process does not have both."',
+  // 045: the Apply dialog's note on what the split was by (035's "Task hours" mode), not a type name.
+  '"Split by each person\'s Task hours"',
+  // 045: the Apply dialog's button that shows the planner's Changes log: the action, not a state.
+  '"Open Changes"',
   // 025 US5: the pick that adds a value to a naming list ("New <name>…"): the word "New", not a state name.
   '"New <name>…"',
   "`New ${s.name}`",
