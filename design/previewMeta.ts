@@ -107,6 +107,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   TimelineFooter: { group: "Rows", height: 140, width: 900 },
   Breadcrumb: { group: "Rows", height: 80 },
   Banner: { group: "Feedback", height: 150 },
+  SprintOverlapNotice: { group: "Feedback", height: 200 },
   Fold: { group: "Rows", height: 160 },
   ViewState: { group: "Feedback", height: 340, width: 640 },
 };

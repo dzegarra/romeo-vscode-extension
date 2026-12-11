@@ -44,6 +44,7 @@ import {
   PlannerToolbar,
   ReleaseStrip,
   SyncBar,
+  SprintOverlapNotice,
   SyncDialog,
   TeamsBoard,
   TimelineFooter,
@@ -54,6 +55,10 @@ import {
   type LinkEndInfo,
 } from "../components/index.ts";
 import type { Box } from "../../core/planner/routes.ts";
+import { useOverlapFold } from "./overlapFold.ts";
+import type { SprintOverlap } from "../../core/planner/cadences.ts";
+
+const NO_OVERLAPS: readonly SprintOverlap[] = [];
 import type { KindOffer, LinkKind } from "../../core/planner/linkEdits.ts";
 import { POPOVER_WIDTH } from "../components/Popover/Popover.tsx";
 import { placePopover } from "../popover/popoverPlacement.ts";
@@ -723,6 +728,9 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   };
 
   const axis = axisPx;
+  const [overlapFolded, toggleOverlap, unfoldOverlap] = useOverlapFold(
+    plan?.overlaps ?? NO_OVERLAPS,
+  );
 
   return (
     <TeamPaletteProvider palette={message?.teamPalette}>
@@ -744,7 +752,10 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             onLog={() => setLogOpen((o) => !o)}
             upToDate={message !== undefined && !loading}
             {...(error ? { error } : {})}
-            onRefresh={() => send({ type: "refresh" })}
+            onRefresh={() => {
+              unfoldOverlap();
+              send({ type: "refresh" });
+            }}
             onCapacityPlanner={() => send({ type: "openCapacityPlanner" })}
             legend={
               <Button
@@ -765,6 +776,15 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
               />
             }
           />
+          {plan?.overlaps?.length ? (
+            <div className="pl-notice">
+              <SprintOverlapNotice
+                overlaps={plan.overlaps}
+                folded={overlapFolded}
+                onToggle={toggleOverlap}
+              />
+            </div>
+          ) : null}
           {panel === "legend" && plan && board && (
             <div className="pl-pop pl-pop-legend">
               <PlannerLegend

@@ -4,6 +4,10 @@
 export { Avatar, type AvatarProps } from "./Avatar/Avatar.tsx";
 export { Badge, type BadgeProps } from "./Badge/Badge.tsx";
 export { Banner, type BannerProps } from "./Banner/Banner.tsx";
+export {
+  SprintOverlapNotice,
+  type SprintOverlapNoticeProps,
+} from "./SprintOverlapNotice/SprintOverlapNotice.tsx";
 export { Breadcrumb, type BreadcrumbProps } from "./Breadcrumb/Breadcrumb.tsx";
 export { Button, type ButtonProps } from "./Button/Button.tsx";
 export {

@@ -55,7 +55,7 @@ The label rows need no canvas round: the look is unchanged, only the text. The n
 - **Set "in view"** (FR-005): Timeline: the dated, chosen iterations of the axis. Planner/Capacity: every planner team's sprints in the release (before trimming, so a dropped duplicate still makes its twin's label unique and the warning and labels agree). Computed once per snapshot in the host and carried on the sprints, so the webview never recomputes.
 - **Merged brackets**: `MergeSprint` gets an optional `label`; `names` = members' `label ?? name`; `mergedLabel` still works on leaf names, so "Sprint 6" stays the bracket text (FR-006).
 - **Overlaps**: `teamOverlaps(team, sprints)` walks the FR-001 order and reports each sprint whose start is on or before the kept end before it: `{ team, kept: path, others: path[], from: Day, to: Day, kind: "same" | "partial" | "inside" }`; equal-dated runs fold into one entry with all paths. Only the planner teams in the release (FR-009).
-- **Fold state**: page state for the session (webview state), keyed by the overlaps' text; a refresh that still finds them shows the notice again (FR-008). Rejected a setting: it would hide a real problem for good.
+- **Fold state**: page state for the session (webview state), keyed by the overlaps' text: plans reloaded after a write keep it; the reader's Refresh or other overlaps show the notice again (FR-008). Rejected a setting: it would hide a real problem for good.
 
 ## Data
 

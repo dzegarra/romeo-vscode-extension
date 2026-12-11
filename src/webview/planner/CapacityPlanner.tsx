@@ -8,6 +8,7 @@ import {
   MoveDialog,
   PeopleBoard,
   SharedCapacity,
+  SprintOverlapNotice,
   TimelineFooter,
   ViewState,
 } from "../components/index.ts";
@@ -20,6 +21,10 @@ import { buildCapacityBoard, knownPeople, PEOPLE_LABELS } from "./capacityBoard.
 import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
 import { useCapacityDrag } from "./useCapacityDrag.ts";
 import { useSharedCapacity } from "./useSharedCapacity.ts";
+import { useOverlapFold } from "./overlapFold.ts";
+import type { SprintOverlap } from "../../core/planner/cadences.ts";
+
+const NO_OVERLAPS: readonly SprintOverlap[] = [];
 import { usePlannerWrite } from "./usePlannerWrite.ts";
 
 const send = (m: PlannerMessage): void => vsCodeApi().postMessage(m);
@@ -181,6 +186,9 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   };
 
   const plan = message?.plan;
+  const [overlapFolded, toggleOverlap, unfoldOverlap] = useOverlapFold(
+    plan?.overlaps ?? NO_OVERLAPS,
+  );
   const board = useMemo(
     () =>
       plan
@@ -357,7 +365,10 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             onShowEveryone={() => saveHidden([])}
             loading={loading || capacityBusy}
             upToDate={message !== undefined && !loading && !capacityBusy}
-            onRefresh={() => send({ type: "refresh" })}
+            onRefresh={() => {
+              unfoldOverlap();
+              send({ type: "refresh" });
+            }}
             onGrouping={setGrouping}
             onSettings={() => setSettings(true)}
             settingsOpen={settings}
@@ -367,6 +378,15 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             }}
             onLock={write.setLocked}
           />
+          {plan?.overlaps?.length ? (
+            <div className="pl-notice">
+              <SprintOverlapNotice
+                overlaps={plan.overlaps}
+                folded={overlapFolded}
+                onToggle={toggleOverlap}
+              />
+            </div>
+          ) : null}
         </div>
         <div
           ref={areaRef}
