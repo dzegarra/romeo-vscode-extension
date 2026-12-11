@@ -42,16 +42,16 @@
 **Goal**: add, change, remove periods (hours typed; no percentage shortcut, owner 2026-12-11), applied per team sprint as averages.
 **Independent Test**: plan Check 3.
 
-- [ ] T013 [US3] Wire period edits (add from a sprint start, change, remove, days off count 0; remove the `percent` option and `percentOf` from sharedSplit.ts, owner 2026-12-11; FR-003, FR-007) through the screen's edits state in src/webview/planner/ and the split of T006; tests for crossing-sprint averages.
-- [ ] T014 [US3] [UI:new] Period editor in SharedCapacity (add/change/remove in the table row, only sprint-start dates offered). Reference: T009 board (periods, half-time period, row editor states). Self-check: ui-check
+- [x] T013 [US3] Wire period edits (add from a sprint start, change, remove, days off count 0; remove the `percent` option and `percentOf` from sharedSplit.ts, owner 2026-12-11; FR-003, FR-007) through the screen's edits state in src/webview/planner/ and the split of T006; tests for crossing-sprint averages.
+- [x] T014 [US3] [UI:new] Period editor in SharedCapacity (add/change/remove in the table row, only sprint-start dates offered). Reference: T009 board (periods, half-time period, row editor states). Self-check: ui-check
 
 ## Phase 6: US4 — Out-of-date marker (P2)
 
 **Goal**: header marker, no request, hidden in Off.
 **Independent Test**: plan Check 1 (marker after assigning).
 
-- [ ] T015 [US4] Compute the marker from data already read (FR-014: > 0.1 h per day difference or a one-team day off) and send `sharedOutOfDate` with each capacity build in src/views/plannerPanel.ts; tests incl. Off hides it.
-- [ ] T016 [US4] [UI:variant] Add the "Shared split out of date · Apply…" marker to src/webview/components/CapacityHeader/. Reference: 035 board "Capacity planner · By team" header and CapacityHeader stories. Self-check: ui-check
+- [x] T015 [US4] Compute the marker from data already read (FR-014: > 0.1 h per day difference or a one-team day off) and send `sharedOutOfDate` with each capacity build in src/views/plannerPanel.ts; tests incl. Off hides it.
+- [x] T016 [US4] [UI:variant] Add the "Shared split out of date · Apply…" marker to src/webview/components/CapacityHeader/. Reference: 035 board "Capacity planner · By team" header and CapacityHeader stories. Self-check: ui-check
 
 ## Phase 7: US5 — Who takes part (P2)
 

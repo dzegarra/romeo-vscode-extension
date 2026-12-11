@@ -7,7 +7,6 @@ import {
   type SplitSprint,
   type Period,
   pastAverage,
-  percentOf,
   periodStartOptions,
   readPeriods,
   totalsOf,
@@ -193,7 +192,7 @@ describe("period edits (FR-003)", () => {
   it("a 50% period crossing a sprint boundary is one period from the hours it replaces", () => {
     const out = applyPeriodEdits({
       periods: read,
-      edits: [{ kind: "add", start: "2026-12-21", end: "2027-01-01", percent: 50 }],
+      edits: [{ kind: "add", start: "2026-12-21", end: "2027-01-01", hours: { Dev: 2 } }],
       from: FROM,
       to: TO,
     });
@@ -202,7 +201,25 @@ describe("period edits (FR-003)", () => {
       ["2026-12-21", "2027-01-01", 2, true],
       ["2027-01-04", "2027-01-08", 5, false],
     ]);
-    expect(percentOf({ Dev: 3, "": 1 }, 50)).toEqual({ Dev: 1.5, "": 0.5 });
+  });
+
+  it("a half-time period crossing sprint starts: each team sprint gets the average of its days", () => {
+    const periods = applyPeriodEdits({
+      periods: read,
+      edits: [{ kind: "add", start: "2026-12-21", end: "2027-01-01", hours: { Dev: 2 } }],
+      from: FROM,
+      to: TO,
+    });
+    const sprints: SplitSprint[] = [
+      cap("A", "A1", "2026-12-14", "2026-12-25", { juan: { Dev: 0 } }),
+      cap("A", "A2", "2026-12-28", "2027-01-08", { juan: { Dev: 0 } }),
+    ];
+    const out = capacityDiff({ sprints, periods: { juan: periods }, today: FROM, to: TO });
+    // A1: 5 days at 4 and 5 at 2 → 3. A2: 5 days at 2 and 5 at 5 → 3.5.
+    expect(out.map((x) => [x.sprintId, x.new.activities.Dev])).toEqual([
+      ["A1", 3],
+      ["A2", 3.5],
+    ]);
   });
 
   it("changes a period's hours and range", () => {

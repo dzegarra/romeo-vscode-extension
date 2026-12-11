@@ -125,6 +125,8 @@ export interface PlannerPanelDeps {
   capacity?: () => CapacityData | undefined;
   /** The capacity read is running (the Capacity planner's footer is busy meanwhile). */
   capacityLoading?: () => boolean;
+  /** Shared split out of date (045/FR-014): the people count; 0 or missing while capacity is Off. */
+  sharedOutOfDate?: () => number;
   error: () => string | undefined;
   /** `romeo-azdo.planner.lockAfterMinutes`, read at each unlock or use. */
   lockAfterMinutes: () => number;
@@ -238,7 +240,11 @@ export class PlannerPanel implements Disposable {
   /** The capacity reads, when the page asked for them (`capacityNeeded`) and they arrived. */
   sendCapacity(): void {
     const capacity = this.deps.capacity?.();
-    if (capacity) this.post({ type: "capacity", ...capacity });
+    if (capacity) {
+      this.post({ type: "capacity", ...capacity });
+      const count = capacity.mode ? (this.deps.sharedOutOfDate?.() ?? 0) : 0;
+      if (this.deps.sharedOutOfDate) this.post({ type: "sharedOutOfDate", count });
+    }
   }
 
   /** The mismatch list after a plan; an older answer than the last asked is dropped. */

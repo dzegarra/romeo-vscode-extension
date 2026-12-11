@@ -261,28 +261,14 @@ export function withProposals(input: {
   return byDay;
 }
 
-/** A change of the lead over the read periods, kept in the screen until Apply (FR-003). */
+/** A change of the lead over the read periods, kept in the screen until Apply (FR-003). Hours are typed. */
 export type PeriodEdit =
-  /** A period from `start` (a sprint start) to `end`; hours, or a percentage of the hours it replaces. */
-  | { kind: "add"; start: string; end: string; hours?: Hours; percent?: number }
-  /** The period that starts on `start`: its new range and/or hours (or percentage). */
-  | {
-      kind: "change";
-      start: string;
-      newStart?: string;
-      end?: string;
-      hours?: Hours;
-      percent?: number;
-    }
+  /** A period from `start` (a sprint start) to `end` with the typed hours (none: the hours it replaces). */
+  | { kind: "add"; start: string; end: string; hours?: Hours }
+  /** The period that starts on `start`: its new range and/or hours. */
+  | { kind: "change"; start: string; newStart?: string; end?: string; hours?: Hours }
   /** The period that starts on `start`: its days take the period before. */
   | { kind: "remove"; start: string };
-
-/** The percentage shortcut: the hours it replaces × percent / 100, one decimal. */
-export function percentOf(hours: Readonly<Hours>, percent: number): Hours {
-  const out: Hours = {};
-  for (const [a, h] of Object.entries(hours)) out[a] = round1((h * percent) / 100);
-  return out;
-}
 
 /**
  * The edits on top of the periods read (FR-003), in the order made. A new period overrides the days it covers; a
@@ -331,13 +317,12 @@ export function applyPeriodEdits(input: {
       const p = periodAt(edit.start);
       if (p) fillFromBefore(p.start, p.end);
     } else if (edit.kind === "add") {
-      const hours = edit.hours ?? percentOf(replacedHours(edit.start), edit.percent ?? 100);
+      const hours = edit.hours ?? replacedHours(edit.start);
       paint([{ start: edit.start, end: edit.end, hours, edited: true }]);
     } else {
       const p = periodAt(edit.start);
       if (!p) continue;
-      const hours =
-        edit.hours ?? (edit.percent !== undefined ? percentOf(p.hours, edit.percent) : p.hours);
+      const hours = edit.hours ?? p.hours;
       const start = edit.newStart ?? p.start;
       const end = edit.end ?? p.end;
       fillFromBefore(p.start, p.end);

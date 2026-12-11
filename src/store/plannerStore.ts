@@ -1,3 +1,6 @@
+import { peopleOf } from "../core/planner/people/participation";
+import { sharedOutOfDate } from "../core/planner/people/sharedOutOfDate";
+import type { SplitSprint } from "../core/planner/people/sharedSplit";
 import { queryIds, queryLinks } from "../azdo/endpoints/wiql";
 import {
   iterationTree,
@@ -350,6 +353,8 @@ export class PlannerStore {
   private draftFieldNames = new Set<string>();
   private capacityGeneration = 0;
   private capacityData: CapacityData | undefined;
+  /** Shared people whose Team Sprint capacities differ from the split (045/FR-014); 0 while capacity is Off. */
+  private outOfDate = 0;
   /** A capacity read is running (035): the Capacity planner's footer is busy meanwhile. */
   private capacityBusy = false;
 
@@ -1065,8 +1070,14 @@ export class PlannerStore {
     ];
   }
 
-  private setCapacity(data: CapacityData): void {
+  /** The marker of the Capacity planner (045/FR-014), from the last capacity build. */
+  get sharedOutOfDate(): number {
+    return this.outOfDate;
+  }
+
+  private setCapacity(data: CapacityData, outOfDate = 0): void {
     this.capacityData = data;
+    this.outOfDate = data.mode ? outOfDate : 0;
     this.changed.fire({ kind: "capacity" });
   }
 
@@ -1089,8 +1100,8 @@ export class PlannerStore {
     }
     this.setCapacityBusy(true);
     try {
-      const data = await withFeature(FEATURE, () => this.buildCapacity(c, b, cfg));
-      if (generation === this.capacityGeneration) this.setCapacity(data);
+      const { data, outOfDate } = await withFeature(FEATURE, () => this.buildCapacity(c, b, cfg));
+      if (generation === this.capacityGeneration) this.setCapacity(data, outOfDate);
     } catch {
       // A failed read keeps what is drawn: load only, never a false warning (II).
     } finally {
@@ -1103,7 +1114,7 @@ export class PlannerStore {
     c: Connection,
     b: Built,
     cfg: ProjectCapacity,
-  ): Promise<CapacityData> {
+  ): Promise<{ data: CapacityData; outOfDate: number }> {
     const mode = cfg.mode;
     const today = (this.deps.today ?? (() => dayOfDate(new Date())))();
     const taskHours = mode === "taskHours";
@@ -1248,6 +1259,32 @@ export class PlannerStore {
         loads.push({ team: i.team ?? "", sprint: i.iterationPath, item });
       }
     }
+    // The marker (045/FR-014): from the reads just made, no request.
+    const outOfDate = sharedOutOfDate({
+      today,
+      sprints: teams.flatMap(({ team, sprints, working }) =>
+        sprints.flatMap(({ s, id }): SplitSprint[] => {
+          const page = id && s.end >= today ? read.pages.get(`${team.id}/${id}`) : undefined;
+          if (!id || !page?.capacity) return [];
+          return [
+            {
+              teamId: team.id,
+              sprintId: id,
+              start: s.start,
+              end: s.end,
+              people: peopleOf(page.capacity),
+              ...(working.length > 0 ? { workingDays: working } : {}),
+              ...(page.teamDaysOff ? { teamDaysOff: page.teamDaysOff } : {}),
+              items: loads
+                .filter(
+                  (l) => l.team === team.name && l.sprint.toLowerCase() === s.path.toLowerCase(),
+                )
+                .map((l) => l.item),
+            },
+          ];
+        }),
+      ),
+    });
     // The skill of each requirement and bug (FR-011): the first rule that names an allowed Activity.
     const skills: Record<string, string> = {};
     let unmatched = 0;
@@ -1256,7 +1293,7 @@ export class PlannerStore {
       if (skill === undefined) unmatched++;
       else skills[String(id)] = skill;
     }
-    return {
+    const data: CapacityData = {
       ...(mode ? { mode } : {}),
       conversion: cfg.conversion,
       skills,
@@ -1273,6 +1310,7 @@ export class PlannerStore {
       ...(this.deps.daysOffInMeters?.() ? { daysOffInMeters: true } : {}),
       ...this.flags(b, cfg),
     };
+    return { data, outOfDate };
   }
 
   /** What the dialog needs: the settings as saved, Task hours available, the requirement level's own name, the fields. */

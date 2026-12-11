@@ -154,6 +154,34 @@ describe("PlannerPanel", () => {
     expect(panels[0]?.posted.at(-1)).toEqual({ type: "capacityLoading", loading: false });
   });
 
+  it("sends the shared-split marker with each capacity, 0 while Off (045/FR-014)", () => {
+    const count = { value: 2 };
+    const capacity: { value: CapacityData | undefined } = {
+      value: { mode: "taskHours", availability: [], loads: [], velocity: [], activities: [] },
+    };
+    const panels: FakePanel[] = [];
+    const panel = new PlannerPanel({
+      createPanel: () => {
+        const p = new FakePanel();
+        panels.push(p);
+        return p;
+      },
+      plan: () => plan([1]),
+      loading: () => false,
+      error: () => undefined,
+      capacity: () => capacity.value,
+      sharedOutOfDate: () => count.value,
+      lockAfterMinutes: () => 5,
+    });
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    panel.sendCapacity();
+    expect(panels[0]?.posted.at(-1)).toEqual({ type: "sharedOutOfDate", count: 2 });
+    capacity.value = { availability: [], loads: [], velocity: [], activities: [] };
+    panel.sendCapacity();
+    expect(panels[0]?.posted.at(-1)).toEqual({ type: "sharedOutOfDate", count: 0 });
+  });
+
   it("ignores invalid messages", () => {
     const { panel, panels, onMessage } = setup();
     panel.open();

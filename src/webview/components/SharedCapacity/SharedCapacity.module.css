@@ -412,3 +412,6 @@
   justify-content: flex-end;
   gap: var(--space-1\.5);
 }
+.removeBtn {
+  margin-right: auto;
+}

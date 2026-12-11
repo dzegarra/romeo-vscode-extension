@@ -47,8 +47,8 @@ export interface SharedCapacityState {
   model: SharedModel | undefined;
   /** The lead's period edits are held (Discard edits is shown). */
   edited: boolean;
-  /** Save in the editor: one more period edit for the person. */
-  save: (personId: string, edit: Extract<PeriodEdit, { kind: "add" }>) => void;
+  /** Save or Remove in the editor: one more period edit (add, change, remove) for the person. */
+  save: (personId: string, edit: PeriodEdit) => void;
   /** Add a range to a person's days off (their whole list is then held until Apply). */
   addDaysOff: (personId: string, range: DayRange) => void;
   removeDaysOff: (personId: string, index: number) => void;

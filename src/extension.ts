@@ -2024,6 +2024,7 @@ export function activate(context: vscode.ExtensionContext): void {
       unread: () => plannerStore.state.unread,
       capacity: () => plannerStore.capacity,
       capacityLoading: () => plannerStore.capacityLoading,
+      sharedOutOfDate: () => plannerStore.sharedOutOfDate,
       changes: () => plannerWriter.changes(),
       dateFields: () => {
         const f = plannerStore.state.plan?.dateFields;

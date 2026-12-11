@@ -96,6 +96,26 @@ describe("buildSharedModel", () => {
     expect(crossed[0]?.title).toMatch(/crosses .*days at .* h, so .* h\/day is written/);
   });
 
+  it("a change edits the period's hours and a remove gives its days back", () => {
+    const add: PeriodEdit = {
+      kind: "add",
+      start: "2027-01-04",
+      end: "2027-01-15",
+      hours: { Development: 3, Analysis: 1 },
+    };
+    const changed = person(
+      model({ u2: [add, { kind: "change", start: "2027-01-04", hours: { Development: 2 } }] }),
+      "u2",
+    );
+    expect(changed.blocks.map((b) => [b.hours, b.status])).toEqual([
+      [8, "ado"],
+      [2, "edited"],
+      [8, "ado"],
+    ]);
+    const removed = person(model({ u2: [add, { kind: "remove", start: "2027-01-04" }] }), "u2");
+    expect(removed.blocks.map((b) => [b.hours, b.status])).toEqual([[8, "ado"]]);
+  });
+
   it("lists the activities of an opened person and counts the others", () => {
     const u2 = person(model(), "u2");
     expect(u2.activities.map((a) => a.label)).toEqual(["Development", "Analysis"]);

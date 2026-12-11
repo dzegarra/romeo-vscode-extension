@@ -49,8 +49,8 @@ export interface SharedCapacityProps {
   initialOpen?: readonly string[];
   /** A selection and its editor shown at first (stories): the person and the two days. */
   initialSelection?: { personId: string; from: Day; to: Day };
-  /** Save in the editor: the period to add (nothing is written; the screen keeps it until Apply). */
-  onSave?: (personId: string, edit: Extract<PeriodEdit, { kind: "add" }>) => void;
+  /** Save or Remove in the editor: a period to add, change or remove (nothing is written; the screen keeps it until Apply). */
+  onSave?: (personId: string, edit: PeriodEdit) => void;
   /** Days-off rows of an opened person (T012): drawn under its sprint rows. */
   renderDaysOff?: (
     person: PersonRow,
@@ -247,12 +247,22 @@ export function SharedCapacity({
       const parsed = parseEstimate(text);
       if (parsed.ok && parsed.value !== undefined) hours[key] = parsed.value;
     }
-    onSave?.(editing.personId, {
-      kind: "add",
-      start: dayToIso(editing.selection.start),
-      end: dayToIso(editing.selection.end),
-      hours,
-    });
+    const person = model.people.find((p) => p.id === editing.personId);
+    const existing = person && periodStartingAt(person, editing.selection);
+    const end = dayToIso(editing.selection.end);
+    onSave?.(
+      editing.personId,
+      existing
+        ? { kind: "change", start: dayToIso(existing.start), end, hours }
+        : { kind: "add", start: dayToIso(editing.selection.start), end, hours },
+    );
+    setEditing(undefined);
+  };
+  const remove = (): void => {
+    if (!editing) return;
+    const person = model.people.find((p) => p.id === editing.personId);
+    const existing = person && periodStartingAt(person, editing.selection);
+    if (existing) onSave?.(editing.personId, { kind: "remove", start: dayToIso(existing.start) });
     setEditing(undefined);
   };
 
@@ -421,6 +431,7 @@ export function SharedCapacity({
                         onChange={(values) => setEditing({ ...editing, values })}
                         onCancel={() => setEditing(undefined)}
                         onSave={save}
+                        onRemove={remove}
                       />
                     )}
                   </div>
@@ -473,6 +484,11 @@ export function SharedCapacity({
   );
 }
 
+/** The period (block) that starts on the selection's first day: the editor then changes it instead of adding one. */
+function periodStartingAt(person: PersonRow, selection: Selection): HourBlock | undefined {
+  return person.blocks.find((b) => b.start === selection.start);
+}
+
 /** The hours of the period the selection starts in, by activity: the editor's first values. */
 function valuesAt(person: PersonRow, selection: Selection): Record<string, string> {
   const values: Record<string, string> = {};
@@ -520,6 +536,7 @@ function Editor({
   onChange,
   onCancel,
   onSave,
+  onRemove,
 }: {
   person: PersonRow;
   editing: Editing;
@@ -528,7 +545,9 @@ function Editor({
   onChange: (values: Record<string, string>) => void;
   onCancel: () => void;
   onSave: () => void;
+  onRemove: () => void;
 }) {
+  const existing = periodStartingAt(person, editing.selection);
   const parsed = activities.map((a) => ({ a, p: parseEstimate(editing.values[a.key] ?? "") }));
   const invalid = parsed.some((x) => !x.p.ok);
   const any = parsed.some((x) => x.p.ok && x.p.value !== undefined);
@@ -548,7 +567,7 @@ function Editor({
       }}
     >
       <div id={title} className={s.popTitle}>
-        {person.name} · {editing.selection.name}
+        {existing ? "Change period" : "Add period"} · {person.name} · {editing.selection.name}
       </div>
       <div className={s.sub}>{editing.selection.dates}</div>
       {editing.selection.notes.map((n) => (
@@ -582,6 +601,13 @@ function Editor({
       </div>
       <div className={s.sub}>Hours per day. Drag the edges to take more sprints.</div>
       <div className={s.actions}>
+        {existing && (
+          <span className={s.removeBtn}>
+            <Button variant="ghost" onClick={onRemove}>
+              Remove period
+            </Button>
+          </span>
+        )}
         <Button variant="ghost" onClick={onCancel}>
           Cancel
         </Button>

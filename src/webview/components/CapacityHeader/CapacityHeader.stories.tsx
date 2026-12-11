@@ -135,3 +135,24 @@ export const MembersCapacityOff: Story = {
     members: { unplanned: 0, edited: false, onApply: () => {}, onDiscard: () => {} },
   },
 };
+
+/** Shared split out of date (045/FR-014): the marker with Apply…, drawn as a warning in By team and By person. */
+export const SharedOutOfDate: Story = {
+  args: {
+    grouping: "team",
+    modeLabel: "Task hours",
+    outOfDate: { count: 2, onApply: () => {} },
+  },
+};
+/** Nothing differs: no marker. */
+export const SharedUpToDate: Story = {
+  args: {
+    grouping: "team",
+    modeLabel: "Task hours",
+    outOfDate: { count: 0, onApply: () => {} },
+  },
+};
+/** Capacity Off: no marker even when a count arrives (II). */
+export const SharedOutOfDateOff: Story = {
+  args: { grouping: "team", outOfDate: { count: 2, onApply: () => {} } },
+};

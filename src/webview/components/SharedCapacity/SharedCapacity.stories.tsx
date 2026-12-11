@@ -83,6 +83,42 @@ export const EditedPeriod: Story = {
   },
 };
 
+/** Half-time: User 2 works 4 h/day over Sprint 44 instead of 8 (hours typed). */
+export const HalfTimePeriod: Story = {
+  args: {
+    model: build({
+      u2: [{ kind: "add", start: "2027-01-04", end: "2027-01-15", hours: { Development: 4 } }],
+    }),
+    initialOpen: ["u2"],
+  },
+};
+
+/** Row editor, add: User 2's Sprint 44 has no period of its own to change here. */
+export const EditorAdd: Story = {
+  args: {
+    model: build(),
+    initialSelection: { personId: "u2", from: d("2027-01-04"), to: d("2027-01-04") },
+  },
+};
+
+/** Row editor, change: the selection starts where User 3's period starts; Remove period is offered. */
+export const EditorChange: Story = {
+  args: {
+    model: build(),
+    initialSelection: { personId: "u3", from: d("2027-01-20"), to: d("2027-01-20") },
+  },
+};
+
+/** Row editor, remove: the edited period of User 2 is open; Remove gives its days back to the period before. */
+export const EditorRemove: Story = {
+  args: {
+    model: build({
+      u2: [{ kind: "add", start: "2027-01-04", end: "2027-01-15", hours: { Development: 4 } }],
+    }),
+    initialSelection: { personId: "u2", from: d("2027-01-04"), to: d("2027-01-04") },
+  },
+};
+
 export const Reading: Story = { args: { state: "reading" } };
 export const Empty: Story = { args: { state: "empty" } };
 export const ReadError: Story = {

@@ -68,6 +68,9 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const [settings, setSettings] = useState(false);
   // The capacity read runs (the host says so); the footer and Refresh show it.
   const [capacityBusy, setCapacityBusy] = useState(false);
+  // Shared people whose capacities differ from the split (045/FR-014), and Apply… clicked in the header meanwhile.
+  const [outOfDate, setOutOfDate] = useState(0);
+  const [applyAfter, setApplyAfter] = useState(false);
   // The people filter: the keys left out, as saved in the project's settings (shown at once when ticked).
   const [hidden, setHidden] = useState<readonly string[]>([]);
   const [peopleOpen, setPeopleOpen] = useState(false);
@@ -104,6 +107,13 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     error,
   });
   const onShared = shared.onHost;
+  const { apply: applyShared } = shared;
+  useEffect(() => {
+    if (applyAfter && members && shared.state === "ready") {
+      setApplyAfter(false);
+      applyShared();
+    }
+  }, [applyAfter, members, shared.state, applyShared]);
   useHostMessages(
     useCallback(
       (data: unknown) => {
@@ -123,6 +133,9 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
         switch (m?.type) {
           case "capacity":
             setCapacity(m);
+            break;
+          case "sharedOutOfDate":
+            setOutOfDate(m.count);
             break;
           case "capacityLoading":
             setCapacityBusy(m.loading);
@@ -313,6 +326,18 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                     edited: shared.edited,
                     onApply: shared.apply,
                     onDiscard: shared.discard,
+                  },
+                }
+              : {})}
+            {...(outOfDate > 0
+              ? {
+                  outOfDate: {
+                    count: outOfDate,
+                    // Opens the Members capacity view and its Apply preview once its data is in.
+                    onApply: () => {
+                      setApplyAfter(true);
+                      setGrouping("members");
+                    },
                   },
                 }
               : {})}

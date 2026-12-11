@@ -47,6 +47,11 @@ export interface CapacityHeaderProps {
   lock?: { locked: boolean; minutesLeft?: number };
   onLock?: (locked: boolean) => void;
   /**
+   * The shared split is out of date (045/FR-014): `count` shared people differ from what Apply would write. Drawn as
+   * "Shared split out of date · Apply…" when `count` > 0 and capacity is not Off; Apply… opens the Apply flow.
+   */
+  outOfDate?: { count: number; onApply: () => void };
+  /**
    * The Members capacity view (045): `unplanned` people with days with no hours, `edited` when the screen holds edits
    * (Discard edits is drawn), Apply… sends them. The view shows these instead of the board's own warnings.
    */
@@ -89,6 +94,7 @@ export function CapacityHeader({
   lock,
   onLock,
   members,
+  outOfDate,
 }: CapacityHeaderProps) {
   const off = modeLabel === undefined;
   const shared = grouping === "members" && members !== undefined;
@@ -145,6 +151,14 @@ export function CapacityHeader({
       {!shared && !off && noVelocity.length > 0 && (
         <span className={s.quiet} title={`No velocity yet: ${noVelocity.join(", ")}`}>
           No velocity yet
+        </span>
+      )}
+      {!shared && !off && outOfDate && outOfDate.count > 0 && (
+        <span className={s.warn} role="status">
+          Shared split out of date ·{" "}
+          <Button variant="link" onClick={outOfDate.onApply}>
+            Apply…
+          </Button>
         </span>
       )}
       {lock && !shared && (

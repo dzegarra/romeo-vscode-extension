@@ -326,6 +326,8 @@ export type PlannerHostMessage =
   | ({ type: "sharedData" } & SharedData)
   /** The answer to `applyShared`: the preview to confirm; `error` when it could not be built. */
   | ({ type: "applyPreview" } & ApplyPreview)
+  /** Shared people whose Team Sprint capacities differ from the split now (045/FR-014); 0: no marker (also Off). */
+  | { type: "sharedOutOfDate"; count: number }
   | ({ type: "applyResult" } & ApplyResult)
   /** The Capacity planner asks to see the Changes log (045): the Release planner opens it. */
   | { type: "showChanges" }
