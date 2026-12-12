@@ -20,6 +20,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   PlannerOptions: { group: "Controls", height: 520, width: 460 },
   ReleaseStrip: { group: "Layout", height: 220, width: 1200 },
   MoveDialog: { group: "Controls", height: 420, width: 600 },
+  ConfirmDialog: { group: "Controls", height: 260, width: 600 },
   SyncBar: { group: "Controls", height: 260, width: 600 },
   SyncDialog: { group: "Controls", height: 620, width: 600 },
   CapacityApplyDialog: { group: "Controls", height: 700, width: 600 },

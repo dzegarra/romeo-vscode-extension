@@ -12,6 +12,7 @@ import {
   TimelineFooter,
   ViewState,
 } from "../components/index.ts";
+import { ConfirmDialog } from "../components/ConfirmDialog/ConfirmDialog.tsx";
 import { DragGhost } from "../components/DragLayer/DragLayer.tsx";
 import type { PlannerHostMessage, PlannerMessage, PlannerModel } from "../plannerProtocol.ts";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
@@ -72,6 +73,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   // The third value of the view switch (045): the Members capacity view; By team and By person are the host's `grouping`.
   const [members, setMembers] = useState(saved.members === true);
   const [settings, setSettings] = useState(false);
+  // Discard edits asks first.
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   // The capacity read runs (the host says so); the footer and Refresh show it.
   const [capacityBusy, setCapacityBusy] = useState(false);
   // Shared people whose capacities differ from the split (045/FR-014), and Apply… clicked in the header meanwhile.
@@ -332,8 +335,9 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                   members: {
                     unplanned: shared.model?.unplanned ?? 0,
                     edited: shared.edited,
+                    changes: shared.changes,
                     onApply: shared.apply,
-                    onDiscard: shared.discard,
+                    onDiscard: () => setConfirmDiscard(true),
                   },
                 }
               : {})}
@@ -477,6 +481,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                   : (message?.footer ?? "")),
             asleep: [],
           }}
+          // No work items here: nothing can be asleep.
+          asleepAfterDays={0}
           busy={
             loading ||
             capacityBusy ||
@@ -484,6 +490,18 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             (marked.size > 0 && !write.dialog)
           }
         />
+        {confirmDiscard && (
+          <ConfirmDialog
+            title="Discard unsaved changes?"
+            text="Your edits to hours, days off and team members are dropped. Nothing was saved to Azure DevOps."
+            confirmLabel="Discard edits"
+            onConfirm={() => {
+              shared.discard();
+              setConfirmDiscard(false);
+            }}
+            onCancel={() => setConfirmDiscard(false)}
+          />
+        )}
         {write.dialog && (
           <MoveDialog
             title={write.dialog.title}

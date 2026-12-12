@@ -199,7 +199,7 @@ describe("SharedCapacity (045)", () => {
     const t = setup({ noPlan: true });
     await t.shared.preview(edits);
     expect(t.posted).toEqual([
-      { type: "error", message: "Apply could not start: the plan is not loaded." },
+      { type: "error", message: "Save could not start: the plan is not loaded." },
     ]);
   });
 });

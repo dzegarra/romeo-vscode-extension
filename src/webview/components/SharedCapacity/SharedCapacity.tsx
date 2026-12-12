@@ -885,7 +885,7 @@ export function SharedCapacity({
         <span className={s.sep} aria-hidden />
         <span>
           <i className={cx(s.key, s.editedKey)} />
-          Edited, not applied
+          Edited, not saved
         </span>
         <span>
           <i className={cx(s.key, s.pastKey)} />
@@ -930,7 +930,10 @@ export function SharedCapacity({
           <div className={s.rows}>
             <div className={s.over} aria-hidden>
               {pastW > 0 && <span className={s.past} style={{ width: pastW }} />}
-              <NowLine x={todayX} overCards />
+              {/* Only when today is on the board: with no sprint running, the board starts later. */}
+              {model.today >= model.from && model.today <= model.to && (
+                <NowLine x={todayX} overCards />
+              )}
               {model.releaseEnd < model.to && (
                 <span className={s.rel} style={{ left: x(model.releaseEnd + 1) }}>
                   <em>{model.releaseName} ends</em>
@@ -979,14 +982,23 @@ export function SharedCapacity({
                       <span className={s.teams}>
                         <Button
                           variant="icon"
-                          icon="days-off"
                           label="Days off…"
                           expanded={calendar === person.id}
                           onClick={() =>
                             setCalendar(calendar === person.id ? undefined : person.id)
                           }
+                        >
+                          <span className={s.beach} aria-hidden="true">
+                            🏖️
+                          </span>
+                        </Button>
+                        <Button
+                          variant="icon"
+                          icon={isOpen ? "chevron-down" : "chevron-right"}
+                          label={isOpen ? "Hide teams" : "Show teams"}
+                          folds={isOpen ? "open" : "closed"}
+                          onClick={() => toggle(person.id)}
                         />
-                        <Glyph name={isOpen ? "chevron-down" : "chevron-right"} />
                       </span>
                     </div>
                     <div
@@ -1404,7 +1416,7 @@ function OffEditor({
           {"⚠"} {band.problem}
         </div>
       )}
-      {band.cuts && <div className={s.sub}>On Apply: {band.cuts}. Nothing is written before.</div>}
+      {band.cuts && <div className={s.sub}>On Save: {band.cuts}. Nothing is written before.</div>}
       <div className={s.actions}>
         <span className={s.removeBtn}>
           <Button variant="ghost" icon="trash" onClick={onRemove}>

@@ -289,6 +289,7 @@ export {
   type HoverTarget,
 } from "./HoverCardHost/HoverCardHost.tsx";
 export { MoveDialog, type MoveDialogLine, type MoveDialogProps } from "./MoveDialog/MoveDialog.tsx";
+export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog/ConfirmDialog.tsx";
 export { SyncBar, SyncList, type SyncBarProps } from "./SyncBar/SyncBar.tsx";
 export { SyncDialog, type SyncDialogProps } from "./SyncDialog/SyncDialog.tsx";
 export {

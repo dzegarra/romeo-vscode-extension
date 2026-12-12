@@ -49,17 +49,18 @@ export interface CapacityHeaderProps {
   lock?: { locked: boolean; minutesLeft?: number };
   onLock?: (locked: boolean) => void;
   /**
-   * Capacity edits wait to be applied (045): "Unapplied capacity edits · Apply…" in By team and By person, when capacity
-   * is not Off; Apply… opens the Members capacity view and its preview.
+   * Capacity edits wait to be saved (045): "Unsaved capacity edits · Save…" in By team and By person, when capacity
+   * is not Off; Save… opens the Members capacity view and its preview.
    */
   pendingApply?: { onApply: () => void };
   /**
    * The Members capacity view (045): `unplanned` people with days with no hours, `edited` when the screen holds edits
-   * (Discard edits is drawn), Apply… sends them. The view shows these instead of the board's own warnings.
+   * (Discard edits is drawn), Save changes sends them; `changes` counts them (0: Save changes is disabled). The view shows these instead of the board's own warnings.
    */
   members?: {
     unplanned: number;
     edited: boolean;
+    changes: number;
     onApply: () => void;
     onDiscard: () => void;
   };
@@ -171,11 +172,11 @@ export function CapacityHeader({
       )}
       {!shared && !off && pendingApply && (
         <>
-          <span className={s.warn} role="status" title="Unapplied capacity edits">
-            Unapplied capacity edits ·
+          <span className={s.warn} role="status" title="Unsaved capacity edits">
+            Unsaved capacity edits ·
           </span>
           <Button variant="link" onClick={pendingApply.onApply}>
-            Apply…
+            Save…
           </Button>
         </>
       )}
@@ -200,8 +201,8 @@ export function CapacityHeader({
             </Button>
           )}
           {off && <span className={s.quiet}>Capacity is Off</span>}
-          <Button variant="primary" onClick={members.onApply}>
-            Apply…
+          <Button variant="primary" disabled={members.changes === 0} onClick={members.onApply}>
+            {members.changes > 0 ? `Save changes (${String(members.changes)})` : "Save changes"}
           </Button>
         </span>
       )}

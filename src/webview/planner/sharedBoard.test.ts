@@ -7,6 +7,7 @@ import {
   applyEditsOf,
   applyLabelsOf,
   buildSharedModel,
+  changeCountOf,
   checkDaysOff,
   heldAfterApply,
   targetNotesOf,
@@ -150,7 +151,7 @@ describe("buildSharedModel", () => {
     expect(off[0]?.warning).toBeUndefined();
     expect(off[0]?.title).toBe("Dec 24 – Jan 1 · days off");
     expect(off[1]?.warning).toBe(true);
-    expect(off[1]?.problem).toBe("Off only in Team A. Apply adds it to Team B.");
+    expect(off[1]?.problem).toBe("Off only in Team A. Saving adds it to Team B.");
     expect(off[1]?.cuts).toBe("Team A Sprint 44, Team B Iteration 15");
   });
 
@@ -257,7 +258,7 @@ describe("days off (T012)", () => {
       ["Jan 21 – 22", "edited", 1],
       ["Jan 11 – 15", "removed", undefined],
     ]);
-    expect(off[2]?.title).toBe("Jan 11 – 15 · days off · removed, not applied");
+    expect(off[2]?.title).toBe("Jan 11 – 15 · days off · removed, not saved");
   });
 
   it("names the part after a team's last sprint as the band's problem", () => {
@@ -400,5 +401,21 @@ describe("Apply notes and conflicts", () => {
     const taken = withoutConflict(kept, diff("ana", "1"));
     expect(taken).toEqual({ hours: {}, daysOff: {} });
     expect(withoutConflict(held, diff("ana", "1")).hours.ana).toEqual({ "a/2": { Dev: 5 } });
+  });
+});
+
+describe("changeCountOf", () => {
+  const none = { hours: {}, daysOff: {}, join: [], leave: [] };
+  it("counts each team sprint capacity whose values change, as the Save dialog does", () => {
+    // A day off only some of a person's teams have is copied to the others on Save: a change with no edit.
+    const base = changeCountOf(SHARED_DATA, none, SHARED_TODAY);
+    expect(base).toBe(1);
+    const typed = (dev: number) => ({
+      ...none,
+      hours: { you: { "a/45": { Development: dev } } },
+    });
+    expect(changeCountOf(SHARED_DATA, typed(5), SHARED_TODAY)).toBe(base + 1);
+    // Typed back to the value read: nothing more to save.
+    expect(changeCountOf(SHARED_DATA, typed(6), SHARED_TODAY)).toBe(base);
   });
 });

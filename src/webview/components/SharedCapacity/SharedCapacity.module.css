@@ -75,7 +75,8 @@
 }
 .editedKey {
   background: var(--activity-3);
-  box-shadow: 0 0 0 1.5px var(--accent);
+  outline: 2px dashed var(--accent);
+  outline-offset: 0;
 }
 .pastKey {
   background: color-mix(in oklab, var(--page-bg), var(--activity-3) 40%);
@@ -102,7 +103,7 @@
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 .offRmKey {
-  outline: 1px dashed var(--fg-subtle);
+  outline: 1px dashed var(--accent);
   outline-offset: -1px;
 }
 .warnText {
@@ -295,8 +296,6 @@
 .offRm {
   background: none;
   box-shadow: none;
-  outline: 1px dashed var(--fg-subtle);
-  outline-offset: -1px;
   cursor: default;
 }
 .offOn,
@@ -746,9 +745,6 @@
 .sb:hover {
   box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--page-bg), var(--fg) 60%);
 }
-.sb.edt:hover {
-  box-shadow: 0 0 0 1.5px var(--accent);
-}
 .sb[data-writable]:focus-visible {
   outline: 1.5px solid var(--accent);
   outline-offset: 1px;
@@ -759,8 +755,9 @@
 .sb:not(:focus-visible) .part[data-picked] {
   box-shadow: none;
 }
-.edt {
-  box-shadow: 0 0 0 1.5px var(--accent);
+.edt,
+.sb.edt:hover {
+  box-shadow: none;
 }
 .pastBar .part {
   opacity: 0.4;
@@ -823,14 +820,15 @@
 /* Exact hours: a small button on a hovered bar, and the card (FR-008) */
 .exactBtn {
   position: absolute;
-  top: -2px;
+  /* As tall as the bar and level with it */
+  top: 0;
+  bottom: 0;
   left: calc(100% + 3px);
   z-index: 4;
   display: none;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 22px;
   padding: 0;
   margin: 0;
   border: 0;
@@ -847,8 +845,8 @@
   inset: 0 100% 0 -4px;
 }
 .exactBtn svg {
-  width: 11px;
-  height: 11px;
+  width: 13px;
+  height: 13px;
 }
 .sb:hover .exactBtn,
 .sb:focus-within .exactBtn {
@@ -1017,4 +1015,67 @@
   font: 600 var(--text-caption-size) / 15px var(--font-mono);
   white-space: nowrap;
   pointer-events: none;
+}
+
+/* The days-off button: its edge shows on hover (open, the Button's own pressed edge wins) */
+.teams > button:hover {
+  border-color: var(--hairline-strong);
+}
+/* The days-off button: the beach of the apply dialog's "Days off" */
+.beach {
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* Unsaved changes are blue and move (option B of the exploration "unsaved changes: animation options"):
+   dashes march round a removed day off and a changed sprint bar; the hatch of a new day off slides.
+   With reduced motion they stay still. */
+.offRm::after,
+.edt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --ant-w: 1.5px;
+  background:
+    repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 12px) 0 0 / 100%
+      var(--ant-w) no-repeat,
+    repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 12px) 0 100% / 100%
+      var(--ant-w) no-repeat,
+    repeating-linear-gradient(0deg, var(--accent) 0 6px, transparent 6px 12px) 0 0 / var(--ant-w)
+      100% no-repeat,
+    repeating-linear-gradient(0deg, var(--accent) 0 6px, transparent 6px 12px) 100% 0 / var(--ant-w)
+      100% no-repeat;
+}
+.edt::after {
+  inset: -2px;
+  --ant-w: 2px;
+  border-radius: 4px;
+}
+/* The hatch repeats every 6 / sin 45° px across: tiled at that size it can slide seamlessly. */
+.offEd {
+  background-size: 8.485px 8.485px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .offRm::after,
+  .edt::after {
+    animation: ants 0.6s linear infinite;
+  }
+  .offEd {
+    animation: hatch 0.8s linear infinite;
+  }
+}
+@keyframes ants {
+  to {
+    background-position:
+      12px 0,
+      -12px 100%,
+      0 -12px,
+      100% 12px;
+  }
+}
+@keyframes hatch {
+  to {
+    background-position: 8.485px 0;
+  }
 }

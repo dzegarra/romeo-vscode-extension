@@ -139,7 +139,7 @@ export function DaysOffCalendar({
                   tabIndex={-1}
                   data-day={c.day}
                   data-out={c.outside || undefined}
-                  aria-label={`${m.title.split(" ")[0] ?? ""} ${String(c.date)}${c.status ? `, days off${c.status === "edited" ? ", not applied" : c.status === "removed" ? ", removed, not applied" : ""}` : ""}`}
+                  aria-label={`${m.title.split(" ")[0] ?? ""} ${String(c.date)}${c.status ? `, days off${c.status === "edited" ? ", not saved" : c.status === "removed" ? ", removed, not saved" : ""}` : ""}`}
                   aria-disabled={c.outside || undefined}
                   className={cx(
                     s.d,
@@ -173,7 +173,7 @@ export function DaysOffCalendar({
         ) : (
           <span className={s.sub}>
             Drag across days to add; drag a range's first or last day to change it; click a range to
-            select it. Applied on Apply.
+            select it. Saved on Save changes.
           </span>
         )}
         <span className={s.fill} />

@@ -17,6 +17,7 @@ import {
   oneTeamWarnings,
 } from "../../core/planner/people/sharedDaysOff.ts";
 import {
+  capacityDiff,
   type CapacityDiff,
   type EditSprint,
   type Hours,
@@ -307,16 +308,12 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
         parts.set(p.teamId, [...(parts.get(p.teamId) ?? []), sprintName(p.teamId, p.sprintId)]);
       const cuts = [...parts].map(([t, names]) => `${teamName(t)} ${names.join(", ")}`).join(", ");
       const warnText = warn
-        ? `Off only in ${warn.onlyIn.map(teamName).join(", ")}. Apply adds it to ${warn.missingIn.map(teamName).join(", ")}.`
+        ? `Off only in ${warn.onlyIn.map(teamName).join(", ")}. Saving adds it to ${warn.missingIn.map(teamName).join(", ")}.`
         : undefined;
       const problem = beyond.length > 0 ? beyond.join(" ") : warnText;
       const range = rangeText(a, b);
       const tag =
-        status === "removed"
-          ? " · removed, not applied"
-          : status === "edited"
-            ? " · not applied"
-            : "";
+        status === "removed" ? " · removed, not saved" : status === "edited" ? " · not saved" : "";
       return {
         start: a,
         end: b + 1,
@@ -477,6 +474,54 @@ export function applyEditsOf(
     join: [...membership.join],
     leave: [...membership.leave],
   };
+}
+
+/**
+ * How many capacities Save would change: the count of the Save dialog (FR-013), worked out from the data held, as
+ * the host does from its fresh reads (`CapacityWriter.preview`). Team sprints that cannot be written are not counted.
+ */
+export function changeCountOf(data: SharedData, edits: SharedEdits, today: Day): number {
+  const membership = edits.join.length + edits.leave.length > 0;
+  const order = (teamId: string): string[] =>
+    data.sprints.filter((s) => s.teamId === teamId).map((s) => s.sprintId);
+  const sprints: EditSprint[] = data.sprints.flatMap((s): EditSprint[] => {
+    if (s.leftOut) return [];
+    const cap = data.capacities.find((c) => c.teamId === s.teamId && c.sprintId === s.sprintId);
+    if (!cap) return [];
+    const off = data.teamDaysOff.find((d) => d.teamId === s.teamId && d.sprintId === s.sprintId);
+    const base: EditSprint = {
+      teamId: s.teamId,
+      sprintId: s.sprintId,
+      start: s.start,
+      end: s.end,
+      people: cap.people,
+      workingDays: s.workingDays,
+      ...(off ? { teamDaysOff: off.days } : {}),
+    };
+    if (!membership || s.end < today) return [base];
+    const read = cap.people;
+    const taking = participantsWithEdits({
+      read,
+      edits: { join: edits.join, leave: edits.leave },
+      teamId: s.teamId,
+      sprintId: s.sprintId,
+      teamSprintIds: order(s.teamId),
+    });
+    return [
+      {
+        ...base,
+        people: Object.fromEntries(
+          taking.map((id) => [id, read[id] ?? { activities: { "": 0 }, daysOff: [] }]),
+        ),
+        joined: taking.filter((id) => !takesPartIn(read, id)),
+        left: Object.fromEntries(
+          Object.entries(read).filter(([id]) => takesPartIn(read, id) && !taking.includes(id)),
+        ),
+      },
+    ];
+  });
+  return capacityDiff({ sprints, edits: { hours: edits.hours, daysOff: edits.daysOff }, today })
+    .length;
 }
 
 /**

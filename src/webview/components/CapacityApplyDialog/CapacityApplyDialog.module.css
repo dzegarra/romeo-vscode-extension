@@ -275,3 +275,8 @@
   background: var(--success-soft);
   color: var(--success);
 }
+
+/* "All set": Close with its countdown on the right, where the dialog's actions are */
+.allSetClose {
+  align-self: flex-end;
+}

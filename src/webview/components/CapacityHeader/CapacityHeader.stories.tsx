@@ -118,21 +118,21 @@ export const MembersUnplanned: Story = {
   args: {
     grouping: "members",
     modeLabel: "Task hours",
-    members: { unplanned: 2, edited: false, onApply: () => {}, onDiscard: () => {} },
+    members: { unplanned: 2, edited: false, changes: 0, onApply: () => {}, onDiscard: () => {} },
   },
 };
 export const MembersEdited: Story = {
   args: {
     grouping: "members",
     modeLabel: "Task hours",
-    members: { unplanned: 0, edited: true, onApply: () => {}, onDiscard: () => {} },
+    members: { unplanned: 0, edited: true, changes: 12, onApply: () => {}, onDiscard: () => {} },
   },
 };
 /** Capacity Off: the split is equal, and the view still applies. */
 export const MembersCapacityOff: Story = {
   args: {
     grouping: "members",
-    members: { unplanned: 0, edited: false, onApply: () => {}, onDiscard: () => {} },
+    members: { unplanned: 0, edited: false, changes: 0, onApply: () => {}, onDiscard: () => {} },
   },
 };
 
@@ -150,7 +150,7 @@ export const MembersWarnings: Story = {
     grouping: "members",
     modeLabel: "Task hours",
     assignedOutside: 3,
-    members: { unplanned: 2, edited: true, onApply: () => {}, onDiscard: () => {} },
+    members: { unplanned: 2, edited: true, changes: 12, onApply: () => {}, onDiscard: () => {} },
   },
 };
 

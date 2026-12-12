@@ -46,6 +46,7 @@ import {
   applyEditsOf,
   applyLabelsOf,
   addDaysOff,
+  changeCountOf,
   buildSharedModel,
   changeDaysOff,
   checkDaysOff,
@@ -79,6 +80,8 @@ export interface SharedCapacityState {
   model: SharedModel | undefined;
   /** The lead's edits are held (Discard edits is shown). */
   edited: boolean;
+  /** How many capacities Save would change (the Save dialog recounts against fresh reads). */
+  changes: number;
   /** Add a range to a person's days off (their whole list is then held until Apply). */
   addDaysOff: (personId: string, range: DayRange) => void;
   /** Replaces the range at `index` of the person's list (an end dragged, new dates typed). */
@@ -343,6 +346,18 @@ export function useSharedCapacity(input: {
   const checkOff: SharedCapacityState["checkDaysOff"] = (personId, range) =>
     data ? checkDaysOff(data, personId, range) : { beyond: [] };
 
+  const changes = useMemo(
+    () =>
+      data
+        ? changeCountOf(
+            data,
+            { hours, daysOff, join: [...membership.join], leave: [...membership.leave] },
+            today,
+          )
+        : 0,
+    [data, hours, daysOff, membership, today],
+  );
+
   const apply = (): void => {
     if (!model) return;
     setApplying({ kind: "reading" });
@@ -364,6 +379,7 @@ export function useSharedCapacity(input: {
       Object.keys(daysOff).length > 0 ||
       Object.keys(hours).length > 0 ||
       membership.join.length + membership.leave.length > 0,
+    changes,
     bars,
     membership,
     join: (edit) => setMembership((cur) => withJoin(cur, edit)),

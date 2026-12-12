@@ -100,7 +100,7 @@ export class SharedCapacity {
     const base = this.deps.base();
     // The Apply dialog waits for a preview or an error: it is told why there is none.
     if (!base) {
-      this.deps.post({ type: "error", message: "Apply could not start: the plan is not loaded." });
+      this.deps.post({ type: "error", message: "Save could not start: the plan is not loaded." });
       return;
     }
     this.pending = undefined;

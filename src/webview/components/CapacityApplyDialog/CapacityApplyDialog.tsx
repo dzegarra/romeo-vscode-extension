@@ -286,7 +286,7 @@ function AllSet({ count, onClose }: { count: number; onClose: (() => void) | und
       <span className={s.muted}>
         {count} {count === 1 ? "change" : "changes"} saved to Azure DevOps
       </span>
-      <span data-confirm>
+      <span className={s.allSetClose} data-confirm>
         <Button variant="primary" onClick={onClose}>
           Close ({Math.max(left, 1)})
         </Button>
@@ -324,13 +324,13 @@ export function CapacityApplyDialog({
       Close
     </Button>
   );
-  let title = "Apply members capacity?";
+  let title = "Save members capacity?";
   let body: ReactNode = null;
   let actions: ReactNode = null;
 
   if (state.kind === "reading") {
     const { done, total } = state;
-    title = "Apply members capacity?";
+    title = "Save members capacity?";
     body = (
       <>
         <span className={s.muted}>
@@ -355,7 +355,7 @@ export function CapacityApplyDialog({
           Cancel
         </Button>
         <Button variant="primary" disabled>
-          Apply
+          Save
         </Button>
       </>
     );
@@ -363,7 +363,7 @@ export function CapacityApplyDialog({
     const n = state.diffs.length;
     if (n === 0) {
       const hasLeftOut = state.leftOut.length > 0 || (state.daysOffBeyond?.length ?? 0) > 0;
-      title = "Nothing to apply";
+      title = "Nothing to save";
       body = (
         <>
           <span className={s.muted}>
@@ -404,14 +404,14 @@ export function CapacityApplyDialog({
           </Button>
           <span data-confirm>
             <Button variant="primary" onClick={onConfirm}>
-              Apply {n}
+              Save {n}
             </Button>
           </span>
         </>
       );
     }
   } else if (state.kind === "writing") {
-    title = "Applying…";
+    title = "Saving…";
     body = (
       <>
         <span className={s.muted}>
@@ -451,7 +451,7 @@ export function CapacityApplyDialog({
     const sprints = groupBy(state.written).map(
       (g) => `${labels.team(g.teamId)} · ${labels.sprint(g.teamId, g.sprintId)}`,
     );
-    title = `Applied ${state.written.length} of ${total}`;
+    title = `Saved ${state.written.length} of ${total}`;
     body = (
       <>
         <div className={`${s.scroll} ${s.tight}`}>
@@ -511,7 +511,7 @@ export function CapacityApplyDialog({
         </div>
         {left > 0 && (
           <span className={s.muted}>
-            One group in Changes, marked partly applied; Undo there puts the old values back. Apply
+            One group in Changes, marked partly applied; Undo there puts the old values back. Save
             again to retry the {left} left; a conflict uses what you chose.
           </span>
         )}
