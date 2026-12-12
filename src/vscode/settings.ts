@@ -438,6 +438,10 @@ export const plannerCapacitySetting = (): unknown => config().get<unknown>("plan
 export const plannerDaysOffInMeters = (): boolean =>
   config().get<boolean>("planner.daysOffInMeters") === true;
 
+/** 045/FR-022: `total` (default) or `perActivity`; anything else is `total`. */
+export const plannerActivityCapacity = (): "total" | "perActivity" =>
+  config().get<unknown>("planner.activityCapacity") === "perActivity" ? "perActivity" : "total";
+
 /** 045/FR-021: the daily target and the repeat modifier of the Members capacity view. */
 export const plannerSharedSettings = (): SharedSettings =>
   cleanSharedSettings(

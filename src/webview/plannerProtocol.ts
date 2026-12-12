@@ -219,6 +219,8 @@ export type CapacityData = {
   people?: { key: string; name: string; signIn?: string; photo?: string }[];
   /** `romeo-azdo.planner.daysOffInMeters`: the meters show the capacity reduced by days off. */
   daysOffInMeters?: boolean;
+  /** `romeo-azdo.planner.activityCapacity` (045/FR-022); none: `total`. */
+  activityCapacity?: "perActivity";
   /** The process has the Activity and Remaining Work roles: Task hours can be chosen (FR-009). */
   taskHoursAvailable?: boolean;
   /** The requirement level's own name for its work items, as the page says it (never "PBI"). */

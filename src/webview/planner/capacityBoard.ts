@@ -313,6 +313,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
   const velocityOfTeam = (team: string): number | undefined =>
     capacity?.velocity.find((v) => v.team === team)?.value;
   const availability = capacity?.availability ?? [];
+  const perActivity = capacity?.activityCapacity === "perActivity";
   const meterData = {
     availability,
     loads,
@@ -347,9 +348,9 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     const off = a
       ? daysOffIn(a, { path: sprint.name, start: sprint.start, finish: sprint.end })
       : [];
-    // "Check each person's activities": over in one activity of their own hours counts as over.
+    // `perActivity` (045/FR-022): over in one activity of their own hours counts as over.
     const overIn =
-      mode === "taskHours" && a && capacity?.settings?.checkPersonActivities
+      mode === "taskHours" && a && perActivity
         ? Object.entries(a.hours)
             .filter(([act]) => act !== "")
             .filter(
@@ -376,6 +377,35 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     return { meter, model: pastOf(sprint, model) };
   };
 
+  /** `total`: a skill bar is a guide against the total hours of the people with hours in it, never red (FR-022). */
+  const skillMeter = (
+    team: string,
+    sprint: CadenceSprint,
+    skill: string,
+    m: Parameters<typeof skillMeterOf>[0],
+  ): LoadMeterModel => {
+    const meter = skillMeterOf(m);
+    if (perActivity || m.hours <= 0 || skillHours(team, sprint, skill) <= 0) return meter;
+    const { tip: _tip, ...rest } = meter;
+    return {
+      ...rest,
+      neverOver: true,
+      tip: `${skill}: ${amountText(m.done, m.inProgress, m.notStarted, m.hours, m.unit ?? "h")}`,
+    };
+  };
+  /** The hours a skill's bar is against in a sprint: the skill's own (`perActivity`) or the total of the people with it (`total`). */
+  const barHours = (team: string, sprint: CadenceSprint, skill: string): number =>
+    perActivity
+      ? skillHours(team, sprint, skill)
+      : availability
+          .filter(
+            (a) =>
+              a.team === team &&
+              nameKey(a.sprint) === nameKey(sprint.name) &&
+              (a.hours[skill] ?? 0) > 0,
+          )
+          .reduce((n, a) => n + Object.values(a.hours).reduce((x, h) => x + h, 0), 0);
+
   const skillOf = (id: number): string | undefined => capacity?.skills?.[String(id)];
   /** PBI estimates: hours of a skill converted to estimate units in a sprint of a team; none: no conversion. */
   const unitsIn = (team: string, sprint: CadenceSprint, hours: number): number | undefined => {
@@ -399,7 +429,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
   /** PBI estimates, a skill group's bar in each sprint: its items against the members' hours converted (FR-013). */
   const estimateBars = (team: string, own: readonly TeamSpan[], skill: string) =>
     own.map((sp) => {
-      const hours = unitsIn(team, sp.sprint, skillHours(team, sp.sprint, skill)) ?? 0;
+      const hours = unitsIn(team, sp.sprint, barHours(team, sp.sprint, skill)) ?? 0;
       const m = meterOf(skillItems(team, sp.sprint, skill), hours, unit);
       return {
         key: String(sp.sprint.start),
@@ -407,7 +437,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         w: sp.w,
         meter: pastOf(
           sp.sprint,
-          skillMeterOf({
+          skillMeter(team, sp.sprint, skill, {
             activity: skill,
             done: m.done,
             inProgress: m.inProgress,
@@ -426,6 +456,12 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       if (a.team !== team || nameKey(a.sprint) !== nameKey(sprint.name)) continue;
       if ((a.hours[skill] ?? 0) <= 0 || seen.has(a.person)) continue;
       seen.add(a.person);
+      if (!perActivity) {
+        // `total`: their whole capacity there less all their open load, in any skill (FR-022).
+        const { meter } = sprintReads(a.person, team, sprint);
+        room += Math.max(0, (meter.capacity ?? 0) - meter.inProgress - meter.notStarted);
+        continue;
+      }
       const cap = unitsIn(team, sprint, a.hours[skill] ?? 0) ?? 0;
       const mine = meterOf(
         skillItems(team, sprint, skill).filter((i) => i.assignee === a.person),
@@ -457,12 +493,18 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     );
     const noCapacity =
       skill !== undefined && item.assignee && !(sprintOfItem && isPast(sprintOfItem.sprint))
-        ? (availability.find(
-            (a) =>
-              a.person === item.assignee?.key &&
-              a.team === item.lane &&
-              nameKey(a.sprint) === nameKey(item.iterationPath),
-          )?.hours[skill] ?? 0) <= 0
+        ? (() => {
+            const mine = availability.find(
+              (a) =>
+                a.person === item.assignee?.key &&
+                a.team === item.lane &&
+                nameKey(a.sprint) === nameKey(item.iterationPath),
+            );
+            // `total`: no hours at all in the sprint; `perActivity`: none in the item's activity (FR-022).
+            return perActivity
+              ? (mine?.hours[skill] ?? 0) <= 0
+              : Object.values(mine?.hours ?? {}).reduce((n, h) => n + h, 0) <= 0;
+          })()
         : false;
     const out = capacity?.outside?.[String(id)];
     const outPart = out ? participation(out.team, out.sprint) : undefined;
@@ -605,9 +647,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
   /** Task hours: a skill's bar in each sprint: the Remaining Work of the activity (assigned or not) against its members' hours (FR-007). */
   const activityBars = (team: string, own: readonly TeamSpan[], skill: string) =>
     own.map((sp) => {
-      const hours = availability
-        .filter((a) => a.team === team && nameKey(a.sprint) === nameKey(sp.sprint.name))
-        .reduce((s, a) => s + (a.hours[skill] ?? 0), 0);
+      const hours = barHours(team, sp.sprint, skill);
       const tasks = itemsIn(team, sp.sprint);
       const need = activityNeeds(tasks, { [skill]: hours }).find((n) => n.activity === skill);
       const m = meterOf(itemsInActivity(tasks, skill), hours, unit);
@@ -617,7 +657,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         w: sp.w,
         meter: pastOf(
           sp.sprint,
-          skillMeterOf({
+          skillMeter(team, sp.sprint, skill, {
             activity: skill,
             done: m.done,
             inProgress: m.inProgress,

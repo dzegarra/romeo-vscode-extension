@@ -40,3 +40,12 @@ Work assigned to someone who takes no part in that sprint, a non-member included
 **Apply** reads every affected capacity fresh and shows a preview with the exact edits: per team, sprint and person, each activity as old to new, the days off added and removed, what is left out and why, and the number of writes. Days over or under the target are noted, but do not stop you. Nothing is written until you confirm.
 
 Just before each write Romeo reads that capacity again. If someone changed the person's values in Azure DevOps since the preview, that write is skipped and listed as a conflict, and you choose **Take** (theirs) or **Keep** (yours) for the next Apply; the others go through. Applying again when nothing differs says **Up to date**. The whole Apply is one group in **Changes**, and **Undo** writes the old values back with the same conflict check. Romeo keeps no hours or days off in your settings: they live only in Azure DevOps.
+
+## Activity capacity
+
+A person's hours per activity are a guide by default. Set `romeo-azdo.planner.activityCapacity`:
+
+- `total` (default): only a person's total hours count. Their meter, free room and the "no capacity" mark on a card use the total, and a skill's bar in By team is its load against the total hours of the people with hours in it, never red.
+- `perActivity`: each activity's hours are a limit. A person over in one activity is marked over, and skill bars and free room use the activity's hours.
+
+Activities still decide a person's skill lanes and who matches first in Assign to….

@@ -28,6 +28,8 @@ export interface LoadMeterModel {
   over?: boolean;
   /** Nobody has hours for this work (a skill bar against 0): the empty track is outlined and the bar red. */
   noRoom?: boolean;
+  /** A guide, not a limit (045/FR-022): never drawn over, whatever the load. */
+  neverOver?: boolean;
   /**
    * A past sprint: capacity is not read for it. The planned amounts are the capacity: the bar is full, coloured only
    * by the states, never over, and the number is the total ("13", "52h").
@@ -83,7 +85,7 @@ export function LoadMeter({ model, size = "thin" }: LoadMeterProps) {
   const total = planned + done;
   // Past: the work is the capacity (no days off, nothing over, no estimate flag)
   const capacity = past ? total : model.capacity;
-  const over = !past && (model.over === true || planned > capacity);
+  const over = !past && model.neverOver !== true && (model.over === true || planned > capacity);
   const scale = past ? total : Math.max(model.sprintCapacity ?? 0, capacity);
   // No capacity: any load is full.
   const ratio = capacity > 0 ? total / capacity : Number(total > 0);

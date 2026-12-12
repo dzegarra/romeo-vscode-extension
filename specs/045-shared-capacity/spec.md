@@ -16,6 +16,8 @@ Owner decisions of 2026-12-10, kept: (1) edits are **written to the Team Sprint 
 
 Revised 2026-12-11, after testing: a person's total typed per period and split among their teams by demand cannot be held by Azure DevOps when the teams' sprint dates differ (one value per team sprint), so every Apply rewrote many values and they drifted. (8) The lead **edits the stored values directly**: hours per day per activity of each team sprint, on the person's lanes; Apply writes exactly what was typed. No split, demand, periods or proposals. (9) The person's header shows each day's **total stacked by activity** against a **daily target** (a setting, default 8 h, the same for everyone), so the lead keeps the days right by playing with the numbers. (10) A change can be **repeated on the person's other teams' sprints covering the same day** while a modifier key is held.
 
+Revised 2026-12-12: (11) a person's hours per activity are a guide, not a limit (people are paid for their time, not per activity). Setting `romeo-azdo.planner.activityCapacity` (`total`, the default, or `perActivity`) replaces 035's per-project option "Check each person's activities" (FR-022).
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Edit a person's hours per team sprint, with the day totals in sight (Priority: P1)
@@ -135,6 +137,7 @@ Not every member works in every team's sprint. Each team sprint's header (By tea
 ### Settings
 
 - **FR-021**: Two settings, no personal data: `romeo-azdo.planner.dailyTarget` (hours per day, default 8, > 0) and `romeo-azdo.planner.repeatModifier` (`ctrl` | `alt` | `shift`, default `ctrl`). A change redraws the view.
+- **FR-022**: **Activity capacity** (setting `romeo-azdo.planner.activityCapacity`, application scope, no personal data). `total`: a person's meter, free room and the "no capacity" card mark use their total hours; a skill's bar in By team (both modes) is its load against the total hours of the people with hours in it, never red; activities still decide skill lanes and who matches first in Assign to…. `perActivity`: today's behaviour with 035's "Check each person's activities" on (Task hours: over in one activity is over; skill bars and free room by the activity's hours). The checkbox leaves the Capacity settings dialog; a stored `checkPersonActivities` is ignored. A change redraws the planner.
 
 ### UI
 

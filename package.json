@@ -1834,7 +1834,7 @@
             "default": {},
             "scope": "application",
             "order": 8,
-            "markdownDescription": "The capacity settings of the planner, by project (`organization/project`): `mode` (`taskHours` or `pbiEstimates`; none: the capacity features are off), `estimateField`, `conversion`, `checkPersonActivities`, `skillRules` and `hiddenPeople` (person keys left out of the Capacity planner: team members who need no planning; a person who still has items in the release stays). Written by the Capacity settings screen of the planner."
+            "markdownDescription": "The capacity settings of the planner, by project (`organization/project`): `mode` (`taskHours` or `pbiEstimates`; none: the capacity features are off), `estimateField`, `conversion`, `skillRules` and `hiddenPeople` (person keys left out of the Capacity planner: team members who need no planning; a person who still has items in the release stays). Written by the Capacity settings screen of the planner."
           },
           "romeo-azdo.planner.daysOffInMeters": {
             "type": "boolean",
@@ -1862,6 +1862,21 @@
             "scope": "application",
             "order": 11,
             "markdownDescription": "The key that, held while changing an activity's hours on a bar, repeats the same step on the person's other team sprints covering that day."
+          },
+          "romeo-azdo.planner.activityCapacity": {
+            "type": "string",
+            "enum": [
+              "total",
+              "perActivity"
+            ],
+            "enumDescriptions": [
+              "Only a person's total hours count; the hours per activity are a guide.",
+              "Each activity's hours are a limit: a person can be over in one activity."
+            ],
+            "default": "total",
+            "scope": "application",
+            "order": 12,
+            "markdownDescription": "A person's hours per activity are a guide (`total`: only their total hours count) or a limit (`perActivity`)."
           }
         }
       },

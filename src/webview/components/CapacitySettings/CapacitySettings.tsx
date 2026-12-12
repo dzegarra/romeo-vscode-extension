@@ -71,7 +71,6 @@ function initial(value: ProjectCapacity) {
     unitsPerDay: String(c.kind === "ratio" ? c.unitsPerDay : DEFAULT_RATIO.unitsPerDay),
     focus: String(c.kind === "ratio" ? c.focus : DEFAULT_RATIO.focus),
     hoursPerDay: String(c.kind === "ratio" ? c.hoursPerDay : DEFAULT_RATIO.hoursPerDay),
-    check: value.checkPersonActivities,
     rules: value.skillRules as SkillRule[],
   };
 }
@@ -136,7 +135,6 @@ export function CapacitySettings({
       ...(d.mode ? { mode: d.mode } : {}),
       ...(d.mode === "pbiEstimates" && d.estimateField ? { estimateField: d.estimateField } : {}),
       conversion,
-      checkPersonActivities: d.check,
       skillRules: d.rules,
     });
   };
@@ -226,20 +224,6 @@ export function CapacitySettings({
       {d.mode === "taskHours" && (
         <div className={s.section}>
           <div className={s.group}>Task hours</div>
-          <label className={s.option}>
-            <input
-              type="checkbox"
-              checked={d.check}
-              onChange={(e) => set({ check: e.target.checked })}
-            />
-            <span>
-              <b>Check each person's activities</b>
-              <span className={s.sub}>
-                Also check each person's Tasks of an activity against their own hours in it. Off:
-                only each activity's total in the team.
-              </span>
-            </span>
-          </label>
           <div className={s.muted}>
             Skills come from the Activity of each Task: no rules needed.
           </div>

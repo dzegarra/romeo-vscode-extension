@@ -23,7 +23,6 @@ const meta = {
     settingKey: "romeo-azdo.planner.capacity › example-project",
     value: {
       conversion: { kind: "velocity", sprints: 3 },
-      checkPersonActivities: false,
       skillRules: [],
     },
   },
@@ -38,7 +37,6 @@ export const TaskHours: Story = {
     value: {
       mode: "taskHours",
       conversion: { kind: "velocity", sprints: 3 },
-      checkPersonActivities: false,
       skillRules: [],
     },
   },
@@ -50,7 +48,6 @@ export const EstimatesVelocity: Story = {
     value: {
       mode: "pbiEstimates",
       conversion: { kind: "velocity", sprints: 3 },
-      checkPersonActivities: false,
       skillRules: [],
     },
   },
@@ -61,7 +58,6 @@ export const EstimatesRatio: Story = {
     value: {
       mode: "pbiEstimates",
       conversion: { kind: "ratio", unitsPerDay: 1, focus: 0.8, hoursPerDay: 8 },
-      checkPersonActivities: false,
       skillRules: [],
     },
   },
@@ -75,7 +71,6 @@ export const Refused: Story = {
     value: {
       mode: "taskHours",
       conversion: { kind: "velocity", sprints: 3 },
-      checkPersonActivities: true,
       skillRules: [],
     },
   },
@@ -96,7 +91,6 @@ const skillArgs = {
 const estimates = (skillRules: readonly SkillRule[]) => ({
   mode: "pbiEstimates" as const,
   conversion: { kind: "velocity" as const, sprints: 3 },
-  checkPersonActivities: false,
   skillRules: [...skillRules],
 });
 const openFirstPicker = async ({ canvasElement }: { canvasElement: HTMLElement }) => {

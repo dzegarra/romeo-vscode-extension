@@ -227,7 +227,6 @@ describe("capacitySettings (035/FR-005)", () => {
       value: {
         mode: "taskHours",
         conversion: { kind: "velocity", sprints: 3 },
-        checkPersonActivities: false,
         skillRules: [{ source: "tag", value: "fe", activity: "Dev" }],
       },
     });

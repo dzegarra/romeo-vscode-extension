@@ -386,7 +386,6 @@ describe("plannerFeatureHandler", () => {
   describe("capacitySettings (035/FR-005)", () => {
     const value: ProjectCapacity = {
       conversion: { kind: "velocity", sprints: 3 },
-      checkPersonActivities: false,
       skillRules: [],
     };
     function run(reason?: string, fail = false) {

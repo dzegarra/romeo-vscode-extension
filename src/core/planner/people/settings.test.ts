@@ -7,7 +7,6 @@ describe("readCapacitySettings", () => {
   it("no entry: no mode, defaults", () => {
     expect(readCapacitySettings(undefined, KEY)).toEqual({
       conversion: { kind: "velocity", sprints: 3 },
-      checkPersonActivities: false,
       skillRules: [],
     });
     expect(readCapacitySettings({ other: { mode: "taskHours" } }, KEY).mode).toBeUndefined();
@@ -20,7 +19,7 @@ describe("readCapacitySettings", () => {
           mode: "pbiEstimates",
           estimateField: " X.Effort ",
           conversion: { kind: "ratio", unitsPerDay: 2, focus: 0.5, hoursPerDay: 6 },
-          checkPersonActivities: true,
+          checkPersonActivities: true, // an old stored value: ignored
           skillRules: [
             { source: "tag", value: " fe ", activity: "Dev" },
             { source: "field", field: "X.Area", value: "Web" },
@@ -34,7 +33,7 @@ describe("readCapacitySettings", () => {
     expect(got.mode).toBe("pbiEstimates");
     expect(got.estimateField).toBe("X.Effort");
     expect(got.conversion).toEqual({ kind: "ratio", unitsPerDay: 2, focus: 0.5, hoursPerDay: 6 });
-    expect(got.checkPersonActivities).toBe(true);
+    expect(got).not.toHaveProperty("checkPersonActivities");
     expect(got.skillRules).toEqual([
       { source: "tag", value: "fe", activity: "Dev" },
       { source: "field", field: "X.Area", value: "Web" },

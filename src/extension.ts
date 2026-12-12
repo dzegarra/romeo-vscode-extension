@@ -271,6 +271,7 @@ import {
   affectsPlanner,
   plannerCapacitySetting,
   plannerDaysOffInMeters,
+  plannerActivityCapacity,
   plannerSharedSettings,
   plannerSettings,
   plannerLockMinutes,
@@ -1870,6 +1871,7 @@ export function activate(context: vscode.ExtensionContext): void {
     settings: plannerSettings,
     capacity: plannerCapacitySetting,
     daysOffInMeters: plannerDaysOffInMeters,
+    activityCapacity: plannerActivityCapacity,
     followed: () => {
       const c = connection.ready?.connection;
       return c ? followedTeams(c.org, c.project) : undefined;
@@ -2105,7 +2107,8 @@ export function activate(context: vscode.ExtensionContext): void {
         if (e.affectsConfiguration("romeo-azdo.planner.dateFields")) plannerStore.rebuild();
         else if (
           e.affectsConfiguration("romeo-azdo.planner.capacity") ||
-          e.affectsConfiguration("romeo-azdo.planner.daysOffInMeters")
+          e.affectsConfiguration("romeo-azdo.planner.daysOffInMeters") ||
+          e.affectsConfiguration("romeo-azdo.planner.activityCapacity")
         )
           plannerStore.rebuildCapacity(); // no request for a hand edit (035/FR-005)
         else if (

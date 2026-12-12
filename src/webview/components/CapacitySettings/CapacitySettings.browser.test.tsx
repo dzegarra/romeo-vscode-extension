@@ -16,7 +16,6 @@ afterEach(() => {
 
 const value: ProjectCapacity = {
   conversion: { kind: "velocity", sprints: 3 },
-  checkPersonActivities: false,
   skillRules: [],
 };
 

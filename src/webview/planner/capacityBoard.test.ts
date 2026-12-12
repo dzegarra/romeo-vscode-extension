@@ -178,7 +178,11 @@ describe("capacity board (035/FR-001–FR-004)", () => {
   });
 
   describe("PBI estimates: skill groups, pools and the no-capacity warning (035/FR-010, FR-013, FR-014)", () => {
-    const skilled = () => {
+    const skilled = (
+      perActivity = true,
+      u2NoHours = false,
+      u3Hours: Record<string, number> = { Design: 16 },
+    ) => {
       const data = of(CAPACITY_BY_TEAM_ESTIMATES);
       const hours = (person: string, sprint: string, h: Record<string, number>) => ({
         person,
@@ -191,6 +195,7 @@ describe("capacity board (035/FR-001–FR-004)", () => {
         plan: data.plan,
         capacity: {
           ...data.capacity,
+          ...(perActivity ? { activityCapacity: "perActivity" as const } : {}),
           activities: ["Design", "Development"],
           // The tag rule UI -> Design gave 1211 and 1219 their activity; the others are Development.
           skills: {
@@ -203,8 +208,8 @@ describe("capacity board (035/FR-001–FR-004)", () => {
             ...data.capacity.availability.filter((a) => a.team !== "Team A"),
             ...["Sprint 42", "Sprint 43", "Sprint 44"].flatMap((s) => [
               hours("you", s, { Development: 40 }),
-              hours("u2", s, { Development: 60 }),
-              hours("u3", s, { Design: 16 }),
+              hours("u2", s, u2NoHours ? {} : { Development: 60 }),
+              hours("u3", s, u3Hours),
             ]),
           ],
         },
@@ -223,6 +228,33 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       expect(byId.get(1211)?.noCapacity).toBe("Design"); // User 2 has only Development hours
       expect(byId.get(1204)?.noCapacity).toBeUndefined();
       expect(byId.get(1204)?.skill).toBe("Development");
+    });
+
+    it("total (FR-022): no-capacity only when the assignee has no hours at all in the sprint", () => {
+      const noCap = (perActivity: boolean, noHours = false) =>
+        new Map(cards(skilled(perActivity, noHours)).map((i) => [i.id, i])).get(1211)?.noCapacity;
+      expect(noCap(false)).toBeUndefined(); // User 2 has Development hours: a guide
+      expect(noCap(false, true)).toBe("Design");
+      expect(noCap(true)).toBe("Design");
+    });
+
+    it("total (FR-022): the pool's free room counts a person's whole capacity less their whole load", () => {
+      const room = (perActivity: boolean) =>
+        skilled(perActivity, false, { Design: 16, Development: 24 })
+          .groups.find((g) => g.key === "Team A|Design")
+          ?.lanes.find((l) => l.pool)?.label.lines?.[0]?.text;
+      expect(room(false)).toMatch(/free room of \d/);
+      expect(room(false)).not.toBe(room(true));
+    });
+
+    it("total (FR-022): a skill's bar is never red, against the people's total hours", () => {
+      const bars = (perActivity: boolean) =>
+        skilled(perActivity).groups.find((g) => g.key === "Team A|Design")?.meters ?? [];
+      const loaded = (perActivity: boolean) => bars(perActivity).find((m) => m.meter.planned === 3);
+      // Design: 16h of User 3 at 8h/day, 1 unit/day: 3 units against 2 is over per activity only.
+      expect(loaded(true)?.meter.neverOver).toBeUndefined();
+      expect(loaded(false)?.meter.neverOver).toBe(true);
+      expect(loaded(false)?.meter.tip).not.toMatch(/short/);
     });
 
     it("an unassigned item sits in its skill's pool, with the free room in the label", () => {
@@ -270,17 +302,14 @@ describe("capacity board (035/FR-001–FR-004)", () => {
   });
 
   describe("Task hours: skill bars and the current sprint (035/FR-006, FR-007, FR-013)", () => {
-    const hours = (extra: CapacityData["loads"] = [], checkPersonActivities = false) => {
+    const hours = (extra: CapacityData["loads"] = [], perActivity = false) => {
       const data = of(CAPACITY_BY_TEAM_TASK_HOURS);
       return buildCapacityBoard({
         plan: data.plan,
         capacity: {
           ...data.capacity,
           loads: [...data.capacity.loads, ...extra],
-          settings: {
-            ...(data.capacity.settings as NonNullable<CapacityData["settings"]>),
-            checkPersonActivities,
-          },
+          ...(perActivity ? { activityCapacity: "perActivity" as const } : {}),
         },
         grouping: "team",
         today: TODAY,
@@ -302,7 +331,7 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       b.groups.find((g) => g.name === name && g.meters)?.meters?.[col]?.meter;
 
     it("has no pool lane and one bar per activity against its members' hours", () => {
-      const b = hours();
+      const b = hours([], true);
       expect(b.groups.flatMap((g) => g.lanes).filter((l) => l.pool)).toEqual([]);
       const dev = bar(b, "Development");
       expect(dev?.capacity).toBe(130); // you 40 + User 2 60 + User 3 30, Sprint 42
@@ -321,6 +350,13 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       expect(lane?.cells[0]?.meter).toEqual(base?.cells[0]?.meter);
     });
 
+    it("total (FR-022): an activity bar is against the total hours of its people, never red", () => {
+      const dev = bar(hours(), "Development");
+      expect(dev?.capacity).toBe(160);
+      expect(dev?.neverOver).toBe(true);
+      expect(bar(hours([], true), "Development")?.neverOver).toBeUndefined();
+    });
+
     it("draws an activity nobody has against 0h", () => {
       const b = hours([task(9101, "Design", 8)]);
       const design = bar(b, "Design");
@@ -329,7 +365,7 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       expect(design?.planned).toBe(8);
     });
 
-    it("marks a person over in an activity only with the option", () => {
+    it("marks a person over in an activity only with perActivity", () => {
       const over = [task(9102, "Testing", 20, "u3")]; // User 3 has 30 h of Testing... and 20 here fits
       const tight = [task(9103, "Testing", 45, "u3")];
       const meterOf3 = (b: ReturnType<typeof hours>) =>

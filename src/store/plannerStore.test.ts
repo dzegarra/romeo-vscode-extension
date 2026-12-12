@@ -664,7 +664,6 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     await t.store.load();
     const base: ProjectCapacity = {
       conversion: { kind: "velocity", sprints: 3 },
-      checkPersonActivities: false,
       skillRules: [],
     };
     expect(await t.store.checkCapacity({ ...base, estimateField: "My.Text" })).toMatch(
@@ -681,7 +680,6 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     const base: ProjectCapacity = {
       mode: "taskHours",
       conversion: { kind: "velocity", sprints: 3 },
-      checkPersonActivities: false,
       skillRules: [],
     };
     expect(await t.store.checkCapacity(base)).toBeUndefined();
@@ -736,7 +734,7 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     expect(data.participation?.[0]).toMatchObject({ taking: [{ person: "u1", hoursPerDay: 6 }] });
     expect(t.wiqls.filter((q) => q.includes("IN ('Task')"))).toHaveLength(2); // one per team
     const before = t.calls.length;
-    t.capacity.raw = { [KEY]: { mode: "taskHours", checkPersonActivities: true } }; // a hand edit
+    t.capacity.raw = { [KEY]: { mode: "taskHours", skillRules: [] } }; // a hand edit
     t.store.rebuildCapacity();
     await new Promise((r) => setTimeout(r, 0));
     expect(t.calls).toHaveLength(before);

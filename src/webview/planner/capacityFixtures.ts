@@ -187,7 +187,6 @@ const base: Pick<CapacityData, "people" | "activities" | "requirementType" | "ta
 
 const settings = {
   conversion: { kind: "ratio", unitsPerDay: 1, focus: 1, hoursPerDay: 8 },
-  checkPersonActivities: false,
   skillRules: [],
 } as const;
 

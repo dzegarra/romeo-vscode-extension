@@ -26,7 +26,6 @@ export interface ProjectCapacity {
   /** Override of the Effort role's field (PBI estimates). */
   estimateField?: string;
   conversion: Conversion;
-  checkPersonActivities: boolean;
   skillRules: SkillRule[];
   /** Person keys (as the capacity people and assignee keys) the managers left out of the board; none when empty. */
   hiddenPeople?: string[];
@@ -116,7 +115,6 @@ export function readCapacitySettings(raw: unknown, projectKey: string): ProjectC
     ...(mode ? { mode } : {}),
     ...(estimateField ? { estimateField } : {}),
     conversion: cleanConversion(entry.conversion),
-    checkPersonActivities: entry.checkPersonActivities === true,
     skillRules,
     ...(hiddenPeople.length ? { hiddenPeople } : {}),
   };
