@@ -22,6 +22,7 @@ import { buildCapacityBoard, knownPeople, PEOPLE_LABELS } from "./capacityBoard.
 import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
 import { useCapacityDrag } from "./useCapacityDrag.ts";
 import { useSharedCapacity } from "./useSharedCapacity.ts";
+import { outsideTip } from "./releaseOutside.ts";
 import { useOverlapFold } from "./overlapFold.ts";
 import type { SprintOverlap } from "../../core/planner/cadences.ts";
 
@@ -353,7 +354,12 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                   },
                 }
               : {})}
-            {...(capacity?.assignedOutside ? { assignedOutside: capacity.assignedOutside } : {})}
+            {...(capacity?.assignedOutside
+              ? {
+                  assignedOutside: capacity.assignedOutside,
+                  assignedOutsideTip: outsideTip(capacity),
+                }
+              : {})}
             {...(board?.modeLabel ? { modeLabel: board.modeLabel } : {})}
             {...(board ? { unassigned: board.unassigned, withoutSkill: board.withoutSkill } : {})}
             unmatchedRules={

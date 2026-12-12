@@ -19,6 +19,8 @@ export interface CapacityHeaderProps {
   unassigned?: number;
   /** Items assigned to a person who takes no part in their team sprint (045/FR-019): "3 items assigned outside". */
   assignedOutside?: number;
+  /** Its native tooltip: what it means and the ids of the items, one per line. */
+  assignedOutsideTip?: string;
   /** Items no skill rule gave a skill (By team, estimates). */
   withoutSkill?: number;
   /** Skill rules that match no item: quiet, not a warning. */
@@ -82,6 +84,7 @@ export function CapacityHeader({
   unassigned = 0,
   withoutSkill = 0,
   assignedOutside = 0,
+  assignedOutsideTip,
   unmatchedRules = 0,
   noVelocity = [],
   people,
@@ -155,7 +158,10 @@ export function CapacityHeader({
         <span
           className={s.warn}
           role="status"
-          title={`${assignedOutside} ${assignedOutside === 1 ? "item" : "items"} assigned outside`}
+          title={
+            assignedOutsideTip ??
+            `${assignedOutside} ${assignedOutside === 1 ? "item" : "items"} assigned outside`
+          }
         >
           ⚠ {assignedOutside} {assignedOutside === 1 ? "item" : "items"} assigned outside
         </span>
