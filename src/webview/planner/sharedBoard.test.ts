@@ -23,6 +23,7 @@ import {
   SHARED_NAMES,
   SHARED_RELEASE_END,
   SHARED_TODAY,
+  withHours,
 } from "./sharedFixtures.ts";
 
 const d = (iso: string): Day => parseDay(iso) as Day;
@@ -65,13 +66,41 @@ describe("buildSharedModel", () => {
     const day = you.days.find((b) => b.day === d("2026-12-14"));
     expect(day).toMatchObject({ total: 8, label: "Mon Dec 14" });
     expect(day?.segments).toEqual([{ key: "Development", hours: 8 }]);
-    expect(day?.card.map((r) => [r.team, r.sprint, r.hours])).toEqual([
-      ["Team A", "Sprint 42", 6],
-      ["Team B", "Iteration 13", 2],
+    expect(day?.card.teams.map((r) => [r.team, r.hours])).toEqual([
+      ["Team A", 6],
+      ["Team B", 2],
     ]);
-    // No bar on a weekend or a day off (Dec 24 on).
+    expect(day?.card.activities).toEqual([{ key: "Development", hours: 8, edited: false }]);
+    // No bar on a weekend; a day off has a card with no hours (Dec 24 on).
     expect(you.days.some((b) => b.day === d("2026-12-19"))).toBe(false);
-    expect(you.days.some((b) => b.day === d("2026-12-25"))).toBe(false);
+    expect(you.days.find((b) => b.day === d("2026-12-25"))?.total).toBe(0);
+  });
+
+  it("gives a card to a day off and to a day with no hours, where the person takes part in a sprint", () => {
+    const off = person(model(), "you").days.find((b) => b.day === d("2026-12-24"));
+    expect(off).toMatchObject({ off: true, total: 0, segments: [] });
+    const m = buildSharedModel({
+      data: withHours(
+        withHours(SHARED_DATA, "u3", "a", "42", { Development: 0 }),
+        "u3",
+        "b",
+        "13",
+        { Development: 0 },
+      ),
+      today: SHARED_TODAY,
+      releaseEnd: SHARED_RELEASE_END,
+      releaseName: "R3",
+      names: SHARED_NAMES,
+      activities: SHARED_ACTIVITIES,
+    });
+    const empty = person(m, "u3").days.find((b) => b.day === d("2026-12-16"));
+    expect(empty?.total).toBe(0);
+    expect(empty?.off).toBeUndefined();
+    expect(empty?.card).toEqual({ activities: [], teams: [] });
+    // No sprint of the person covers a weekend, nor Sprint 45 for User 3.
+    expect(person(m, "u3").days.some((b) => b.day === d("2026-12-19"))).toBe(false);
+    // The counts of days over and under ignore them.
+    expect(person(m, "you").under).toBe(person(model(), "you").under);
   });
 
   it("counts the days over and under the target (FR-002)", () => {
@@ -140,9 +169,14 @@ describe("buildSharedModel", () => {
     ]);
     expect(bars.find((b) => b.sprintId === "43")?.past).toBe(true);
     expect(bars.find((b) => b.sprintId === "45")?.past).toBe(false);
-    // The card marks the typed sprint.
+    // The card marks the typed team and its activities.
     const day = person(m, "u2").days.find((b) => b.day === d("2027-01-14"));
-    expect(day?.card.find((r) => r.sprint === "Sprint 44")?.edited).toBe(true);
+    expect(day?.card.teams.find((r) => r.team === "Team A")?.edited).toBe(true);
+    // Only the activities whose typed hours differ from the read ones (Development stays at 3).
+    expect(day?.card.activities.filter((g) => g.edited).map((g) => g.key)).toEqual([
+      "Analysis",
+      "Testing",
+    ]);
   });
 
   it("shows days off, warning when only some teams have them", () => {

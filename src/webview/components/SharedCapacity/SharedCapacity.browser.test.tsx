@@ -205,7 +205,7 @@ describe("over and under the target", () => {
       label: "",
       segments: [{ key: "", hours: total }],
       total,
-      card: [],
+      card: { activities: [], teams: [] },
     });
     const people = model.people.slice(0, 1).map((p) => ({
       ...p,
@@ -255,12 +255,26 @@ describe("fit at the default width", () => {
     expect(legend.scrollWidth).toBeLessThanOrEqual(legend.clientWidth);
   });
 
-  it("the over and under counts and a lane's notes are read in full", () => {
+  it("the over and under counts are read in full", () => {
     draw(920, ["u2"]);
-    const clipped = [...host!.querySelectorAll<HTMLElement>("small, [class*=notIn]")].filter(
+    const clipped = [...host!.querySelectorAll<HTMLElement>("small")].filter(
       (el) => el.scrollWidth > el.clientWidth,
     );
     expect(clipped.map((el) => el.textContent)).toEqual([]);
+  });
+
+  it("a lane's note stays on the badge's line, so the lane keeps its height", () => {
+    draw(920, ["u2"]);
+    const notes = [...host!.querySelectorAll<HTMLElement>("[class*=notIn]")];
+    expect(notes.length).toBeGreaterThan(0);
+    const mid = (el: Element): number => {
+      const r = el.getBoundingClientRect();
+      return r.top + r.height / 2;
+    };
+    for (const note of notes) {
+      expect(Math.abs(mid(note) - mid(note.parentElement!))).toBeLessThan(2);
+      expect(note.parentElement!.title).toBe(note.textContent);
+    }
   });
 });
 

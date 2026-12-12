@@ -32,7 +32,8 @@ import { expandRanges, type DayRange } from "../../core/team/daysOff.ts";
 import { monthDay, rangeText } from "../components/PlannerAxis/PlannerAxis.tsx";
 import type {
   ActivityInfo,
-  CardRow,
+  CardTeam,
+  DayCardData,
   DayBar,
   DaysOffBeyondRow,
   DaysOffRow,
@@ -221,29 +222,36 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
     // The header: one bar per working day with hours, and the card of what makes it (FR-001, FR-002).
     const byDay = totals[id]?.byDay ?? {};
     const dayBars: DayBar[] = [];
+    const offIso = new Set(expandRanges(offList));
     for (const day of days) {
       const iso = dayToIso(day);
       const total = byDay[iso];
-      if (!total) continue;
+      if (!total || sum(total.hours) === 0) {
+        // No hours: still a card (day off, or nothing declared) where the person takes part in a team sprint.
+        const takes = edited.some(
+          (c) => c.start <= day && day <= c.end && takesPartIn(c.people, id),
+        );
+        if (takes)
+          dayBars.push({
+            day,
+            label: `${WEEKDAYS[weekdayOf(day)] ?? ""} ${monthDay(day)}`,
+            segments: [],
+            total: 0,
+            card: { activities: [], teams: [] },
+            ...(offIso.has(iso) ? { off: true } : {}),
+          });
+        continue;
+      }
       const segments = segmentsOf(total.hours, order);
-      const card: CardRow[] = [];
+      const teams: CardTeam[] = [];
+      const editedActivities = new Set<string>();
       for (const team of teamOrder) {
         const cap = edited.find(
           (c) => c.teamId === team && c.start <= day && day <= c.end && takesPartIn(c.people, id),
         );
         if (!cap) continue;
-        const sprint =
-          sprints.find((s) => s.teamId === team && s.sprintId === cap.sprintId)?.name ??
-          cap.sprintId;
         if (expandRanges(cap.teamDaysOff ?? []).includes(iso)) {
-          card.push({
-            team: teamName(team),
-            sprint: `${teamName(team)} day off`,
-            segments: [],
-            hours: 0,
-            edited: false,
-            teamOff: true,
-          });
+          teams.push({ team: teamName(team), hours: 0, edited: false, teamOff: true });
           continue;
         }
         const mine: Hours = {};
@@ -251,14 +259,24 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
           if (byTeam[team] !== undefined) mine[activity] = byTeam[team];
         const seg = segmentsOf(mine, order);
         if (seg.length === 0) continue;
-        card.push({
-          team: teamName(team),
-          sprint,
-          segments: seg,
-          hours: sum(mine),
-          edited: isEdited(id, cap),
-        });
+        // Edited: typed hours that differ from the read ones, per activity; the team when any activity changed.
+        const typedHours = input.hoursEdits?.[id]?.[sprintKey(cap)];
+        const read = caps.find((c) => c.teamId === cap.teamId && c.sprintId === cap.sprintId)
+          ?.people[id]?.activities;
+        let changed = false;
+        if (typedHours) {
+          for (const k of new Set([...Object.keys(typedHours), ...Object.keys(read ?? {})]))
+            if ((typedHours[k] ?? 0) !== (read?.[k] ?? 0)) {
+              changed = true;
+              editedActivities.add(k);
+            }
+        }
+        teams.push({ team: teamName(team), hours: sum(mine), edited: changed });
       }
+      const card: DayCardData = {
+        activities: segments.map((g) => ({ ...g, edited: editedActivities.has(g.key) })),
+        teams,
+      };
       dayBars.push({
         day,
         label: `${WEEKDAYS[weekdayOf(day)] ?? ""} ${monthDay(day)}`,

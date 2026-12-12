@@ -1,12 +1,15 @@
 import {
+  Fragment,
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
+  type Ref,
 } from "react";
 import type { Cadence } from "../../../core/planner/cadences.ts";
 import { dayToIso, parseDay, weekdayOf, type Day } from "../../../core/planner/dates.ts";
@@ -21,7 +24,7 @@ import { LabelResizer } from "../../LabelResizer.tsx";
 import { Glyph } from "../icons.tsx";
 import { NowLine } from "../PlannerAxis/NowLine.tsx";
 import { PlannerAxis, rangeText } from "../PlannerAxis/PlannerAxis.tsx";
-import { HoverPopover } from "../Popover/Popover.tsx";
+import { HoverPopover, POPOVER_WIDTH } from "../Popover/Popover.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
 import { ViewState } from "../ViewState/ViewState.tsx";
@@ -39,7 +42,6 @@ import {
   type DayBar,
   type OffBand,
   type PersonRow,
-  type Segment,
   type SharedModel,
   type SprintBar,
   type TeamPart,
@@ -157,6 +159,9 @@ function cadenceText(cadence: Cadence): string {
   return `${cadence.teams.join(", ")}${length}`;
 }
 
+/** The day card's distance from the day it describes (--space-2). */
+const CARD_GAP = 8;
+
 const hText = (h: number): string => String(Math.round(h * 10) / 10);
 
 /** A segment's label by what fits (FR-003, board): "Dev 3" from 46 px, then "3" from 16 px, then none. */
@@ -199,6 +204,8 @@ function DayColumn({
   const cap = target * 1.5;
   const shown = Math.min(bar.total, cap);
   const cut = bar.total > cap;
+  // Past the ceiling the activities shrink to fill it, each keeping its share (the cut and the total say the rest).
+  const k = cut ? cap / bar.total : 1;
   let offset = 0;
   return (
     <i
@@ -210,7 +217,7 @@ function DayColumn({
       <span className={cx(s.stack, on && s.stackOn)} style={{ ["--t" as string]: shown }}>
         {bar.segments.map((g) => {
           const at = offset;
-          offset += g.hours;
+          offset += g.hours * k;
           return (
             <b
               key={g.key}
@@ -219,7 +226,7 @@ function DayColumn({
               style={
                 {
                   ["--o" as string]: at,
-                  ["--g" as string]: g.hours,
+                  ["--g" as string]: g.hours * k,
                   ["--c" as string]: infoOf(activities, g.key).colour,
                 } as CSSProperties
               }
@@ -451,59 +458,154 @@ function SprintBarView({
   );
 }
 
-/** What makes a day: per team sprint and activity, the hours and the total (FR-002). */
+/** The card's name of an activity: "No activity" for the unassigned one. */
+const cardLabel = (activities: readonly ActivityInfo[], key: string): string =>
+  key === "" ? "No activity" : infoOf(activities, key).label;
+
+/** The blue dot of a row typed on this screen and not applied yet. */
+function EditedDot() {
+  return <i className={s.editedDot} aria-label="Changed here, not applied yet" />;
+}
+
+/**
+ * What makes a day (FR-002): the total in hours, a meter against the target with the verdict in words, the
+ * activities summed over the teams and the teams summed over activities. Rows never wrap: the full name is the title.
+ */
 function DayCard({
   bar,
   target,
   activities,
   left,
+  above,
+  cardRef,
 }: {
   bar: DayBar;
   target: number;
   activities: readonly ActivityInfo[];
   left: number;
+  /** Above the day where the card would pass the bottom of the view. */
+  above: boolean;
+  cardRef: Ref<HTMLDivElement>;
 }) {
+  const off = "calc(100% + var(--space-2))";
+  const style = above
+    ? { left, bottom: off, width: POPOVER_WIDTH }
+    : { left, top: off, width: POPOVER_WIDTH };
+  if (bar.off)
+    return (
+      <div className={s.card} role="status" style={style} ref={cardRef}>
+        <div className={s.cardHead}>
+          <b>{bar.label}</b>
+        </div>
+        <div className={s.cardOff}>
+          <span className={s.cardEmoji} aria-hidden>
+            {"🏖️"}
+          </span>
+          <span>
+            <b className={s.cardStrong}>Day off</b>
+            <br />
+            <span className={s.cardMuted}>In every team. No hours expected.</span>
+          </span>
+        </div>
+      </div>
+    );
+  const cap = target * 1.5;
+  const pct = (h: number): string => `${String((Math.min(Math.max(h, 0), cap) / cap) * 100)}%`;
   const diff = Math.round((bar.total - target) * 10) / 10;
+  // Past 1.5 × the target the meter is full: the activities shrink in proportion and a cut marks the end.
+  const cut = bar.total > cap;
+  const k = cut ? cap / bar.total : 1;
+  const { card } = bar;
+  const empty = card.activities.length === 0 && card.teams.length === 0;
+  const anyEdited = card.activities.some((g) => g.edited) || card.teams.some((r) => r.edited);
   return (
-    <div className={s.card} role="status" style={{ left }}>
+    <div className={s.card} role="status" style={style} ref={cardRef}>
       <div className={s.cardHead}>
         <b>{bar.label}</b>
-        {diff > 0 ? (
-          <span
-            className={s.so}
-          >{`▲ ${hText(bar.total)} h · ${hText(diff)} over ${hText(target)}`}</span>
-        ) : diff < 0 ? (
-          <span
-            className={s.su}
-          >{`▽ ${hText(bar.total)} h · ${hText(-diff)} under ${hText(target)}`}</span>
-        ) : (
-          <span>{`${hText(bar.total)} h`}</span>
+        <span className={s.cardTotal}>{`${hText(bar.total)} h`}</span>
+      </div>
+      <div className={s.meter} aria-hidden>
+        {bar.segments.map((g) => (
+          <b
+            key={g.key}
+            className={s.meterSeg}
+            style={{ width: pct(g.hours * k), background: infoOf(activities, g.key).colour }}
+          />
+        ))}
+        {cut && <i className={s.meterCut} />}
+        <i className={s.meterTarget} style={{ left: pct(target) }} />
+        {diff > 0 && (
+          <i
+            className={s.meterOver}
+            style={{ left: pct(target), width: pct(Math.min(bar.total, cap) - target) }}
+          />
+        )}
+        {diff < 0 && (
+          <i
+            className={s.meterUnder}
+            style={{ left: pct(bar.total), width: pct(target - bar.total) }}
+          />
         )}
       </div>
-      {bar.card.map((r) => (
-        <span key={`${r.team}${r.sprint}`} className={s.cardRow}>
-          <TeamBadge name={r.team} />
-          <span>{r.sprint}</span>
-          <span className={r.edited ? s.edited : undefined}>
-            {r.teamOff ? (
-              <span className={s.sub}>–</span>
-            ) : (
-              r.segments.map((g: Segment, i) => (
-                <span key={g.key}>
-                  {i > 0 && ", "}
-                  <i
-                    className={s.dot}
-                    style={{ ["--c" as string]: infoOf(activities, g.key).colour }}
-                  />
-                  {infoOf(activities, g.key).label} {hText(g.hours)}
-                </span>
-              ))
-            )}
-            {r.edited && " · edited"}
-          </span>
-          <b>{hText(r.hours)}</b>
-        </span>
-      ))}
+      <div className={cx(s.cardVerdict, diff > 0 ? s.so : diff < 0 ? s.su : s.ok)}>
+        {diff > 0
+          ? `${hText(diff)} h over the ${hText(target)} h target`
+          : diff < 0
+            ? `${hText(-diff)} h under the ${hText(target)} h target`
+            : `On the ${hText(target)} h target`}
+      </div>
+      {empty ? (
+        <div className={s.cardMuted}>No hours declared in any team for this day.</div>
+      ) : (
+        <>
+          <div className={s.cardSection}>
+            <span className={s.cardLabel}>Activities</span>
+            <div className={s.cardRows}>
+              {card.activities.map((g) => {
+                const label = cardLabel(activities, g.key);
+                return (
+                  <Fragment key={g.key}>
+                    <i
+                      className={s.swatch}
+                      style={{ ["--c" as string]: infoOf(activities, g.key).colour }}
+                    />
+                    <span className={s.cardName} title={label}>
+                      {label}
+                    </span>
+                    <span className={s.cardHours}>
+                      {g.edited && <EditedDot />}
+                      {`${hText(g.hours)} h`}
+                    </span>
+                  </Fragment>
+                );
+              })}
+            </div>
+          </div>
+          <div className={s.cardSection}>
+            <span className={s.cardLabel}>Teams</span>
+            <div className={s.cardRows}>
+              {card.teams.map((r) => (
+                <Fragment key={r.team}>
+                  <TeamBadge name={r.team} size="sm" />
+                  <span className={s.cardName} title={r.team}>
+                    {r.team}
+                  </span>
+                  <span className={cx(s.cardHours, r.teamOff && s.cardMuted)}>
+                    {r.edited && <EditedDot />}
+                    {r.teamOff ? "Team day off" : `${hText(r.hours)} h`}
+                  </span>
+                </Fragment>
+              ))}
+            </div>
+          </div>
+          {anyEdited && (
+            <div className={s.cardFoot}>
+              <EditedDot />
+              Changed here, not applied yet
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
@@ -577,6 +679,12 @@ export function SharedCapacity({
   // The scroll container the board sits in: cards are fitted to its view again when it scrolls (or resizes).
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const [, setView] = useState(0);
+  // The day card opens below the day, and above it where it would pass the bottom of the view.
+  const [above, setAbove] = useState(false);
+  const cardNode = useRef<HTMLDivElement | null>(null);
+  const cardEl = useCallback((el: HTMLDivElement | null) => {
+    cardNode.current = el;
+  }, []);
   const cardsOpen = useRef(false);
   useEffect(() => {
     let el = rootEl?.parentElement ?? null;
@@ -590,6 +698,21 @@ export function SharedCapacity({
     return () => el.removeEventListener("scroll", again);
   }, [rootEl]);
 
+  useLayoutEffect(() => {
+    const el = cardNode.current;
+    if (!el?.parentElement) {
+      if (above) setAbove(false);
+      return;
+    }
+    const bottom = Math.min(
+      scroller?.getBoundingClientRect().bottom ?? Infinity,
+      window.innerHeight,
+    );
+    const day = el.parentElement.getBoundingClientRect();
+    const next =
+      day.bottom + CARD_GAP + el.offsetHeight > bottom && day.top - CARD_GAP - el.offsetHeight >= 0;
+    if (next !== above) setAbove(next);
+  });
   // The wheel (FR-007): one native listener for all bars; the gesture's owner is kept between events.
   const wheel = useRef<{ state: WheelState; target: [BarAddress, string] | undefined }>({
     state: NO_WHEEL,
@@ -832,6 +955,8 @@ export function SharedCapacity({
     const right = el ? first + el.clientWidth - labelPx : daysW;
     return Math.max(first, 0, Math.min(left, Math.min(daysW, right) - cardW - 8));
   };
+  /** The day card's left: under the hovered day, kept inside the panel's visible width. */
+  const cardLeft = (day: Day): number => fit(x(day), POPOVER_WIDTH);
   cardsOpen.current =
     hover !== undefined || exact !== undefined || band !== undefined || aim !== undefined;
   // The repeat shown while the key is held over an activity or a boundary of a writable bar.
@@ -1017,18 +1142,20 @@ export function SharedCapacity({
                       <i className={s.target} aria-hidden>
                         <em>{`${hText(target)} h`}</em>
                       </i>
-                      {person.days.map((b, i) => (
-                        <DayColumn
-                          key={b.day}
-                          bar={b}
-                          personId={person.id}
-                          target={target}
-                          activities={model.activities}
-                          x={x}
-                          on={hovered?.day === b.day}
-                          after={person.days[i - 1]}
-                        />
-                      ))}
+                      {person.days
+                        .filter((b) => b.total > 0)
+                        .map((b, i, drawn) => (
+                          <DayColumn
+                            key={b.day}
+                            bar={b}
+                            personId={person.id}
+                            target={target}
+                            activities={model.activities}
+                            x={x}
+                            on={hovered?.day === b.day}
+                            after={drawn[i - 1]}
+                          />
+                        ))}
                       {person.off.map((o) => (
                         <OffBandView
                           key={`${String(o.start)}${o.status ?? ""}`}
@@ -1084,7 +1211,9 @@ export function SharedCapacity({
                           bar={hovered}
                           target={target}
                           activities={model.activities}
-                          left={fit(x(hovered.day) + 16, 340)}
+                          left={cardLeft(hovered.day)}
+                          above={above}
+                          cardRef={cardEl}
                         />
                       )}
                       {band?.personId === person.id &&
@@ -1141,7 +1270,7 @@ export function SharedCapacity({
                   {isOpen &&
                     person.lanes.map((lane) => (
                       <div key={lane.teamId} className={cx(s.row, s.lane)}>
-                        <div className={cx(s.lb, s.subLb, s.laneLb)} title={lane.part?.notIn}>
+                        <div className={cx(s.lb, s.subLb)} title={lane.part?.notIn}>
                           <TeamBadge name={lane.team} />
                           {lane.part && lane.part.taking.length > 0 && (
                             <LeaveMenu
@@ -1347,7 +1476,7 @@ function OffBandView({
       )}
     </span>
   );
-  return band.warning ? body : <Hint text={band.title}>{body}</Hint>;
+  return body;
 }
 
 /** The small editor of a clicked days-off band: dates, problem, what Apply cuts it into, Remove (T023). */

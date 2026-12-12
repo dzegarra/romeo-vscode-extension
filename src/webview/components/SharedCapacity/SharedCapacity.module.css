@@ -192,12 +192,6 @@
   border-top: 1px solid var(--hairline);
   background: color-mix(in oklab, var(--page-bg), var(--fg) 2%);
 }
-.laneLb {
-  flex-wrap: wrap;
-  row-gap: 0;
-  padding-top: 3px;
-  padding-bottom: 3px;
-}
 .lb {
   position: sticky;
   left: 0;
@@ -462,9 +456,9 @@
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
-/* "not in Iteration 14–15" after Leave, cut first; the full text is the row's title. */
+/* "not in Iteration 14–15" after Leave, on the same line, cut first; the full text is the row's title. */
 .notIn {
-  flex: 1 0 100%;
+  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   color: var(--fg-muted);
@@ -610,51 +604,140 @@
   font-style: normal;
 }
 
-/* The day card */
+/* The day card: the shared Popover surface, beside the hovered day (board "… day card (045)") */
 .card {
+  composes: popover from "../Popover/Popover.module.css";
   position: absolute;
-  top: calc(100% + 4px);
-  z-index: 9;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  box-sizing: border-box;
-  width: 340px;
-  padding: 10px var(--space-3);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  background: var(--raised-hover);
-  box-shadow: var(--shadow-pop);
-  color: var(--fg-muted);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 .cardHead {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
+  gap: var(--space-2);
   color: var(--fg);
-  font: 600 var(--text-meta-size) / 16px var(--font-sans);
+  font-weight: 600;
 }
-.cardRow {
+.cardTotal {
+  font: 600 var(--text-title-size) / var(--text-title-line) var(--font-sans);
+}
+.meter {
+  position: relative;
+  display: flex;
+  gap: 1px;
+  height: var(--space-2);
+  border-radius: var(--radius-xs);
+  background: var(--track);
+}
+.meterSeg {
+  flex: none;
+}
+.meterTarget {
+  position: absolute;
+  top: calc(-1 * var(--space-0\.5));
+  bottom: calc(-1 * var(--space-0\.5));
+  border-left: 1px dashed var(--fg-muted);
+}
+.meterOver {
+  position: absolute;
+  bottom: calc(-1 * var(--space-1));
+  height: var(--space-0\.5);
+  background: var(--danger);
+}
+/* The meter is full: a slanted break near its end, in the card's colour */
+.meterCut {
+  position: absolute;
+  top: 0;
+  right: var(--space-1);
+  bottom: 0;
+  width: var(--space-1);
+  background: linear-gradient(115deg, transparent 30%, var(--raised) 30% 70%, transparent 70%);
+}
+.meterUnder {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--warning) 0 var(--space-0\.5),
+    transparent var(--space-0\.5) var(--space-1)
+  );
+  opacity: 0.8;
+}
+.ok {
+  color: var(--success);
+}
+.cardVerdict {
+  margin-top: calc(-1 * var(--space-0\.5));
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.cardSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--hairline);
+}
+.cardLabel {
+  color: var(--fg-muted);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.cardRows {
   display: grid;
-  grid-template-columns: auto 84px 1fr 20px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1) var(--space-2);
 }
-.cardRow b {
-  color: var(--fg);
-  font: 600 var(--text-caption-size) / 15px var(--font-mono);
-  text-align: right;
-}
-.edited {
-  color: var(--link);
-}
-.dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 3px;
-  border-radius: 2px;
+.swatch {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-xs);
   background: var(--c);
+}
+.cardName {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cardHours {
+  color: var(--fg);
+  text-align: right;
+  white-space: nowrap;
+}
+.cardMuted {
+  color: var(--fg-muted);
+}
+.editedDot {
+  display: inline-block;
+  width: var(--space-1\.5);
+  height: var(--space-1\.5);
+  margin-right: var(--space-1\.5);
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}
+.cardFoot {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--hairline);
+  color: var(--fg-muted);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.cardOff {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+}
+.cardEmoji {
+  font-size: calc(var(--text-heading-size) * 2);
+  line-height: calc(var(--text-heading-line) * 2);
+}
+.cardStrong {
+  color: var(--fg);
+  font-weight: 600;
 }
 
 /* A team sprint's bar in its lane: activities in proportion, labelled where they fit */

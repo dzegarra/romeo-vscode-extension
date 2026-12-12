@@ -19,9 +19,11 @@ import {
   SHARED_NAMES,
   SHARED_RELEASE_END,
   SHARED_TODAY,
+  withHours,
 } from "../../planner/sharedFixtures.ts";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
+import type { ActivityInfo, DayBar } from "./model.ts";
 import { SharedCapacity, type BarEdits, type SharedCapacityProps } from "./SharedCapacity.tsx";
 
 const d = (iso: string): Day => parseDay(iso) as Day;
@@ -195,7 +197,42 @@ export const Edited: Story = {
   },
 };
 
-/** Hovering a day in the header: the card names the team sprints and activities that make it (User 2, Jan 14, with a typed value). */
+/** The day of a person replaced by (or added as) a hand-made bar: for the card's states a real board never draws. */
+const withBar = (
+  model: ReturnType<typeof build>,
+  personId: string,
+  bar: DayBar,
+  activities?: ActivityInfo[],
+): ReturnType<typeof build> => ({
+  ...model,
+  ...(activities ? { activities } : {}),
+  people: model.people.map((p) =>
+    p.id === personId
+      ? {
+          ...p,
+          days: [...p.days.filter((b) => b.day !== bar.day), bar].sort((a, b) => a.day - b.day),
+        }
+      : p,
+  ),
+});
+const DAY = d("2026-12-16");
+const hover = { personId: "u3", day: DAY };
+const bar = (card: DayBar["card"], total: number, extra: Partial<DayBar> = {}): DayBar => ({
+  day: DAY,
+  label: "Wed Dec 16",
+  segments: card.activities.map(({ key, hours }) => ({ key, hours })),
+  total,
+  card,
+  ...extra,
+});
+const TEAM_OFF_DATA: SharedData = {
+  ...SHARED_DATA,
+  teamDaysOff: [
+    { teamId: "b", sprintId: "13", days: [{ start: "2026-12-16", end: "2026-12-16" }] },
+  ],
+};
+
+/** Over the target: 9 h against 8 h, typed in Sprint 44 (the red line, "1 h over", the typed rows with a dot). */
 export const DayCardOver: Story = {
   args: {
     model: build({}, SHARED_BUSY, { u5: { "a/44": { Development: 9 } } }),
@@ -203,19 +240,103 @@ export const DayCardOver: Story = {
   },
 };
 
-/** A day under the target, with a team day off in the card (Team B's Iteration 13 is off on Dec 16). */
-export const DayCardUnder: Story = {
+/** Under the target: the amber hatch from the total to the target, "2 h under". */
+export const DayCardUnder: Story = { args: { model: build(), initialHover: hover } };
+
+/** On the target: no line or hatch, "On the 8 h target" in green (you, Dec 14: Team A 6 + Team B 2). */
+export const DayCardOnTarget: Story = {
+  args: { model: build(), initialHover: { personId: "you", day: d("2026-12-14") } },
+};
+
+/** A team day off: its row reads "Team day off" in words (Team B's Iteration 13 is off on Dec 16). */
+export const DayCardTeamDayOff: Story = {
+  args: { model: build({}, TEAM_OFF_DATA), initialHover: hover },
+};
+
+/** A person's day off: the beach, "Day off", no meter and no lists. */
+export const DayCardPersonDayOff: Story = {
+  args: {
+    model: build(),
+    initialHover: { personId: "you", day: d("2026-12-24") },
+  },
+};
+
+/** A working day with no hours in any team: 0 h, the whole target as the amber gap, the message. */
+export const DayCardEmpty: Story = {
   args: {
     model: build(
       {},
-      {
-        ...SHARED_DATA,
-        teamDaysOff: [
-          { teamId: "b", sprintId: "13", days: [{ start: "2026-12-16", end: "2026-12-16" }] },
-        ],
-      },
+      withHours(withHours(SHARED_DATA, "u3", "a", "42", { Development: 0 }), "u3", "b", "13", {
+        Development: 0,
+      }),
     ),
-    initialHover: { personId: "u3", day: d("2026-12-16") },
+    initialHover: hover,
+  },
+};
+
+/** Seven activities and four teams with long names: every row stays on one line, names ellipsize with the full name as title. */
+export const DayCardMany: Story = {
+  args: (() => {
+    const names = [
+      "Development and code review",
+      "Analysis and refinement",
+      "Testing and verification",
+      "Documentation",
+      "Support and incidents",
+      "Meetings and ceremonies",
+      "Research",
+    ];
+    const activities: ActivityInfo[] = [
+      ...names.map((label, colour) => ({ key: label, label, colour })),
+      { key: "", label: "Unassigned" },
+    ];
+    const hours = [3, 1.5, 1, 0.5, 0.5, 1, 0.5];
+    const rows = [
+      ...names.map((key, i) => ({ key, hours: hours[i] as number, edited: false })),
+      { key: "", hours: 0.5, edited: false },
+    ];
+    const teams = [
+      "Platform engineering and reliability",
+      "Customer experience and onboarding",
+      "Data and analytics",
+      "Quality",
+    ].map((team, i) => ({ team, hours: [3.5, 2.5, 1.5, 1][i] as number, edited: false }));
+    return {
+      model: withBar(build(), "u3", bar({ activities: rows, teams }, 8.5), activities),
+      initialHover: hover,
+    };
+  })(),
+};
+
+/** Far over the target (33.1 h): the day bar and the card's meter stop at 1.5 × the target, the activities in proportion. */
+export const DayCardFarOver: Story = {
+  args: {
+    model: withBar(
+      build(),
+      "u3",
+      bar(
+        {
+          activities: [
+            { key: "Development", hours: 18.6, edited: false },
+            { key: "Testing", hours: 14.5, edited: false },
+          ],
+          teams: [
+            { team: "Team A", hours: 15.8, edited: false },
+            { team: "Team B", hours: 17.3, edited: false },
+          ],
+        },
+        33.1,
+      ),
+    ),
+    initialHover: hover,
+  },
+};
+
+/** Typed hours, not applied: the changed activities and team carry a blue dot and one foot line says why. */
+export const DayCardEdited: Story = {
+  args: {
+    model: build({}, SHARED_DATA, { u2: { "a/44": { Development: 3, Analysis: 1, Testing: 1 } } }),
+    initialHover: { personId: "u2", day: d("2027-01-14") },
   },
 };
 

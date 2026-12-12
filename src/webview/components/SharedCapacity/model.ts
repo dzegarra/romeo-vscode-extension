@@ -9,17 +9,26 @@ export interface Segment {
   hours: number;
 }
 
-/** A team sprint's share of a day, for the day card (FR-002). */
-export interface CardRow {
+/** An activity's hours in a day, summed over the person's teams, for the day card (FR-002). */
+export interface CardActivity extends Segment {
+  /** Typed on this screen, not applied. */
+  edited: boolean;
+}
+
+/** A team's hours in a day, summed over activities. */
+export interface CardTeam {
   team: string;
-  /** "Sprint 44"; for a team day off: "Team B day off". */
-  sprint: string;
-  /** The activities with hours, in activity order. */
-  segments: Segment[];
   hours: number;
   /** Typed on this screen, not applied. */
   edited: boolean;
+  /** The team has the day off: no hours expected. */
   teamOff?: boolean;
+}
+
+/** What the day card lists: activities in process order (no activity last), teams in followed order. */
+export interface DayCardData {
+  activities: CardActivity[];
+  teams: CardTeam[];
 }
 
 /** One working day in a person's header (FR-001): hours per activity and what makes them. */
@@ -29,7 +38,9 @@ export interface DayBar {
   label: string;
   segments: Segment[];
   total: number;
-  card: CardRow[];
+  card: DayCardData;
+  /** The person has the day off in every team: the card says so and lists nothing. */
+  off?: boolean;
 }
 
 /** A team sprint of a person as a bar in the team's lane (FR-003). */
