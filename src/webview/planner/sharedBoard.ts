@@ -584,6 +584,9 @@ export function sortedPreview(preview: ApplyPreview, sprints: SharedData["sprint
 export function applyLabelsOf(
   sprints: SharedData["sprints"],
   names: Readonly<Record<string, string>>,
+  activities: CapacityApplyLabels["activities"] = [],
+  /** Person key → their photo key (the graph descriptor), when Azure DevOps gave one. */
+  photos: Readonly<Record<string, string>> = {},
 ): CapacityApplyLabels {
   const find = (t: string, id: string) => sprints.find((s) => s.teamId === t && s.sprintId === id);
   return {
@@ -594,6 +597,8 @@ export function applyLabelsOf(
       return s ? rangeText(s.start, s.end) : undefined;
     },
     person: (p) => names[p] ?? p,
+    photo: (p) => photos[p],
+    activities,
   };
 }
 

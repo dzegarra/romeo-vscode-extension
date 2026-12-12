@@ -145,6 +145,13 @@ export function useSharedCapacity(input: {
     () => Object.fromEntries((capacity?.people ?? []).map((p) => [p.key, p.name])),
     [capacity?.people],
   );
+  const photos = useMemo(
+    () =>
+      Object.fromEntries(
+        (capacity?.people ?? []).flatMap((p) => (p.photo ? [[p.key, p.photo] as const] : [])),
+      ),
+    [capacity?.people],
+  );
   const shown = useMemo(
     () => (data ? withMembership(data, membership) : undefined),
     [data, membership],
@@ -262,12 +269,41 @@ export function useSharedCapacity(input: {
         }
         case "applyPreview": {
           const { type: _type, ...rest } = m;
-          setApplying({ kind: "preview", ...sortedPreview(rest, sprints ?? []) });
+          // `diffs` holds the left-out ones too (listed under `leftOut`): the edits, count and progress are the rest.
+          const sorted = sortedPreview(rest, sprints ?? []);
+          setApplying({
+            kind: "preview",
+            ...sorted,
+            diffs: sorted.diffs.filter((d) => !d.leftOut),
+          });
+          return true;
+        }
+        case "applyProgress": {
+          const key = JSON.stringify([m.teamId, m.sprintId, m.personId]);
+          setApplying((cur) => {
+            if (cur?.kind !== "writing") return cur;
+            const line = cur.lines.find((l) => l.key === key && !l.done);
+            if (!line) return cur;
+            return {
+              ...cur,
+              done: cur.done + 1,
+              lines: cur.lines.map((l) => (l === line ? { ...l, done: true } : l)),
+            };
+          });
           return true;
         }
         case "applyResult": {
           const { type: _type, ...rest } = m;
-          setApplying({ kind: "result", ...rest });
+          // A clean Apply shows "All set" (the dialog closes by itself); the result screen shows what was not written.
+          const clean =
+            rest.conflicts.length === 0 && rest.failed.length === 0 && rest.forbidden.length === 0;
+          setApplying(
+            !clean
+              ? { kind: "result", ...rest }
+              : rest.written.length > 0
+                ? { kind: "saved", count: rest.written.length }
+                : undefined,
+          );
           // The held edits were written: the page reads the capacities again (the host forgot its held ones).
           // A conflict keeps its edit until the lead chooses Take or Keep.
           const kept = heldAfterApply({ hours: heldHours.current, daysOff }, rest.conflicts);
@@ -346,7 +382,7 @@ export function useSharedCapacity(input: {
     dialog: applying
       ? {
           state: applying,
-          labels: applyLabelsOf(sprints ?? [], names),
+          labels: applyLabelsOf(sprints ?? [], names, model?.activities, photos),
           targetNotes:
             applying.kind === "preview" && shown
               ? targetNotesOf({
@@ -368,7 +404,7 @@ export function useSharedCapacity(input: {
     },
     confirm: () => {
       if (applying?.kind !== "preview") return;
-      const label = applyLabelsOf(sprints ?? [], names);
+      const label = applyLabelsOf(sprints ?? [], names, undefined, photos);
       setApplying({
         kind: "writing",
         done: 0,
@@ -376,6 +412,7 @@ export function useSharedCapacity(input: {
         lines: applying.diffs.map((d) => ({
           label: `${label.team(d.teamId)} · ${label.sprint(d.teamId, d.sprintId)} · ${label.person(d.personId)}`,
           done: false,
+          key: JSON.stringify([d.teamId, d.sprintId, d.personId]),
         })),
       });
       send({ type: "confirmApply" });

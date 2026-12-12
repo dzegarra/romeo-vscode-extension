@@ -216,7 +216,7 @@ export type CapacityData = {
   /** How many requirements and bugs no rule gave a skill. */
   unmatched?: number;
   /** Display names of the people of the Capacity pages, by person key (a person with none shows the key). */
-  people?: { key: string; name: string; signIn?: string }[];
+  people?: { key: string; name: string; signIn?: string; photo?: string }[];
   /** `romeo-azdo.planner.daysOffInMeters`: the meters show the capacity reduced by days off. */
   daysOffInMeters?: boolean;
   /** The process has the Activity and Remaining Work roles: Task hours can be chosen (FR-009). */
@@ -338,6 +338,8 @@ export type PlannerHostMessage =
   | ({ type: "sharedData" } & SharedData)
   /** The answer to `applyShared`: the preview to confirm; `error` when it could not be built. */
   | ({ type: "applyPreview" } & ApplyPreview)
+  /** One diff of `confirmApply` is settled (written or not): the dialog ticks its line. */
+  | { type: "applyProgress"; teamId: string; sprintId: string; personId: string }
   | ({ type: "applyResult" } & ApplyResult)
   /** The Capacity planner asks to see the Changes log (045): the Release planner opens it. */
   | { type: "showChanges" }

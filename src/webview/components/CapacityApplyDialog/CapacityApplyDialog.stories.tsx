@@ -4,11 +4,15 @@ import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { CapacityApplyDialog, type CapacityApplyLabels } from "./CapacityApplyDialog.tsx";
 
-const TEAMS: Record<string, string> = { a: "Team A", b: "Team B", c: "Team C" };
+const TEAMS: Record<string, string> = {
+  a: "Team A",
+  b: "Platform Engineering and Reliability Team",
+  c: "Team C",
+};
 const SPRINTS: Record<string, [string, string]> = {
   "a/42": ["Sprint 42", "Dec 7 – 18"],
   "a/44": ["Sprint 44", "Jan 4 – 15"],
-  "b/13": ["Iteration 13", "Nov 30 – Dec 18"],
+  "b/13": ["Iteration 13 · Hardening and release candidate stabilisation", "Nov 30 – Dec 18"],
   "b/14": ["Iteration 14", "Dec 21 – Jan 8"],
   "c/9": ["Sprint 9", "Dec 28 – Jan 15"],
 };
@@ -19,6 +23,10 @@ const labels: CapacityApplyLabels = {
   dates: (t, sp) => SPRINTS[`${t}/${sp}`]?.[1],
   person: (p) => PEOPLE[p] ?? p,
   activity: (k) => k,
+  activities: [
+    { key: "Development", label: "Development", colour: 0 },
+    { key: "Testing", label: "Testing", colour: 1 },
+  ],
 };
 
 const diff = (
@@ -39,11 +47,15 @@ const diff = (
 
 const DIFFS: CapacityDiff[] = [
   diff("a", "42", "u1", { Development: 5 }, { Development: 6 }),
-  diff("a", "44", "u2", { Development: 3, "": 1 }, { Development: 1.5, "": 0.5 }),
+  diff("a", "44", "u2", { Development: 3, "": 1, Testing: 1 }, { Development: 1.5, "": 0.5 }),
+  diff("a", "44", "u3", { Development: 2, Testing: 1 }, { Testing: 1.5 }),
   diff("b", "13", "u1", { Development: 3 }, { Development: 2 }),
   {
-    ...diff("b", "13", "u2", { Development: 1 }, { Development: 1 }),
-    new: { activities: { Development: 1 }, daysOff: [{ start: "2026-12-15", end: "2026-12-15" }] },
+    ...diff("b", "13", "u2", { Development: 1 }, { Development: 1.5, Testing: 2 }),
+    new: {
+      activities: { Development: 1.5, Testing: 2 },
+      daysOff: [{ start: "2026-12-15", end: "2026-12-15" }],
+    },
   },
   {
     ...diff("b", "14", "u3", {}, { Development: 1.3 }),
@@ -74,7 +86,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div style={{ position: "relative", width: 600, height: 700, overflow: "hidden" }}>
+      <div style={{ position: "relative", width: 520, height: 700, overflow: "hidden" }}>
         <Story />
       </div>
     ),
@@ -90,7 +102,7 @@ export const Preview: Story = {
 /** The non-blocking note of days over or under the target: Apply stays enabled. */
 export const TargetNote: Story = {
   args: {
-    state: { kind: "preview", diffs: DIFFS.slice(0, 3), leftOut: [], upToDate: 0 },
+    state: { kind: "preview", diffs: DIFFS.slice(0, 4), leftOut: [], upToDate: 0 },
     targetNotes: [
       { personId: "u1", teamId: "a", sprintId: "42", days: 2, kind: "over" },
       { personId: "u2", teamId: "a", sprintId: "44", days: 1, kind: "under" },
@@ -112,6 +124,15 @@ export const LeftOut: Story = {
     },
   },
 };
+/** Several people, long team and sprint names, days off, removed and not set; only the first person is open. */
+export const Grouped: Story = {
+  args: {
+    state: { kind: "preview", diffs: DIFFS, leftOut: LEFT, upToDate: 3 },
+    targetNotes: [{ personId: "u2", teamId: "b", sprintId: "13", days: 2, kind: "over" }],
+  },
+};
+/** A clean Apply: "All set", Close counts down 3, 2, 1 and the dialog closes. */
+export const AllSet: Story = { args: { state: { kind: "saved", count: 21 } } };
 export const Writing: Story = {
   args: {
     state: {

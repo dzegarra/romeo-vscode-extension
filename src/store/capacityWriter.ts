@@ -246,6 +246,8 @@ export class CapacityWriter {
     diffs: readonly CapacityDiff[];
     title?: string;
     labels?: Labels;
+    /** Called once per diff when it is settled (written, conflict, failed or forbidden). */
+    onProgress?: (d: CapacityDiff) => void;
   }): Promise<ApplyResult> {
     const now = this.opts.now ?? Date.now;
     const r = input.request;
@@ -289,6 +291,7 @@ export class CapacityWriter {
         const cur = await this.current(r, d.teamId, d.sprintId, d.personId);
         if (!cur || !samePerson(cur, d.old)) {
           result.conflicts.push(d);
+          input.onProgress?.(d);
           return;
         }
         // A leave is a page PUT, one per sprint after the other writes (it would undo them otherwise).
@@ -306,9 +309,11 @@ export class CapacityWriter {
           bodyOf(d.new),
         );
         written(d);
+        input.onProgress?.(d);
       } catch (e) {
         if (isNoTeamWritePermission(e)) result.leftOut.push({ ...d, leftOut: "forbidden" });
         else result.failed.push({ diff: d, message: messageOf(e) });
+        input.onProgress?.(d);
       }
     });
     const bySprint = new Map<string, CapacityDiff[]>();
@@ -326,11 +331,15 @@ export class CapacityWriter {
           first.sprintId,
           new Set(group.map((d) => d.personId)),
         );
-        for (const d of group) written(d);
+        for (const d of group) {
+          written(d);
+          input.onProgress?.(d);
+        }
       } catch (e) {
         for (const d of group) {
           if (isNoTeamWritePermission(e)) result.leftOut.push({ ...d, leftOut: "forbidden" });
           else result.failed.push({ diff: d, message: messageOf(e) });
+          input.onProgress?.(d);
         }
       }
     });

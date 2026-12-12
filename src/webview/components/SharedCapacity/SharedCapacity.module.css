@@ -952,8 +952,11 @@
 .mb {
   position: absolute;
   bottom: var(--bb);
-  left: calc(var(--i) * 14px + 1.7px);
-  width: 10px;
+  /* The days spread over the width (less room for the target label), one slot each. */
+  --slot: calc((100% - 26px) / var(--n));
+  --w: min(calc(var(--slot) * 0.7), 18px);
+  left: calc(var(--i) * var(--slot) + (var(--slot) - var(--w)) / 2);
+  width: var(--w);
   height: calc(min(var(--t), var(--target)) * var(--hs));
   background: color-mix(in oklab, var(--page-bg), var(--fg) 42%);
 }

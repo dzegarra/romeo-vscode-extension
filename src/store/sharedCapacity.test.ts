@@ -169,6 +169,14 @@ describe("SharedCapacity (045)", () => {
     await t.shared.confirm();
     const result = t.posted.find((m) => m.type === "applyResult");
     expect(result?.type === "applyResult" && result.written.length).toBe(1);
+    expect(t.posted.filter((m) => m.type === "applyProgress")).toEqual([
+      {
+        type: "applyProgress",
+        teamId: expect.any(String),
+        sprintId: expect.any(String),
+        personId: "ana",
+      },
+    ]);
     expect(t.state["ana"]).toEqual([{ name: "Dev", capacityPerDay: 5 }]);
     expect(t.groups).toHaveLength(1);
     expect(t.written).toEqual(["cleared"]);

@@ -16,6 +16,7 @@ import {
 } from "../azdo/endpoints/wit";
 import { areaItemPaths, areaTree } from "../azdo/endpoints/work";
 import { workItemKey } from "./data/collections";
+import { descriptorOf } from "../core/avatars/descriptor";
 import { rowToItem } from "./data/items";
 import { readerFor, watchWorkItems } from "./data/readers";
 import { diskKey, type DiskCache } from "../azdo/diskCache";
@@ -1193,6 +1194,7 @@ export class PlannerStore {
     const availability: Availability[] = [];
     const people = new Map<string, string>();
     const signIns = new Map<string, string>();
+    const photos = new Map<string, string>();
     const loads: CapacityLoad[] = [];
     const velocity: CapacityData["velocity"] = [];
     for (const { team, sprints, working } of teams) {
@@ -1203,6 +1205,8 @@ export class PlannerStore {
           if (!person) continue;
           if (m.teamMember.displayName) people.set(person, m.teamMember.displayName);
           if (m.teamMember.uniqueName) signIns.set(person, m.teamMember.uniqueName);
+          const photo = descriptorOf(m.teamMember);
+          if (photo) photos.set(person, photo);
           availability.push(
             availabilityOf({
               team: team.name,
@@ -1311,6 +1315,7 @@ export class PlannerStore {
         key,
         name,
         ...(signIns.has(key) ? { signIn: signIns.get(key) } : {}),
+        ...(photos.has(key) ? { photo: photos.get(key) } : {}),
       })),
       ...(this.deps.daysOffInMeters?.() ? { daysOffInMeters: true } : {}),
       ...this.flags(b, cfg),

@@ -12,6 +12,8 @@ export interface ButtonProps {
   focused?: boolean;
   /** A button that opens a popover: sets `aria-expanded` and draws it pressed while open. */
   expanded?: boolean;
+  /** A fold toggle: sets `aria-expanded` only, with no pressed look. */
+  folds?: "open" | "closed";
   /** The id of the region it opens (`aria-controls`). */
   controls?: string;
   disabled?: boolean;
@@ -35,6 +37,7 @@ export function Button({
   label,
   focused,
   expanded,
+  folds,
   controls,
   disabled,
   busy,
@@ -62,7 +65,7 @@ export function Button({
       )}
       aria-label={variant === "icon" || variant === "mini" ? name : undefined}
       title={variant === "icon" || variant === "mini" ? name : undefined}
-      aria-expanded={expanded}
+      aria-expanded={expanded ?? (folds === undefined ? undefined : folds === "open")}
       aria-controls={controls}
       aria-disabled={busy || undefined}
       disabled={disabled}

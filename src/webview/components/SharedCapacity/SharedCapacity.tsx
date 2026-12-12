@@ -1556,7 +1556,14 @@ export function ExactCard({
       </div>
       <div className={s.dz}>
         <span className={s.sub}>{`${person.name}'s days in this sprint, all teams`}</span>
-        <div className={s.mc} style={{ ["--target" as string]: target }} aria-hidden>
+        <div
+          className={s.mc}
+          style={{
+            ["--target" as string]: target,
+            ["--n" as string]: shown.length + 0.4 * Math.max(0, weekOf[weekOf.length - 1] ?? 0),
+          }}
+          aria-hidden
+        >
           <i className={s.l8} data-label={`${hText(target)} h`} />
           {shown.map((d, k) => {
             const t = Math.round(d.total * 10) / 10;

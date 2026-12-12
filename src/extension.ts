@@ -2056,9 +2056,12 @@ export function activate(context: vscode.ExtensionContext): void {
         );
       },
     });
-  const plannerPanel = newPlannerPanel(createPlannerPanel(context.extensionUri), "release");
+  const plannerPanel = newPlannerPanel(
+    createPlannerPanel(context.extensionUri, avatars),
+    "release",
+  );
   const capacityPanel = newPlannerPanel(
-    createCapacityPlannerPanel(context.extensionUri),
+    createCapacityPlannerPanel(context.extensionUri, avatars),
     "capacity",
   );
   const eitherVisible = (): boolean => plannerPanel.visible || capacityPanel.visible;

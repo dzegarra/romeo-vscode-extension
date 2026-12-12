@@ -1,7 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { CapacityDiff } from "../../../core/planner/people/memberEdits.ts";
 import type { ApplyPreview, ApplyResult } from "../../plannerProtocol.ts";
+import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
+import { Glyph } from "../icons.tsx";
+import { activityColor } from "../SharedCapacity/activityColor.ts";
+import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
+import { groupByPerson, rangeText, type PersonGroup } from "./applyGroups.ts";
 import { Progress } from "../Progress/Progress.tsx";
 import s from "./CapacityApplyDialog.module.css";
 
@@ -12,16 +17,27 @@ export interface CapacityApplyLabels {
   /** "Dec 7 – 18": the dates of the sprint, when known. */
   dates?: (teamId: string, sprintId: string) => string | undefined;
   person: (personId: string) => string;
+  /** The person's photo key, when known: their avatar shows the photo instead of the initials. */
+  photo?: (personId: string) => string | undefined;
   /** The name of an activity ("" is "No activity"). */
   activity?: (key: string) => string;
+  /** The activities in the planner's order, with their colour index (the groups of a person follow it). */
+  activities?: readonly { key: string; label: string; colour?: number }[];
 }
 
 export type CapacityApplyState =
   | { kind: "reading"; done?: number; total?: number }
   | ({ kind: "preview" } & ApplyPreview)
   /** `lines`: the team sprints in write order, `done` the ones written so far. */
-  | { kind: "writing"; done: number; total: number; lines: { label: string; done: boolean }[] }
+  | {
+      kind: "writing";
+      done: number;
+      total: number;
+      lines: { label: string; done: boolean; key?: string }[];
+    }
   | ({ kind: "result" } & ApplyResult)
+  /** A clean Apply: "All set", then the dialog closes by itself. */
+  | { kind: "saved"; count: number }
   | { kind: "error"; message: string };
 
 export interface CapacityApplyDialogProps {
@@ -49,76 +65,14 @@ export interface TargetNote {
 }
 export type ConflictChoice = "take" | "keep";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const day = (iso: string) =>
-  `${MONTHS[Number(iso.slice(5, 7)) - 1] ?? ""} ${Number(iso.slice(8, 10))}`;
-const range = (r: { start: string; end: string }) =>
-  r.start === r.end ? day(r.start) : `${day(r.start)} – ${day(r.end)}`;
-const hours = (n: number | undefined) =>
-  n === undefined ? "none" : String(Math.round(n * 100) / 100);
-
 const LEFT_OUT = {
   noDates: "no dates in Azure DevOps",
-  projected: "projected, not created in Azure DevOps yet",
+  projected: "this sprint doesn't exist in Azure DevOps yet",
   noSprint: "its capacity could not be read",
 } as const;
 
-interface Line {
-  key: string;
-  node: ReactNode;
-}
-
 const where = (l: CapacityApplyLabels, d: CapacityDiff) =>
   `${l.person(d.personId)} · ${l.team(d.teamId)} · ${l.sprint(d.teamId, d.sprintId)}`;
-
-/** "Juan · Team A · Sprint 1: Development 3 → 3.5", one per changed activity; days off added (+) and removed (−). */
-function diffLines(d: CapacityDiff, labels: CapacityApplyLabels): Line[] {
-  const out: Line[] = [];
-  const head = where(labels, d);
-  const keys = [...new Set([...Object.keys(d.old.activities), ...Object.keys(d.new.activities)])];
-  for (const k of keys) {
-    const was = d.old.activities[k];
-    const now = d.new.activities[k];
-    if (was === now) continue;
-    out.push({
-      key: `a:${k}`,
-      node: (
-        <>
-          <span className={s.head}>{head}:</span>
-          <span>{k === "" ? "No activity" : (labels.activity?.(k) ?? k)}</span>
-          <span className={s.oldCell}>{hours(was)}</span>
-          <span className={s.newCell}>
-            → {hours(now)}
-            {was === undefined && <span className={s.hint}> (proposed)</span>}
-          </span>
-        </>
-      ),
-    });
-  }
-  const text = (r: { start: string; end: string }) => `${r.start}/${r.end}`;
-  const before = new Set(d.old.daysOff.map(text));
-  const after = new Set(d.new.daysOff.map(text));
-  const added = d.new.daysOff.filter((r) => !before.has(text(r)));
-  const removed = d.old.daysOff.filter((r) => !after.has(text(r)));
-  for (const [sign, label, list] of [
-    ["+", "day off added", added],
-    ["−", "day off removed", removed],
-  ] as const) {
-    if (list.length === 0) continue;
-    out.push({
-      key: `d:${sign}`,
-      node: (
-        <>
-          <span className={s.head}>{head}:</span>
-          <span className={s.span}>
-            {label} {list.map(range).join(", ")}
-          </span>
-        </>
-      ),
-    });
-  }
-  return out;
-}
 
 /** The diffs by team sprint, in the order given. */
 function groupBy(diffs: readonly CapacityDiff[]) {
@@ -130,6 +84,128 @@ function groupBy(diffs: readonly CapacityDiff[]) {
     groups.set(id, g);
   }
   return [...groups.values()];
+}
+
+const hours = (n: number | undefined) =>
+  n === undefined ? "not set" : String(Math.round(n * 100) / 100);
+
+function PersonBlock({
+  g,
+  labels,
+  open,
+  onToggle,
+}: {
+  g: PersonGroup;
+  labels: CapacityApplyLabels;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const bodyId = useId();
+  return (
+    <section className={s.person}>
+      {/* The whole row folds the person; the chevron is its keyboard way. */}
+      <div
+        className={s.personHead}
+        onClick={(e) => {
+          if (!(e.target as Element).closest("button")) onToggle();
+        }}
+      >
+        <Avatar
+          name={g.name}
+          {...(labels.photo?.(g.personId) ? { person: labels.photo(g.personId) } : {})}
+          size="sm"
+          card={false}
+        />
+        <b className={s.personName}>{g.name}</b>
+        <span className={s.spacer} />
+        {g.notes.length > 0 && (
+          <span className={s.info} title={g.notes.join("\n")}>
+            <Glyph name="info" size={14} />
+          </span>
+        )}
+        <span className={s.muted}>
+          {g.changes} {g.changes === 1 ? "change" : "changes"}
+        </span>
+        <Button
+          variant="icon"
+          icon={open ? "chevron-up" : "chevron-down"}
+          label={`${open ? "Fold" : "Unfold"} ${g.name}`}
+          folds={open ? "open" : "closed"}
+          controls={bodyId}
+          onClick={onToggle}
+        />
+      </div>
+      {open && (
+        <div id={bodyId} className={s.personBody}>
+          {g.daysOff.length > 0 && (
+            <div className={s.section}>
+              <div className={s.sectionHead}>
+                <span className={s.emoji} role="img" aria-label="Days off">
+                  🏖️
+                </span>
+                <b>Days off</b>
+              </div>
+              {g.daysOff.map((l) => (
+                <div key={`${l.sign}${l.text}`} className={s.offRow}>
+                  <span className={l.sign === "+" ? s.plus : s.minus}>
+                    {l.sign} {l.text}
+                  </span>
+                  <span className={`${s.muted} ${s.scope}`} title={l.scope}>
+                    {l.scope}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          {g.activities.map((a) => (
+            <div key={a.key} className={s.section}>
+              <div className={s.sectionHead}>
+                <span
+                  className={s.key}
+                  style={{ background: a.key === "" ? "var(--fg-muted)" : activityColor(a.colour) }}
+                />
+                <b className={a.key === "" ? s.muted : ""}>{a.name}</b>
+              </div>
+              {a.teams.map((t) => {
+                const team = labels.team(t.teamId);
+                return (
+                  <div key={t.teamId} className={s.team}>
+                    <div className={s.teamRow}>
+                      <TeamBadge name={team} size="sm" />
+                      <span className={s.ellipsis} title={team}>
+                        {team}
+                      </span>
+                    </div>
+                    {t.sprints.map((sp) => {
+                      const name = labels.sprint(sp.teamId, sp.sprintId);
+                      const dates = labels.dates?.(sp.teamId, sp.sprintId);
+                      return (
+                        <div key={sp.sprintId} className={s.sprintRow}>
+                          <span className={s.ellipsis} title={dates ? `${name} · ${dates}` : name}>
+                            {name}
+                          </span>
+                          <span className={s.oldCell}>{hours(sp.old)}</span>
+                          <span className={s.arrow}>→</span>
+                          <span className={sp.now === undefined ? s.removed : s.newCell}>
+                            {sp.now === undefined ? "removed" : hours(sp.now)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+          {g.notes.map((n) => (
+            <span key={n} className={s.muted}>
+              Heads-up: {n}
+            </span>
+          ))}
+        </div>
+      )}
+    </section>
+  );
 }
 
 function Preview({
@@ -147,32 +223,26 @@ function Preview({
   const others = groupBy(p.leftOut.filter((d) => d.leftOut !== "forbidden"));
   const beyond = p.daysOffBeyond ?? [];
   const hasLeftOut = forbidden.length + others.length + beyond.length > 0;
+  const people = groupByPerson(p.diffs, labels, targetNotes);
+  // Only the first person starts open.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
   return (
     <div className={s.scroll}>
-      <div className={s.edits}>
-        {p.diffs.flatMap((d) =>
-          diffLines(d, labels).map((l) => (
-            <span key={`${where(labels, d)}/${l.key}`} className={s.line}>
-              {l.node}
-            </span>
-          )),
-        )}
-      </div>
-      {targetNotes.length > 0 && (
-        <div className={s.targetNote} role="note">
-          <b>Not blocking: days off target</b>
-          {targetNotes.map((n) => (
-            <span key={`${n.teamId}/${n.sprintId}/${n.personId}/${n.kind}`}>
-              {labels.person(n.personId)} · {labels.team(n.teamId)} ·{" "}
-              {labels.sprint(n.teamId, n.sprintId)}: {n.days} {n.days === 1 ? "day" : "days"}{" "}
-              {n.kind} target
-            </span>
-          ))}
-        </div>
-      )}
+      {people.map((g, i) => {
+        const open = toggled[g.personId] ?? i === 0;
+        return (
+          <PersonBlock
+            key={g.personId}
+            g={g}
+            labels={labels}
+            open={open}
+            onToggle={() => setToggled((cur) => ({ ...cur, [g.personId]: !open }))}
+          />
+        );
+      })}
       {hasLeftOut && (
         <div className={s.leftOut}>
-          <b>⚠ Left out, not written</b>
+          <b>⚠ Left out, not saved</b>
           {others.map((g) => (
             <span key={`${g.teamId}/${g.sprintId}`}>
               {labels.team(g.teamId)} · {labels.sprint(g.teamId, g.sprintId)}:{" "}
@@ -184,12 +254,43 @@ function Preview({
           ))}
           {beyond.map((b, i) => (
             <span key={i}>
-              {labels.person(b.personId)}'s days off {range(b.range)}: after {labels.team(b.teamId)}
+              {labels.person(b.personId)}'s days off {rangeText(b.range)}: after{" "}
+              {labels.team(b.teamId)}
               's last sprint
             </span>
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/** A clean Apply: the check, how many were saved, and Close counting down to closing by itself. */
+function AllSet({ count, onClose }: { count: number; onClose: (() => void) | undefined }) {
+  const [left, setLeft] = useState(3);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (left === 0) {
+      close.current?.();
+      return;
+    }
+    const t = setTimeout(() => setLeft((n) => n - 1), 1000);
+    return () => clearTimeout(t);
+  }, [left]);
+  return (
+    <div className={s.allSet} role="status">
+      <span className={s.check}>
+        <Glyph name="check" size={20} />
+      </span>
+      <span className={s.muted}>
+        {count} {count === 1 ? "change" : "changes"} saved to Azure DevOps
+      </span>
+      <span data-confirm>
+        <Button variant="primary" onClick={onClose}>
+          Close ({Math.max(left, 1)})
+        </Button>
+      </span>
     </div>
   );
 }
@@ -283,17 +384,20 @@ export function CapacityApplyDialog({
       body = (
         <>
           <span className={s.muted}>
-            Read just now. Hours per day; Azure DevOps takes days off out itself.
+            Checked against Azure DevOps just now. Hours per day; Azure DevOps subtracts the days
+            off itself.
           </span>
           <Preview p={state} labels={labels} targetNotes={targetNotes ?? []} />
         </>
       );
       actions = (
         <>
-          <b>
-            Writes {n} {n === 1 ? "capacity" : "capacities"}
-          </b>
-          <span className={s.muted}>each read again just before</span>
+          <span className={s.total}>
+            <b>
+              {n} {n === 1 ? "change" : "changes"}
+            </b>
+            <span className={s.muted}>Each checked against Azure DevOps just before saving</span>
+          </span>
           <span className={s.spacer} />
           <Button variant="secondary" onClick={onCancel}>
             Cancel
@@ -336,6 +440,10 @@ export function CapacityApplyDialog({
         {close()}
       </>
     );
+  } else if (state.kind === "saved") {
+    title = "All set";
+    body = <AllSet count={state.count} onClose={onCancel} />;
+    actions = null;
   } else if (state.kind === "result") {
     const total =
       state.written.length + state.conflicts.length + state.failed.length + state.forbidden.length;
@@ -450,11 +558,11 @@ export function CapacityApplyDialog({
           if (event.key === "Escape") onCancel?.();
         }}
       >
-        <h2 id={titleId} className={s.title}>
+        <h2 id={titleId} className={`${s.title} ${state.kind === "saved" ? s.titleSaved : ""}`}>
           {title}
         </h2>
         {body}
-        <div className={s.actions}>{actions}</div>
+        {actions && <div className={s.actions}>{actions}</div>}
       </div>
     </div>
   );

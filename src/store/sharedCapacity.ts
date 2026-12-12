@@ -158,6 +158,13 @@ export class SharedCapacity {
             base.sprints.find((s) => s.teamId === t && s.sprintId === id)?.name ?? id,
           person: base.personName,
         },
+        onProgress: (d) =>
+          this.deps.post({
+            type: "applyProgress",
+            teamId: d.teamId,
+            sprintId: d.sprintId,
+            personId: d.personId,
+          }),
       });
       if (r.group.lines.length > 0) await this.deps.record(r.group);
       if (r.written.length > 0) this.deps.afterWrite?.();

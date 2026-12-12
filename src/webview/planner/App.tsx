@@ -79,6 +79,7 @@ import { usePlannerPicks } from "./usePlannerPicks.ts";
 import { DragStore, useDragValue, usePlannerDrag } from "./usePlannerDrag.ts";
 import { LinkStore, useLinkDragState, usePlannerLinkDrag } from "./usePlannerLinkDrag.ts";
 import { usePlannerWrite } from "./usePlannerWrite.ts";
+import { AvatarProvider, useAvatarStore } from "../avatars.tsx";
 import { CapacityPlanner } from "./CapacityPlanner.tsx";
 import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
 
@@ -201,14 +202,21 @@ const bootView = (): "release" | "capacity" =>
 
 /** The one page bundle serves both panels: the Release planner, and the Capacity planner when booted so. */
 export function App({ today, view = bootView() }: AppProps) {
-  return view === "capacity" ? (
-    <RenderCount id="CapacityPlannerView">
-      <CapacityPlanner {...(today === undefined ? {} : { today })} />
-    </RenderCount>
-  ) : (
-    <RenderCount id="PlannerView">
-      <ReleasePlanner {...(today === undefined ? {} : { today })} />
-    </RenderCount>
+  const avatars = useAvatarStore();
+  // The avatar channel's messages (photos) reach the store; the pages' own handlers ignore them.
+  useHostMessages(useCallback((data: unknown) => void avatars.receive(data), [avatars]));
+  return (
+    <AvatarProvider store={avatars}>
+      {view === "capacity" ? (
+        <RenderCount id="CapacityPlannerView">
+          <CapacityPlanner {...(today === undefined ? {} : { today })} />
+        </RenderCount>
+      ) : (
+        <RenderCount id="PlannerView">
+          <ReleasePlanner {...(today === undefined ? {} : { today })} />
+        </RenderCount>
+      )}
+    </AvatarProvider>
   );
 }
 

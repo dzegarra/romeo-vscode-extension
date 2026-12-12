@@ -187,6 +187,19 @@ describe("join and leave (FR-018)", () => {
     expect(s.state["A/s1/bob"]).toEqual(entry({ Dev: 4 }));
   });
 
+  it("onProgress is called once per settled diff, removals included", async () => {
+    const s = setup({ "A/s1/ana": entry({ Dev: 2 }), "A/s1/bob": entry({ Dev: 4 }) });
+    const p = await s.writer.preview({ ...base, membership: edits(false) });
+    const seen: string[] = [];
+    await s.writer.confirm({
+      request: R,
+      diffs: p.diffs,
+      onProgress: (d) => seen.push(d.personId),
+    });
+    expect(seen.sort()).toEqual(p.diffs.map((d) => d.personId).sort());
+    expect(seen).toContain("bob");
+  });
+
   it("undoing a join takes the person off the page again", async () => {
     const s = setup({ "A/s1/ana": entry({ Dev: 2 }) });
     const join: CapacityDiff = {
