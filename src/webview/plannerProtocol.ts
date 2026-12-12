@@ -730,7 +730,12 @@ function readSharedEdits(v: unknown): SharedEdits | string {
   for (const l of Array.isArray(v["leave"]) ? v["leave"] : []) {
     if (!isRecord(l) || !isKey(l["personId"]) || !isKey(l["teamId"]) || !isKey(l["fromSprintId"]))
       return `a leave has no person, team or sprint (${JSON.stringify(l).slice(0, 120)})`;
-    leave.push({ personId: l["personId"], teamId: l["teamId"], fromSprintId: l["fromSprintId"] });
+    leave.push({
+      personId: l["personId"],
+      teamId: l["teamId"],
+      fromSprintId: l["fromSprintId"],
+      ...(l["onlyThis"] === true ? { onlyThis: true } : {}),
+    });
   }
   return { hours, daysOff, join, leave };
 }

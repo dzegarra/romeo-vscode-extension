@@ -20,6 +20,12 @@ export interface TeamSprintRead {
 /** Hours per day by activity. */
 export type Hours = Record<string, number>;
 
+/** Two lists of activities with the same hours (an activity at 0 h or missing counts the same). */
+export function sameHours(a: Hours, b: Hours | undefined): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b ?? {})]);
+  return [...keys].every((k) => Math.abs((a[k] ?? 0) - (b?.[k] ?? 0)) < 0.001);
+}
+
 /** One working day of a person: the total per activity, and each team's part of each activity. */
 export interface DayTotal {
   hours: Hours;

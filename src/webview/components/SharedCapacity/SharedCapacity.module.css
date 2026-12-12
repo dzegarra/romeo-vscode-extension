@@ -437,26 +437,7 @@
   z-index: 8;
 }
 
-/* Leave on a team's row (045/FR-018) */
-.leave {
-  flex: none;
-  height: 20px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
-  background: var(--raised);
-  color: var(--link);
-  font: 400 var(--text-caption-size) / 18px var(--font-sans);
-  cursor: pointer;
-}
-.leave:hover {
-  background: var(--raised-hover);
-}
-.leave:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
-/* "not in Iteration 14–15" after Leave, on the same line, cut first; the full text is the row's title. */
+/* "not in Iteration 14–15" after the team badge, on the same line, cut first; the full text is the row's title (045/FR-018). */
 .notIn {
   flex: 1 1 0;
   min-width: 0;
@@ -464,33 +445,6 @@
   color: var(--fg-muted);
   font: 400 var(--text-caption-size) / 15px var(--font-sans);
   text-overflow: ellipsis;
-}
-.leaveCard {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
-}
-.leaveTitle {
-  font-weight: 600;
-}
-.leaveItem {
-  height: 24px;
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--link);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.leaveItem:hover {
-  background: var(--raised-hover);
-}
-.leaveItem:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
 }
 
 /* The days area of a row; the header (60 px) draws bars from the bottom, the lanes a bar per team sprint */
@@ -940,7 +894,6 @@
   box-shadow: 0 0 0 var(--ring-width) var(--ring);
 }
 .exact {
-  width: 340px;
   border-radius: var(--radius-md);
 }
 .exactHead {
@@ -1000,10 +953,14 @@
 .fgv {
   color: var(--fg);
 }
-.dz {
+/* The days chart: the caption, a dark box only as wide as the sprint's days, the weeks' totals */
+.dw {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+.dz {
+  align-self: flex-start;
   padding: 8px;
   border-radius: var(--radius-sm);
   background: var(--sunken);
@@ -1033,11 +990,8 @@
 .mb {
   position: absolute;
   bottom: var(--bb);
-  /* The days spread over the width (less room for the target label), one slot each. */
-  --slot: calc((100% - 26px) / var(--n));
-  --w: min(calc(var(--slot) * 0.7), 18px);
-  left: calc(var(--i) * var(--slot) + (var(--slot) - var(--w)) / 2);
-  width: var(--w);
+  left: calc(var(--i) * 14px + 1.7px);
+  width: 10px;
   height: calc(min(var(--t), var(--target)) * var(--hs));
   background: color-mix(in oklab, var(--page-bg), var(--fg) 42%);
 }
@@ -1062,13 +1016,16 @@
 }
 .dl2 {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
 }
 .ac {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.dangerBtn button {
+  color: var(--danger);
 }
 .spacer {
   flex: 1;

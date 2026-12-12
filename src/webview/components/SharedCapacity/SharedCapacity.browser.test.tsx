@@ -31,7 +31,10 @@ const model = buildSharedModel({
   activities: SHARED_ACTIVITIES,
 });
 
+const onLeave = vi.fn();
+
 function render(repeatModifier?: "ctrl" | "alt" | "shift") {
+  onLeave.mockClear();
   const bars: BarEdits = {
     step: vi.fn(),
     remove: vi.fn(),
@@ -49,6 +52,7 @@ function render(repeatModifier?: "ctrl" | "alt" | "shift") {
         model={repeatModifier ? { ...model, repeatModifier } : model}
         bars={bars}
         initialOpen={["u2"]}
+        onLeave={onLeave}
       />,
     ),
   );
@@ -286,7 +290,7 @@ describe("the exact-hours card (FR-008)", () => {
   const button = (card: HTMLElement, name: string): HTMLButtonElement =>
     [...card.querySelectorAll("button")].find((b) => b.textContent === name)!;
 
-  it("typing adds an activity, clearing removes one, Done writes the whole list", async () => {
+  it("typing adds an activity, clearing removes one, Save holds the whole list", async () => {
     const bars = render();
     const card = open();
     expect(card).not.toBeNull();
@@ -300,7 +304,7 @@ describe("the exact-hours card (FR-008)", () => {
     expect(empty.hasAttribute("data-edited")).toBe(true);
     expect(card.textContent).toContain("was none");
     await userEvent.fill(filled, "");
-    act(() => button(card, "Done").click());
+    act(() => button(card, "Save").click());
     expect(bars.set).toHaveBeenCalledTimes(1);
     const hours = vi.mocked(bars.set!).mock.calls[0]![1];
     expect(hours[empty.getAttribute("aria-label")!]).toBeUndefined();
@@ -308,19 +312,29 @@ describe("the exact-hours card (FR-008)", () => {
     expect(host!.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it("invalid text is flagged and blocks Done; Undo goes back to the values when it opened", async () => {
-    render();
+  it("invalid text is flagged and blocks Save; Cancel closes without a change", async () => {
+    const bars = render();
     const card = open();
     const input = card.querySelector<HTMLInputElement>("input")!;
-    const before = input.value;
     await userEvent.fill(input, "abc");
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(card.textContent).toContain("Type hours from 0 to 24.");
-    expect(button(card, "Done").disabled).toBe(true);
-    act(() => button(card, "Undo my edits here").click());
-    expect(input.value).toBe(before);
-    expect(input.hasAttribute("aria-invalid")).toBe(false);
-    expect(button(card, "Done").disabled).toBe(false);
+    expect(button(card, "Save").disabled).toBe(true);
+    act(() => button(card, "Cancel").click());
+    expect(bars.set).not.toHaveBeenCalled();
+    expect(host!.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it("Remove user takes the person out of this sprint only, with an explanation on hover", () => {
+    const bars = render();
+    const card = open();
+    const remove = button(card, "Remove user");
+    expect(remove.closest("[title]")?.getAttribute("title")).toContain("only");
+    act(() => remove.click());
+    expect(onLeave).toHaveBeenCalledTimes(1);
+    expect(onLeave.mock.calls[0]![0]).toMatchObject({ personId: "u2", onlyThis: true });
+    expect(bars.set).not.toHaveBeenCalled();
+    expect(host!.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it("Esc closes it without writing", () => {

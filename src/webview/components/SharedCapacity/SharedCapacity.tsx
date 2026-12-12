@@ -24,7 +24,7 @@ import { LabelResizer } from "../../LabelResizer.tsx";
 import { Glyph } from "../icons.tsx";
 import { NowLine } from "../PlannerAxis/NowLine.tsx";
 import { PlannerAxis, rangeText } from "../PlannerAxis/PlannerAxis.tsx";
-import { HoverPopover, POPOVER_WIDTH } from "../Popover/Popover.tsx";
+import { POPOVER_WIDTH } from "../Popover/Popover.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
 import { ViewState } from "../ViewState/ViewState.tsx";
@@ -44,7 +44,6 @@ import {
   type PersonRow,
   type SharedModel,
   type SprintBar,
-  type TeamPart,
 } from "./model.ts";
 import {
   NO_WHEEL,
@@ -126,7 +125,7 @@ export interface SharedCapacityProps {
   initialOpen?: readonly string[];
   /** The day card shown at first (stories): the person and the day. */
   initialHover?: { personId: string; day: Day };
-  /** Leave on a team's lane: the person stops taking part in the team from a sprint on (045/FR-018). */
+  /** Remove user in the exact-hours card: the person stops taking part in the team in that sprint (045/FR-018). */
   onLeave?: (edit: LeaveEdit) => void;
   /** Days off, edited on the person's row (T023, T024): ISO dates, end inclusive. Nothing is written before Apply. */
   onAddDaysOff?: (personId: string, range: DaysOffRange) => void;
@@ -1272,19 +1271,6 @@ export function SharedCapacity({
                       <div key={lane.teamId} className={cx(s.row, s.lane)}>
                         <div className={cx(s.lb, s.subLb)} title={lane.part?.notIn}>
                           <TeamBadge name={lane.team} />
-                          {lane.part && lane.part.taking.length > 0 && (
-                            <LeaveMenu
-                              person={person}
-                              part={lane.part}
-                              onLeave={(fromSprintId) =>
-                                onLeave?.({
-                                  personId: person.id,
-                                  teamId: lane.part?.teamId ?? lane.teamId,
-                                  fromSprintId,
-                                })
-                              }
-                            />
-                          )}
                           {lane.part?.notIn && <span className={s.notIn}>{lane.part.notIn}</span>}
                         </div>
                         <div className={cx(s.dy, s.grid)}>
@@ -1335,14 +1321,29 @@ export function SharedCapacity({
                                 activities={model.activities}
                                 workingDays={model.workingDays}
                                 target={target}
-                                left={fit(
-                                  x(
-                                    lane.bars.find((b) => b.sprintId === exact.sprintId)?.start ??
-                                      0,
-                                  ),
-                                  340,
-                                )}
+                                place={(cardW) =>
+                                  fit(
+                                    x(
+                                      lane.bars.find((b) => b.sprintId === exact.sprintId)?.start ??
+                                        0,
+                                    ),
+                                    cardW,
+                                  )
+                                }
                                 onCancel={() => setExact(undefined)}
+                                {...(onLeave
+                                  ? {
+                                      onRemove: () => {
+                                        onLeave({
+                                          personId: person.id,
+                                          teamId: lane.part?.teamId ?? lane.teamId,
+                                          fromSprintId: exact.sprintId,
+                                          onlyThis: true,
+                                        });
+                                        setExact(undefined);
+                                      },
+                                    }
+                                  : {})}
                                 onSave={(hours) => {
                                   bars?.set?.(exact, hours);
                                   setExact(undefined);
@@ -1359,51 +1360,6 @@ export function SharedCapacity({
         </div>
       </div>
     </div>
-  );
-}
-
-/** Leave on a team's row: a card with the team's sprints, "from <sprint> on" (FR-018). */
-function LeaveMenu({
-  person,
-  part,
-  onLeave,
-  open,
-}: {
-  person: PersonRow;
-  part: TeamPart;
-  onLeave: (fromSprintId: string) => void;
-  open?: boolean;
-}) {
-  return (
-    <HoverPopover
-      label={`Leave ${part.team}`}
-      minWidth={0}
-      openOnClick
-      side="bottom"
-      align="start"
-      {...(open ? { open } : {})}
-      content={
-        <div className={s.leaveCard}>
-          <div className={s.leaveTitle}>
-            {person.name} stops taking part in {part.team}
-          </div>
-          {part.taking.map((sp) => (
-            <button
-              key={sp.sprintId}
-              type="button"
-              className={s.leaveItem}
-              onClick={() => onLeave(sp.sprintId)}
-            >
-              From {sp.name} on
-            </button>
-          ))}
-        </div>
-      }
-    >
-      <button type="button" className={s.leave} aria-label={`Leave ${part.team}`}>
-        Leave…
-      </button>
-    </HoverPopover>
   );
 }
 
@@ -1563,10 +1519,18 @@ function OffEditor({
   );
 }
 
+/** The exact-hours card's usual width, the step between days in its chart, the room kept for the chart's
+ * "8 h" label and what the card adds around the chart (its padding and border, the chart box's padding). */
+const EXACT_W = 340;
+const DAY_STEP = 14;
+const LABEL_ROOM = 26;
+const EXACT_CHROME = 2 * 12 + 2 + 2 * 8;
+
 /**
  * The exact-hours card of a team sprint's bar (045/FR-008): every activity as a small field (typing adds it, empty or
  * 0 takes it out), the change against what the bar had, and the person's days of the sprint across all teams.
- * Done writes the whole list of the sprint; Esc or a click outside closes without a change. Nothing is written before Apply.
+ * Save holds the whole list of the sprint, Cancel or Esc or a click outside closes without a change, Remove user takes
+ * the person out of this sprint only. Nothing is written before Save changes.
  */
 export function ExactCard({
   person,
@@ -1575,8 +1539,9 @@ export function ExactCard({
   activities,
   workingDays,
   target,
-  left,
+  place,
   onCancel,
+  onRemove,
   onSave,
 }: {
   person: PersonRow;
@@ -1585,8 +1550,11 @@ export function ExactCard({
   activities: readonly ActivityInfo[];
   workingDays: readonly string[] | undefined;
   target: number;
-  left: number;
+  /** The card's left, given its width. */
+  place: (cardW: number) => number;
   onCancel: () => void;
+  /** Remove user: the person leaves the team in this sprint only (held until Save changes, like every edit). */
+  onRemove?: () => void;
   onSave: (hours: Record<string, number>) => void;
 }) {
   const was = (key: string): number => bar.segments.find((g) => g.key === key)?.hours ?? 0;
@@ -1596,7 +1564,7 @@ export function ExactCard({
       .filter((g) => !activities.some((a) => a.key === g.key))
       .map((g) => ({ key: g.key, label: infoOf(activities, g.key).label })),
   ];
-  // Undo goes back to what the bar had when the card opened: the model keeps no copy of the values read from Azure DevOps.
+  // The fields start from what the bar has when the card opens.
   const opened = (): Record<string, string> =>
     Object.fromEntries(fields.map((f) => [f.key, was(f.key) > 0 ? hText(was(f.key)) : ""]));
   const [texts, setTexts] = useState<Record<string, string>>(opened);
@@ -1639,13 +1607,19 @@ export function ExactCard({
     if (r && r.start === monday && r.total === t) r.last = d.day;
     else runs.push({ first: d.day, last: d.day, total: t, start: monday });
   });
+  /** The chart is as wide as the sprint's days (a step each, a small gap between weeks) plus the target label;
+   * a long sprint widens the card past its usual 340 px. */
+  const chartW =
+    Math.round((shown.length + 0.4 * Math.max(0, weekOf[weekOf.length - 1] ?? 0)) * DAY_STEP) +
+    LABEL_ROOM;
+  const cardW = Math.max(EXACT_W, chartW + EXACT_CHROME);
   return (
     <div
       data-keep
       className={cx(s.pop, s.exact)}
       role="dialog"
       aria-labelledby={title}
-      style={{ left }}
+      style={{ left: place(cardW), width: cardW }}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.stopPropagation();
@@ -1695,32 +1669,31 @@ export function ExactCard({
         <b className={s.fgv}>{hText(total)}</b>
         {Math.abs(total - bar.total) > 0.001 && ` (was ${hText(bar.total)})`}
       </div>
-      <div className={s.dz}>
+      <div className={s.dw}>
         <span className={s.sub}>{`${person.name}'s days in this sprint, all teams`}</span>
-        <div
-          className={s.mc}
-          style={{
-            ["--target" as string]: target,
-            ["--n" as string]: shown.length + 0.4 * Math.max(0, weekOf[weekOf.length - 1] ?? 0),
-          }}
-          aria-hidden
-        >
-          <i className={s.l8} data-label={`${hText(target)} h`} />
-          {shown.map((d, k) => {
-            const t = Math.round(d.total * 10) / 10;
-            return (
-              <i
-                key={d.day}
-                className={cx(s.mb, t < target && s.mbU, t > target && s.mbO)}
-                data-day={d.day}
-                title={`${rangeText(d.day, d.day)} · ${hText(t)} h`}
-                style={{
-                  ["--i" as string]: k + 0.4 * (weekOf[k] ?? 0),
-                  ["--t" as string]: t,
-                }}
-              />
-            );
-          })}
+        <div className={s.dz}>
+          <div
+            className={s.mc}
+            style={{ ["--target" as string]: target, width: chartW }}
+            aria-hidden
+          >
+            <i className={s.l8} data-label={`${hText(target)} h`} />
+            {shown.map((d, k) => {
+              const t = Math.round(d.total * 10) / 10;
+              return (
+                <i
+                  key={d.day}
+                  className={cx(s.mb, t < target && s.mbU, t > target && s.mbO)}
+                  data-day={d.day}
+                  title={`${rangeText(d.day, d.day)} · ${hText(t)} h`}
+                  style={{
+                    ["--i" as string]: k + 0.4 * (weekOf[k] ?? 0),
+                    ["--t" as string]: t,
+                  }}
+                />
+              );
+            })}
+          </div>
         </div>
         <div className={s.dl2}>
           {runs.map((w) => {
@@ -1736,12 +1709,22 @@ export function ExactCard({
         </div>
       </div>
       <div className={s.ac}>
-        <Button variant="link" onClick={() => setTexts(opened())}>
-          Undo my edits here
-        </Button>
+        {onRemove && (
+          <span
+            className={s.dangerBtn}
+            title={`Takes ${person.name} out of ${team} in ${bar.name} only: their hours there go, other sprints stay. Nothing is written before Save changes.`}
+          >
+            <Button variant="ghost" icon="trash" onClick={onRemove}>
+              Remove user
+            </Button>
+          </span>
+        )}
         <span className={s.spacer} />
-        <Button variant="secondary" disabled={!hours} onClick={() => hours && onSave(hours)}>
-          Done
+        <Button variant="secondary" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button variant="primary" disabled={!hours} onClick={() => hours && onSave(hours)}>
+          Save
         </Button>
       </div>
     </div>

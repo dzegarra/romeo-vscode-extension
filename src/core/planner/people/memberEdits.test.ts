@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseDay } from "../dates";
 import {
+  sameHours,
   capacityDiff,
   currentSprintStart,
   dragActivities,
@@ -158,6 +159,15 @@ describe("steps and limits (FR-006, FR-007)", () => {
     const tight = { Dev: 2, Doc: 1 };
     expect(dragSteps([origin, tight], "Dev", "Doc", 4)).toBe(1);
     expect(dragSteps([origin, tight], "Dev", "Doc", -4)).toBe(-3);
+  });
+});
+
+describe("sameHours", () => {
+  it("a list saved unchanged is the same: 0 h and missing count alike", () => {
+    expect(sameHours({ Development: 3, Testing: 0 }, { Development: 3 })).toBe(true);
+    expect(sameHours({}, undefined)).toBe(true);
+    expect(sameHours({ Development: 3 }, { Development: 2.5 })).toBe(false);
+    expect(sameHours({ Development: 3 }, undefined)).toBe(false);
   });
 });
 

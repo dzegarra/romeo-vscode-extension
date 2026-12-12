@@ -47,11 +47,12 @@ export interface JoinEdit {
   fromSprintId: string;
   onlyThis: boolean;
 }
-/** A person who stops taking part in `teamId` from a sprint on. */
+/** A person who stops taking part in `teamId` from a sprint on, or in that sprint only. */
 export interface LeaveEdit {
   personId: string;
   teamId: string;
   fromSprintId: string;
+  onlyThis?: boolean;
 }
 export interface MembershipEdits {
   join: readonly JoinEdit[];
@@ -106,7 +107,11 @@ export function takesPartWithEdits(input: {
       .map((j) => ({ kind: "join" as const, onlyThis: j.onlyThis, from: j.fromSprintId })),
     ...edits.leave
       .filter((l) => l.personId === personId && l.teamId === teamId)
-      .map((l) => ({ kind: "leave" as const, onlyThis: false, from: l.fromSprintId })),
+      .map((l) => ({
+        kind: "leave" as const,
+        onlyThis: l.onlyThis ?? false,
+        from: l.fromSprintId,
+      })),
   ].map((s) => ({ ...s, at: teamSprintIds.indexOf(s.from) }));
   // Earlier sprints first, so an edit from a later sprint refines an earlier one; on a tie a leave follows a join.
   steps.sort((a, b) => a.at - b.at || (a.kind === b.kind ? 0 : a.kind === "join" ? -1 : 1));

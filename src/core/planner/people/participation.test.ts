@@ -120,6 +120,15 @@ describe("join and leave edits", () => {
     });
     expect([3, 4].map((n) => part(back, "juan", `s${n}`))).toEqual([false, true]);
   });
+  it("leave in one sprint only (Remove user): the sprints after it keep them", () => {
+    const left = withLeave(NO_MEMBERSHIP_EDITS, {
+      personId: "juan",
+      teamId: "B",
+      fromSprintId: "s2",
+      onlyThis: true,
+    });
+    expect([1, 2, 3, 4].map((n) => part(left, "juan", `s${n}`))).toEqual([true, false, true, true]);
+  });
   it("an unknown sprint changes nothing; withoutJoin takes the edit back", () => {
     const j = { personId: "pedro", teamId: "B", fromSprintId: "s2", onlyThis: false };
     const e = withJoin(NO_MEMBERSHIP_EDITS, j);

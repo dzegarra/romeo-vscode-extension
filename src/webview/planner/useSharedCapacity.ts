@@ -16,6 +16,7 @@ import {
   type CapacityDiff,
   removeActivity,
   repeatTargets,
+  sameHours,
   sprintKey,
   stepActivity,
   type Hours,
@@ -97,7 +98,7 @@ export interface SharedCapacityState {
   join: (edit: JoinEdit) => void;
   /** Takes back a join. */
   undoJoin: (edit: JoinEdit) => void;
-  /** "Leave from a sprint on": the person's entries go off the pages from that sprint. */
+  /** The person's entries go off the pages from that sprint on, or in that sprint only (Remove user). */
   leave: (edit: LeaveEdit) => void;
   discard: () => void;
   /** Apply…: asks the host for the preview (`applyShared`); the Apply dialog answers it. */
@@ -190,11 +191,29 @@ export function useSharedCapacity(input: {
     const entry = cap?.people[bar.personId];
     return entry ? { ...entry.activities } : undefined;
   };
+  /** The person's activities in a sprint as read from Azure DevOps. */
+  const readOf = (bar: BarAddress): Hours | undefined =>
+    data?.capacities.find((c) => sprintKey(c) === sprintKey(bar))?.people[bar.personId]?.activities;
+  /** Lets go of the hours held for the sprint. */
+  const dropBar = (bar: BarAddress): void => {
+    const cur = heldHours.current;
+    const key = sprintKey(bar);
+    if (cur[bar.personId]?.[key] === undefined) return;
+    const { [key]: _dropped, ...rest } = cur[bar.personId] ?? {};
+    const { [bar.personId]: _person, ...others } = cur;
+    putHours(Object.keys(rest).length > 0 ? { ...others, [bar.personId]: rest } : others);
+  };
+  /** Holds the sprint's list; a list back to what was read is not an edit (no pending bar, nothing to save). */
   const setBar = (bar: BarAddress, next: Hours): void => {
     const cur = heldHours.current;
+    const key = sprintKey(bar);
+    if (sameHours(next, readOf(bar))) {
+      dropBar(bar);
+      return;
+    }
     putHours({
       ...cur,
-      [bar.personId]: { ...cur[bar.personId], [sprintKey(bar)]: next },
+      [bar.personId]: { ...cur[bar.personId], [key]: next },
     });
   };
   /** The person's team sprints with the hours the screen holds (typed, else read), for a repeat (FR-009). */
@@ -384,7 +403,12 @@ export function useSharedCapacity(input: {
     membership,
     join: (edit) => setMembership((cur) => withJoin(cur, edit)),
     undoJoin: (edit) => setMembership((cur) => withoutJoin(cur, edit)),
-    leave: (edit) => setMembership((cur) => withLeave(cur, edit)),
+    leave: (edit) => {
+      // Out of one sprint only: the hours typed there go too.
+      if (edit.onlyThis)
+        dropBar({ personId: edit.personId, teamId: edit.teamId, sprintId: edit.fromSprintId });
+      setMembership((cur) => withLeave(cur, edit));
+    },
     addDaysOff: addOff,
     changeDaysOff: changeOff,
     removeDaysOff: removeOff,

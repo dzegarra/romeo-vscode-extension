@@ -353,8 +353,8 @@ export const ReadError: Story = {
   },
 };
 
-/** An opened person's team lanes: Leave… and "not in Iteration 14–15" (45/FR-018). */
-export const TeamRowsWithLeave: Story = {
+/** An opened person's team lanes: "not in Iteration 14–15" after the team badge (45/FR-018). */
+export const TeamRowsNotIn: Story = {
   args: { model: withPart(build()), initialOpen: ["u2"] },
 };
 
@@ -456,7 +456,7 @@ function EditableBars(props: SharedCapacityProps & { data?: SharedData }) {
       };
     },
   };
-  return <SharedCapacity {...rest} model={build({}, data, hours)} bars={bars} />;
+  return <SharedCapacity onLeave={() => {}} {...rest} model={build({}, data, hours)} bars={bars} />;
 }
 
 /** Drag a boundary (2 px line and grip on hover, col-resize): hours move in 0.5 h steps, the total stays, 0.5 h is the least. */
@@ -490,7 +490,7 @@ export const EditedOnBars: Story = {
   },
 };
 
-/** The exact-hours card of User 2's Sprint 44 (Team A): every activity as a field, the change against the bar, the person's days across teams, Undo or Done. */
+/** The exact-hours card of User 2's Sprint 44 (Team A): every activity as a field, the change against the bar, the person's days across teams, Remove user, Cancel or Save. */
 export const ExactHoursCard: Story = {
   args: { initialOpen: ["u2"], initialExact: { personId: "u2", teamId: "a", sprintId: "44" } },
   parameters: { frame: 600, scrollTo: '[role="dialog"]' },
