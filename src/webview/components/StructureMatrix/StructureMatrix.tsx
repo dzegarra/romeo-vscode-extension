@@ -29,7 +29,7 @@ import {
 export interface StructureMatrixProps {
   /** The tree, in order, with each team's marks. */
   rows: readonly TreeRow[];
-  /** One column each, in the order to draw (yours first, then A–Z). */
+  /** One column each, in the order to draw (yours first, then by likely activity: `orderByActivity`). */
   teams: readonly TeamColumn[];
   /** The heading of the tree column ("Iteration", "Area"). */
   corner: string;

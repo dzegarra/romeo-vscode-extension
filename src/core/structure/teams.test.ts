@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { structureFixture } from "./structureFixture";
-import { orderTeams, teamColumn, teamColumns, type TeamInput } from "./teams";
+import { orderByActivity, orderTeams, teamColumn, teamColumns, type TeamInput } from "./teams";
 
 describe("orderTeams", () => {
   it("puts the user's teams first, then alphabetical", () => {
@@ -11,6 +11,51 @@ describe("orderTeams", () => {
       "a",
       "b",
     ]);
+  });
+});
+
+describe("orderByActivity", () => {
+  const team = (
+    name: string,
+    frames: [("past" | "current" | "future")?, string?][] | null,
+    yours = false,
+  ): TeamInput => ({
+    id: name,
+    name,
+    yours,
+    reads:
+      frames === null
+        ? { ok: false, reason: "403" }
+        : ({
+            ok: true,
+            settings: {},
+            fieldValues: { values: [] },
+            iterations: frames.map(([timeFrame, finishDate], i) => ({
+              id: `${name}${i}`,
+              name: `S${i}`,
+              path: `P\\S${i}`,
+              attributes: {
+                ...(timeFrame ? { timeFrame } : {}),
+                ...(finishDate ? { finishDate } : {}),
+              },
+            })),
+          } as unknown as TeamInput["reads"]),
+  });
+
+  it("puts yours, then live teams, then past-only by last sprint, then no sprints or unreadable", () => {
+    const order = orderByActivity([
+      team("Old", [["past", "2024-03-01"]]),
+      team("Zeta", [["current", "2026-12-20"]]),
+      team("Empty", []),
+      team("Recent", [
+        ["past", "2026-10-01"],
+        ["past", "2026-11-01"],
+      ]),
+      team("Broken", null),
+      team("Alpha", [["future", "2027-01-10"]]),
+      team("Mine", [["past", "2023-01-01"]], true),
+    ]).map((t) => t.name);
+    expect(order).toEqual(["Mine", "Alpha", "Zeta", "Recent", "Old", "Broken", "Empty"]);
   });
 });
 

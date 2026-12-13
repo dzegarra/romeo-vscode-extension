@@ -36,31 +36,19 @@ interface Connection {
   project?: string;
 }
 
-interface LegendItem {
-  kinds: MarkKind[];
-  text: string;
-  end?: boolean;
-}
-const LEGENDS: Record<TabId, LegendItem[]> = {
-  iterations: [
-    { kinds: ["backlog"], text: "Backlog iteration" },
-    { kinds: ["default"], text: "Default iteration" },
-  ],
-  areas: [
-    { kinds: ["ownsWithChildren"], text: "With sub-areas" },
-    { kinds: ["ownsOnly"], text: "This area only" },
-    { kinds: ["inherited"], text: "From a parent", end: true },
-    { kinds: ["default"], text: "Default area" },
-  ],
-};
+/** The legend of the Iterations tab (the Areas tab has none). */
+const LEGEND: { kinds: MarkKind[]; text: string }[] = [
+  { kinds: ["backlog"], text: "Backlog iteration" },
+  { kinds: ["default"], text: "Default iteration" },
+];
 
-function Legend({ tab }: { tab: TabId }) {
+function Legend() {
   return (
     <ul className="st-legend" aria-label="Legend">
-      {LEGENDS[tab].map((l) => (
+      {LEGEND.map((l) => (
         <li key={l.text}>
           <span className="st-key">
-            <StructureMark kinds={l.kinds} label="" {...(l.end ? { end: true } : {})} />
+            <StructureMark kinds={l.kinds} label="" />
           </span>
           {l.text}
         </li>
@@ -302,7 +290,7 @@ function StructurePage({
               </Button>
             </span>
           </div>
-          <Legend tab={tab} />
+          {tab === "iterations" ? <Legend /> : null}
           {tab === "areas" && model && !model.areas.teamFieldIsArea ? (
             <p className="st-quiet">
               The team field isn’t the area path, so which team owns which area isn’t shown.

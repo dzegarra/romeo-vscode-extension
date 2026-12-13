@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { IterationNode } from "../answers";
-import { hidePast, iterationRows } from "./iterations";
+import { compareIterations, hidePast, iterationRows } from "./iterations";
 import { structureFixture } from "./structureFixture";
 import type { TeamInput } from "./teams";
 
@@ -12,7 +12,7 @@ describe("iterationRows on the scrum project", () => {
   const { tree, teams } = structureFixture("scrum");
   const { rows, unknownSprints } = iterationRows(tree, teams, TODAY);
 
-  it("keeps the tree order, depth and the date part of the dates", () => {
+  it("orders siblings by start date then name, keeps depth and the date part of the dates", () => {
     expect(rows.map((r) => [r.depth, r.name])).toEqual([
       [0, "My Scrum project"],
       [1, "Sprint 1"],
@@ -195,6 +195,34 @@ describe("iterationRows on the other projects", () => {
     const { rows } = iterationRows(node, [], TODAY);
     expect(rows[1]!.past).toBeUndefined();
     expect(rows[1]!.start).toBe("2020-01-01");
+  });
+});
+
+describe("compareIterations", () => {
+  const node = (name: string, startDate?: string) =>
+    ({
+      name,
+      identifier: name,
+      ...(startDate ? { attributes: { startDate } } : {}),
+    }) as IterationNode;
+
+  it("orders by start date, then by name with numbers in order, undated last", () => {
+    const list = [
+      node("Release 1"),
+      node("Sprint 10", "2026-03-01T00:00:00Z"),
+      node("Sprint 2", "2026-01-05T00:00:00Z"),
+      node("B Sprint", "2026-01-05T00:00:00Z"),
+      node("Archive"),
+      node("Sprint 9", "2026-03-01T00:00:00Z"),
+    ];
+    expect([...list].sort(compareIterations).map((n) => n.name)).toEqual([
+      "B Sprint",
+      "Sprint 2",
+      "Sprint 9",
+      "Sprint 10",
+      "Archive",
+      "Release 1",
+    ]);
   });
 });
 

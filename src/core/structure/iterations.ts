@@ -19,6 +19,20 @@ interface Flat extends TreeRow {
   identifier: string;
 }
 
+const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+/** Siblings by start date (undated last), then by name ("Sprint 2" before "Sprint 10"). */
+export function compareIterations(a: IterationNode, b: IterationNode): number {
+  const sa = datePart(a.attributes?.startDate);
+  const sb = datePart(b.attributes?.startDate);
+  if (sa !== sb) {
+    if (sa === undefined) return 1;
+    if (sb === undefined) return -1;
+    return sa < sb ? -1 : 1;
+  }
+  return byName.compare(a.name, b.name);
+}
+
 function flatten(node: IterationNode, names: string[], depth: number, out: Flat[]): void {
   const here = [...names, node.name];
   const start = datePart(node.attributes?.startDate);
@@ -34,13 +48,13 @@ function flatten(node: IterationNode, names: string[], depth: number, out: Flat[
     ...(finish ? { finish } : {}),
     marks: {},
   });
-  for (const c of children) flatten(c, here, depth + 1, out);
+  for (const c of [...children].sort(compareIterations)) flatten(c, here, depth + 1, out);
 }
 
 const ORDER: MarkKind[] = ["selected", "current", "backlog", "default"];
 
 /**
- * Rows of the iteration tree in the server's order, with each team's marks (FR-004).
+ * Rows of the iteration tree, siblings by start date then name (`compareIterations`), with each team's marks (FR-004).
  * `today` is a `YYYY-MM-DD` date: only used for `past` (finish date before it; a node without a finish date is never past).
  * "No team" (FR-009) goes on a dated node no team follows, and nowhere when a team's reads failed (FR-011).
  */
