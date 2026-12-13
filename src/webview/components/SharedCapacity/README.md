@@ -9,7 +9,7 @@ The Members capacity view of the Capacity planner (045 T030, FR-001–FR-005, FR
 ## Rules
 
 - Axis: `PlannerAxis`, from the current sprint to the last sprint the host sends; a dashed line after the release's last day; days before today dimmed. 80 px a week.
-- A person's header (60 px): one 8 px bar per working day, stacked by activity (`--activity-n`, `activityColor`), from the bottom. Scale fixed 0 to 1.5 x the daily target (`dailyTarget`, default 8); the dashed target line is labelled. Under the target: an amber gap up to the line; over: a red top; above 1.5 x: cut with a red break and the total above. Holes (FR-020): amber dashed "no hours · <sprints>". Days off: hatched bands, with their editor and the Days off… calendar (T023, T024). Under the name: team badges, "▲ n over", "▽ n under".
+- A person's header (60 px): one 8 px bar per working day, stacked by activity (`--activity-n`, `activityColor`), from the bottom. Scale fixed 0 to 1.5 x the daily target (`dailyTarget` of the project's `planner.capacity`: 8 h, or 1 d in days); the dashed target line is labelled. Under the target: an amber gap up to the line; over: a red top; above 1.5 x: cut with a red break and the total above. Holes (FR-020): amber dashed "no hours · <sprints>". Days off: hatched bands, with their editor and the Days off… calendar (T023, T024). Under the name: team badges, "▲ n over", "▽ n under".
 - Hover (or ← / → on the focused header) a day: the card lists per team sprint the activities, hours and the total; team days off show 0; typed values are marked "edited".
 - A person opens (click on the name) into one lane per team: a bar per team sprint, activities in proportion, labelled "Dev 3", then "3", then nothing where they do not fit (the full name is the title). States: edited (accent ring), past (faded, lock), no hours ("Add hours…"). Leave… and "not in …" (FR-018) are on the lane's label.
 - Every segment and boundary carries `data-person`, `data-team`, `data-sprint` and `data-activity` (boundaries `data-boundary`, `data-before`, `data-after`) for T031.
@@ -18,7 +18,7 @@ The Members capacity view of the Capacity planner (045 T030, FR-001–FR-005, FR
 
 ## Editing on the bars (FR-006 to FR-009)
 
-- Drag a boundary (2 px handle with a grip) or the bar's end: steps of 0.5 h, stops at 0.5 h; the pure rules are in `barGesture.ts`. Plain wheel over an activity: +-0.5 h per notch, a gesture that starts elsewhere keeps scrolling until the wheel pauses 0.4 s. Keys on a focused bar: Left / Right pick an activity, Up / Down +-0.5 h.
+- Drag a boundary (2 px handle with a grip) or the bar's end: steps of 0.5 h (0.1 d in a days project), stops at one step; the pure rules are in `barGesture.ts`. Plain wheel over an activity: +-one step (0.5 h, 0.1 d) per notch, a gesture that starts elsewhere keeps scrolling until the wheel pauses 0.4 s. Keys on a focused bar: Left / Right pick an activity, Up / Down +-one step.
 - Exact hours: the day card (hover a day) takes a typed value for an activity.
 - Repeat: `model.repeatModifier` (`romeo-azdo.planner.repeatModifier`, `ctrl` by default; `alt` or `shift`) held makes the same step on the day under the pointer in the person's other team sprints that cover it and have the activity (`repeatReadout`, `RepeatPreview`: reached sprints are marked, skipped ones say why). The key is then no zoom, pan or scroll; a trackpad pinch never edits.
 - Edits are typed hours per activity and team sprint, unapplied until Apply (no split, no periods, no proposals).

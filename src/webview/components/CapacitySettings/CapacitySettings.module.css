@@ -96,6 +96,7 @@
   font-weight: 500;
 }
 .radio,
+.inline input[type="radio"],
 .card input[type="radio"],
 .option input[type="radio"],
 .option input[type="checkbox"] {
@@ -269,4 +270,50 @@
   white-space: nowrap;
   color: var(--fg-subtle);
   font: 400 11px / 14px var(--font-mono);
+}
+.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-right: var(--space-1);
+}
+.hint {
+  margin: calc(-1 * var(--space-1)) 0 0;
+  color: var(--fg-muted);
+}
+.hint em {
+  font-style: normal;
+  color: var(--fg);
+}
+.names {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--number-width);
+  gap: var(--space-2);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.caption {
+  color: var(--fg-muted);
+}
+.text {
+  width: 100%;
+  height: var(--control);
+  box-sizing: border-box;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.text::placeholder,
+.number::placeholder {
+  color: var(--fg-muted);
+}
+.text:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
 }

@@ -19,7 +19,7 @@ Nothing is written until you apply. Edited bars show an accent ring, and **Disca
 
 ### Day bars and the daily target
 
-The person's header shows one small bar per working day, stacked by activity, with the sum of all their teams' sprints covering that day. A dashed line marks the daily target, set by `romeo-azdo.planner.dailyTarget` (8 hours by default). Under the line the gap is amber, over it the top turns red, and a day far above it is cut and shows its total. A working day with no hours is marked "no hours", and the header counts people with such days.
+The person's header shows one small bar per working day, stacked by activity, with the sum of all their teams' sprints covering that day. A dashed line marks the daily target, set per project by `dailyTarget` in `romeo-azdo.planner.capacity` (8 hours or 1 day by default). Under the line the gap is amber, over it the top turns red, and a day far above it is cut and shows its total. A working day with no hours is marked "no hours", and the header counts people with such days.
 
 ### Repeat on the same day
 
@@ -74,6 +74,16 @@ Used when the planner counts PBI estimates (units), set per project. Two convers
 - **Velocity share**: Romeo takes the team's units done in the last sprints and gives each person their share of it, by their hours. With 3 sprints, a team that finished 30, 24 and 27 units averages 27 per sprint. A person with 25 % of the team's hours gets 6.75 units. A past sprint, or a team without velocity, shows no units.
 
 With task hours the meter stays in hours and no conversion is used.
+
+### Units and names
+
+Three things are set per project in the Capacity settings:
+
+- **Time unit**: hours (default) or days. Capacity, the day bars and the daily target are shown in it.
+- **Estimate field**: any numeric field of the project, custom ones included. The settings screen lists them in a dropdown.
+- **Estimate unit**: the plural and short names shown next to estimates. By default a field whose name contains "point" gives "points" / "pts", and any other field gives "units" / "units".
+
+The daily target is per project too: 8 hours, or 1 day, unless you change it.
 
 ### The hover cards
 

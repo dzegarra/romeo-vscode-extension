@@ -1871,6 +1871,8 @@ export function activate(context: vscode.ExtensionContext): void {
     settings: plannerSettings,
     capacity: plannerCapacitySetting,
     activityCapacity: plannerActivityCapacity,
+    projectFields: (org, project) =>
+      withFeature("releasePlanner", () => readProjectFields(gateway, org, project)),
     followed: () => {
       const c = connection.ready?.connection;
       return c ? followedTeams(c.org, c.project) : undefined;
@@ -2104,10 +2106,7 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       // The target line and the repeat key (045/FR-021): the screen gets its data again.
-      if (
-        e.affectsConfiguration("romeo-azdo.planner.dailyTarget") ||
-        e.affectsConfiguration("romeo-azdo.planner.repeatModifier")
-      )
+      if (e.affectsConfiguration("romeo-azdo.planner.repeatModifier"))
         void sharedCapacity.settingsChanged();
       if (affectsPlanner(e) && eitherVisible()) {
         if (e.affectsConfiguration("romeo-azdo.planner.dateFields")) plannerStore.rebuild();
@@ -2116,11 +2115,7 @@ export function activate(context: vscode.ExtensionContext): void {
           e.affectsConfiguration("romeo-azdo.planner.activityCapacity")
         )
           plannerStore.rebuildCapacity(); // no request for a hand edit (035/FR-005)
-        else if (
-          e.affectsConfiguration("romeo-azdo.planner.dailyTarget") ||
-          e.affectsConfiguration("romeo-azdo.planner.repeatModifier")
-        )
-          return; // sent to the screen above: the plan itself is not read again
+        else if (e.affectsConfiguration("romeo-azdo.planner.repeatModifier")) return; // sent to the screen above: the plan itself is not read again
         else void plannerStore.refresh();
       }
     }),

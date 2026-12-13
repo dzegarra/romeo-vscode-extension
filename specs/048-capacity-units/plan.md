@@ -8,7 +8,7 @@
 
 ## Technical Context
 
-**Performance Goals**: zero added requests (spec, Requests).
+**Performance Goals**: one added request, `wit/fields` once per project and session (spec, Requests).
 
 **Scale/Scope**: as 047; labels are resolved once per board build.
 
@@ -17,7 +17,7 @@
 - I Any process: the estimate default reads the field's name (`StoryPoints` → points), matched on "point" in any field of any process; no type, state or field is named in code. Pass.
 - II Unknown means silent: a missing or bad setting reads as its default; nothing guessed. Pass.
 - III Read first: writes only the local setting, through the existing Save of Capacity settings. Pass.
-- IV Request budget: none added. Pass.
+- IV Request budget: one read of the project's fields per project and session, cached; a failure is silent. Pass.
 - VI Pure logic: settings cleaning, `unitsOf`, the step, the summary and breakdown wording in `src/core`, unit-tested. Pass.
 - IX UI: `CapacitySettings` is `[UI:variant]` with a blocking design task; the other components only change their text (no layout change), covered by new stories. Pass once approved.
 

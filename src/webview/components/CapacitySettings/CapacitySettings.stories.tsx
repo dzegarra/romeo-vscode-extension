@@ -17,7 +17,7 @@ const meta = {
     requirementPlural: "User Stories",
     taskHoursAvailable: true,
     estimateFields: [
-      { ref: "Microsoft.VSTS.Scheduling.StoryPoints", name: "Story Points" },
+      { ref: "Microsoft.VSTS.Scheduling.StoryPoints", name: "Story Points", role: true },
       { ref: "Custom.Size", name: "Size" },
     ],
     settingKey: "romeo-azdo.planner.capacity › example-project",
@@ -89,6 +89,100 @@ export const EstimatesRatioNoUnits: Story = {
 export const EstimatesRatioShareOver100: Story = {
   decorators: at300,
   args: { value: ratio(1, 1.2, 8) },
+};
+
+export const TaskHoursDays: Story = {
+  decorators: at300,
+  args: {
+    value: {
+      mode: "taskHours",
+      timeUnit: "days",
+      conversion: { kind: "velocity", sprints: 3 },
+      skillRules: [],
+    },
+  },
+};
+
+export const TaskHoursTypedTarget: Story = {
+  decorators: at300,
+  args: {
+    value: {
+      mode: "taskHours",
+      dailyTarget: 7,
+      conversion: { kind: "velocity", sprints: 3 },
+      skillRules: [],
+    },
+  },
+};
+
+/** Days, typed names, Fixed ratio: no "hours in a working day". */
+export const EstimatesDaysTypedNames: Story = {
+  decorators: at300,
+  args: {
+    value: {
+      mode: "pbiEstimates",
+      timeUnit: "days",
+      estimateUnit: { plural: "story points", short: "SP" },
+      conversion: { kind: "ratio", unitsPerDay: 1, focus: 0.7, hoursPerDay: 8 },
+      skillRules: [],
+    },
+  },
+};
+
+/** An estimate field that is not points: default names are "units". */
+export const EstimatesDefaultNamesUnits: Story = {
+  decorators: at300,
+  args: {
+    value: {
+      mode: "pbiEstimates",
+      estimateField: "Custom.Size",
+      conversion: { kind: "velocity", sprints: 3 },
+      skillRules: [],
+    },
+  },
+};
+
+/** A daily target of 0: the field is marked and Save is off. */
+export const TaskHoursInvalidTarget: Story = {
+  decorators: at300,
+  args: {
+    value: {
+      mode: "taskHours",
+      dailyTarget: 0,
+      conversion: { kind: "velocity", sprints: 3 },
+      skillRules: [],
+    },
+  },
+};
+
+/** Days with Velocity share. */
+export const EstimatesDaysVelocity: Story = {
+  decorators: at300,
+  args: {
+    velocitySummary: "Team A: 14 pts a sprint (Sprints 39–41).",
+    value: {
+      mode: "pbiEstimates",
+      timeUnit: "days",
+      conversion: { kind: "velocity", sprints: 3 },
+      skillRules: [],
+    },
+  },
+};
+
+/** No Effort role in the process: the list asks for a field. */
+export const EstimatesNoRoleField: Story = {
+  decorators: at300,
+  args: {
+    estimateFields: [
+      { ref: "Custom.Size", name: "Size" },
+      { ref: "Custom.Weight", name: "Weight" },
+    ],
+    value: {
+      mode: "pbiEstimates",
+      conversion: { kind: "velocity", sprints: 3 },
+      skillRules: [],
+    },
+  },
 };
 
 export const TaskHoursUnavailable: Story = { args: { taskHoursAvailable: false } };

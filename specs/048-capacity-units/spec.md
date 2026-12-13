@@ -115,7 +115,7 @@ The Capacity settings screen gains the time unit (both modes), the estimate unit
 
 ### Requests
 
-None added: the settings are local, and the estimate field's name is already read for the Capacity settings screen.
+One added: the project's fields (`_apis/wit/fields`), read once per project and session, so the estimate field can be any numeric field of the project, custom ones included (owner's request, Chat D). A failed read falls back to the Effort role's field and the one chosen. The settings are local.
 
 ## Success Criteria _(mandatory)_
 

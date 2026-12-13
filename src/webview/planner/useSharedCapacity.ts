@@ -23,6 +23,7 @@ import {
   type RepeatSprint,
   type SharedEdits,
 } from "../../core/planner/people/memberEdits.ts";
+import { unitsOf } from "../../core/planner/people/units.ts";
 import type { DayRange } from "../../core/team/daysOff.ts";
 import type {
   BarAddress,
@@ -255,11 +256,12 @@ export function useSharedCapacity(input: {
     bar,
     ...(day === undefined ? [] : preview(bar, activities, day).targets),
   ];
+  const step = (data?.units ?? unitsOf(undefined)).time.step;
   const bars: BarEdits = {
     step: (bar, activity, notches, day) => {
       for (const b of reach(bar, [activity], day)) {
         const cur = hoursOf(b);
-        const next = cur && stepActivity(cur, activity, notches);
+        const next = cur && stepActivity(cur, activity, notches, step);
         if (next) setBar(b, next);
       }
     },
@@ -272,10 +274,12 @@ export function useSharedCapacity(input: {
       const all = reach(bar, [left, right], day);
       const held = all.map((b) => hoursOf(b));
       if (held.some((h) => !h)) return 0;
-      // The step is cut where any of the sprints would leave an activity under 0.5 h.
-      const taken = dragSteps(held as Hours[], left, right, steps);
+      // The step is cut where any of the sprints would leave an activity under one step.
+      const taken = dragSteps(held as Hours[], left, right, steps, step);
       if (taken !== 0)
-        all.forEach((b, i) => setBar(b, dragActivities(held[i] as Hours, left, right, taken)));
+        all.forEach((b, i) =>
+          setBar(b, dragActivities(held[i] as Hours, left, right, taken, step)),
+        );
       return taken;
     },
     set: (bar, next) => setBar(bar, next),

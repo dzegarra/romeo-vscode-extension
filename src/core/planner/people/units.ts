@@ -8,9 +8,11 @@ export interface CapacityUnits {
   dailyTarget: number;
 }
 
-/** "point" in any case in the last segment of the reference name: points; else units. */
+/** "point" in any case in the field's name (a reference name: its last segment): points; else units. */
 export function defaultEstimateUnit(fieldName?: string): Required<EstimateUnit> {
-  const last = (fieldName ?? "").split(".").pop() ?? "";
+  const name = fieldName ?? "";
+  // A display name ("Story Points") is read whole; a reference name by its last segment.
+  const last = /\s/.test(name) ? name : (name.split(".").pop() ?? "");
   return /point/i.test(last)
     ? { plural: "points", short: "pts" }
     : { plural: "units", short: "units" };

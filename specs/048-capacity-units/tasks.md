@@ -41,9 +41,9 @@
 
 **Goal**: Members view in days is usable. **Independent Test**: days project: dashed line at 1 d, wheel notch ±0.1 d/day, readout "Development +0.1 d/day".
 
-- [ ] T009 [US3] `src/core/planner/people/memberEdits.ts`: `STEP` and `MIN` become parameters from `units.time.step` (FR-007), callers updated. Unit tests for 0.5 and 0.1 incl. drag snapping and the smallest value.
-- [ ] T010 [US3] Per-project daily target: read `dailyTarget` from `unitsOf`, remove `planner.dailyTarget` from `package.json`, `src/vscode/settings.ts`, `src/store/sharedCapacity.ts`, `src/extension.ts`, `src/webview/plannerProtocol.ts`; update the `planner.capacity` description in `package.json`; a stale setting is ignored (depends on T003).
-- [ ] T011 [US3] [UI:variant] `src/webview/components/SharedCapacity/`: target, steps and readout text from props (`model.ts`); story "days project: target 1 d, readout +0.1 d/day". Reference: its current stories (045). Self-check: ui-check
+- [x] T009 [US3] `src/core/planner/people/memberEdits.ts`: `STEP` and `MIN` become parameters from `units.time.step` (FR-007), callers updated. Unit tests for 0.5 and 0.1 incl. drag snapping and the smallest value.
+- [x] T010 [US3] Per-project daily target: read `dailyTarget` from `unitsOf`, remove `planner.dailyTarget` from `package.json`, `src/vscode/settings.ts`, `src/store/sharedCapacity.ts`, `src/extension.ts`, `src/webview/plannerProtocol.ts`; update the `planner.capacity` description in `package.json`; a stale setting is ignored (depends on T003).
+- [x] T011 [US3] [UI:variant] `src/webview/components/SharedCapacity/`: target, steps and readout text from props (`model.ts`); story "days project: target 1 d, readout +0.1 d/day". Reference: its current stories (045). Self-check: ui-check
 
 **Checkpoint**: Members view follows the time unit.
 
@@ -53,9 +53,9 @@
 
 **Goal**: set everything in one visit, no JSON. **Independent Test**: switch to days, save: the board redraws in days; the empty target field shows 1.
 
-- [ ] T012 [US4] [UI:variant] Design the new `CapacitySettings` fields on the canvas with `/ui-design` (the `ui-designer` agent, Opus): time unit (both modes), daily target, name fields (PBI only), default placeholders, "hours in a working day" hidden in days with Fixed ratio. Owner approves; record the board, its page and the canvas link here.
-- [ ] T013 [US4] [UI:variant] Implement the fields in `src/webview/components/CapacitySettings/` to match T012's board (depends on T012, T001, T002): placeholders from `defaultEstimateUnit` and the unit's default target; a typed target kept on a unit switch; save through the existing Save. Stories: Task hours hours / days; PBI default names / typed names; target typed / empty. Reference: T012 board. Self-check: ui-check
-- [ ] T014 [US4] Wire the screen's new fields through `plannerProtocol.ts`, `src/extension.ts` and `src/vscode/settings.ts` (cleaned on save per FR-009; estimate field name passed for the default).
+- [x] T012 [US4] [UI:variant] Design the new `CapacitySettings` fields on the canvas with `/ui-design` (the `ui-designer` agent, Opus): time unit (both modes), daily target, name fields (PBI only), default placeholders, "hours in a working day" hidden in days with Fixed ratio. Owner approved 2026-12-13: board "Capacity settings · dark" (folded in), Capacity planner page, https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL.
+- [x] T013 [US4] [UI:variant] Implement the fields in `src/webview/components/CapacitySettings/` to match T012's board (depends on T012, T001, T002): placeholders from `defaultEstimateUnit` and the unit's default target; a typed target kept on a unit switch; save through the existing Save. Stories: Task hours hours / days; PBI default names / typed names; target typed / empty. Reference: T012 board. Self-check: ui-check
+- [x] T014 [US4] Wire the screen's new fields through `plannerProtocol.ts`, `src/extension.ts` and `src/vscode/settings.ts` (cleaned on save per FR-009; estimate field name passed for the default).
 
 **Checkpoint**: SC-004.
 
@@ -63,8 +63,8 @@
 
 ## Phase 6: Polish
 
-- [ ] T015 [P] Update `docs/guide/people-and-capacity.md` and `docs/guide/settings.md`: time unit, estimate names, per-project daily target, removed global setting (FR-010).
-- [ ] T016 Run the Checks of plan.md; `npm run check` once, then format with `npx oxfmt` on the changed files.
+- [x] T015 [P] Update `docs/guide/people-and-capacity.md` and `docs/guide/settings.md`: time unit, estimate names, per-project daily target, removed global setting (FR-010).
+- [x] T016 Run the Checks of plan.md; `npm run check` once, then format with `npx oxfmt` on the changed files.
 
 ---
 

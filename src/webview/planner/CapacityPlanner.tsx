@@ -301,7 +301,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     capacity?.loads.find((l) => l.item.id === id && l.team !== undefined)?.item.amount;
   const estimateLabel =
     capacity?.estimateFields?.find((f) => f.ref === capacity.settings?.estimateField)?.name ??
-    capacity?.estimateFields?.[0]?.name ??
+    capacity?.estimateFields?.find((f) => f.role)?.name ??
     "Estimate";
   // The editor closes once its write is over (the host's `pending` list empties).
   useEffect(() => {

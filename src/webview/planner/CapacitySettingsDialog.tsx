@@ -25,8 +25,12 @@ export interface CapacitySettingsDialogProps {
 function velocityLine(capacity: CapacityData): string | undefined {
   const known = capacity.velocity.filter((v) => v.value !== undefined);
   if (known.length === 0) return undefined;
+  const short = capacity.units?.estimate.short;
   return known
-    .map((v) => `${v.team}: ${String(Math.round((v.value ?? 0) * 10) / 10)} a sprint`)
+    .map(
+      (v) =>
+        `${v.team}: ${String(Math.round((v.value ?? 0) * 10) / 10)}${short ? ` ${short}` : ""} a sprint`,
+    )
     .join(" · ");
 }
 

@@ -1,6 +1,5 @@
 // Gestures on a team sprint's bar (045/FR-006, FR-007): the wheel as a state machine and a drag's pixels as steps.
 // Pure; the component keeps the state in a ref and the screen applies the steps (core/planner/people/memberEdits).
-import { STEP } from "../../../core/planner/people/memberEdits.ts";
 
 /** The wheel pauses this long (ms) and the next event starts a new gesture. */
 export const GESTURE_PAUSE = 400;
@@ -95,5 +94,5 @@ export function wheelEvent(state: WheelState, input: WheelInput): WheelOutcome {
 }
 
 /** The steps a pointer has moved a boundary, `dx` pixels at `pxPerHour` (FR-006). */
-export const stepsFromPx = (dx: number, pxPerHour: number): number =>
-  pxPerHour > 0 ? Math.round(dx / (pxPerHour * STEP)) || 0 : 0;
+export const stepsFromPx = (dx: number, pxPerHour: number, step = 0.5): number =>
+  pxPerHour > 0 ? Math.round(dx / (pxPerHour * step)) || 0 : 0;

@@ -30,7 +30,9 @@ function render(props: Partial<CapacitySettingsProps> = {}) {
         requirementType="User Story"
         taskHoursAvailable
         value={value}
-        estimateFields={[{ ref: "Microsoft.VSTS.Scheduling.StoryPoints", name: "Story Points" }]}
+        estimateFields={[
+          { ref: "Microsoft.VSTS.Scheduling.StoryPoints", name: "Story Points", role: true },
+        ]}
         {...props}
       />,
     ),
@@ -52,8 +54,8 @@ describe("CapacitySettings", () => {
     const onSave = vi.fn();
     render({ onSave });
     await userEvent.click(host!.querySelectorAll<HTMLInputElement>("input[type=radio]")[2]!);
-    await userEvent.click(host!.querySelectorAll<HTMLInputElement>("input[type=radio]")[4]!);
-    expect(host!.textContent).toContain("→ 7.5 units");
+    await userEvent.click(host!.querySelectorAll<HTMLInputElement>("input[type=radio]")[6]!);
+    expect(host!.textContent).toContain("→ 7.5 pts");
     expect(host!.textContent).not.toMatch(/ideal|focus/i);
     expect(button("Save").disabled).toBe(false);
     await userEvent.click(button("Save"));
@@ -78,7 +80,7 @@ describe("CapacitySettings", () => {
     const share = host!.querySelector<HTMLInputElement>('input[aria-label^="Share of the day"]')!;
     expect(share.value).toBe("70");
     expect(host!.textContent).toContain("→ 7.5 days");
-    expect(host!.textContent).toContain("→ 5.3 units");
+    expect(host!.textContent).toContain("→ 5.3 pts");
     await userEvent.fill(share, "120");
     expect(host!.textContent).toContain("The share of the day goes from 1 to 100 %.");
     expect(button("Save").disabled).toBe(true);
@@ -102,6 +104,56 @@ describe("CapacitySettings", () => {
         conversion: { kind: "ratio", unitsPerDay: 2, focus: 0.725, hoursPerDay: 7.5 },
       }),
     );
+  });
+
+  it("saves the time unit, a typed target and names; placeholders follow the unit and the field", async () => {
+    const onSave = vi.fn();
+    render({ onSave, value: { ...value, mode: "pbiEstimates" } });
+    const target = host!.querySelector<HTMLInputElement>('input[placeholder="8"]')!;
+    const plural = host!.querySelector<HTMLInputElement>('input[placeholder="points"]')!;
+    expect(host!.querySelector('input[placeholder="pts"]')).not.toBeNull();
+    expect(host!.textContent).toContain("Empty: 8 h.");
+    await userEvent.click(
+      [...host!.querySelectorAll("label")].find((l) => l.textContent === "Days")!,
+    );
+    expect(target.placeholder).toBe("1");
+    expect(host!.textContent).toContain("Empty: 1 d.");
+    await userEvent.fill(target, "0.8");
+    await userEvent.click(
+      [...host!.querySelectorAll("label")].find((l) => l.textContent === "Hours")!,
+    );
+    expect(target.value).toBe("0.8");
+    await userEvent.click(
+      [...host!.querySelectorAll("label")].find((l) => l.textContent === "Days")!,
+    );
+    await userEvent.fill(plural, "story points");
+    await userEvent.fill(host!.querySelector('input[placeholder="pts"]')!, "SP");
+    expect(host!.textContent).toContain("5 SP");
+    await userEvent.click(button("Save"));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        timeUnit: "days",
+        dailyTarget: 0.8,
+        estimateUnit: { plural: "story points", short: "SP" },
+      }),
+    );
+  });
+
+  it("in days the Fixed ratio has no hours in a working day; a bad target blocks Save", async () => {
+    render({
+      value: {
+        mode: "pbiEstimates",
+        timeUnit: "days",
+        conversion: { kind: "ratio", unitsPerDay: 1, focus: 0.7, hoursPerDay: 0 },
+        skillRules: [],
+      },
+    });
+    expect(host!.querySelector('input[aria-label="Hours in a working day"]')).toBeNull();
+    expect(host!.textContent).toContain("0.75 d/day × 10 days = 7.5 d");
+    expect(host!.textContent).not.toMatch(/must be above 0/);
+    const target = host!.querySelector<HTMLInputElement>('input[placeholder="1"]')!;
+    await userEvent.fill(target, "-2");
+    expect(button("Save").disabled).toBe(true);
   });
 
   it("disables Task hours and opens the guide by anchor", async () => {

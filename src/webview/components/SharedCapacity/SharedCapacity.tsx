@@ -1,6 +1,8 @@
 import {
+  createContext,
   Fragment,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -28,6 +30,7 @@ import { POPOVER_WIDTH } from "../Popover/Popover.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
 import { ViewState } from "../ViewState/ViewState.tsx";
+import { unitsOf, type CapacityUnits } from "../../../core/planner/people/units.ts";
 import { cx } from "../cx.ts";
 import { activityColor } from "./activityColor.ts";
 import {
@@ -83,11 +86,11 @@ export interface RepeatPreview {
  * goes to the person's other team sprints that cover that day (the repeat modifier is held).
  */
 export interface BarEdits {
-  /** An activity changes by `notches` steps of 0.5 h (wheel, ↑/↓); at 0 it leaves the sprint. */
+  /** An activity changes by `notches` steps (0.5 h, 0.1 d) (wheel, ↑/↓); at 0 it leaves the sprint. */
   step: (bar: BarAddress, activity: string, notches: number, day?: Day) => void;
   /** The activity leaves the sprint (Delete). */
   remove: (bar: BarAddress, activity: string) => void;
-  /** Moves `steps` from `right` to `left` keeping the total, stopped at 0.5 h; returns the steps taken. */
+  /** Moves `steps` from `right` to `left` keeping the total, stopped at one step; returns the steps taken. */
   drag: (bar: BarAddress, left: string, right: string, steps: number, day?: Day) => number;
   /** The exact-hours card's Save: the whole list of the sprint (FR-008). */
   set?: (bar: BarAddress, hours: Record<string, number>) => void;
@@ -160,6 +163,9 @@ function cadenceText(cadence: Cadence): string {
 
 /** The day card's distance from the day it describes (--space-2). */
 const CARD_GAP = 8;
+
+/** The project's time unit (048): "h" or "d", and the step of a gesture; the default is hours. */
+const TimeUnit = createContext<CapacityUnits["time"]>(unitsOf(undefined).time);
 
 const hText = (h: number): string => String(Math.round(h * 10) / 10);
 
@@ -281,6 +287,7 @@ function SprintBarView({
   aim: (aim: RepeatAim | undefined) => void;
   onExact: (bar: BarAddress) => void;
 }) {
+  const time = useContext(TimeUnit);
   const width = x(bar.end) - x(bar.start) - 4;
   const address = { "data-person": personId, "data-team": bar.teamId, "data-sprint": bar.sprintId };
   const id = { personId, teamId: bar.teamId, sprintId: bar.sprintId };
@@ -360,7 +367,7 @@ function SprintBarView({
                 style={{ ["--c" as string]: info.colour }}
                 title={
                   writable
-                    ? `${info.label} ${hText(g.hours)} h/day · scroll to change`
+                    ? `${info.label} ${hText(g.hours)} ${time.short}/day · scroll to change`
                     : `${info.label} ${hText(g.hours)}`
                 }
                 data-activity={g.key}
@@ -395,7 +402,7 @@ function SprintBarView({
                     onPointerMove: (e: PointerEvent<HTMLElement>) => {
                       const d = drag.current;
                       if (!d) return;
-                      const delta = stepsFromPx(e.clientX - d.x, pxPerHour) - d.applied;
+                      const delta = stepsFromPx(e.clientX - d.x, pxPerHour, time.step) - d.applied;
                       const held = repeatHeld(repeatKey, {
                         ctrl: e.ctrlKey || e.metaKey,
                         alt: e.altKey,
@@ -486,6 +493,7 @@ function DayCard({
   above: boolean;
   cardRef: Ref<HTMLDivElement>;
 }) {
+  const u = useContext(TimeUnit).short;
   const off = "calc(100% + var(--space-2))";
   const style = above
     ? { left, bottom: off, width: POPOVER_WIDTH }
@@ -521,7 +529,7 @@ function DayCard({
     <div className={s.card} role="status" style={style} ref={cardRef}>
       <div className={s.cardHead}>
         <b>{bar.label}</b>
-        <span className={s.cardTotal}>{`${hText(bar.total)} h`}</span>
+        <span className={s.cardTotal}>{`${hText(bar.total)} ${u}`}</span>
       </div>
       <div className={s.meter} aria-hidden>
         {bar.segments.map((g) => (
@@ -548,10 +556,10 @@ function DayCard({
       </div>
       <div className={cx(s.cardVerdict, diff > 0 ? s.so : diff < 0 ? s.su : s.ok)}>
         {diff > 0
-          ? `${hText(diff)} h over the ${hText(target)} h target`
+          ? `${hText(diff)} ${u} over the ${hText(target)} ${u} target`
           : diff < 0
-            ? `${hText(-diff)} h under the ${hText(target)} h target`
-            : `On the ${hText(target)} h target`}
+            ? `${hText(-diff)} ${u} under the ${hText(target)} ${u} target`
+            : `On the ${hText(target)} ${u} target`}
       </div>
       {empty ? (
         <div className={s.cardMuted}>No hours declared in any team for this day.</div>
@@ -573,7 +581,7 @@ function DayCard({
                     </span>
                     <span className={s.cardHours}>
                       {g.edited && <EditedDot />}
-                      {`${hText(g.hours)} h`}
+                      {`${hText(g.hours)} ${u}`}
                     </span>
                   </Fragment>
                 );
@@ -591,7 +599,7 @@ function DayCard({
                   </span>
                   <span className={cx(s.cardHours, r.teamOff && s.cardMuted)}>
                     {r.edited && <EditedDot />}
-                    {r.teamOff ? "Team day off" : `${hText(r.hours)} h`}
+                    {r.teamOff ? "Team day off" : `${hText(r.hours)} ${u}`}
                   </span>
                 </Fragment>
               ))}
@@ -630,7 +638,7 @@ interface BandDrag {
  * sprint split by activity. Hovering a day opens its card. Holes and days off are drawn on the header. Draws what
  * `buildSharedModel` made; the editing on the bars is `useSharedCapacity`'s (T031).
  */
-export function SharedCapacity({
+function SharedCapacityBoard({
   bars,
   state = "ready",
   model,
@@ -649,6 +657,8 @@ export function SharedCapacity({
   initialExact,
   initialAim,
 }: SharedCapacityProps) {
+  const time = model?.units?.time ?? unitsOf(undefined).time;
+  const u = time.short;
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(initialOpen));
   const [hover, setHover] = useState<{ personId: string; day: Day } | undefined>(initialHover);
   const [band, setBand] = useState<BandSel | undefined>(initialBand);
@@ -977,6 +987,7 @@ export function SharedCapacity({
               targets: p.targets.length,
               skipped: p.skipped.length,
               ...(aim.sign ? { sign: aim.sign } : {}),
+              time,
             }),
           };
         })()
@@ -996,7 +1007,7 @@ export function SharedCapacity({
         {model.activities.length > 0 && <span className={s.sep} aria-hidden />}
         <span>
           <i className={cx(s.key, s.underKey)} />
-          Under {hText(target)} h: amber gap
+          Under {hText(target)} {u}: amber gap
         </span>
         <span>
           <i className={cx(s.key, s.overKey)} />
@@ -1091,13 +1102,13 @@ export function SharedCapacity({
                             {person.over > 0 && (
                               <small
                                 className={s.so}
-                                title={`${String(person.over)} days over ${hText(target)} h`}
+                                title={`${String(person.over)} days over ${hText(target)} ${u}`}
                               >{`▲ ${String(person.over)}`}</small>
                             )}
                             {person.under > 0 && (
                               <small
                                 className={s.su}
-                                title={`${String(person.under)} days under ${hText(target)} h`}
+                                title={`${String(person.under)} days under ${hText(target)} ${u}`}
                               >{`▽ ${String(person.under)}`}</small>
                             )}
                           </span>
@@ -1130,7 +1141,7 @@ export function SharedCapacity({
                       role="group"
                       tabIndex={0}
                       data-dy
-                      aria-label={`${person.name}: hours per day, against ${hText(target)} h`}
+                      aria-label={`${person.name}: ${time.long} per day, against ${hText(target)} ${u}`}
                       onPointerMove={(e) => move(e, person)}
                       onPointerLeave={() => !bandDrag && setHover(undefined)}
                       onPointerUp={() => release(person)}
@@ -1139,7 +1150,7 @@ export function SharedCapacity({
                       onBlur={() => setHover(undefined)}
                     >
                       <i className={s.target} aria-hidden>
-                        <em>{`${hText(target)} h`}</em>
+                        <em>{`${hText(target)} ${u}`}</em>
                       </i>
                       {person.days
                         .filter((b) => b.total > 0)
@@ -1557,6 +1568,7 @@ export function ExactCard({
   onRemove?: () => void;
   onSave: (hours: Record<string, number>) => void;
 }) {
+  const u = useContext(TimeUnit).short;
   const was = (key: string): number => bar.segments.find((g) => g.key === key)?.hours ?? 0;
   const fields = [
     ...activities.map((a) => ({ key: a.key, label: a.label })),
@@ -1677,7 +1689,7 @@ export function ExactCard({
             style={{ ["--target" as string]: target, width: chartW }}
             aria-hidden
           >
-            <i className={s.l8} data-label={`${hText(target)} h`} />
+            <i className={s.l8} data-label={`${hText(target)} ${u}`} />
             {shown.map((d, k) => {
               const t = Math.round(d.total * 10) / 10;
               return (
@@ -1685,7 +1697,7 @@ export function ExactCard({
                   key={d.day}
                   className={cx(s.mb, t < target && s.mbU, t > target && s.mbO)}
                   data-day={d.day}
-                  title={`${rangeText(d.day, d.day)} · ${hText(t)} h`}
+                  title={`${rangeText(d.day, d.day)} · ${hText(t)} ${u}`}
                   style={{
                     ["--i" as string]: k + 0.4 * (weekOf[k] ?? 0),
                     ["--t" as string]: t,
@@ -1700,7 +1712,7 @@ export function ExactCard({
             const diff = Math.round((w.total - target) * 10) / 10;
             return (
               <span key={w.first} className={diff > 0 ? s.so : diff < 0 ? s.su : undefined}>
-                {`${rangeText(w.first, w.last)} · ${hText(w.total)} h${
+                {`${rangeText(w.first, w.last)} · ${hText(w.total)} ${u}${
                   diff === 0 ? " ✓" : diff > 0 ? `, ${hText(diff)} over` : `, ${hText(-diff)} under`
                 }`}
               </span>
@@ -1728,5 +1740,15 @@ export function ExactCard({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** The Members capacity view; the project's time unit (048) reaches every label through a context. */
+export function SharedCapacity(props: SharedCapacityProps) {
+  const time = props.model?.units?.time ?? unitsOf(undefined).time;
+  return (
+    <TimeUnit.Provider value={time}>
+      <SharedCapacityBoard {...props} />
+    </TimeUnit.Provider>
   );
 }

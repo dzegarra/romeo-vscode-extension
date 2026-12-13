@@ -44,6 +44,7 @@ import type { CapacityData, CapacityLoad } from "../webview/plannerProtocol";
 import { CapacityStore, type CapacityRequest } from "./capacityStore";
 import { currentFeature, withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
+import type { ProjectField } from "../azdo/endpoints/wit";
 import { Emitter } from "../core/emitter";
 import type { WorkItem } from "../core/myWork/model";
 import { parseRelations } from "../core/links/parseRelations";
@@ -257,6 +258,18 @@ export type PlannerChange =
   /** The capacity read started or ended (`capacityLoading`). */
   | { kind: "capacityLoading" };
 
+/** Reference names of numeric system fields that are counters or ids, never an estimate. */
+const NOT_ESTIMATES = /^(system\.|microsoft\.vsts\.common\.(stackrank|backlogpriority)$)/i;
+
+/** An integer or double field, not a picklist, that is not a system counter (048). */
+export function isEstimateCandidate(f: ProjectField): boolean {
+  return (
+    (f.type === "integer" || f.type === "double") &&
+    f.isPicklist !== true &&
+    !NOT_ESTIMATES.test(f.referenceName)
+  );
+}
+
 export interface PlannerDeps {
   gateway: Gateway;
   teams: Pick<TeamStore, "allTeams" | "myTeams" | "team"> & Partial<Pick<TeamStore, "teamMembers">>;
@@ -268,6 +281,8 @@ export interface PlannerDeps {
   capacity?: () => unknown;
   /** `romeo-azdo.planner.activityCapacity` (045/FR-022). */
   activityCapacity?: () => "total" | "perActivity";
+  /** The project's fields (`wit/fields`), read once per project and session for the estimate field choice (048). */
+  projectFields?: (org: string, project: string) => Promise<readonly ProjectField[]>;
   /** `romeo-azdo.teams.followed`: the planner teams when `planner.teams` is empty and it is set. */
   followed: () => readonly string[] | undefined;
   /** `workspaceState`. */
@@ -439,7 +454,7 @@ export class PlannerStore {
       sprints,
       after,
       personName: (key) => names.get(key) ?? key,
-      units: unitsOf(cfg, cfg.estimateField ?? b.effortField),
+      units: unitsOf(cfg, this.nameOfField(c, cfg.estimateField ?? b.effortField)),
     };
   }
 
@@ -1088,7 +1103,7 @@ export class PlannerStore {
         loads: [],
         velocity: [],
         activities: [],
-        ...this.flags(b, cfg),
+        ...(await this.flags(b, cfg)),
       });
       return;
     }
@@ -1304,10 +1319,11 @@ export class PlannerStore {
       if (skill === undefined) unmatched++;
       else skills[String(id)] = skill;
     }
+    await this.numericFieldsOf(c); // the estimate field's display name, for the unit default
     const data: CapacityData = {
       ...(mode ? { mode } : {}),
       conversion: inTimeUnit(cfg.conversion, cfg.timeUnit),
-      units: unitsOf(cfg, estimateField),
+      units: unitsOf(cfg, this.nameOfField(c, estimateField)),
       skills,
       unmatched,
       availability,
@@ -1326,7 +1342,7 @@ export class PlannerStore {
       ...(this.deps.activityCapacity?.() === "perActivity"
         ? { activityCapacity: "perActivity" as const }
         : {}),
-      ...this.flags(b, cfg),
+      ...(await this.flags(b, cfg)),
     };
     return data;
   }
@@ -1355,26 +1371,78 @@ export class PlannerStore {
     return out;
   }
 
+  /** The project's numeric fields by project key, read once per session; undefined: not read or the read failed. */
+  private readonly numericFields = new Map<string, Promise<readonly ProjectField[] | undefined>>();
+  private readonly fieldNames = new Map<string, Map<string, string>>();
+
+  /** The estimate candidates of the project (048): integer and double fields, no picklists, no system counters. */
+  private async numericFieldsOf(c: Connection): Promise<readonly ProjectField[] | undefined> {
+    const read = this.deps.projectFields;
+    if (!read) return undefined;
+    const key = `${c.org}/${c.project}`;
+    let p = this.numericFields.get(key);
+    if (!p) {
+      p = read(c.org, c.project).then(
+        (all) => {
+          const fields = all.filter(isEstimateCandidate);
+          this.fieldNames.set(
+            key,
+            new Map(fields.map((f) => [f.referenceName.toLowerCase(), f.name])),
+          );
+          return fields;
+        },
+        () => undefined, // constitution II: silent, today's list
+      );
+      this.numericFields.set(key, p);
+    }
+    return p;
+  }
+
+  /** The display name of an estimate field when the project's fields are known; else its reference name. */
+  private nameOfField(c: Connection, ref: string | undefined): string | undefined {
+    if (!ref) return ref;
+    return this.fieldNames.get(`${c.org}/${c.project}`)?.get(ref.toLowerCase()) ?? ref;
+  }
+
   /** What the dialog needs: the settings as saved, Task hours available, the requirement level's own name, the fields. */
-  private flags(
+  private async flags(
     b: Built,
     cfg: ProjectCapacity,
-  ): Pick<
-    CapacityData,
-    "taskHoursAvailable" | "requirementType" | "settings" | "projectKey" | "estimateFields"
+  ): Promise<
+    Pick<
+      CapacityData,
+      "taskHoursAvailable" | "requirementType" | "settings" | "projectKey" | "estimateFields"
+    >
   > {
     // The level's default type, not its first one (a process may list another type first).
     const name = b.levels.requirement?.defaultType ?? b.levels.requirement?.types[0];
     const c = this.deps.connection();
-    const refs = [b.effortField, cfg.estimateField].filter(
-      (r, i, all): r is string => !!r && all.indexOf(r) === i,
+    const known = c ? await this.numericFieldsOf(c) : undefined;
+    const nameOf = (ref: string) =>
+      known?.find((f) => f.referenceName.toLowerCase() === ref.toLowerCase())?.name ??
+      ref.split(".").pop() ??
+      ref;
+    // The role's field first, the chosen one always there, then the project's numeric fields by name.
+    const refs = [
+      b.effortField,
+      cfg.estimateField,
+      ...[...(known ?? [])]
+        .sort((x, y) => x.name.localeCompare(y.name))
+        .map((f) => f.referenceName),
+    ].filter(
+      (r, i, all): r is string =>
+        !!r && all.findIndex((o) => o?.toLowerCase() === r.toLowerCase()) === i,
     );
     return {
       taskHoursAvailable: !!(b.remainingField && b.activityField),
       ...(name ? { requirementType: name } : {}),
       settings: cfg,
       ...(c ? { projectKey: `${c.org}/${c.project}` } : {}),
-      estimateFields: refs.map((ref) => ({ ref, name: ref.split(".").pop() ?? ref })),
+      estimateFields: refs.map((ref) => ({
+        ref,
+        name: nameOf(ref),
+        ...(ref === b.effortField ? { role: true } : {}),
+      })),
     };
   }
 

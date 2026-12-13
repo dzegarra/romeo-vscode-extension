@@ -11,6 +11,7 @@ import {
   type SharedEdits,
 } from "../../../core/planner/people/memberEdits.ts";
 import type { SharedData } from "../../plannerProtocol.ts";
+import { unitsOf } from "../../../core/planner/people/units.ts";
 import { buildSharedModel } from "../../planner/sharedBoard.ts";
 import {
   SHARED_ACTIVITIES,
@@ -147,6 +148,31 @@ const REPEAT_DATA: SharedData = {
     },
   ],
   members: { ...SHARED_DATA.members, c: ["u2"] },
+};
+
+/** A project that counts in days: hours of the same fixture divided by 8, target 1 d, steps of 0.1 d (048). */
+const DAYS_UNITS = unitsOf({
+  timeUnit: "days",
+  dailyTarget: 1,
+  conversion: { kind: "ratio", unitsPerDay: 1, focus: 1, hoursPerDay: 8 },
+  skillRules: [],
+});
+const DAYS_DATA: SharedData = {
+  ...REPEAT_DATA,
+  units: DAYS_UNITS,
+  dailyTarget: 1,
+  capacities: REPEAT_DATA.capacities.map((c) => ({
+    ...c,
+    people: Object.fromEntries(
+      Object.entries(c.people).map(([k, v]) => [
+        k,
+        {
+          ...v,
+          activities: Object.fromEntries(Object.entries(v.activities).map(([a, h]) => [a, h / 8])),
+        },
+      ]),
+    ),
+  })),
 };
 
 const meta = {
@@ -410,6 +436,7 @@ export const WidePeopleColumn: Story = {
 /** The bars editable on the page: the typed hours are held here, as the screen holds them. */
 function EditableBars(props: SharedCapacityProps & { data?: SharedData }) {
   const { data = SHARED_DATA, ...rest } = props;
+  const step = (data.units ?? unitsOf(undefined)).time.step;
   const [hours, setHours] = useState<SharedEdits["hours"]>({});
   const read = (p: string, k: string): Record<string, number> =>
     hours[p]?.[k] ?? {
@@ -420,7 +447,7 @@ function EditableBars(props: SharedCapacityProps & { data?: SharedData }) {
   const key = (b: { teamId: string; sprintId: string }): string => sprintKey(b);
   const bars: BarEdits = {
     step: (b, a, n) => {
-      const next = stepActivity(read(b.personId, key(b)), a, n);
+      const next = stepActivity(read(b.personId, key(b)), a, n, step);
       if (next) put(b.personId, key(b), next);
     },
     remove: (b, a) => {
@@ -429,8 +456,8 @@ function EditableBars(props: SharedCapacityProps & { data?: SharedData }) {
     },
     drag: (b, l, r, n) => {
       const cur = read(b.personId, key(b));
-      const taken = dragSteps([cur], l, r, n);
-      if (taken) put(b.personId, key(b), dragActivities(cur, l, r, taken));
+      const taken = dragSteps([cur], l, r, n, step);
+      if (taken) put(b.personId, key(b), dragActivities(cur, l, r, taken, step));
       return taken;
     },
     set: (b, h) => put(b.personId, key(b), h),
@@ -555,4 +582,20 @@ export const RepeatAfterStep: Story = {
   },
   parameters: { frame: 600, scrollTo: "[data-repeat]" },
   render: (args) => <EditableBars {...args} data={REPEAT_DATA} />,
+};
+
+/** A project that counts in days: target 1 d, day totals in d, the repeat readout "+0.1 d/day". */
+export const DaysProject: Story = {
+  args: {
+    model: build({}, DAYS_DATA),
+    initialOpen: ["u2"],
+    initialAim: {
+      bar: { personId: "u2", teamId: "a", sprintId: "44" },
+      activities: ["Development"],
+      day: d("2027-01-14"),
+      sign: 1,
+    },
+  },
+  parameters: { frame: 600, scrollTo: "[data-repeat]" },
+  render: (args) => <EditableBars {...args} data={DAYS_DATA} />,
 };

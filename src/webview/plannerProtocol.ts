@@ -234,8 +234,8 @@ export type CapacityData = {
   /** Work items assigned outside, by item id (045/FR-019): the card's mark; `assignedOutside` is their count. */
   outside?: Record<string, OutsideCard>;
   assignedOutside?: number;
-  /** The numeric fields the estimate can come from: the Effort role's, then the one chosen. */
-  estimateFields?: { ref: string; name: string }[];
+  /** The project's numeric fields the estimate can come from: the Effort role's (`role`) first, then the one chosen, then the rest (048). */
+  estimateFields?: { ref: string; name: string; role?: boolean }[];
 };
 
 // ---- Shared capacity (045): the screen's data, the edits, the Apply preview and its result.

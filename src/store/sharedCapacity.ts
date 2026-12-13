@@ -25,7 +25,7 @@ export interface SharedCapacityDeps {
   record: (group: ChangeGroup) => Promise<void>;
   group: (id: string) => ChangeGroup | undefined;
   post: (message: PlannerHostMessage) => void;
-  /** `planner.dailyTarget` and `planner.repeatModifier`, read now (FR-021). */
+  /** `planner.repeatModifier`, read now (FR-021). */
   settings: () => SharedSettings;
   /** The planner teams' members: team id → person keys (the people with no entry yet, FR-004, FR-020). */
   /** After a write: the held capacity reads are forgotten and the planner's capacity is read again. */
@@ -68,7 +68,7 @@ export class SharedCapacity {
         sprints: [...base.sprints, ...(base.after ?? [])].map(({ path: _path, ...s }) => s),
         teamDaysOff: [],
         units: base.units,
-        dailyTarget: 8, // replaced by the project's units (048)
+        dailyTarget: base.units.dailyTarget,
         ...this.deps.settings(),
       };
       const members = await this.deps.members?.(base.request, teamIds).catch(() => undefined);

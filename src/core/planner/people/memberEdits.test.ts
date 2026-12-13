@@ -122,43 +122,75 @@ describe("day totals (FR-001)", () => {
 
 describe("steps and limits (FR-006, FR-007)", () => {
   it("a wheel notch changes the activity by 0.5 h", () => {
-    expect(stepActivity({ Dev: 3, Doc: 1 }, "Dev", 1)).toEqual({ Dev: 3.5, Doc: 1 });
-    expect(stepActivity({ Dev: 3, Doc: 1 }, "Dev", -1)).toEqual({ Dev: 2.5, Doc: 1 });
-    expect(stepActivity({ Dev: 3 }, "Doc", -1)).toBeUndefined();
+    expect(stepActivity({ Dev: 3, Doc: 1 }, "Dev", 1, 0.5)).toEqual({ Dev: 3.5, Doc: 1 });
+    expect(stepActivity({ Dev: 3, Doc: 1 }, "Dev", -1, 0.5)).toEqual({ Dev: 2.5, Doc: 1 });
+    expect(stepActivity({ Dev: 3 }, "Doc", -1, 0.5)).toBeUndefined();
   });
 
   it("a decrease stops at 0.5 h; Delete removes the activity", () => {
-    expect(stepActivity({ Dev: 0.5, Doc: 1 }, "Dev", -1)).toBeUndefined();
-    expect(stepActivity({ Dev: 0.2, Doc: 1 }, "Dev", -1)).toBeUndefined();
-    expect(stepActivity({ Dev: 1, Doc: 1 }, "Dev", -2)).toEqual({ Dev: 0.5, Doc: 1 });
+    expect(stepActivity({ Dev: 0.5, Doc: 1 }, "Dev", -1, 0.5)).toBeUndefined();
+    expect(stepActivity({ Dev: 0.2, Doc: 1 }, "Dev", -1, 0.5)).toBeUndefined();
+    expect(stepActivity({ Dev: 1, Doc: 1 }, "Dev", -2, 0.5)).toEqual({ Dev: 0.5, Doc: 1 });
     expect(removeActivity({ Dev: 3, Doc: 1 }, "Doc")).toEqual({ Dev: 3 });
     expect(removeActivity({ Dev: 3 }, "Doc")).toBeUndefined();
   });
 
   it("an activity with no name steps like any other", () => {
-    expect(stepActivity({ "": 1, Dev: 2 }, "", 1)).toEqual({ "": 1.5, Dev: 2 });
-    expect(stepActivity({ "": 0.5 }, "", -1)).toBeUndefined();
+    expect(stepActivity({ "": 1, Dev: 2 }, "", 1, 0.5)).toEqual({ "": 1.5, Dev: 2 });
+    expect(stepActivity({ "": 0.5 }, "", -1, 0.5)).toBeUndefined();
   });
 
   it("a drag moves hours between two activities and keeps the total", () => {
     const sum = (h: Record<string, number>) => Object.values(h).reduce((x, y) => x + y, 0);
-    const out = dragActivities({ Dev: 4, Doc: 1 }, "Dev", "Doc", -1);
+    const out = dragActivities({ Dev: 4, Doc: 1 }, "Dev", "Doc", -1, 0.5);
     expect(out).toEqual({ Dev: 3.5, Doc: 1.5 });
     expect(sum(out)).toBe(5);
   });
 
   it("a drag stops when either activity would go below 0.5 h", () => {
     const h = { Dev: 4, Doc: 1 };
-    expect(dragSteps([h], "Dev", "Doc", 5)).toBe(1);
-    expect(dragSteps([h], "Dev", "Doc", -20)).toBe(-7);
-    expect(dragSteps([h], "Dev", "Doc", 1)).toBe(1);
+    expect(dragSteps([h], "Dev", "Doc", 5, 0.5)).toBe(1);
+    expect(dragSteps([h], "Dev", "Doc", -20, 0.5)).toBe(-7);
+    expect(dragSteps([h], "Dev", "Doc", 1, 0.5)).toBe(1);
   });
 
   it("with repeat, a drag stops when any target would hit the limit", () => {
     const origin = { Dev: 4, Doc: 3 };
     const tight = { Dev: 2, Doc: 1 };
-    expect(dragSteps([origin, tight], "Dev", "Doc", 4)).toBe(1);
-    expect(dragSteps([origin, tight], "Dev", "Doc", -4)).toBe(-3);
+    expect(dragSteps([origin, tight], "Dev", "Doc", 4, 0.5)).toBe(1);
+    expect(dragSteps([origin, tight], "Dev", "Doc", -4, 0.5)).toBe(-3);
+  });
+});
+
+describe("steps in days (048/FR-007)", () => {
+  it("a notch changes the activity by 0.1 d, without float noise", () => {
+    expect(stepActivity({ Dev: 0.2, Doc: 1 }, "Dev", 1, 0.1)).toEqual({ Dev: 0.3, Doc: 1 });
+    expect(stepActivity({ Dev: 0.5 }, "Dev", -1, 0.1)).toEqual({ Dev: 0.4 });
+    expect(stepActivity({ Dev: 0.3 }, "Dev", 3, 0.1)).toEqual({ Dev: 0.6 });
+  });
+
+  it("the smallest value is one step: 0.1 d", () => {
+    expect(stepActivity({ Dev: 0.1, Doc: 1 }, "Dev", -1, 0.1)).toBeUndefined();
+    expect(stepActivity({ Dev: 0.3, Doc: 1 }, "Dev", -5, 0.1)).toEqual({ Dev: 0.1, Doc: 1 });
+  });
+
+  it("a drag snaps to 0.1 d and stops at 0.1 d", () => {
+    const h = { Dev: 0.7, Doc: 0.3 };
+    expect(dragSteps([h], "Dev", "Doc", 5, 0.1)).toBe(2);
+    expect(dragSteps([h], "Dev", "Doc", -20, 0.1)).toBe(-6);
+    const out = dragActivities(h, "Dev", "Doc", 2, 0.1);
+    expect(out).toEqual({ Dev: 0.9, Doc: 0.1 });
+    expect(dragActivities({ Dev: 0.73, Doc: 0.3 }, "Dev", "Doc", 1, 0.1)).toEqual({
+      Dev: 0.8,
+      Doc: 0.2,
+    });
+  });
+
+  it("a drag snaps to 0.5 h in hours", () => {
+    expect(dragActivities({ Dev: 4.2, Doc: 1 }, "Dev", "Doc", 1, 0.5)).toEqual({
+      Dev: 4.5,
+      Doc: 0.5,
+    });
   });
 });
 
@@ -380,7 +412,7 @@ describe("activity sets of every process (plan Check 7)", () => {
     it(`${name}: a drag keeps the total and a step on each activity is written as typed`, () => {
       const hours = Object.fromEntries(activities.map((a) => [a, 4]));
       const sprint = cap("A", "A1", "2026-12-14", "2026-12-25", { juan: hours });
-      const next = stepActivity(hours, activities[0]!, 1)!;
+      const next = stepActivity(hours, activities[0]!, 1, 0.5)!;
       const out = capacityDiff({
         sprints: [sprint],
         edits: { hours: { juan: { "A/A1": next } } },

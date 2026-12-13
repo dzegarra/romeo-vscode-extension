@@ -232,6 +232,25 @@ describe("capacitySettings (035/FR-005)", () => {
     });
   });
 
+  it("cleans the unit fields (048/FR-009): unknown unit, bad target, long names", () => {
+    const msg = parsePlannerMessage({
+      type: "capacitySettings",
+      value: {
+        mode: "pbiEstimates",
+        timeUnit: "weeks",
+        dailyTarget: -1,
+        estimateUnit: { plural: "  story points and more words ", short: " SPSPSPSP " },
+      },
+    });
+    expect(msg).toMatchObject({
+      type: "capacitySettings",
+      value: { estimateUnit: { plural: "story points and mor", short: "SPSPSP" } },
+    });
+    const value = (msg as unknown as { value: Record<string, unknown> }).value;
+    expect(value).not.toHaveProperty("timeUnit");
+    expect(value).not.toHaveProperty("dailyTarget");
+  });
+
   it("refuses a value that is not an object", () => {
     expect(parsePlannerMessage({ type: "capacitySettings", value: "x" })).toBeUndefined();
     expect(parsePlannerMessage({ type: "capacitySettings" })).toBeUndefined();

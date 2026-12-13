@@ -165,25 +165,31 @@ export function totalsOf(input: {
 
 // ---- Edit steps and limits (FR-006, FR-007)
 
-/** One step of a drag, a wheel notch or a key, in hours per day. */
-export const STEP = 0.5;
-/** A drag leaves no activity below this. */
-export const MIN_HOURS = 0.5;
-
-const toStep = (v: number): number => Math.round(v / STEP) * STEP;
+/**
+ * The step of a drag, a wheel notch or a key is the time unit's (`units.time.step`: 0.5 hours, 0.1 days); it is
+ * also the smallest value an activity keeps (FR-007).
+ */
+const toStep = (v: number, step: number): number => Math.round(v / step) * step;
+/** Rounds away the float noise of multiples of 0.1 (0.1 × 3 = 0.30000000000000004). */
+const tidy = (v: number): number => Math.round(v * 1000) / 1000;
 
 /**
  * A wheel notch or ↑/↓ (FR-007): the activity changes by `notches` steps and the sprint's total with it; a
- * decrease stops at MIN_HOURS (Delete or the exact-hours card remove an activity). Undefined when nothing
- * changes (a decrease of an activity the sprint lacks, or one already at or below MIN_HOURS).
+ * decrease stops at `step` (Delete or the exact-value card remove an activity). Undefined when nothing
+ * changes (a decrease of an activity the sprint lacks, or one already at or below `step`).
  */
-export function stepActivity(hours: Hours, activity: string, notches: number): Hours | undefined {
+export function stepActivity(
+  hours: Hours,
+  activity: string,
+  notches: number,
+  step: number,
+): Hours | undefined {
   const has = activity in hours;
   if (!has && notches < 0) return undefined;
   const was = hours[activity] ?? 0;
-  if (notches < 0 && was <= MIN_HOURS) return undefined;
-  let next = toStep(was + notches * STEP);
-  if (notches < 0) next = Math.max(next, MIN_HOURS);
+  if (notches < 0 && was <= step) return undefined;
+  let next = tidy(toStep(was + notches * step, step));
+  if (notches < 0) next = Math.max(next, step);
   if (next === was) return undefined;
   return { ...hours, [activity]: next };
 }
@@ -199,32 +205,39 @@ export function removeActivity(hours: Hours, activity: string): Hours | undefine
 /**
  * How many steps a drag of the boundary between `left` and `right` may take (FR-006, FR-009): `wanted` steps
  * (positive: `left` grows, `right` shrinks), cut so that no sprint in `sprints` (the one edited and its repeat
- * targets) leaves either activity below 0.5 h. The sprint's total stays.
+ * targets) leaves either activity below `step`. The sprint's total stays.
  */
 export function dragSteps(
   sprints: readonly Hours[],
   left: string,
   right: string,
   wanted: number,
+  step: number,
 ): number {
   let steps = wanted;
   for (const h of sprints) {
     const l = h[left] ?? 0;
     const r = h[right] ?? 0;
     const toward = steps > 0 ? r : l;
-    const room = Math.max(0, Math.floor((toward - Math.min(MIN_HOURS, toward)) / STEP + 1e-9));
+    const room = Math.max(0, Math.floor((toward - Math.min(step, toward)) / step + 1e-9));
     steps = steps > 0 ? Math.min(steps, room) : -Math.min(-steps, room);
   }
   return steps;
 }
 
 /** Moves `steps` steps from `right` to `left` (negative: the other way); the total is kept. */
-export function dragActivities(hours: Hours, left: string, right: string, steps: number): Hours {
+export function dragActivities(
+  hours: Hours,
+  left: string,
+  right: string,
+  steps: number,
+  step: number,
+): Hours {
   if (steps === 0) return { ...hours };
   return {
     ...hours,
-    [left]: toStep((hours[left] ?? 0) + steps * STEP),
-    [right]: toStep((hours[right] ?? 0) - steps * STEP),
+    [left]: tidy(toStep((hours[left] ?? 0) + steps * step, step)),
+    [right]: tidy(toStep((hours[right] ?? 0) - steps * step, step)),
   };
 }
 

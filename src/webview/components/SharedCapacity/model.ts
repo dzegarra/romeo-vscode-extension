@@ -2,6 +2,7 @@
 // host's data and the screen draws. Positions are days (`Day`); an end is exclusive. Pure.
 import type { Cadence } from "../../../core/planner/cadences.ts";
 import type { Day } from "../../../core/planner/dates.ts";
+import type { CapacityUnits } from "../../../core/planner/people/units.ts";
 
 /** One activity's hours in a day or a team sprint; `key` "" is the unassigned activity. */
 export interface Segment {
@@ -172,8 +173,10 @@ export interface SharedModel {
   unplanned: number;
   /** The working days of the weeks ("Monday"…), to count days. */
   workingDays?: readonly string[];
-  /** The daily target in hours (`planner.dailyTarget`): the dashed line and the scale (FR-002). */
+  /** The daily target in the project's time unit (`dailyTarget` of `planner.capacity`, 048): the dashed line and the scale (FR-002). */
   dailyTarget: number;
+  /** The project's units (048): "h" or "d" in the labels, and the step; none: hours. */
+  units?: CapacityUnits;
   /** The key that repeats a step on the same day of the other team sprints (`planner.repeatModifier`, FR-021); default Ctrl. */
   repeatModifier?: "ctrl" | "alt" | "shift";
   /** The activities in the process's order, then any others in use; "" (unassigned) is grey. */
@@ -221,8 +224,11 @@ export function repeatReadout(input: {
   targets: number;
   skipped: number;
   sign?: 1 | -1;
+  /** The project's time unit and step; default hours, 0.5. */
+  time?: Pick<CapacityUnits["time"], "short" | "step">;
 }): string {
   const { labels, targets, skipped, sign } = input;
+  const { short, step } = input.time ?? { short: "h", step: 0.5 };
   const dir = labels.length > 1 ? "" : sign === 1 ? "+" : sign === -1 ? "−" : "±";
   const name = labels.join(" ⇄ ");
   const count =
@@ -230,7 +236,7 @@ export function repeatReadout(input: {
       ? "no other sprint on this day"
       : `${String(targets)} ${targets === 1 ? "sprint" : "sprints"}`;
   const skip = skipped > 0 ? ` · ${String(skipped)} skipped` : "";
-  return `${name} ${dir}0.5 h/day · ${count}${skip}`;
+  return `${name} ${dir}${String(step)} ${short}/day · ${count}${skip}`;
 }
 
 /** What a typed hours field says: a number from 0 to 24 (a comma is a point); `undefined` when it is not one. */

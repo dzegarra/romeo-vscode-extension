@@ -137,6 +137,7 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
     unplanned: 0,
     repeatModifier: data.repeatModifier,
     dailyTarget: data.dailyTarget,
+    ...(data.units ? { units: data.units } : {}),
     activities: [],
   };
   if (visible.length === 0) return empty;

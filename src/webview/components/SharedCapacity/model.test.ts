@@ -88,6 +88,17 @@ describe("repeatReadout (FR-009)", () => {
       "Development ±0.5 h/day · 1 sprint · 1 skipped",
     );
   });
+  it("takes the unit and the step of the project (048)", () => {
+    expect(
+      repeatReadout({
+        labels: ["Development"],
+        targets: 2,
+        skipped: 0,
+        sign: 1,
+        time: { short: "d", step: 0.1 },
+      }),
+    ).toBe("Development +0.1 d/day · 2 sprints");
+  });
   it("names both activities of a drag, and the case of no target", () => {
     expect(repeatReadout({ labels: ["Development", "Testing"], targets: 2, skipped: 0 })).toBe(
       "Development ⇄ Testing 0.5 h/day · 2 sprints",
