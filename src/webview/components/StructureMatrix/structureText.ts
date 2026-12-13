@@ -46,9 +46,14 @@ export function describeCell(
   const has = (k: MarkKind) => kinds.includes(k);
   const n = row.name;
   const through = owner?.name ?? "a parent";
+  const backlogLine = `Backlog iteration of ${team}: the root of its backlog. Its sprints are chosen under it, and items here with no sprint wait in its backlog.`;
+  const defaultLine =
+    mode === "areas"
+      ? `Default area of ${team}: work items it creates get this area.`
+      : `Default iteration of ${team}: work items it creates get this iteration.`;
   const extras = [
-    ...(has("backlog") ? ["its backlog iteration"] : []),
-    ...(has("default") ? ["new items go here"] : []),
+    ...(has("backlog") ? [backlogLine] : []),
+    ...(has("default") ? [defaultLine] : []),
   ];
   const dates = formatRange(row.start, row.finish);
   let primary: string | undefined;
@@ -60,12 +65,7 @@ export function describeCell(
   else if (has("current")) primary = `${team} follows ${n} (current)`;
   else if (has("selected")) primary = `${team} follows ${n}`;
   if (primary) return [primary, ...(dates && !owner ? [dates] : []), ...extras];
-  if (has("backlog"))
-    return [
-      `${n} is ${team}'s backlog iteration`,
-      ...(has("default") ? ["new items go here"] : []),
-    ];
-  if (has("default")) return [`${team}'s new items go to ${n}`];
+  if (extras.length > 0) return extras;
   return [mode === "areas" ? `${team} doesn't own ${n}` : `${team} doesn't follow ${n}`];
 }
 

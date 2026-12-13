@@ -296,9 +296,9 @@ export const TeamFieldNotArea: Story = {
   },
 };
 
-/** The setting "team colours" off: every column uses the one accent. */
-export const TeamColoursOff: Story = {
-  args: { corner: "Area", mode: "areas", teams: TEAMS, rows: AREAS, teamColours: false },
+/** The tree column made wider (the page keeps the width the user drags to). */
+export const WideTreeColumn: Story = {
+  args: { corner: "Iteration", teams: TEAMS, rows: ITERATIONS, treeWidth: 360 },
 };
 
 /** The header's "…" slot (the links are the page's): shows on hover and focus of a header. */

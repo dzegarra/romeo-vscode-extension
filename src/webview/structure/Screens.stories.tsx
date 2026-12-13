@@ -22,12 +22,10 @@ function Screen({
   messages,
   tab,
   showPast,
-  onlyHints,
 }: {
   messages: StructureHostMessage[];
   tab?: "iterations" | "areas";
   showPast?: boolean;
-  onlyHints?: boolean;
 }) {
   useState(installApi);
   useEffect(() => {
@@ -38,7 +36,6 @@ function Screen({
       <App
         {...(tab ? { initialTab: tab } : {})}
         {...(showPast !== undefined ? { initialShowPast: showPast } : {})}
-        {...(onlyHints !== undefined ? { initialOnlyHints: onlyHints } : {})}
       />
     </div>
   );
@@ -58,22 +55,11 @@ const model = (m: StructureModel, seq = 0): StructureHostMessage => ({
   seq,
   model: m,
 });
-const READY: StructureHostMessage[] = [CONN, { type: "settings", teamColours: true }, model(MODEL)];
+const READY: StructureHostMessage[] = [CONN, model(MODEL)];
 
 export const Ready: Story = { args: { messages: READY } };
 export const ShowPastOn: Story = { args: { messages: READY, showPast: true } };
-export const TeamColoursOff: Story = {
-  args: { messages: [CONN, { type: "settings", teamColours: false }, model(MODEL)] },
-};
 export const AreasTab: Story = { args: { messages: READY, tab: "areas" } };
-export const AreasTeamColoursOff: Story = {
-  args: {
-    messages: [CONN, { type: "settings", teamColours: false }, model(MODEL)],
-    tab: "areas",
-  },
-};
-export const OnlyHintsIterations: Story = { args: { messages: READY, onlyHints: true } };
-export const OnlyHintsAreas: Story = { args: { messages: READY, tab: "areas", onlyHints: true } };
 export const AreasTeamFieldNotArea: Story = {
   args: {
     messages: [

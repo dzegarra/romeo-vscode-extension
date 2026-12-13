@@ -38,7 +38,6 @@ describe("StructurePanel (049 T007)", () => {
     fake.send({ type: "ready" });
     await Promise.resolve();
     expect(fake.posted).toContainEqual({ type: "connection", signedIn: true, project: "P" });
-    expect(fake.posted).toContainEqual({ type: "settings", teamColours: true });
     fake.send({ type: "refresh" });
     fake.send({ type: "openLink", target: "teamAreas" }); // no teamId: dropped
     await Promise.resolve();

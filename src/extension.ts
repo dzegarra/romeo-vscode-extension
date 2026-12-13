@@ -2271,8 +2271,6 @@ export function activate(context: vscode.ExtensionContext): void {
   const structurePanel = new StructurePanel({
     createPanel: createStructurePanel(context.extensionUri),
     model: () => structureStore.model(),
-    teamColours: () =>
-      vscode.workspace.getConfiguration("romeo-azdo").get<boolean>("structure.teamColours", true),
     measures: viewMeasures,
     connection: () => {
       const c = connection.ready?.connection;
@@ -2308,10 +2306,6 @@ export function activate(context: vscode.ExtensionContext): void {
       if (structurePanel.visible) structurePanel.update();
     }),
     connection.onDidChange(() => structureStore.projectChanged()),
-    vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("romeo-azdo.structure.teamColours") && structurePanel.visible)
-        structurePanel.update();
-    }),
   );
   registerStructureCommand(context, { panel: structurePanel });
   if (statusBarSettings().enabled) {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { areaRows, type AreaTreeNode } from "./areas";
-import { onlyHints } from "./rows";
 import { structureFixture } from "./structureFixture";
 import type { TeamInput } from "./teams";
 
@@ -144,22 +143,5 @@ describe("areaRows hints", () => {
     expect(rowOf(rows, "Web").hint).toEqual({ kind: "shared", teams: 2 });
     expect(rowOf(rows, "Admin").hint).toEqual({ kind: "shared", teams: 2 });
     expect(rowOf(rows, "Docs").hint).toBeUndefined();
-  });
-});
-
-describe("onlyHints", () => {
-  it("keeps the rows with a hint and their ancestors, not siblings or descendants", () => {
-    const { rows } = areaRows(tree, [
-      team("a", [["P\\Web", true]]),
-      team("b", [["P\\Web\\Admin", false]]),
-      team("c", [["P", false]]),
-    ]);
-    // Ops: owned by none (c lists P without children); Admin shared; Web has no hint
-    expect(onlyHints(rows).map((r) => r.name)).toEqual(["P", "Web", "Admin", "Ops"]);
-  });
-
-  it("returns nothing when no row has a hint", () => {
-    const { rows } = areaRows(tree, [team("a", [["P", true]])]);
-    expect(onlyHints(rows)).toEqual([]);
   });
 });

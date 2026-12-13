@@ -1,11 +1,21 @@
-import { useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import type { MarkKind, TeamColumn, TreeRow } from "../../../core/structure/model.ts";
-import { useTeamPaints } from "../../teamPalette.tsx";
 import { Badge } from "../Badge/Badge.tsx";
 import { cx } from "../cx.ts";
 import { HoverCardHost, type HoverTarget } from "../HoverCardHost/HoverCardHost.tsx";
 import { Glyph } from "../icons.tsx";
+import { useTeamPaints } from "../../teamPalette.tsx";
 import { StructureMark } from "../StructureMark/StructureMark.tsx";
+import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import s from "./StructureMatrix.module.css";
 import {
   describeCell,
@@ -25,8 +35,6 @@ export interface StructureMatrixProps {
   corner: string;
   /** What the rows are: the words of the tooltips. */
   mode: MatrixMode;
-  /** Each column in its team colour (the one palette of every view); off: one accent. Default on. */
-  teamColours?: boolean;
   /** The keys of the folded rows, when the page keeps them; without it the matrix keeps its own. */
   folded?: ReadonlySet<string>;
   /** Folded at first, when the matrix keeps its own. */
@@ -39,14 +47,18 @@ export interface StructureMatrixProps {
   maxHeight?: number | string;
   /** Tooltips on hover and focus; Options > hover cards off turns them off. Default on. */
   tooltips?: boolean;
+  /** The width of the tree column in px, when the page keeps it; without it the matrix keeps its own. */
+  treeWidth?: number;
+  /** The tree column was resized (on release of the drag, or per arrow key). */
+  onTreeWidth?: (px: number) => void;
 }
 
 const EMPTY: readonly MarkKind[] = [];
 const SEP = "\u001f";
-
-/** The colour of a column: the user's own, else the palette's. */
-const paintOf = (p: { colour: number; override?: string }) =>
-  p.override ?? `var(--team-${p.colour})`;
+const TREE_DEFAULT = 256;
+const TREE_MIN = 160;
+const TREE_MAX = 640;
+const clampTree = (px: number) => Math.round(Math.min(TREE_MAX, Math.max(TREE_MIN, px)));
 
 /**
  * The matrix of the project-structure panel (049): the tree on the left, one column per team, a
@@ -60,13 +72,14 @@ export function StructureMatrix({
   teams,
   corner,
   mode,
-  teamColours = true,
   folded,
   defaultFolded,
   onToggle,
   headerMenu,
   maxHeight,
   tooltips = true,
+  treeWidth,
+  onTreeWidth,
 }: StructureMatrixProps) {
   const area = useRef<HTMLDivElement>(null);
   const [own, setOwn] = useState<ReadonlySet<string>>(defaultFolded ?? new Set());
@@ -81,8 +94,48 @@ export function StructureMatrix({
     },
     [shut, folded, onToggle],
   );
+  // Each badge in its team colour, distinct within the columns (the one palette of every view).
   const paints = useTeamPaints(teams.map((t) => t.name));
-  const colours = teams.map((_, i) => (teamColours && paints[i] ? paintOf(paints[i]) : undefined));
+  // The tree column's width: the page's, else the matrix's own; a drag shows live and saves on release.
+  const [ownWidth, setOwnWidth] = useState(TREE_DEFAULT);
+  const [dragWidth, setDragWidth] = useState<number | undefined>();
+  const width = dragWidth ?? treeWidth ?? ownWidth;
+  const commitWidth = (px: number) => {
+    const w = clampTree(px);
+    if (treeWidth === undefined) setOwnWidth(w);
+    onTreeWidth?.(w);
+  };
+  const startDrag = (e: PointerEvent<HTMLSpanElement>) => {
+    e.preventDefault();
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    const x0 = e.clientX;
+    const w0 = width;
+    let last = w0;
+    const move = (ev: globalThis.PointerEvent) => {
+      last = clampTree(w0 + ev.clientX - x0);
+      setDragWidth(last);
+    };
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      setDragWidth(undefined);
+      commitWidth(last);
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
+  const keyResize = (e: KeyboardEvent<HTMLSpanElement>) => {
+    const step = e.shiftKey ? 48 : 16;
+    if (e.key === "ArrowLeft") commitWidth(width - step);
+    else if (e.key === "ArrowRight") commitWidth(width + step);
+    else if (e.key === "Home") commitWidth(TREE_MIN);
+    else if (e.key === "End") commitWidth(TREE_MAX);
+    else return;
+    e.preventDefault();
+  };
 
   // The rows that show: a folded row hides everything deeper until the next row at its depth.
   const visible = useMemo(() => {
@@ -153,7 +206,7 @@ export function StructureMatrix({
       className={s.root}
       style={
         {
-          gridTemplateColumns: `var(--structure-tree, 256px) repeat(${teams.length}, var(--structure-col, 84px))`,
+          gridTemplateColumns: `${width}px repeat(${teams.length}, var(--structure-col, 126px))`,
           ...(maxHeight === undefined ? {} : { maxHeight }),
         } as CSSProperties
       }
@@ -162,6 +215,19 @@ export function StructureMatrix({
       <div role="row" className={s.row}>
         <div role="columnheader" className={cx(s.cell, s.corner)}>
           {corner}
+          <span
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={`Resize the ${corner} column`}
+            aria-valuenow={width}
+            aria-valuemin={TREE_MIN}
+            aria-valuemax={TREE_MAX}
+            tabIndex={0}
+            className={cx(s.resize, dragWidth !== undefined && s.resizing)}
+            onPointerDown={startDrag}
+            onKeyDown={keyResize}
+            onDoubleClick={() => commitWidth(TREE_DEFAULT)}
+          />
         </div>
         {teams.map((team, i) => (
           <div
@@ -169,19 +235,27 @@ export function StructureMatrix({
             role="columnheader"
             tabIndex={0}
             className={cx(s.cell, s.head)}
-            style={colours[i] ? ({ "--tc": colours[i] } as CSSProperties) : undefined}
             data-tip="structure"
             data-key={`h${SEP}${team.id}`}
           >
-            <span className={s.teamName}>
+            <span className={s.badgeLine}>
+              <TeamBadge
+                name={team.name}
+                size="sm"
+                hint={false}
+                {...(paints[i] ? { colour: paints[i].colour } : {})}
+                {...(paints[i]?.override ? { override: paints[i].override } : {})}
+              />
+              {team.yours && <span className={s.you}>Your team</span>}
               {team.status === "unreadable" && (
                 <span className={s.warn}>
                   <Glyph name="alert-triangle" size={12} />
                 </span>
               )}
+            </span>
+            <span className={s.teamName}>
               <span className={s.ellipsis}>{team.name}</span>
             </span>
-            {team.yours && <span className={s.you}>Your team</span>}
             {team.status === "notSetUp" && (
               <span className={s.sub}>
                 <span className={s.dotted}>Not set up</span>
@@ -233,17 +307,9 @@ export function StructureMatrix({
                 <Badge tone="hint">Shared by {row.hint.teams} teams</Badge>
               )}
             </div>
-            {teams.map((team, i) => {
-              const style = colours[i] ? ({ "--tc": colours[i] } as CSSProperties) : undefined;
+            {teams.map((team) => {
               if (team.status === "unreadable")
-                return (
-                  <div
-                    key={team.id}
-                    role="gridcell"
-                    className={cx(s.cell, s.unread)}
-                    style={style}
-                  />
-                );
+                return <div key={team.id} role="gridcell" className={cx(s.cell, s.unread)} />;
               const kinds = row.marks[team.id] ?? EMPTY;
               const nextRow = next === undefined ? undefined : rows[next];
               const end = !nextRow?.marks[team.id]?.includes("inherited");
@@ -259,7 +325,6 @@ export function StructureMatrix({
                   key={team.id}
                   role="gridcell"
                   className={s.cell}
-                  style={style}
                   data-tip="structure"
                   data-key={`c${SEP}${team.id}${SEP}${row.key}`}
                 >

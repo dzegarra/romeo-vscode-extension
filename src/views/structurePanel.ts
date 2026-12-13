@@ -39,8 +39,6 @@ export interface StructurePanelDeps {
   model?: () => StructureModel | undefined;
   /** Signed in or not, and the project when there is one. */
   connection?: () => { signedIn: boolean; project?: string };
-  /** The setting `romeo-azdo.structure.teamColours`; absent: on. */
-  teamColours?: () => boolean;
   /** A validated page message other than `ready`. */
   onMessage?: (message: Exclude<StructureMessage, { type: "ready" }>) => void;
   /** Opens a web address in the browser (the host: `vscode.env.openExternal`). */
@@ -105,7 +103,6 @@ export class StructurePanel implements Disposable {
       signedIn: c.signedIn,
       ...(c.project ? { project: c.project } : {}),
     });
-    this.post({ type: "settings", teamColours: this.deps.teamColours?.() ?? true });
     const buildStart = performance.now();
     const model = this.deps.model?.();
     if (model) this.channel?.send(model, performance.now() - buildStart);

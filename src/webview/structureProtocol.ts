@@ -17,9 +17,7 @@ export type StructureHostMessage =
   | PageModelMessage
   | PageMeasureMessage
   | { type: "refreshing"; on: boolean }
-  | { type: "connection"; signedIn: boolean; project?: string }
-  /** The setting `romeo-azdo.structure.teamColours` (FR-018); sent with every update. */
-  | { type: "settings"; teamColours: boolean };
+  | { type: "connection"; signedIn: boolean; project?: string };
 
 /** Page → host. */
 export type StructureMessage =

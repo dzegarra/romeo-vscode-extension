@@ -10,7 +10,6 @@ import {
 } from "../components";
 import { Glyph } from "../components/icons.tsx";
 import { hidePast } from "../../core/structure/iterations.ts";
-import { onlyHints } from "../../core/structure/rows.ts";
 import type { MarkKind, StructureModel, TeamColumn } from "../../core/structure/model.ts";
 import type {
   StructureHostMessage,
@@ -20,8 +19,9 @@ import type {
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
 import { createPageStore, RenderCount, type PageStore } from "../pageStore.ts";
 
-// The project-structure page (049): a toolbar (tabs, Refresh, "Show past"), a legend and the
-// matrix of the open tab. The tab, "Show past" and the folded rows live in the webview state.
+// The project-structure page (049): a toolbar (tabs, Refresh, "Show past iterations"), a legend and
+// the matrix of the open tab. The tab, "Show past iterations", the folded rows and the width of the
+// tree column live in the webview state.
 
 const send = (m: StructureMessage): void => vsCodeApi().postMessage(m);
 
@@ -43,8 +43,6 @@ interface LegendItem {
 }
 const LEGENDS: Record<TabId, LegendItem[]> = {
   iterations: [
-    { kinds: ["selected"], text: "Follows this sprint" },
-    { kinds: ["selected", "current"], text: "Current sprint" },
     { kinds: ["backlog"], text: "Backlog iteration" },
     { kinds: ["default"], text: "Default iteration" },
   ],
@@ -126,9 +124,7 @@ const unreadable = (teams: readonly TeamColumn[]) =>
   teams.filter((t) => t.status === "unreadable").map((t) => t.name);
 
 /** `initialTab`, `initialShowPast`: what the page starts with (stories). */
-export function App(
-  props: { initialTab?: TabId; initialShowPast?: boolean; initialOnlyHints?: boolean } = {},
-) {
+export function App(props: { initialTab?: TabId; initialShowPast?: boolean } = {}) {
   const [page] = useState(() => createPageStore<StructureModel>((m) => vsCodeApi().postMessage(m)));
   return (
     <RenderCount id="StructureView">
@@ -140,28 +136,24 @@ export function App(
 function StructurePage({
   initialTab = "iterations",
   initialShowPast = false,
-  initialOnlyHints = false,
   page,
 }: {
   initialTab?: TabId;
   initialShowPast?: boolean;
-  initialOnlyHints?: boolean;
   page: PageStore<StructureModel>;
 }) {
   const model = page.usePage((m) => m);
   const [conn, setConn] = useState<Connection | undefined>();
   const [refreshing, setRefreshing] = useState(false);
-  const [teamColours, setTeamColours] = useState(true);
   const [state, update] = useVsCodeState<{
     tab: TabId;
     showPast: boolean;
-    onlyHints: boolean;
     foldedIterations: string[];
     foldedAreas: string[];
+    treeWidth?: number;
   }>({
     tab: initialTab,
     showPast: initialShowPast,
-    onlyHints: initialOnlyHints,
     foldedIterations: [],
     foldedAreas: [],
   });
@@ -174,7 +166,6 @@ function StructurePage({
         if (m?.type === "connection")
           setConn({ signedIn: m.signedIn, ...(m.project ? { project: m.project } : {}) });
         else if (m?.type === "refreshing") setRefreshing(m.on);
-        else if (m?.type === "settings") setTeamColours(m.teamColours);
       },
       [page],
     ),
@@ -187,9 +178,8 @@ function StructurePage({
   const section = model ? (tab === "iterations" ? model.iterations : model.areas) : undefined;
   const rows = useMemo(() => {
     if (!section) return [];
-    const shown = tab === "iterations" && !state.showPast ? hidePast(section.rows) : section.rows;
-    return state.onlyHints ? onlyHints(shown) : shown;
-  }, [section, tab, state.showPast, state.onlyHints]);
+    return tab === "iterations" && !state.showPast ? hidePast(section.rows) : section.rows;
+  }, [section, tab, state.showPast]);
   const foldedList = tab === "iterations" ? state.foldedIterations : state.foldedAreas;
   const folded = useMemo(() => new Set(foldedList), [foldedList]);
 
@@ -246,7 +236,8 @@ function StructurePage({
         teams={model.teams}
         corner={tab === "iterations" ? "Iteration" : "Area"}
         mode={tab}
-        teamColours={teamColours}
+        {...(state.treeWidth ? { treeWidth: state.treeWidth } : {})}
+        onTreeWidth={(treeWidth) => update({ treeWidth })}
         headerMenu={(team) => (
           <TeamLinksMenu
             teamName={team.name}
@@ -293,16 +284,11 @@ function StructurePage({
           <div className="st-tools">
             {tab === "iterations" ? (
               <Toggle
-                label="Show past"
+                label="Show past iterations"
                 checked={state.showPast}
                 onChange={(showPast) => update({ showPast })}
               />
             ) : null}
-            <Toggle
-              label="Only rows with a hint"
-              checked={state.onlyHints}
-              onChange={(v) => update({ onlyHints: v })}
-            />
             <span className="st-sp" />
             <span className="st-link">
               <Button

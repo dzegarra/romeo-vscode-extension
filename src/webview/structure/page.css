@@ -68,10 +68,9 @@ body {
   accent-color: var(--accent);
 }
 .st-legend {
-  --tc: var(--fg-muted);
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1\.5) var(--space-4);
+  gap: var(--space-3) var(--space-4);
   margin: 0;
   padding: 0 var(--space-3) var(--space-2);
   list-style: none;
@@ -124,7 +123,7 @@ body {
 /* The skeleton of the matrix while the first read runs. */
 .st-skel {
   display: grid;
-  grid-template-columns: var(--structure-tree, 256px) repeat(5, var(--structure-col, 84px));
+  grid-template-columns: var(--structure-tree, 256px) repeat(5, var(--structure-col, 126px));
   width: max-content;
 }
 .st-skel-head,

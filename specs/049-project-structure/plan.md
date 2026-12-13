@@ -134,14 +134,13 @@ interface StructureModel {
 - Command `romeo-azdo.structure.open`, "Show teams, areas and iterations", Romeo category; in the sidebar's `…` menu (`2_settings`, next to the Glossary).
 - Page → host: `ready`, `refresh`, `openLink { target: "projectIterations" | "projectAreas" | "teamIterations" | "teamAreas"; teamId? }`.
 - Host → page: `model { model: StructureModel }`, `refreshing { on: boolean }`.
-- Setting `romeo-azdo.structure.teamColours` (boolean, default true, FR-018); the host sends it with the model and resends on change.
-- Fold state, tab, "Show past" and "Only rows with a hint" live in the page's webview state (not settings).
+- Fold state, tab, "Show past iterations" and the tree column's width live in the page's webview state (not settings).
 
 ## Checks
 
 1. Scrum test project: open the panel; each team column matches its Iterations and Areas settings pages (SC-002).
 2. Repeat on Basic, Agile and CMMI; and on the Custom project for nested areas with inherited marks.
-3. A team created through the API shows "Not set up"; an area with no team shows "No team"; "Only rows with a hint" leaves only those rows.
+3. A team created through the API shows "Not set up"; an area with no team shows "No team".
 4. Request log: first open = 2 + 3 × teams (+1 if the team list was cold); close and reopen = 0; Refresh = full count again.
 5. Each link opens the right Azure DevOps page; select a sprint there, Refresh, the mark appears.
 6. With one team's reads failing (a fixture, or a team removed while the panel is open, then Refresh): "Couldn't read" on it and no all-team hints on that tab.

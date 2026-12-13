@@ -1267,13 +1267,6 @@
             },
             "markdownDescription": "Your own colour for a team's badge on the cards, as `#rrggbb`: `{ \"<team name>\": \"#rrggbb\" }`. The team names are listed in the Teams section of the glossary (Romeo: Open glossary). A team without an entry keeps the default palette colour. Team names ignore case; invalid entries are ignored."
           },
-          "romeo-azdo.structure.teamColours": {
-            "type": "boolean",
-            "default": true,
-            "scope": "window",
-            "order": 7,
-            "markdownDescription": "In the teams, areas and iterations panel, draw each team's column in its own colour. Off: one colour for all."
-          },
           "romeo-azdo.cards.ungrouped": {
             "type": "boolean",
             "default": true,
