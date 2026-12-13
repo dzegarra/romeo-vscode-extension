@@ -339,3 +339,5 @@ export { EditLockButton, type EditLockButtonProps } from "./EditLockButton/EditL
 export { DaysOffCalendar, type DaysOffCalendarProps } from "./DaysOffCalendar/DaysOffCalendar.tsx";
 export { SharedCapacity, type SharedCapacityProps } from "./SharedCapacity/SharedCapacity.tsx";
 export type { SharedModel, PersonRow } from "./SharedCapacity/model.ts";
+export { StructureMark, type StructureMarkProps } from "./StructureMark/StructureMark.tsx";
+export { StructureMatrix, type StructureMatrixProps } from "./StructureMatrix/StructureMatrix.tsx";

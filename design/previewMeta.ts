@@ -111,5 +111,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   Banner: { group: "Feedback", height: 150 },
   SprintOverlapNotice: { group: "Feedback", height: 200 },
   Fold: { group: "Rows", height: 160 },
+  StructureMark: { group: "Primitives", height: 120 },
+  StructureMatrix: { group: "Layout", height: 600, width: 640 },
   ViewState: { group: "Feedback", height: 340, width: 640 },
 };

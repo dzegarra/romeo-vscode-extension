@@ -71,6 +71,8 @@ export interface IterationRef {
 export interface TeamSettings {
   backlogIteration?: IterationRef;
   defaultIteration?: IterationRef | null;
+  /** `@currentIteration` when the default follows the current sprint; then `defaultIteration` is its value today. */
+  defaultIterationMacro?: string;
   bugsBehavior?: "off" | "asRequirements" | "asTasks";
   workingDays?: string[];
   backlogVisibilities?: Record<string, boolean>;
@@ -260,4 +262,15 @@ export interface PullRequestCommit {
   committer?: { name?: string; email?: string; date?: string };
   author?: { name?: string; email?: string; date?: string };
   comment?: string;
+}
+
+/** A node of the iteration tree (API-TEAM-20); `attributes` only when the node has dates. */
+export interface IterationNode {
+  id: number;
+  identifier: string;
+  name: string;
+  path?: string;
+  hasChildren: boolean;
+  attributes?: { startDate?: string; finishDate?: string };
+  children?: IterationNode[];
 }

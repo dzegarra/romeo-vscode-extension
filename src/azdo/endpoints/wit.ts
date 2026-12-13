@@ -1,6 +1,6 @@
 import { isAzdoError } from "../errors";
 import type { Gateway } from "../gateway";
-import type { ListAnswer, TypeCategory } from "../../core/answers";
+import type { IterationNode, ListAnswer, TypeCategory } from "../../core/answers";
 import type { DetailsError } from "../../core/details/inputs";
 import type { BatchItem } from "../batch";
 
@@ -491,16 +491,7 @@ export async function projectTags(
   return (a?.value ?? []).flatMap((t) => (typeof t.name === "string" ? [t.name] : []));
 }
 
-/** A node of the iteration tree (API-TEAM-20); `attributes` only when the node has dates. */
-export interface IterationNode {
-  id: number;
-  identifier: string;
-  name: string;
-  path?: string;
-  hasChildren: boolean;
-  attributes?: { startDate?: string; finishDate?: string };
-  children?: IterationNode[];
-}
+export type { IterationNode };
 
 /** The project's whole iteration tree with its dates, in one request (API-TEAM-20). */
 export async function iterationTree(

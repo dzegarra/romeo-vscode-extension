@@ -1,0 +1,196 @@
+/* The project-structure page (049): toolbar, tabs, legend and the matrix; tokens only. */
+:root {
+  --page: var(--vscode-editor-background);
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--page);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
+}
+
+.st-screen {
+  box-sizing: border-box;
+  min-height: 100%;
+  overflow: auto;
+}
+.st-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-right: var(--space-2);
+  border-bottom: 1px solid var(--hairline);
+}
+.st-tabs {
+  width: 240px;
+}
+.st-sp {
+  flex: 1;
+}
+.st-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  min-height: 28px;
+}
+.st-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.st-toggle:has(input:checked) {
+  color: var(--fg);
+}
+.st-toggle input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+.st-legend {
+  --tc: var(--fg-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1\.5) var(--space-4);
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  list-style: none;
+  font-size: var(--text-meta-size);
+  line-height: var(--text-meta-line);
+  color: var(--fg-muted);
+}
+.st-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+}
+.st-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 20px;
+}
+.st-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 var(--space-3) var(--space-2);
+  padding: var(--space-1\.5) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  font-size: var(--text-meta-size);
+  line-height: var(--text-meta-line);
+  color: var(--fg-muted);
+}
+.st-note svg {
+  flex: none;
+  color: var(--warning-fg);
+}
+.st-body {
+  border-top: 1px solid var(--hairline);
+}
+.st-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 360px;
+}
+
+/* The skeleton of the matrix while the first read runs. */
+.st-skel {
+  display: grid;
+  grid-template-columns: var(--structure-tree, 256px) repeat(5, var(--structure-col, 84px));
+  width: max-content;
+}
+.st-skel-head,
+.st-skel-tree,
+.st-skel-cell {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--hairline);
+}
+.st-skel-head {
+  height: 48px;
+  padding: 0 var(--space-2);
+  border-bottom-color: var(--hairline-strong);
+}
+.st-skel-tree,
+.st-skel-cell {
+  height: 28px;
+}
+.st-skel-cell {
+  justify-content: center;
+  border-left: 1px solid var(--hairline);
+}
+.st-bar,
+.st-pill {
+  background: var(--raised);
+}
+.st-bar {
+  height: 10px;
+  border-radius: var(--radius-xs);
+  width: 60%;
+}
+.st-bar-1 {
+  width: 50%;
+}
+.st-bar-2 {
+  width: 70%;
+}
+.st-bar-3 {
+  width: 85%;
+}
+.st-bar-4 {
+  width: 40%;
+}
+.st-skel-tree .st-bar {
+  width: 45%;
+}
+.st-skel-tree .st-bar-1 {
+  width: 35%;
+}
+.st-skel-tree .st-bar-2 {
+  width: 55%;
+}
+.st-skel-tree .st-bar-3 {
+  width: 40%;
+}
+.st-skel-tree .st-bar-4 {
+  width: 50%;
+}
+.st-skel-tree .st-bar-5 {
+  width: 30%;
+}
+.st-ind-1 {
+  padding-left: calc(var(--space-2) + var(--space-4));
+}
+.st-ind-2 {
+  padding-left: calc(var(--space-2) + 2 * var(--space-4));
+}
+.st-ind-0 {
+  padding-left: var(--space-2);
+}
+.st-pill {
+  width: 70%;
+  height: 18px;
+  border-radius: var(--radius-full);
+}
+
+.st-story-frame {
+  width: 600px;
+  max-width: 100%;
+  min-height: 420px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}

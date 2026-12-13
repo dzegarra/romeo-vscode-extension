@@ -61,9 +61,14 @@ import {
   cardSettings as readCardSettings,
   teamCapacity,
   teamDaysOff,
+  areaTree as readAreaTree,
+  teamFieldValues as readTeamFieldValues,
+  teamIterations as readTeamIterations,
+  teamSettings as readTeamSettings,
 } from "./azdo/endpoints/work";
 import {
   imageAsDataUri,
+  iterationTree as readIterationTree,
   projectTags as readProjectTags,
   projectFields as readProjectFields,
   typeFields as readTypeFields,
@@ -138,6 +143,10 @@ import { GlossaryStore } from "./store/glossaryStore";
 import { GlossaryPanel } from "./views/glossaryPanel";
 import { createGlossaryPanel } from "./views/glossaryPanelHost";
 import { registerGlossaryCommand } from "./commands/glossary";
+import { StructureStore } from "./store/structureStore";
+import { StructurePanel } from "./views/structurePanel";
+import { createStructurePanel } from "./views/structurePanelHost";
+import { registerStructureCommand } from "./commands/structure";
 import { createDetailsFlows } from "./views/detailsTargets";
 import {
   checkOutBranch,
@@ -2238,6 +2247,61 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
   );
   registerGlossaryCommand(context, { panel: glossaryPanel });
+  // The project structure (049): one tab; reads only while it is visible (FR-015).
+  const structureKey = (org: string, project: string) => {
+    const c = connection.ready?.connection;
+    return { org, project, projectId: c && project === c.project ? c.projectId : "" };
+  };
+  const structureStore = new StructureStore({
+    connection: () => connection.ready?.connection,
+    projectTeams: async (org, project) => teams.allTeams(structureKey(org, project)),
+    myTeamIds: async (org, project) =>
+      (await teams.myTeams(structureKey(org, project))).map((t) => t.id),
+    iterationTree: (org, project) =>
+      withFeature("structure", () => readIterationTree(gateway, org, project)),
+    areaTree: (org, project) => withFeature("structure", () => readAreaTree(gateway, org, project)),
+    teamSettings: (org, project, team) =>
+      withFeature("structure", () => readTeamSettings(gateway, org, project, team)),
+    teamFieldValues: (org, project, team) =>
+      withFeature("structure", () => readTeamFieldValues(gateway, org, project, team)),
+    teamIterations: (org, project, team) =>
+      withFeature("structure", () => readTeamIterations(gateway, org, project, team)),
+  });
+  const structurePanel = new StructurePanel({
+    createPanel: createStructurePanel(context.extensionUri),
+    model: () => structureStore.model(),
+    teamColours: () =>
+      vscode.workspace.getConfiguration("romeo-azdo").get<boolean>("structure.teamColours", true),
+    measures: viewMeasures,
+    connection: () => {
+      const c = connection.ready?.connection;
+      return { signedIn: connection.ready !== undefined, ...(c ? { project: c.project } : {}) };
+    },
+    onMessage: (m) => {
+      if (m.type === "refresh") {
+        structurePanel.setRefreshing(true);
+        const done = structureStore.onDidChange(() => {
+          if (structureStore.model()?.iterations.state === "loading") return;
+          done.dispose();
+          structurePanel.setRefreshing(false);
+        });
+        structureStore.refresh();
+      }
+      // openLink: TODO T015 (web addresses of the settings pages).
+    },
+  });
+  context.subscriptions.push(
+    structurePanel,
+    structureStore.onDidChange(() => {
+      if (structurePanel.visible) structurePanel.update();
+    }),
+    connection.onDidChange(() => structureStore.projectChanged()),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("romeo-azdo.structure.teamColours") && structurePanel.visible)
+        structurePanel.update();
+    }),
+  );
+  registerStructureCommand(context, { panel: structurePanel });
   if (statusBarSettings().enabled) {
     void gitState.start();
     statusBar.start();
@@ -3076,6 +3140,7 @@ export function activate(context: vscode.ExtensionContext): void {
       detailsStore.clear();
       processes.clear();
       teams.clear();
+      if (structurePanel.isOpen) structureStore.refresh(); // FR-013
       timelineController.refreshPeople();
       teamWork.refresh({ wait: true });
       branches.clear();
