@@ -1,0 +1,257 @@
+.root {
+  display: grid;
+  position: relative;
+  overflow: auto;
+  scrollbar-width: thin;
+  border-top: 1px solid var(--hairline);
+  background: var(--page, var(--bg));
+  color: var(--fg);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.row {
+  display: contents;
+}
+.cell {
+  box-sizing: border-box;
+  min-width: 0;
+  height: 28px;
+  border-left: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.body:hover > .cell {
+  background: var(--raised-hover);
+}
+.unread {
+  background: color-mix(in oklab, transparent, var(--fg) 5%);
+}
+.body:hover > .unread {
+  background: var(--raised-hover);
+}
+
+/* The header row and the tree column stay put; a shadow on their edge while content is under them. */
+.head,
+.corner {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: auto;
+  min-height: 48px;
+  background: var(--page, var(--bg));
+  border-bottom-color: var(--hairline-strong);
+}
+.tree,
+.corner {
+  position: sticky;
+  left: 0;
+  border-left: 0;
+  border-right: 1px solid var(--hairline-strong);
+  background: var(--page, var(--bg));
+}
+.tree {
+  z-index: 1;
+}
+.corner {
+  z-index: 3;
+  overflow: visible;
+  padding: 0 var(--space-2) var(--space-2) var(--space-3);
+  display: flex;
+  align-items: flex-end;
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  color: var(--fg-muted);
+}
+/* The tree column's right edge: drag (or arrow keys) to resize it; double-click resets it. */
+.resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -4px;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 1;
+}
+.resize::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 1px;
+  background: transparent;
+}
+.resize:hover::after,
+.resize:focus-visible::after,
+.resizing::after {
+  background: var(--focus, var(--accent));
+}
+.resize:focus-visible {
+  outline: none;
+}
+
+.root[data-y] .head,
+.root[data-y] .corner {
+  box-shadow: var(--shadow-card);
+}
+.root[data-x] .tree,
+.root[data-x] .corner {
+  box-shadow: var(--shadow-card);
+}
+.body:hover > .tree {
+  background: var(--raised-hover);
+}
+
+.tree {
+  --indent: 14px;
+  padding-left: calc(var(--space-1\.5) + var(--depth, 0) * var(--indent));
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-right: var(--space-2);
+  color: var(--fg);
+}
+.parent {
+  color: var(--fg-muted);
+}
+.past {
+  color: var(--fg-subtle);
+}
+.fold {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--fg-subtle);
+}
+.foldButton {
+  all: unset;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+.foldButton:hover {
+  color: var(--fg);
+}
+.foldButton:focus-visible {
+  outline: 1px solid var(--focus, var(--accent));
+}
+.ellipsis {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: none;
+}
+.dates {
+  flex: none;
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  color: var(--fg-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A team header: its badge (and "Your team"), the name, then a state. */
+.head {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--space-0\.5);
+  padding: var(--space-2) var(--space-2) var(--space-1\.5);
+  place-items: initial;
+}
+.head:hover,
+.head:focus-within,
+.head:has([data-open]) {
+  padding-right: calc(var(--space-2) + 24px); /* the "…" button never sits on the name */
+}
+.head:hover,
+.head:focus-visible {
+  background: var(--raised-hover);
+}
+.head:focus-visible {
+  outline: 1px solid var(--focus, var(--accent));
+  outline-offset: -1px;
+}
+.badgeLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  min-width: 0;
+  height: 16px;
+}
+.teamName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font: 500 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  text-transform: none;
+}
+.warn {
+  display: inline-flex;
+  color: var(--warning-fg);
+}
+.you,
+.sub {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  white-space: nowrap;
+  color: var(--fg-subtle);
+}
+.you {
+  color: var(--fg-muted);
+}
+.sub {
+  color: var(--fg-muted);
+}
+.dotted {
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  color: var(--fg-subtle);
+}
+.more {
+  position: absolute;
+  top: var(--space-0\.5);
+  right: var(--space-0\.5);
+  opacity: 0;
+}
+.head:hover .more,
+.head:focus-within .more,
+.more:has([data-open]) {
+  opacity: 1;
+}
+
+.tip {
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  color: var(--fg);
+}
+.tip p {
+  margin: 0;
+}
+.tip p + p {
+  margin-top: var(--space-1);
+}
+.key {
+  color: var(--fg-muted);
+}
+
+:global(
+    :is(
+      .vscode-high-contrast,
+      .vscode-high-contrast-light,
+      [data-contrast="high"],
+      [data-theme^="hc"]
+    )
+  )
+  .cell {
+  border-color: var(--outline);
+}

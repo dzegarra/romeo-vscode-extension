@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import { DEFAULT_POPOVER_DELAY } from "../../popover/popoverDelay.ts";
 import { POPOVER_WIDTH, PopoverCard } from "../Popover/Popover.tsx";
 
-export type HoverTargetKind = "item" | "feature" | "epic" | "capacity";
+export type HoverTargetKind = "item" | "feature" | "epic" | "capacity" | "structure";
 
 /** What the pointer rests on: an element marked `data-tip`, `data-id` (and `data-lane` for an Epic). */
 export interface HoverTarget {
@@ -11,7 +11,7 @@ export interface HoverTarget {
   id: number;
   /** The lane of an Epic line (an Epic has a group in each lane). */
   lane?: string;
-  /** A `capacity` target (a load meter): the key the page resolves to the card (`person|team|sprint`); `id` is 0. */
+  /** A `capacity` or `structure` target (a load meter, a cell of the structure matrix): the key the page resolves to the card (`person|team|sprint`); `id` is 0. */
   key?: string;
   rect: DOMRect;
 }
@@ -81,10 +81,9 @@ export function HoverCardHost({
       node instanceof Element ? (node.closest<HTMLElement>("[data-tip]") ?? undefined) : undefined;
     const targetOf = (found: HTMLElement): HoverTarget | undefined => {
       const key = found.dataset["key"];
-      if (found.dataset["tip"] === "capacity")
-        return key
-          ? { kind: "capacity", id: 0, key, rect: found.getBoundingClientRect() }
-          : undefined;
+      const keyed = (["capacity", "structure"] as const).find((k) => k === found.dataset["tip"]);
+      if (keyed)
+        return key ? { kind: keyed, id: 0, key, rect: found.getBoundingClientRect() } : undefined;
       const id = Number(found.dataset["id"]);
       const kind = (["item", "feature", "epic"] as const).find((k) => k === found.dataset["tip"]);
       const lane = found.dataset["lane"];

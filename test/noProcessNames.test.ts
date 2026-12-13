@@ -112,6 +112,11 @@ const UI_COPY = new Set([
   '"Split by each person\'s Task hours"',
   // 045: the Apply dialog's button that shows the planner's Changes log: the action, not a state.
   '"Open Changes"',
+  // 049: links to the settings pages: the action "open", not a state.
+  '"Open team iterations in Azure DevOps"',
+  '"Open team areas in Azure DevOps"',
+  '"Open iterations in Azure DevOps"',
+  '"Open areas in Azure DevOps"',
   // 025 US5: the pick that adds a value to a naming list ("New <name>…"): the word "New", not a state name.
   '"New <name>…"',
   "`New ${s.name}`",

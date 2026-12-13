@@ -23,4 +23,5 @@ export const Ended: Story = {
 export const Starts: Story = {
   args: { icon: "calendar", children: "Starts 23 Nov" },
 };
+export const Hint: Story = { args: { tone: "hint", children: "Shared by 2 teams" } };
 export const Count: Story = { args: { tone: "count", children: "3" } };

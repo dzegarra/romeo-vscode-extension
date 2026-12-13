@@ -1,0 +1,34 @@
+{
+  "id": 15,
+  "identifier": "cb615169-92af-4352-a5ed-c07f9e7c4c7b",
+  "name": "My Scrum project",
+  "structureType": "area",
+  "hasChildren": true,
+  "children": [
+    {
+      "id": 27,
+      "identifier": "a0e489bd-7dba-4599-a850-d153ec367c0f",
+      "name": "Quality",
+      "structureType": "area",
+      "hasChildren": false,
+      "path": "\\My Scrum project\\Area\\Quality"
+    },
+    {
+      "id": 55,
+      "identifier": "d65ea25b-7dbc-4aa0-bf5e-423c1c9fd817",
+      "name": "Distribution",
+      "structureType": "area",
+      "hasChildren": false,
+      "path": "\\My Scrum project\\Area\\Distribution"
+    },
+    {
+      "id": 60,
+      "identifier": "e480321f-d002-4dc5-9e43-58f95a69577a",
+      "name": "Measurement",
+      "structureType": "area",
+      "hasChildren": false,
+      "path": "\\My Scrum project\\Area\\Measurement"
+    }
+  ],
+  "path": "\\My Scrum project\\Area"
+}

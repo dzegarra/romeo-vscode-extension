@@ -20,6 +20,15 @@
   border-color: transparent;
   color: var(--fg);
 }
+/* The structure panel's hint ("No team", "Shared by 2 teams"): quiet, no fill, never a warning. */
+.hint {
+  height: 18px;
+  padding: 0 6px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--fg-muted);
+  font-weight: 400;
+}
 .count {
   height: 18px;
   min-width: 18px;

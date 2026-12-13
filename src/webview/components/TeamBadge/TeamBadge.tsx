@@ -18,10 +18,20 @@ export interface TeamBadgeProps {
   size?: "sm" | "md";
   /** Draws the tooltip open (stories, canvas). */
   open?: boolean;
+  /** Its own "Team: …" tooltip; off where a larger tooltip already names the team. Default on. */
+  hint?: boolean;
 }
 
 /** The team of a work item or a pull request: its initials on a colour taken from its name. */
-export function TeamBadge({ name, initials, colour, override, size = "md", open }: TeamBadgeProps) {
+export function TeamBadge({
+  name,
+  initials,
+  colour,
+  override,
+  size = "md",
+  open,
+  hint = true,
+}: TeamBadgeProps) {
   // The page's palette first (one colour per team in every view), then the props, then the name's hash.
   const entry = useTeamEntry(name);
   const index = entry?.colour ?? colour ?? teamColour(name);
@@ -29,16 +39,21 @@ export function TeamBadge({ name, initials, colour, override, size = "md", open 
   // The one runtime value: the user's own colour, set as the badge's colour variable.
   const style = chosen ? ({ "--t": chosen } as CSSProperties) : undefined;
   const text = `Team: ${name}`;
-  return (
+  const badge = (
+    <span
+      className={cx(s.root, s[size], s[`c${index}`])}
+      style={style}
+      role="img"
+      aria-label={text}
+    >
+      {initials ?? teamInitials(name)}
+    </span>
+  );
+  return hint ? (
     <Hint text={text} {...(open ? { open } : {})}>
-      <span
-        className={cx(s.root, s[size], s[`c${index}`])}
-        style={style}
-        role="img"
-        aria-label={text}
-      >
-        {initials ?? teamInitials(name)}
-      </span>
+      {badge}
     </Hint>
+  ) : (
+    badge
   );
 }
