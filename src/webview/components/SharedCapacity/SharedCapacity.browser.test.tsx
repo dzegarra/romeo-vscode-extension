@@ -243,7 +243,7 @@ describe("fit at the default width", () => {
         ...p,
         lanes: p.lanes.map((l) => ({
           ...l,
-          part: l.part && { ...l.part, teamOff: "Team off: Dec 24 – 26, Jan 4" },
+          part: l.part && { ...l.part, teamOff: "Team days off: Dec 24 – 26, Jan 4" },
         })),
       })),
     };

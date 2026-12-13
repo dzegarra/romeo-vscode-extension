@@ -59,7 +59,7 @@ const withPart = (model: ReturnType<typeof build>): ReturnType<typeof build> => 
                   part: {
                     teamId: "b",
                     team: "Team B",
-                    teamOff: "Team off: Dec 24 – 26, Jan 4",
+                    teamOff: "Team days off: Dec 24 – 26, Jan 4",
                     taking: [{ sprintId: "13", name: "Iteration 13" }],
                   },
                 }

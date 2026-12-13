@@ -120,7 +120,7 @@ export interface DaysOffBeyondRow {
 export interface TeamPart {
   teamId: string;
   team: string;
-  /** "Team off: Dec 24 – 26, Jan 1" (the badge names the team); none when the team has no days off shown. */
+  /** "Team days off: Dec 24 – 26, Jan 1", or "Team days off: None" when the team has none shown. */
   teamOff?: string;
   /** The sprints they take part in, in date order: Leave "from a sprint on" offers them. */
   taking: { sprintId: string; name: string }[];

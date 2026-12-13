@@ -227,7 +227,7 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
           return a === b ? monthDay(a) : rangeText(a, b);
         })
         .join(", ");
-      return [team, `Team days off: ${text ?? "None"}`] as const;
+      return [team, `Team days off: ${text || "None"}`] as const;
     }),
   );
   const target = data.dailyTarget;

@@ -96,8 +96,10 @@ describe("buildSharedModel", () => {
       activities: SHARED_ACTIVITIES,
     });
     const lanes = person(m, "u3").lanes;
-    expect(lanes.find((l) => l.teamId === "a")?.part?.teamOff).toBe("Team off: Dec 24 – 26, Jan 4");
-    expect(lanes.find((l) => l.teamId === "b")?.part?.teamOff).toBeUndefined();
+    expect(lanes.find((l) => l.teamId === "a")?.part?.teamOff).toBe(
+      "Team days off: Dec 24 – 26, Jan 4",
+    );
+    expect(lanes.find((l) => l.teamId === "b")?.part?.teamOff).toBe("Team days off: None");
   });
 
   it("draws a bar per working day with hours, stacked by activity, with the day's card (FR-001)", () => {
