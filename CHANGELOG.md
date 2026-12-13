@@ -2,6 +2,22 @@
 
 All notable changes to Romeo are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.9.0 (pre-release) - 2026-12-13
+
+### Added
+
+- **Romeo: Show teams, areas and iterations**: a read-only panel with Iterations and Areas tabs showing which team follows which sprint and owns which area, hints for set-up gaps, and links to the Azure DevOps settings pages.
+- Capacity planner, **Members capacity** view: each person's hours per day per activity in every team sprint, edited on bars, with each day's total stacked by activity against a daily target. **Apply** lists the exact edits and writes them to the teams' Capacity tabs; days off are read across teams and entered as date ranges. Hold a key (`romeo-azdo.planner.repeatModifier`) to repeat a change on the person's other teams.
+- `romeo-azdo.planner.activityCapacity`: a person's hours per activity are a guide (`total`, the default) or a limit (`perActivity`).
+- Capacity units: count Remaining Work and capacity in hours or days, and name the estimate unit, in the project's capacity settings; the daily target follows the time unit.
+- Capacity breakdown: a card on each meter, skill bar and By person piece showing how the capacity is worked out, and a "How capacity is counted" summary in the header.
+- `romeo-azdo.cards.ungrouped`: list the Work tab's cards in one list, with no sprint cards.
+
+### Changed
+
+- A person's own days off always come out of their capacity; `romeo-azdo.planner.daysOffInMeters` is gone.
+- Overlapping sprints: the Planner and Capacity views keep the same sprint every time and warn about the overlap, and sprints with the same name are labelled with enough of their path to tell them apart ("Release 1 / Sprint 6").
+
 ## 0.7.0 (pre-release) - 2026-12-08
 
 ### Added
@@ -9,7 +25,6 @@ All notable changes to Romeo are listed here. The format follows [Keep a Changel
 - **Romeo: Open the release planner**: a release across your teams on a days axis, one lane per team snapping to its own sprints, with dependency arrows. Drag PBIs and Features between sprints, drop a PBI onto a Feature, pick several cards and move them together, with Changes and Undo. Feature and Epic dates can follow their PBIs (`romeo-azdo.planner.dateFields`). See the [Release planner guide](docs/guide/release-planner.md) (settings `romeo-azdo.planner.*`).
 - Release planner links: draw, change and delete dependency, Related and duplicate links between cards.
 - **Romeo: Open the capacity planner** and the People layout: each person's load per sprint, how the project counts capacity, task hours against capacity, skills, pools and warnings, assigning PBIs to people and editing an estimate on the card.
-- **Romeo: Show teams, areas and iterations**: a read-only panel with Iterations and Areas tabs showing which team follows which sprint and owns which area, hints for set-up gaps, and links to the Azure DevOps settings pages.
 - `romeo-azdo.states.categories`: make a work item state count as another category in Romeo only, for example a bug in Ready-to-test counted as done.
 - **Romeo: Show Azure DevOps usage**: a report of cost against the 200 TSTU limit, requests per feature across all windows, failures, throttling and the disk cache. See [Usage and limits](docs/guide/usage-and-limits.md).
 - Request log: sizes, cache hits and the feature that asked; the opt-in `romeo-azdo.diagnostics.logBodies` also logs bodies.
