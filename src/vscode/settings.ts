@@ -435,9 +435,6 @@ export function plannerSettings(): PlannerSettings {
 /** The raw `romeo-azdo.planner.capacity` (035/FR-005); the store cleans it. */
 export const plannerCapacitySetting = (): unknown => config().get<unknown>("planner.capacity");
 
-export const plannerDaysOffInMeters = (): boolean =>
-  config().get<boolean>("planner.daysOffInMeters") === true;
-
 /** 045/FR-022: `total` (default) or `perActivity`; anything else is `total`. */
 export const plannerActivityCapacity = (): "total" | "perActivity" =>
   config().get<unknown>("planner.activityCapacity") === "perActivity" ? "perActivity" : "total";

@@ -67,6 +67,7 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     const board = build(CAPACITY_BY_TEAM_TASK_HOURS);
     expect(board.unit).toBe("h");
     expect(board.modeLabel).toBe("Task hours");
+    expect(board.summary).toBe("Task hours · days off counted · activity hours are a guide");
     const lane = board.groups.flatMap((g) => g.lanes).find((l) => l.label.name === "You");
     const meter = lane?.cells.find((c) => c.meter)?.meter;
     expect(meter?.unit).toBe("h");
@@ -86,6 +87,7 @@ describe("capacity board (035/FR-001–FR-004)", () => {
   it("Off: no meters, bars or pools; a note while no people are known", () => {
     const board = build(CAPACITY_OFF);
     expect(board.modeLabel).toBeUndefined();
+    expect(board.summary).toBeUndefined();
     expect(board.groups.flatMap((g) => g.meters ?? [])).toEqual([]);
     expect(board.groups.flatMap((g) => g.lanes).filter((l) => l.pool)).toEqual([]);
     // The plan's assignees give the lanes, with their cards and no meter.

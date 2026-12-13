@@ -53,4 +53,40 @@ describe("personMeter", () => {
   it("has no capacity in estimates without a conversion", () => {
     expect(personMeter(data(), "pbiEstimates", ["bo@x"], "A", sprint).capacity).toBeUndefined();
   });
+  it("takes the own days off out of the capacity and hatches them (6 h/day, 10 days, 2 off)", () => {
+    const d = data({
+      availability: [
+        {
+          person: "bo@x",
+          team: "A",
+          sprint: "P\\R\\Sprint 7",
+          hours: { BE: 48 },
+          perDay: { BE: 6 },
+          days: { sprint: 10, teamOff: 0, ownOff: 2, worked: 8 },
+          daysOff: [],
+        },
+      ] as MeterData["availability"],
+    });
+    const r = personMeter(d, "taskHours", ["bo@x"], "A", sprint);
+    expect(r.capacity).toEqual({ value: 48, full: 60 });
+    expect(r.meter.capacity).toBe(48);
+  });
+  it("never hatches the team days off, only the own ones", () => {
+    const d = data({
+      availability: [
+        {
+          person: "bo@x",
+          team: "A",
+          sprint: "P\\R\\Sprint 7",
+          hours: { BE: 42 },
+          perDay: { BE: 6 },
+          // 10 days, 1 team day off, 2 own days off (not team days): 7 worked.
+          days: { sprint: 10, teamOff: 1, ownOff: 2, worked: 7 },
+          daysOff: [],
+        },
+      ] as MeterData["availability"],
+    });
+    const r = personMeter(d, "taskHours", ["bo@x"], "A", sprint);
+    expect(r.capacity).toEqual({ value: 42, full: 54 });
+  });
 });

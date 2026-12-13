@@ -1836,13 +1836,6 @@
             "order": 8,
             "markdownDescription": "The capacity settings of the planner, by project (`organization/project`): `mode` (`taskHours` or `pbiEstimates`; none: the capacity features are off), `estimateField`, `conversion`, `skillRules` and `hiddenPeople` (person keys left out of the Capacity planner: team members who need no planning; a person who still has items in the release stays). Written by the Capacity settings screen of the planner."
           },
-          "romeo-azdo.planner.daysOffInMeters": {
-            "type": "boolean",
-            "default": false,
-            "scope": "application",
-            "order": 9,
-            "markdownDescription": "The load meters of the planner count days off: the capacity of a person with days off is shown reduced, as the Capacity page does."
-          },
           "romeo-azdo.planner.dailyTarget": {
             "type": "number",
             "default": 8,

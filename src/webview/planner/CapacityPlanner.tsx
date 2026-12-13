@@ -7,6 +7,8 @@ import {
   EstimateCard,
   MoveDialog,
   PeopleBoard,
+  HoverCardHost,
+  type HoverTarget,
   SharedCapacity,
   SprintOverlapNotice,
   TimelineFooter,
@@ -18,6 +20,7 @@ import type { PlannerHostMessage, PlannerMessage, PlannerModel } from "../planne
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
 import { TeamPaletteProvider } from "../teamPalette.tsx";
 import { createPageStore } from "../pageStore.ts";
+import { renderCapacityCard } from "./capacityCard.tsx";
 import { buildCapacityBoard, knownPeople, PEOPLE_LABELS } from "./capacityBoard.ts";
 import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
 import { useCapacityDrag } from "./useCapacityDrag.ts";
@@ -361,6 +364,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                 }
               : {})}
             {...(board?.modeLabel ? { modeLabel: board.modeLabel } : {})}
+            {...(board?.summary ? { summary: board.summary } : {})}
+            onGuide={() => send({ type: "openGuide", anchor: "how-capacity-is-counted" })}
             {...(board ? { unassigned: board.unassigned, withoutSkill: board.withoutSkill } : {})}
             unmatchedRules={
               board?.modeLabel && capacity?.mode === "pbiEstimates" ? (capacity.unmatched ?? 0) : 0
@@ -461,6 +466,13 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             <PeopleBoard columns={[]} groups={[]} labels={PEOPLE_LABELS} loading />
           )}
         </div>
+        <HoverCardHost
+          area={area}
+          render={(target: HoverTarget) => {
+            const tip = target.key ? board?.capacityTips.get(target.key)?.() : undefined;
+            return tip ? renderCapacityCard(tip) : undefined;
+          }}
+        />
         {drag.ghost && (
           <div
             ref={drag.ghost.ref}

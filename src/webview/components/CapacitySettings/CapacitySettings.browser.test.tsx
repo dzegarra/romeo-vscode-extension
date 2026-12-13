@@ -53,13 +53,53 @@ describe("CapacitySettings", () => {
     render({ onSave });
     await userEvent.click(host!.querySelectorAll<HTMLInputElement>("input[type=radio]")[2]!);
     await userEvent.click(host!.querySelectorAll<HTMLInputElement>("input[type=radio]")[4]!);
-    expect(host!.textContent).toContain("= 7.5 units");
+    expect(host!.textContent).toContain("→ 7.5 units");
+    expect(host!.textContent).not.toMatch(/ideal|focus/i);
     expect(button("Save").disabled).toBe(false);
     await userEvent.click(button("Save"));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
         mode: "pbiEstimates",
         conversion: { kind: "ratio", unitsPerDay: 1, focus: 1, hoursPerDay: 8 },
+      }),
+    );
+  });
+
+  it("types the share as a percent, accepts decimals and gives the reason when invalid", async () => {
+    const onSave = vi.fn();
+    render({
+      onSave,
+      value: {
+        mode: "pbiEstimates",
+        conversion: { kind: "ratio", unitsPerDay: 1, focus: 0.7, hoursPerDay: 8 },
+        skillRules: [],
+      },
+    });
+    const share = host!.querySelector<HTMLInputElement>('input[aria-label^="Share of the day"]')!;
+    expect(share.value).toBe("70");
+    expect(host!.textContent).toContain("→ 7.5 days");
+    expect(host!.textContent).toContain("→ 5.3 units");
+    await userEvent.fill(share, "120");
+    expect(host!.textContent).toContain("The share of the day goes from 1 to 100 %.");
+    expect(button("Save").disabled).toBe(true);
+    await userEvent.fill(share, "72.5");
+    expect(button("Save").disabled).toBe(false);
+    await userEvent.fill(host!.querySelector('input[aria-label="Hours in a working day"]')!, "0");
+    expect(host!.textContent).toContain("Hours in a working day must be above 0.");
+    await userEvent.fill(host!.querySelector('input[aria-label="Hours in a working day"]')!, "7.5");
+    await userEvent.fill(
+      host!.querySelector('input[aria-label="Units per full day of work"]')!,
+      "",
+    );
+    expect(host!.textContent).toContain("Type the units for a full day of work.");
+    await userEvent.fill(
+      host!.querySelector('input[aria-label="Units per full day of work"]')!,
+      "2",
+    );
+    await userEvent.click(button("Save"));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        conversion: { kind: "ratio", unitsPerDay: 2, focus: 0.725, hoursPerDay: 7.5 },
       }),
     );
   });

@@ -91,6 +91,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   FieldList: { group: "Details", height: 360, width: 360 },
   Marker: { group: "Markers", height: 160 },
   PersonCard: { group: "Markers", height: 220 },
+  CapacityBreakdownCard: { group: "Markers", height: 700, width: 300 },
   Popover: { group: "Markers", height: 640 },
   TimelineAxis: { group: "Rows", height: 700 },
   WorkCard: { group: "Cards", height: 1000 },

@@ -326,6 +326,10 @@ export {
 } from "./PeopleBoard/PeopleBoard.tsx";
 export { LoadMeter, type LoadMeterModel, type LoadMeterProps } from "./LoadMeter/LoadMeter.tsx";
 export {
+  CapacityBreakdownCard,
+  type CapacityBreakdownCardProps,
+} from "./CapacityBreakdownCard/CapacityBreakdownCard.tsx";
+export {
   EstimateCard,
   parseEstimate,
   type EstimateCardProps,

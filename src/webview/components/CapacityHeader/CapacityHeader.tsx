@@ -17,6 +17,10 @@ export interface CapacityHeaderProps {
   modeLabel?: string;
   /** Unassigned items (By person: "at the bottom"). */
   unassigned?: number;
+  /** How capacity is counted, one quiet line under the header (047/FR-009), with its Guide link; none: Off. */
+  summary?: string;
+  /** "Guide": opens People and capacity · How capacity is counted. */
+  onGuide?: () => void;
   /** Items assigned to a person who takes no part in their team sprint (045/FR-019): "3 items assigned outside". */
   assignedOutside?: number;
   /** Its native tooltip: what it means and the ids of the items, one per line. */
@@ -81,6 +85,8 @@ const SWITCH: readonly { value: CapacityGrouping; text: string }[] = [
 export function CapacityHeader({
   grouping,
   modeLabel,
+  summary,
+  onGuide,
   unassigned = 0,
   withoutSkill = 0,
   assignedOutside = 0,
@@ -106,128 +112,143 @@ export function CapacityHeader({
   const off = modeLabel === undefined;
   const shared = grouping === "members" && members !== undefined;
   return (
-    <div className={cx(s.root, shared && s.wrap)} role="toolbar" aria-label="Capacity planner">
-      <span className={s.title}>Capacity planner</span>
-      <span className={s.group} role="radiogroup" aria-label="Group by">
-        {SWITCH.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={grouping === o.value}
-            className={cx(s.choice, grouping === o.value && s.on)}
-            onClick={() => onGrouping?.(o.value)}
-          >
-            {o.text}
-          </button>
-        ))}
-      </span>
-      {people && !shared && (
-        <PeoplePicker
-          picker={people}
-          open={peopleOpen}
-          onOpenChange={onPeopleOpen}
-          onTogglePerson={onTogglePerson}
-          onClear={onShowEveryone}
-          clearLabel="Show everyone"
-          clearDisabled={people.people.every((p) => p.chosen)}
-          emptyText="Nobody to choose: no person has capacity or an item in this release."
-        />
-      )}
-      <span className={s.fill} />
-      {shared && members.unplanned > 0 && (
-        <span
-          className={s.warn}
-          role="status"
-          title={`${members.unplanned} ${members.unplanned === 1 ? "person" : "people"} with unplanned days`}
-        >
-          ⚠ {members.unplanned} {members.unplanned === 1 ? "person" : "people"} with unplanned days
+    <>
+      <div className={cx(s.root, shared && s.wrap)} role="toolbar" aria-label="Capacity planner">
+        <span className={s.title}>Capacity planner</span>
+        <span className={s.group} role="radiogroup" aria-label="Group by">
+          {SWITCH.map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={grouping === o.value}
+              className={cx(s.choice, grouping === o.value && s.on)}
+              onClick={() => onGrouping?.(o.value)}
+            >
+              {o.text}
+            </button>
+          ))}
         </span>
-      )}
-      {!shared && !off && grouping === "person" && unassigned > 0 && (
-        <span className={s.warn} role="status">
-          ⚠ {unassigned} unassigned · at the bottom
-        </span>
-      )}
-      {!shared && !off && grouping === "team" && withoutSkill > 0 && (
-        <span className={s.warn} role="status">
-          ⚠ {withoutSkill} without skill
-        </span>
-      )}
-      {!off && assignedOutside > 0 && (
-        <span
-          className={s.warn}
-          role="status"
-          title={
-            assignedOutsideTip ??
-            `${assignedOutside} ${assignedOutside === 1 ? "item" : "items"} assigned outside`
-          }
-        >
-          ⚠ {assignedOutside} {assignedOutside === 1 ? "item" : "items"} assigned outside
-        </span>
-      )}
-      {!shared && !off && unmatchedRules > 0 && (
-        <span className={s.quiet}>
-          {unmatchedRules} skill {unmatchedRules === 1 ? "rule matches" : "rules match"} nothing
-        </span>
-      )}
-      {!shared && !off && noVelocity.length > 0 && (
-        <span className={s.quiet} title={`No velocity yet: ${noVelocity.join(", ")}`}>
-          No velocity yet
-        </span>
-      )}
-      {!shared && !off && pendingApply && (
-        <>
-          <span className={s.warn} role="status" title="Unsaved capacity edits">
-            Unsaved capacity edits ·
-          </span>
-          <Button variant="link" onClick={pendingApply.onApply}>
-            Save…
-          </Button>
-        </>
-      )}
-      {lock && !shared && (
-        <EditLockButton
-          locked={lock.locked}
-          {...(lock.minutesLeft === undefined ? {} : { minutesLeft: lock.minutesLeft })}
-          {...(onLock ? { onLock } : {})}
-        />
-      )}
-      {upToDate && !loading && (
-        <span className={s.quiet} role="status">
-          Up to date
-        </span>
-      )}
-      {onRefresh && <RefreshButton busy={loading} onRefresh={onRefresh} />}
-      {shared && (
-        <span className={s.actions}>
-          {members.edited && (
-            <Button variant="ghost" onClick={members.onDiscard}>
-              Discard edits
-            </Button>
-          )}
-          {off && <span className={s.quiet}>Capacity is Off</span>}
-          <Button variant="primary" disabled={members.changes === 0} onClick={members.onApply}>
-            {members.changes > 0 ? `Save changes (${String(members.changes)})` : "Save changes"}
-          </Button>
-        </span>
-      )}
-      {shared ? null : off ? (
-        <button type="button" className={s.link} onClick={onSettings}>
-          Choose how this project counts capacity…
-        </button>
-      ) : (
-        <>
-          <span className={s.mode}>{modeLabel}</span>
-          <Button
-            variant="icon"
-            icon="sliders"
-            label="Capacity settings"
-            expanded={settingsOpen}
-            onClick={onSettings}
+        {people && !shared && (
+          <PeoplePicker
+            picker={people}
+            open={peopleOpen}
+            onOpenChange={onPeopleOpen}
+            onTogglePerson={onTogglePerson}
+            onClear={onShowEveryone}
+            clearLabel="Show everyone"
+            clearDisabled={people.people.every((p) => p.chosen)}
+            emptyText="Nobody to choose: no person has capacity or an item in this release."
           />
-        </>
+        )}
+        <span className={s.fill} />
+        {shared && members.unplanned > 0 && (
+          <span
+            className={s.warn}
+            role="status"
+            title={`${members.unplanned} ${members.unplanned === 1 ? "person" : "people"} with unplanned days`}
+          >
+            ⚠ {members.unplanned} {members.unplanned === 1 ? "person" : "people"} with unplanned
+            days
+          </span>
+        )}
+        {!shared && !off && grouping === "person" && unassigned > 0 && (
+          <span className={s.warn} role="status">
+            ⚠ {unassigned} unassigned · at the bottom
+          </span>
+        )}
+        {!shared && !off && grouping === "team" && withoutSkill > 0 && (
+          <span className={s.warn} role="status">
+            ⚠ {withoutSkill} without skill
+          </span>
+        )}
+        {!off && assignedOutside > 0 && (
+          <span
+            className={s.warn}
+            role="status"
+            title={
+              assignedOutsideTip ??
+              `${assignedOutside} ${assignedOutside === 1 ? "item" : "items"} assigned outside`
+            }
+          >
+            ⚠ {assignedOutside} {assignedOutside === 1 ? "item" : "items"} assigned outside
+          </span>
+        )}
+        {!shared && !off && unmatchedRules > 0 && (
+          <span className={s.quiet}>
+            {unmatchedRules} skill {unmatchedRules === 1 ? "rule matches" : "rules match"} nothing
+          </span>
+        )}
+        {!shared && !off && noVelocity.length > 0 && (
+          <span className={s.quiet} title={`No velocity yet: ${noVelocity.join(", ")}`}>
+            No velocity yet
+          </span>
+        )}
+        {!shared && !off && pendingApply && (
+          <>
+            <span className={s.warn} role="status" title="Unsaved capacity edits">
+              Unsaved capacity edits ·
+            </span>
+            <Button variant="link" onClick={pendingApply.onApply}>
+              Save…
+            </Button>
+          </>
+        )}
+        {lock && !shared && (
+          <EditLockButton
+            locked={lock.locked}
+            {...(lock.minutesLeft === undefined ? {} : { minutesLeft: lock.minutesLeft })}
+            {...(onLock ? { onLock } : {})}
+          />
+        )}
+        {upToDate && !loading && (
+          <span className={s.quiet} role="status">
+            Up to date
+          </span>
+        )}
+        {onRefresh && <RefreshButton busy={loading} onRefresh={onRefresh} />}
+        {shared && (
+          <span className={s.actions}>
+            {members.edited && (
+              <Button variant="ghost" onClick={members.onDiscard}>
+                Discard edits
+              </Button>
+            )}
+            {off && <span className={s.quiet}>Capacity is Off</span>}
+            <Button variant="primary" disabled={members.changes === 0} onClick={members.onApply}>
+              {members.changes > 0 ? `Save changes (${String(members.changes)})` : "Save changes"}
+            </Button>
+          </span>
+        )}
+        {shared ? null : off ? (
+          <button type="button" className={s.link} onClick={onSettings}>
+            Choose how this project counts capacity…
+          </button>
+        ) : (
+          <>
+            <span className={s.mode}>{modeLabel}</span>
+            <Button
+              variant="icon"
+              icon="sliders"
+              label="Capacity settings"
+              expanded={settingsOpen}
+              onClick={onSettings}
+            />
+          </>
+        )}
+      </div>
+      {summary && !shared && !off && (
+        <p className={s.summary} title={summary}>
+          <span className={s.text}>
+            <span className={s.lead}>How capacity is counted:</span> {summary}
+          </span>
+          {onGuide && (
+            <button type="button" className={s.guide} onClick={onGuide}>
+              Guide
+            </button>
+          )}
+        </p>
       )}
-    </div>
+    </>
   );
 }

@@ -434,7 +434,7 @@ export interface PlannerFeatureDeps {
   openChanges?: () => void;
   /** The No skill group's action: opens the team's Capacity page of the sprint (iteration path or name) in the browser. */
   openCapacityPage?: (team: string, sprint: string) => void;
-  /** A link to a section of the guide, by anchor. TODO(035 T025): the guide's address once the page is written. */
+  /** A link to a section of the people-and-capacity guide, by anchor (047). */
   openGuide?: (anchor: string) => void;
   /** Sends a message to the page (the link card, errors). Absent: nothing is sent. */
   post?: (message: PlannerHostMessage) => void;

@@ -86,6 +86,7 @@ import { DetailsPanels } from "./views/detailsPanels";
 import { createDetailsPanel, openExternal } from "./views/detailsPanelHost";
 import { ImageRequests, detailsModel, workItemUrl } from "./views/detailsWiring";
 import { capacityPageUrl } from "./core/planner/people/capacityUrl";
+import { guideUrl } from "./core/planner/people/guideUrl";
 import { personMeter } from "./core/planner/people/personMeter";
 import { registerDetailsCommands } from "./commands/details";
 import {
@@ -270,7 +271,6 @@ import {
   affectsTimeline,
   affectsPlanner,
   plannerCapacitySetting,
-  plannerDaysOffInMeters,
   plannerActivityCapacity,
   plannerSharedSettings,
   plannerSettings,
@@ -1870,7 +1870,6 @@ export function activate(context: vscode.ExtensionContext): void {
     connection: () => connection.ready?.connection,
     settings: plannerSettings,
     capacity: plannerCapacitySetting,
-    daysOffInMeters: plannerDaysOffInMeters,
     activityCapacity: plannerActivityCapacity,
     followed: () => {
       const c = connection.ready?.connection;
@@ -2000,6 +1999,13 @@ export function activate(context: vscode.ExtensionContext): void {
       const c = connection.ready?.connection;
       if (c) void vscode.env.openExternal(vscode.Uri.parse(capacityPageUrl(c, team, sprint)));
     },
+    openGuide: (anchor) => {
+      const url = guideUrl(
+        (context.extension.packageJSON as { repository?: unknown }).repository,
+        anchor,
+      );
+      if (url) void vscode.env.openExternal(vscode.Uri.parse(url));
+    },
     pickRelease: pickPlannerRelease,
     setEpicColour: saveEpicColour,
     openItem: openPlannerItem,
@@ -2107,7 +2113,6 @@ export function activate(context: vscode.ExtensionContext): void {
         if (e.affectsConfiguration("romeo-azdo.planner.dateFields")) plannerStore.rebuild();
         else if (
           e.affectsConfiguration("romeo-azdo.planner.capacity") ||
-          e.affectsConfiguration("romeo-azdo.planner.daysOffInMeters") ||
           e.affectsConfiguration("romeo-azdo.planner.activityCapacity")
         )
           plannerStore.rebuildCapacity(); // no request for a hand edit (035/FR-005)

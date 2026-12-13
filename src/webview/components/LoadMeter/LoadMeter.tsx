@@ -37,6 +37,11 @@ export interface LoadMeterModel {
   past?: boolean;
   /** The person has days off in this sprint: the hover text and the beach emoji. */
   daysOff?: string;
+  /**
+   * 047: the meter is a hover target of the page's card (`data-tip="capacity"`, `data-key`): it keeps no `title` of its own (the
+   * `aria-label` stays), and takes focus so the keyboard shows the card.
+   */
+  capacityKey?: string;
 }
 
 export interface LoadMeterProps {
@@ -73,6 +78,33 @@ export function amountText(
   return `${parts.join(", ")}, of ${round1(capacity)}${unit} available`;
 }
 
+/** What the hover says without a card: the parts against the days available, "over" and the estimate note. */
+export function meterTip(model: LoadMeterModel): string {
+  const { planned, done = 0, estimated = false, unit = "d" } = model;
+  const past = model.past === true;
+  const inProgress = Math.min(model.inProgress ?? 0, planned);
+  const total = planned + done;
+  const capacity = past ? total : model.capacity;
+  const over = !past && model.neverOver !== true && (model.over === true || planned > capacity);
+  const pastTip = (): string => {
+    const parts = [
+      ...(done > 0 ? [`${round1(done)}${unit} done`] : []),
+      ...(inProgress > 0 ? [`${round1(inProgress)}${unit} in progress`] : []),
+      ...(planned - inProgress > 0 || total === 0
+        ? [`${round1(planned - inProgress)}${unit} not started`]
+        : []),
+    ];
+    return `${parts.join(", ")}: past sprint`;
+  };
+  return (
+    model.tip ??
+    (past
+      ? pastTip()
+      : `${amountText(done, inProgress, planned - inProgress, capacity, unit)}${
+          over ? `: ${round1(planned - capacity)}${unit} over` : ""
+        }${estimated ? ". Days off are not known for this sprint" : ""}`)
+  );
+}
 /**
  * Work against available days: a bar (done in green, in progress in blue, not started in grey) and "8/10d", done
  * included; the number is red when the open days are over. Past the scale the parts share the whole bar. With
@@ -96,23 +128,7 @@ export function LoadMeter({ model, size = "thin" }: LoadMeterProps) {
   const fill = at(total) - doneFill - progressFill;
   const offStart = at(capacity);
   const offFill = scale > capacity ? at(scale) - offStart : 0;
-  const pastTip = (): string => {
-    const parts = [
-      ...(done > 0 ? [`${round1(done)}${unit} done`] : []),
-      ...(inProgress > 0 ? [`${round1(inProgress)}${unit} in progress`] : []),
-      ...(planned - inProgress > 0 || total === 0
-        ? [`${round1(planned - inProgress)}${unit} not started`]
-        : []),
-    ];
-    return `${parts.join(", ")}: past sprint`;
-  };
-  const tip =
-    model.tip ??
-    (past
-      ? pastTip()
-      : `${amountText(done, inProgress, planned - inProgress, capacity, unit)}${
-          over ? `: ${round1(planned - capacity)}${unit} over` : ""
-        }${estimated ? ". Days off are not known for this sprint" : ""}`);
+  const tip = meterTip(model);
   const compact = model.width !== undefined && model.width < FULL_METER_WIDTH;
   // The number does not fit (a narrow piece): the bar alone, the number stays in the hover.
   const bare = model.hideNumbers === true;
@@ -130,7 +146,9 @@ export function LoadMeter({ model, size = "thin" }: LoadMeterProps) {
         model.noRoom && !past && total > 0 && capacity <= 0 && s.zero,
       )}
       style={style}
-      title={label}
+      {...(model.capacityKey === undefined
+        ? { title: label }
+        : { "data-tip": "capacity", "data-key": model.capacityKey, tabIndex: 0 })}
       role="meter"
       aria-label={label}
       aria-valuemin={0}

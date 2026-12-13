@@ -265,8 +265,6 @@ export interface PlannerDeps {
   settings: () => PlannerSettings;
   /** The raw `romeo-azdo.planner.capacity` (035/FR-005); absent: no mode, nothing extra is read. */
   capacity?: () => unknown;
-  /** `romeo-azdo.planner.daysOffInMeters`: the meters take the days off out of the capacity. */
-  daysOffInMeters?: () => boolean;
   /** `romeo-azdo.planner.activityCapacity` (045/FR-022). */
   activityCapacity?: () => "total" | "perActivity";
   /** `romeo-azdo.teams.followed`: the planner teams when `planner.teams` is empty and it is set. */
@@ -1319,7 +1317,6 @@ export class PlannerStore {
         ...(signIns.has(key) ? { signIn: signIns.get(key) } : {}),
         ...(photos.has(key) ? { photo: photos.get(key) } : {}),
       })),
-      ...(this.deps.daysOffInMeters?.() ? { daysOffInMeters: true } : {}),
       ...(this.deps.activityCapacity?.() === "perActivity"
         ? { activityCapacity: "perActivity" as const }
         : {}),

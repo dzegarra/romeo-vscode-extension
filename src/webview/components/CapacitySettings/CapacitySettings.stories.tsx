@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
-import { componentDocs } from "../storyFrames.tsx";
+import { componentDocs, width } from "../storyFrames.tsx";
 import type { SkillRule } from "../../../core/planner/people/settings.ts";
 import { CapacitySettings } from "./CapacitySettings.tsx";
 
@@ -53,14 +53,42 @@ export const EstimatesVelocity: Story = {
   },
 };
 
+const ratio = (unitsPerDay: number, focus: number, hoursPerDay: number) => ({
+  mode: "pbiEstimates" as const,
+  conversion: { kind: "ratio" as const, unitsPerDay, focus, hoursPerDay },
+  skillRules: [],
+});
+const at300 = [width(300)];
+
+/** The defaults: 8 h, 1 unit, 100 % (7.5 units). */
 export const EstimatesRatio: Story = {
-  args: {
-    value: {
-      mode: "pbiEstimates",
-      conversion: { kind: "ratio", unitsPerDay: 1, focus: 0.8, hoursPerDay: 8 },
-      skillRules: [],
-    },
-  },
+  decorators: at300,
+  args: { value: ratio(1, 1, 8) },
+};
+
+export const EstimatesRatioTyped: Story = {
+  decorators: at300,
+  args: { value: ratio(1, 0.7, 8) },
+};
+
+export const EstimatesRatioDecimals: Story = {
+  decorators: at300,
+  args: { value: ratio(2, 0.725, 7.5) },
+};
+
+export const EstimatesRatioNoHours: Story = {
+  decorators: at300,
+  args: { value: ratio(1, 0.7, 0) },
+};
+
+export const EstimatesRatioNoUnits: Story = {
+  decorators: at300,
+  args: { value: ratio(0, 0.7, 8) },
+};
+
+export const EstimatesRatioShareOver100: Story = {
+  decorators: at300,
+  args: { value: ratio(1, 1.2, 8) },
 };
 
 export const TaskHoursUnavailable: Story = { args: { taskHoursAvailable: false } };

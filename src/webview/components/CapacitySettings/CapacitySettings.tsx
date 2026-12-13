@@ -7,6 +7,7 @@ import {
   type SkillRule,
   type SkillRuleSource,
 } from "../../../core/planner/people/settings.ts";
+import { ratioSteps } from "../../../core/planner/people/conversion.ts";
 import { Button } from "../Button/Button.tsx";
 import { ruleProblem, SkillRules, type SkillValuesState } from "./SkillRules.tsx";
 import s from "./CapacitySettings.module.css";
@@ -69,7 +70,7 @@ function initial(value: ProjectCapacity) {
     kind: c.kind as Kind,
     sprints: String(c.kind === "velocity" ? c.sprints : DEFAULT_VELOCITY_SPRINTS),
     unitsPerDay: String(c.kind === "ratio" ? c.unitsPerDay : DEFAULT_RATIO.unitsPerDay),
-    focus: String(c.kind === "ratio" ? c.focus : DEFAULT_RATIO.focus),
+    focus: percentOf(c.kind === "ratio" ? c.focus : DEFAULT_RATIO.focus),
     hoursPerDay: String(c.kind === "ratio" ? c.hoursPerDay : DEFAULT_RATIO.hoursPerDay),
     rules: value.skillRules as SkillRule[],
   };
@@ -80,7 +81,20 @@ const good = (v: string, integer = false): boolean => {
   const n = num(v);
   return v.trim() !== "" && Number.isFinite(n) && n > 0 && (!integer || Number.isInteger(n));
 };
-const round = (n: number): number => Math.round(n * 100) / 100;
+/** The share of the day, as the field shows it (0.7 → "70", no float noise). */
+const percentOf = (focus: number): string => String(Math.round(focus * 10000) / 100);
+const focusOf = (percent: string): number => Math.round(num(percent) * 100) / 10000;
+const percentGood = (v: string): boolean => good(v) && num(v) >= 1 && num(v) <= 100;
+const trim = (n: number): string => String(Math.round(n * 10) / 10);
+/** Why a field of the Fixed ratio is not valid, in the order of the fields; none: all valid. */
+const ratioProblem = (d: { hoursPerDay: string; unitsPerDay: string; focus: string }) =>
+  !good(d.hoursPerDay)
+    ? "Hours in a working day must be above 0."
+    : !good(d.unitsPerDay)
+      ? "Type the units for a full day of work."
+      : !percentGood(d.focus)
+        ? "The share of the day goes from 1 to 100 %."
+        : undefined;
 
 /** The dialog of the Capacity planner's settings: how capacity is counted in one project (035/FR-020). */
 export function CapacitySettings({
@@ -111,9 +125,7 @@ export function CapacitySettings({
 
   const valid =
     d.mode !== "pbiEstimates" ||
-    ((d.kind === "velocity"
-      ? good(d.sprints, true)
-      : good(d.unitsPerDay) && good(d.focus) && num(d.focus) <= 1 && good(d.hoursPerDay)) &&
+    ((d.kind === "velocity" ? good(d.sprints, true) : ratioProblem(d) === undefined) &&
       d.rules.every((r) => ruleProblem(r) === undefined));
   const changed = JSON.stringify(d) !== JSON.stringify(start);
   const canSave = changed && valid && !saving;
@@ -126,7 +138,7 @@ export function CapacitySettings({
         : {
             kind: "ratio",
             unitsPerDay: num(d.unitsPerDay),
-            focus: num(d.focus),
+            focus: focusOf(d.focus),
             hoursPerDay: num(d.hoursPerDay),
           };
     const { mode: _m, estimateField: _e, ...rest } = value;
@@ -163,10 +175,15 @@ export function CapacitySettings({
     </label>
   );
 
-  const hoursPerDay = good(d.hoursPerDay) ? num(d.hoursPerDay) : DEFAULT_RATIO.hoursPerDay;
-  const example =
-    good(d.unitsPerDay) && good(d.focus)
-      ? round((60 / hoursPerDay) * num(d.unitsPerDay) * num(d.focus))
+  const problem = ratioProblem(d);
+  const steps =
+    problem === undefined
+      ? ratioSteps(60, {
+          kind: "ratio",
+          unitsPerDay: num(d.unitsPerDay),
+          focus: focusOf(d.focus),
+          hoursPerDay: num(d.hoursPerDay),
+        })
       : undefined;
 
   return (
@@ -314,45 +331,57 @@ export function CapacitySettings({
                 </span>
                 {d.kind === "ratio" && (
                   <>
-                    <span className={s.line}>
+                    <span className={s.ratio}>
+                      <span className={s.ratioLead}>Units = hours</span>
+                      <i>÷</i>
                       <input
                         className={s.number}
                         type="number"
                         min={0}
                         step="any"
-                        aria-label="Units per ideal day"
-                        aria-invalid={!good(d.unitsPerDay)}
-                        value={d.unitsPerDay}
-                        onChange={(e) => set({ unitsPerDay: e.target.value })}
-                      />
-                      unit per ideal day ×
-                      <input
-                        className={s.number}
-                        type="number"
-                        min={0}
-                        max={1}
-                        step="any"
-                        aria-label="Focus factor"
-                        aria-invalid={!(good(d.focus) && num(d.focus) <= 1)}
-                        value={d.focus}
-                        onChange={(e) => set({ focus: e.target.value })}
-                      />
-                      focus ÷
-                      <input
-                        className={s.number}
-                        type="number"
-                        min={0}
-                        step="any"
-                        aria-label="Hours in an ideal day"
+                        aria-label="Hours in a working day"
                         aria-invalid={!good(d.hoursPerDay)}
                         value={d.hoursPerDay}
                         onChange={(e) => set({ hoursPerDay: e.target.value })}
                       />
-                      hours in an ideal day
+                      <span>h in a working day</span>
+                      <i>×</i>
+                      <input
+                        className={s.number}
+                        type="number"
+                        min={0}
+                        step="any"
+                        aria-label="Units per full day of work"
+                        aria-invalid={!good(d.unitsPerDay)}
+                        value={d.unitsPerDay}
+                        onChange={(e) => set({ unitsPerDay: e.target.value })}
+                      />
+                      <span>unit per full day of work</span>
+                      <i>×</i>
+                      <input
+                        className={s.number}
+                        type="number"
+                        min={1}
+                        max={100}
+                        step="any"
+                        aria-label="Share of the day spent on planned work, in percent"
+                        aria-invalid={!percentGood(d.focus)}
+                        value={d.focus}
+                        onChange={(e) => set({ focus: e.target.value })}
+                      />
+                      <span>% of the day spent on planned work</span>
                     </span>
-                    {example !== undefined && (
-                      <span className={s.muted}>
-                        6 h/day for 10 days = 60 h = <em>{example} units</em>.
+                    {steps ? (
+                      <span className={s.example}>
+                        For example, <span>6 h/day × 10 days = 60 h</span>{" "}
+                        <span>→ {trim(steps.days)} days</span>{" "}
+                        <span>
+                          → <em>{steps.unitsRounded} units</em>
+                        </span>
+                      </span>
+                    ) : (
+                      <span className={`${s.example} ${s.exampleBad}`} role="alert">
+                        {problem}
                       </span>
                     )}
                   </>

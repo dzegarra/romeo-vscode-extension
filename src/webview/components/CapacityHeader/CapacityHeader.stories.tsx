@@ -55,6 +55,58 @@ export const NoVelocity: Story = {
     noVelocity: ["Team B"],
   },
 };
+const how = "days off counted";
+const guide = { onGuide: () => undefined };
+const PBI = `${T.Pbi.name} estimates`;
+/** The summary line (047/FR-009), one story per mode, conversion and activity rule. */
+export const SummaryTaskHoursTotal: Story = {
+  args: {
+    grouping: "team",
+    modeLabel: "Task hours",
+    summary: `Task hours · ${how} · activity hours are a guide`,
+    ...guide,
+  },
+};
+export const SummaryTaskHoursPerActivity: Story = {
+  args: {
+    grouping: "team",
+    modeLabel: "Task hours",
+    summary: `Task hours · ${how} · each activity's hours are its limit`,
+    ...guide,
+  },
+};
+export const SummaryVelocityTotal: Story = {
+  args: {
+    grouping: "team",
+    modeLabel: PBI,
+    summary: `${PBI} · velocity share (last 3 sprints) · ${how} · activity hours are a guide`,
+    ...guide,
+  },
+};
+export const SummaryVelocityPerActivity: Story = {
+  args: {
+    grouping: "team",
+    modeLabel: PBI,
+    summary: `${PBI} · velocity share (last 3 sprints) · ${how} · each activity's hours are its limit`,
+    ...guide,
+  },
+};
+export const SummaryRatioTotal: Story = {
+  args: {
+    grouping: "team",
+    modeLabel: PBI,
+    summary: `${PBI} · fixed ratio (8 h = 1 unit at 70 %) · ${how} · activity hours are a guide`,
+    ...guide,
+  },
+};
+export const SummaryRatioPerActivity: Story = {
+  args: {
+    grouping: "team",
+    modeLabel: PBI,
+    summary: `${PBI} · fixed ratio (8 h = 1 unit at 70 %) · ${how} · each activity's hours are its limit`,
+    ...guide,
+  },
+};
 export const Off: Story = { args: { grouping: "team" } };
 
 /** The plan is locked: "Edit plan". */

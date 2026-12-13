@@ -217,8 +217,6 @@ export type CapacityData = {
   unmatched?: number;
   /** Display names of the people of the Capacity pages, by person key (a person with none shows the key). */
   people?: { key: string; name: string; signIn?: string; photo?: string }[];
-  /** `romeo-azdo.planner.daysOffInMeters`: the meters show the capacity reduced by days off. */
-  daysOffInMeters?: boolean;
   /** `romeo-azdo.planner.activityCapacity` (045/FR-022); none: `total`. */
   activityCapacity?: "perActivity";
   /** The process has the Activity and Remaining Work roles: Task hours can be chosen (FR-009). */
