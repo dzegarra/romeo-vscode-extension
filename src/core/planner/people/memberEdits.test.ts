@@ -10,7 +10,6 @@ import {
   repeatTargets,
   stepActivity,
   totalsOf,
-  unplannedDays,
   workingDayList,
   type EditSprint,
   type RepeatSprint,
@@ -421,75 +420,4 @@ describe("activity sets of every process (plan Check 7)", () => {
       expect(out[0]?.new.activities[activities[0]!]).toBe(4.5);
     });
   }
-});
-
-describe("unplannedDays (FR-020)", () => {
-  const a = cap("A", "S1", "2026-12-14", "2026-12-18", { ana: { dev: 6 } });
-  const b = cap("A", "S2", "2026-12-21", "2026-12-25", {});
-  const run = (extra: Partial<Parameters<typeof unplannedDays>[0]> = {}) =>
-    unplannedDays({
-      capacities: [a, b],
-      memberTeams: { ana: ["A"] },
-      from: d("2026-12-14"),
-      to: d("2026-12-25"),
-      ...extra,
-    });
-
-  it("finds the days with no hours and names the sprint", () => {
-    const r = run();
-    expect(r.count).toBe(1);
-    expect(r.byPerson.ana).toEqual([{ start: "2026-12-21", end: "2026-12-25", sprintIds: ["S2"] }]);
-  });
-
-  it("a person with hours everywhere has no hole", () => {
-    const full = cap("A", "S2", "2026-12-21", "2026-12-25", { ana: { dev: 6 } });
-    expect(run({ capacities: [a, full] })).toEqual({ byPerson: {}, count: 0 });
-  });
-
-  it("an edit fills a hole", () => {
-    const withAna: EditSprint = { ...b, people: { ana: { activities: {}, daysOff: [] } } };
-    const r = run({
-      capacities: [a, { ...withAna, people: { ana: { activities: { "": 0 }, daysOff: [] } } }],
-      hoursEdits: { ana: { "A/S2": { dev: 4 } } },
-    });
-    expect(r.count).toBe(0);
-  });
-
-  it("a day off is not a hole and does not break a range", () => {
-    const off = cap("A", "S2", "2026-12-21", "2026-12-25", {});
-    const withOff = cap("A", "S1", "2026-12-14", "2026-12-18", { ana: { dev: 6 } });
-    withOff.people.ana!.daysOff = [{ start: "2026-12-22", end: "2026-12-22" }];
-    expect(run({ capacities: [withOff, off] }).byPerson.ana).toEqual([
-      { start: "2026-12-21", end: "2026-12-25", sprintIds: ["S2"] },
-    ]);
-    expect(run({ daysOffEdits: { ana: [{ start: "2026-12-21", end: "2026-12-25" }] } }).count).toBe(
-      0,
-    );
-  });
-
-  it("days off removed by an edit get their hours back: not a hole", () => {
-    const withOff = cap("A", "S1", "2026-12-14", "2026-12-18", { ana: { dev: 6 } });
-    withOff.people.ana!.daysOff = [{ start: "2026-12-17", end: "2026-12-18" }];
-    expect(run({ capacities: [withOff], to: d("2026-12-18"), daysOffEdits: { ana: [] } })).toEqual({
-      byPerson: {},
-      count: 0,
-    });
-  });
-
-  it("team days off and weekends are not working days", () => {
-    const teamOff = { ...b, teamDaysOff: [{ start: "2026-12-24", end: "2026-12-25" }] };
-    expect(run({ capacities: [a, teamOff] }).byPerson.ana?.[0]?.end).toBe("2026-12-23");
-  });
-
-  it("two cadences: a range names both sprints it crosses", () => {
-    const c1 = cap("A", "S1", "2026-12-14", "2026-12-17", { ana: { dev: 6 } });
-    const c2 = cap("B", "T1", "2026-12-14", "2026-12-23", {});
-    const c3 = cap("A", "S2", "2026-12-18", "2026-12-25", {});
-    const r = run({ capacities: [c1, c2, c3], memberTeams: { ana: ["A", "B"], cy: ["B"] } });
-    expect(r.byPerson.ana).toEqual([
-      { start: "2026-12-18", end: "2026-12-25", sprintIds: ["T1", "S2"] },
-    ]);
-    expect(r.byPerson.cy?.[0]).toMatchObject({ start: "2026-12-14", sprintIds: ["T1"] });
-    expect(r.count).toBe(2);
-  });
 });

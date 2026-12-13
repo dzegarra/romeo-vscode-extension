@@ -16,7 +16,7 @@ import {
 import type { Cadence } from "../../../core/planner/cadences.ts";
 import { dayToIso, parseDay, weekdayOf, type Day } from "../../../core/planner/dates.ts";
 import { clampLabelWidth } from "../../../core/timeline/labelWidth.ts";
-import type { LeaveEdit } from "../../../core/planner/people/participation.ts";
+import type { JoinEdit, LeaveEdit } from "../../../core/planner/people/participation.ts";
 import { workingDayList } from "../../../core/planner/people/memberEdits.ts";
 import { dayX, LABEL_W } from "../../../core/planner/geometry.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
@@ -130,6 +130,8 @@ export interface SharedCapacityProps {
   initialHover?: { personId: string; day: Day };
   /** Remove user in the exact-hours card: the person stops taking part in the team in that sprint (045/FR-018). */
   onLeave?: (edit: LeaveEdit) => void;
+  /** Capacity saved on a sprint the person does not take part in: they join the team in that sprint only (045/FR-018). */
+  onJoin?: (edit: JoinEdit) => void;
   /** Days off, edited on the person's row (T023, T024): ISO dates, end inclusive. Nothing is written before Apply. */
   onAddDaysOff?: (personId: string, range: DaysOffRange) => void;
   /** An end dragged or new dates typed: the range at `index` of the person's list. */
@@ -341,120 +343,128 @@ function SprintBarView({
           <Glyph name="lock" />
         </b>
       )}
-      {bar.empty ? (
-        <span
-          className={s.add}
-          {...(edit?.set && !bar.past
-            ? { role: "button", tabIndex: 0, onClick: () => onExact(id) }
-            : {})}
-        >
-          Add hours…
-        </span>
-      ) : (
-        bar.segments.map((g, i) => {
-          const info = infoOf(activities, g.key);
-          const segW = ((width - bar.segments.length + 1) * g.hours) / bar.total;
-          const next = bar.segments[i + 1];
-          const nextW = next ? ((width - bar.segments.length + 1) * next.hours) / bar.total : 0;
-          return (
+      {bar.empty
+        ? edit?.set &&
+          !bar.past && (
             <span
-              key={g.key}
-              className={s.cell}
-              style={{ flex: `${String((g.hours / bar.total) * 100)} 1 0` }}
+              className={s.add}
+              role="button"
+              tabIndex={0}
+              onClick={() => onExact(id)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" && e.key !== " ") return;
+                e.preventDefault();
+                e.stopPropagation();
+                onExact(id);
+              }}
             >
-              <i
-                className={s.part}
-                style={{ ["--c" as string]: info.colour }}
-                title={
-                  writable
-                    ? `${info.label} ${hText(g.hours)} ${time.short}/day · scroll to change`
-                    : `${info.label} ${hText(g.hours)}`
-                }
-                data-activity={g.key}
-                data-picked={writable && current?.key === g.key ? "" : undefined}
-                {...address}
+              Add capacity…
+            </span>
+          )
+        : bar.segments.map((g, i) => {
+            const info = infoOf(activities, g.key);
+            const segW = ((width - bar.segments.length + 1) * g.hours) / bar.total;
+            const next = bar.segments[i + 1];
+            const nextW = next ? ((width - bar.segments.length + 1) * next.hours) / bar.total : 0;
+            return (
+              <span
+                key={g.key}
+                className={s.cell}
+                style={{ flex: `${String((g.hours / bar.total) * 100)} 1 0` }}
               >
-                {segmentLabel(info.label, g.hours, segW)}
-              </i>
-              {next && writable && segW >= HANDLE_MIN && nextW >= HANDLE_MIN && (
-                <b
-                  className={s.cutAt}
-                  data-boundary=""
-                  data-before={g.key}
-                  data-after={next.key}
+                <i
+                  className={s.part}
+                  style={{ ["--c" as string]: info.colour }}
+                  title={
+                    writable
+                      ? `${info.label} ${hText(g.hours)} ${time.short}/day · scroll to change`
+                      : `${info.label} ${hText(g.hours)}`
+                  }
+                  data-activity={g.key}
+                  data-picked={writable && current?.key === g.key ? "" : undefined}
                   {...address}
-                  {...{
-                    role: "separator",
-                    "aria-orientation": "vertical" as const,
-                    "aria-label": `Move hours between ${info.label} and ${infoOf(activities, next.key).label}`,
-                    "aria-valuenow": g.hours,
-                    tabIndex: 0,
-                    onPointerDown: (e: PointerEvent<HTMLElement>) => {
-                      if (e.button !== 0) return;
-                      e.stopPropagation();
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      const lane = e.currentTarget.closest("[data-bar]")?.parentElement;
-                      // The repeat's day is where the drag starts.
-                      const day = lane ? dayAt(lane, e.clientX) : bar.start;
-                      drag.current = { x: e.clientX, applied: 0, day };
-                      aim({ bar: id, activities: [g.key, next.key], day, frozen: true });
-                    },
-                    onPointerMove: (e: PointerEvent<HTMLElement>) => {
-                      const d = drag.current;
-                      if (!d) return;
-                      const delta = stepsFromPx(e.clientX - d.x, pxPerHour, time.step) - d.applied;
-                      const held = repeatHeld(repeatKey, {
-                        ctrl: e.ctrlKey || e.metaKey,
-                        alt: e.altKey,
-                        shift: e.shiftKey,
-                      });
-                      if (delta !== 0)
-                        d.applied += edit.drag(
+                >
+                  {segmentLabel(info.label, g.hours, segW)}
+                </i>
+                {next && writable && segW >= HANDLE_MIN && nextW >= HANDLE_MIN && (
+                  <b
+                    className={s.cutAt}
+                    data-boundary=""
+                    data-before={g.key}
+                    data-after={next.key}
+                    {...address}
+                    {...{
+                      role: "separator",
+                      "aria-orientation": "vertical" as const,
+                      "aria-label": `Move ${time.long} between ${info.label} and ${infoOf(activities, next.key).label}`,
+                      "aria-valuenow": g.hours,
+                      tabIndex: 0,
+                      onPointerDown: (e: PointerEvent<HTMLElement>) => {
+                        if (e.button !== 0) return;
+                        e.stopPropagation();
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        const lane = e.currentTarget.closest("[data-bar]")?.parentElement;
+                        // The repeat's day is where the drag starts.
+                        const day = lane ? dayAt(lane, e.clientX) : bar.start;
+                        drag.current = { x: e.clientX, applied: 0, day };
+                        aim({ bar: id, activities: [g.key, next.key], day, frozen: true });
+                      },
+                      onPointerMove: (e: PointerEvent<HTMLElement>) => {
+                        const d = drag.current;
+                        if (!d) return;
+                        const delta =
+                          stepsFromPx(e.clientX - d.x, pxPerHour, time.step) - d.applied;
+                        const held = repeatHeld(repeatKey, {
+                          ctrl: e.ctrlKey || e.metaKey,
+                          alt: e.altKey,
+                          shift: e.shiftKey,
+                        });
+                        if (delta !== 0)
+                          d.applied += edit.drag(
+                            id,
+                            g.key,
+                            next.key,
+                            delta,
+                            held ? d.day : undefined,
+                          );
+                      },
+                      onPointerUp: () => {
+                        drag.current = undefined;
+                        aim(undefined);
+                      },
+                      onPointerCancel: () => {
+                        drag.current = undefined;
+                        aim(undefined);
+                      },
+                      onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+                        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const held = repeatHeld(repeatKey, {
+                          ctrl: e.ctrlKey,
+                          alt: e.altKey,
+                          shift: e.shiftKey,
+                        });
+                        edit.drag(
                           id,
                           g.key,
                           next.key,
-                          delta,
-                          held ? d.day : undefined,
+                          e.key === "ArrowRight" ? 1 : -1,
+                          held ? lastDay.current : undefined,
                         );
-                    },
-                    onPointerUp: () => {
-                      drag.current = undefined;
-                      aim(undefined);
-                    },
-                    onPointerCancel: () => {
-                      drag.current = undefined;
-                      aim(undefined);
-                    },
-                    onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
-                      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-                      e.preventDefault();
-                      e.stopPropagation();
-                      const held = repeatHeld(repeatKey, {
-                        ctrl: e.ctrlKey,
-                        alt: e.altKey,
-                        shift: e.shiftKey,
-                      });
-                      edit.drag(
-                        id,
-                        g.key,
-                        next.key,
-                        e.key === "ArrowRight" ? 1 : -1,
-                        held ? lastDay.current : undefined,
-                      );
-                    },
-                  }}
-                />
-              )}
-            </span>
-          );
-        })
-      )}
-      {edit?.set && !bar.past && (
+                      },
+                    }}
+                  />
+                )}
+              </span>
+            );
+          })}
+      {edit?.set && !bar.past && !bar.empty && (
         <button
           type="button"
           className={s.exactBtn}
-          aria-label={`Exact hours of ${bar.name}`}
-          title={bar.empty ? "Add hours…" : "Exact hours…"}
+          aria-label={`Exact ${time.long} of ${bar.name}`}
+          title={`Exact ${time.long}…`}
           onClick={() => onExact(id)}
         >
           <Glyph name="sliders" />
@@ -511,7 +521,7 @@ function DayCard({
           <span>
             <b className={s.cardStrong}>Day off</b>
             <br />
-            <span className={s.cardMuted}>In every team. No hours expected.</span>
+            <span className={s.cardMuted}>In every team. No capacity expected.</span>
           </span>
         </div>
       </div>
@@ -562,7 +572,7 @@ function DayCard({
             : `On the ${hText(target)} ${u} target`}
       </div>
       {empty ? (
-        <div className={s.cardMuted}>No hours declared in any team for this day.</div>
+        <div className={s.cardMuted}>No capacity declared in any team for this day.</div>
       ) : (
         <>
           <div className={s.cardSection}>
@@ -647,6 +657,7 @@ function SharedCapacityBoard({
   initialOpen = [],
   initialHover,
   onLeave,
+  onJoin,
   onAddDaysOff,
   onChangeDaysOff,
   onRemoveDaysOff,
@@ -1027,10 +1038,6 @@ function SharedCapacityBoard({
           Past: read-only
         </span>
         <span>
-          <i className={cx(s.key, s.holeKey)} />
-          No hours
-        </span>
-        <span>
           <span className={s.warnText}>{"⚠"}</span> a problem: hover the icon
         </span>
       </div>
@@ -1184,20 +1191,6 @@ function SharedCapacityBoard({
                           onEdge={(e, start) => pressEdge(e, person, o, start)}
                         />
                       ))}
-                      {person.holes.map((h) => {
-                        const w = x(h.end) - x(h.start);
-                        return (
-                          <span
-                            key={h.start}
-                            className={cx(s.hole, w < 110 && s.holeGlyph)}
-                            style={{ left: x(h.start), width: w }}
-                            title={h.text}
-                          >
-                            {"⚠"}
-                            {w >= 110 && <span className={s.holeText}>{h.text}</span>}
-                          </span>
-                        );
-                      })}
                       {bandDrag?.personId === person.id && (
                         <span
                           className={s.selb}
@@ -1280,9 +1273,11 @@ function SharedCapacityBoard({
                   {isOpen &&
                     person.lanes.map((lane) => (
                       <div key={lane.teamId} className={cx(s.row, s.lane)}>
-                        <div className={cx(s.lb, s.subLb)} title={lane.part?.notIn}>
+                        <div className={cx(s.lb, s.subLb)} title={lane.part?.teamOff}>
                           <TeamBadge name={lane.team} />
-                          {lane.part?.notIn && <span className={s.notIn}>{lane.part.notIn}</span>}
+                          {lane.part?.teamOff && (
+                            <span className={s.teamOff}>{lane.part.teamOff}</span>
+                          )}
                         </div>
                         <div className={cx(s.dy, s.grid)}>
                           {lane.bars.map((b) => (
@@ -1341,8 +1336,15 @@ function SharedCapacityBoard({
                                     cardW,
                                   )
                                 }
+                                viewBottom={() =>
+                                  Math.min(
+                                    scroller?.getBoundingClientRect().bottom ?? Infinity,
+                                    window.innerHeight,
+                                  )
+                                }
                                 onCancel={() => setExact(undefined)}
-                                {...(onLeave
+                                {...(onLeave &&
+                                !lane.bars.find((b) => b.sprintId === exact.sprintId)?.joins
                                   ? {
                                       onRemove: () => {
                                         onLeave({
@@ -1356,6 +1358,13 @@ function SharedCapacityBoard({
                                     }
                                   : {})}
                                 onSave={(hours) => {
+                                  if (lane.bars.find((b) => b.sprintId === exact.sprintId)?.joins)
+                                    onJoin?.({
+                                      personId: person.id,
+                                      teamId: lane.part?.teamId ?? lane.teamId,
+                                      fromSprintId: exact.sprintId,
+                                      onlyThis: true,
+                                    });
                                   bars?.set?.(exact, hours);
                                   setExact(undefined);
                                 }}
@@ -1551,6 +1560,7 @@ export function ExactCard({
   workingDays,
   target,
   place,
+  viewBottom,
   onCancel,
   onRemove,
   onSave,
@@ -1563,12 +1573,14 @@ export function ExactCard({
   target: number;
   /** The card's left, given its width. */
   place: (cardW: number) => number;
+  /** The bottom of the visible area (viewport px): the card opens above its lane where it would pass it. */
+  viewBottom?: () => number;
   onCancel: () => void;
   /** Remove user: the person leaves the team in this sprint only (held until Save changes, like every edit). */
   onRemove?: () => void;
   onSave: (hours: Record<string, number>) => void;
 }) {
-  const u = useContext(TimeUnit).short;
+  const { short: u, long } = useContext(TimeUnit);
   const was = (key: string): number => bar.segments.find((g) => g.key === key)?.hours ?? 0;
   const fields = [
     ...activities.map((a) => ({ key: a.key, label: a.label })),
@@ -1625,10 +1637,24 @@ export function ExactCard({
     Math.round((shown.length + 0.4 * Math.max(0, weekOf[weekOf.length - 1] ?? 0)) * DAY_STEP) +
     LABEL_ROOM;
   const cardW = Math.max(EXACT_W, chartW + EXACT_CHROME);
+  // Below the lane, and above it where it would pass the bottom of the view (and there is room above).
+  const node = useRef<HTMLDivElement>(null);
+  const [above, setAbove] = useState(false);
+  useLayoutEffect(() => {
+    const el = node.current;
+    if (!el?.parentElement) return;
+    const lane = el.parentElement.getBoundingClientRect();
+    const bottom = viewBottom?.() ?? window.innerHeight;
+    const next =
+      lane.bottom + CARD_GAP + el.offsetHeight > bottom &&
+      lane.top - CARD_GAP - el.offsetHeight >= 0;
+    if (next !== above) setAbove(next);
+  });
   return (
     <div
+      ref={node}
       data-keep
-      className={cx(s.pop, s.exact)}
+      className={cx(s.pop, s.exact, above && s.popAbove)}
       role="dialog"
       aria-labelledby={title}
       style={{ left: place(cardW), width: cardW }}
@@ -1663,7 +1689,7 @@ export function ExactCard({
                 inputMode="decimal"
                 placeholder="–"
                 value={text}
-                aria-label={`${f.label} hours per day`}
+                aria-label={`${f.label} ${long} per day`}
                 aria-invalid={bad(f.key) || undefined}
                 autoFocus={i === 0}
                 onChange={(e) => setTexts((cur) => ({ ...cur, [f.key]: e.target.value }))}
@@ -1675,7 +1701,7 @@ export function ExactCard({
           );
         })}
       </div>
-      {hours === undefined && <div className={s.err}>Type hours from 0 to 24.</div>}
+      {hours === undefined && <div className={s.err}>Type a number from 0 to 24.</div>}
       <div className={s.sub}>
         {`Hours a day for ${team} in this sprint: `}
         <b className={s.fgv}>{hText(total)}</b>
@@ -1724,7 +1750,7 @@ export function ExactCard({
         {onRemove && (
           <span
             className={s.dangerBtn}
-            title={`Takes ${person.name} out of ${team} in ${bar.name} only: their hours there go, other sprints stay. Nothing is written before Save changes.`}
+            title={`Takes ${person.name} out of ${team} in ${bar.name} only: their capacity there goes, other sprints stay. Nothing is written before Save changes.`}
           >
             <Button variant="ghost" icon="trash" onClick={onRemove}>
               Remove user

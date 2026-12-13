@@ -338,7 +338,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             {...(members
               ? {
                   members: {
-                    unplanned: shared.model?.unplanned ?? 0,
                     edited: shared.edited,
                     changes: shared.changes,
                     onApply: shared.apply,
@@ -418,6 +417,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               bars={shared.bars}
               onRetry={shared.retry}
               onLeave={shared.leave}
+              onJoin={shared.join}
               // T023, T024: days off are edited on the person's row; nothing is written before Apply.
               onAddDaysOff={shared.addDaysOff}
               onChangeDaysOff={shared.changeDaysOff}

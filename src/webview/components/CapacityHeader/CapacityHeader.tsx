@@ -60,11 +60,10 @@ export interface CapacityHeaderProps {
    */
   pendingApply?: { onApply: () => void };
   /**
-   * The Members capacity view (045): `unplanned` people with days with no hours, `edited` when the screen holds edits
+   * The Members capacity view (045): `edited` when the screen holds edits
    * (Discard edits is drawn), Save changes sends them; `changes` counts them (0: Save changes is disabled). The view shows these instead of the board's own warnings.
    */
   members?: {
-    unplanned: number;
     edited: boolean;
     changes: number;
     onApply: () => void;
@@ -142,16 +141,6 @@ export function CapacityHeader({
           />
         )}
         <span className={s.fill} />
-        {shared && members.unplanned > 0 && (
-          <span
-            className={s.warn}
-            role="status"
-            title={`${members.unplanned} ${members.unplanned === 1 ? "person" : "people"} with unplanned days`}
-          >
-            ⚠ {members.unplanned} {members.unplanned === 1 ? "person" : "people"} with unplanned
-            days
-          </span>
-        )}
         {!shared && !off && grouping === "person" && unassigned > 0 && (
           <span className={s.warn} role="status">
             ⚠ {unassigned} unassigned · at the bottom
@@ -207,6 +196,25 @@ export function CapacityHeader({
           </span>
         )}
         {onRefresh && <RefreshButton busy={loading} onRefresh={onRefresh} />}
+        {/* Every view keeps the Capacity settings button; Members capacity's Save changes stays last. */}
+        {off ? (
+          !shared && (
+            <button type="button" className={s.link} onClick={onSettings}>
+              Choose how this project counts capacity…
+            </button>
+          )
+        ) : (
+          <>
+            <span className={s.mode}>{modeLabel}</span>
+            <Button
+              variant="icon"
+              icon="sliders"
+              label="Capacity settings"
+              expanded={settingsOpen}
+              onClick={onSettings}
+            />
+          </>
+        )}
         {shared && (
           <span className={s.actions}>
             {members.edited && (
@@ -219,22 +227,6 @@ export function CapacityHeader({
               {members.changes > 0 ? `Save changes (${String(members.changes)})` : "Save changes"}
             </Button>
           </span>
-        )}
-        {shared ? null : off ? (
-          <button type="button" className={s.link} onClick={onSettings}>
-            Choose how this project counts capacity…
-          </button>
-        ) : (
-          <>
-            <span className={s.mode}>{modeLabel}</span>
-            <Button
-              variant="icon"
-              icon="sliders"
-              label="Capacity settings"
-              expanded={settingsOpen}
-              onClick={onSettings}
-            />
-          </>
         )}
       </div>
       {summary && !shared && !off && (

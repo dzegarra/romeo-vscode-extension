@@ -190,7 +190,7 @@ const MEMBERS = CAPACITY_BY_TEAM_TASK_HOURS.map((m) =>
 ) as PlannerHostMessage[];
 const SHARED: PlannerHostMessage = { type: "sharedData", ...SHARED_DATA };
 
-/** Members capacity: sprint rulers, hours with proposals for several people, holes, days off. */
+/** Members capacity: sprint rulers, hours with proposals for several people, days off. */
 export const MembersOverview: Story = {
   args: {
     messages: [...MEMBERS, SHARED],

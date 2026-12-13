@@ -263,6 +263,8 @@ export type SharedData = {
   teamDaysOff: { teamId: string; sprintId: string; days: { start: string; end: string }[] }[];
   /** The planner teams' members: team id → person keys (FR-004, FR-020); none: the people with an entry only. */
   members?: Record<string, string[]>;
+  /** Display names by person key, from the team members and the capacity reads: the people the planner has no name for. */
+  names?: Record<string, string>;
   /** The project's units (048): the labels of the screen. */
   units?: CapacityUnits;
   /** Hours per day of the dashed target line (045/FR-021). */

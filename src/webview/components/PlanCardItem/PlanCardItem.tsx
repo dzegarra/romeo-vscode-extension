@@ -146,6 +146,7 @@ export function PlanCardItem({
             <span
               className={cx(s.outsideMark, model.outside.added && s.outsideAdded)}
               data-nopan=""
+              data-popup=""
               onPointerDown={(event) => event.stopPropagation()}
             >
               <button

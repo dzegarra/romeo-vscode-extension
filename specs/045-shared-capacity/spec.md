@@ -102,7 +102,7 @@ Not every member works in every team's sprint. Each team sprint's header (By tea
 
 - **FR-001**: **A person's day total** per activity on a working day = the sum of their capacity per day in that activity over the Team Sprint capacities they take part in (FR-004) whose sprint covers that day, minus their days off and the team's days off; read values or the screen's edits. Drawn as one bar per working day in the person's header, stacked by activity colour, from the current sprint to the release's end.
 - **FR-002**: **Target and scale**: a dashed line at the daily target (setting `romeo-azdo.planner.dailyTarget`, hours, default 8, the same for everyone; FR-021) labelled with its value. Scale fixed from 0 to 1.5 × the target. Above the target: the excess red; below: the gap to the line amber; above 1.5 × the target: cut with a red break mark and the total written above. Hovering a day opens its card: per team sprint and activity, the hours and the total.
-- **FR-003**: **Team sprint bars**: per person, one lane per team they take part in or are a member of (FR-004, FR-018), each team sprint a bar split into its activities in proportion, in the activity colours, labelled where they fit ("Dev 3", then "3", then none). States: in Azure DevOps, edited (accent ring), past (faded, lock), no hours ("Add hours…").
+- **FR-003**: **Team sprint bars**: per person, one lane per team they take part in or are a member of (FR-004, FR-018), each team sprint a bar split into its activities in proportion, in the activity colours, labelled where they fit ("Dev 3", then "3", then none). States: in Azure DevOps, edited (accent ring), past (faded, lock), no capacity or not taking part ("Add capacity…", a quiet link).
 - **FR-004**: **Taking part**: a person takes part in a Team Sprint capacity when it has an entry for them with at least one activity, even at 0 h, member of the team or not (API-TEAM-21 (3)). Membership (API-PPL-1, read by 032) only decides who is offered (FR-018).
 - **FR-005**: **Activity colours**: 10 tokens `--activity-1` … `--activity-10` (dark and light values, labels in `--activity-fg`), apart from the team palette; the n-th activity of the process's Activity list (035/FR-011) takes `--activity-n`, wrapping after 10; no activity: grey. The activity's name is always in a label, the hover text or the day card.
 
@@ -132,7 +132,7 @@ Not every member works in every team's sprint. Each team sprint's header (By tea
 
 ### Unplanned days
 
-- **FR-020**: A working day from the current sprint to the release end on which a member of a planner team has no hours in any team sprint, read or edited, is drawn as a hole in the person's header ("no hours · Sprint 45"); the header counts the people with holes ("2 people with unplanned days"). Computed from data already read, pure.
+- **FR-020**: Removed. A person with no hours in a team sprint (not taking part, or 0 h) is normal: no hole and no header count. A sprint they skip offers "Add capacity…" (joins that sprint only, FR-018); a team lane shows the team's days off.
 
 ### Settings
 

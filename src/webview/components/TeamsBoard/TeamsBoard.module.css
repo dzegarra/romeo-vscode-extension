@@ -3,6 +3,12 @@
   position: absolute;
   z-index: 2;
 }
+/* Each card is its own stacking context: the one under the pointer (or the keyboard) rises above its neighbours, so its
+   warning popup is not covered by the cards below. */
+.slot:hover,
+.slot:focus-within {
+  z-index: 3;
+}
 /* The tint behind an unfolded group and the box of an opened card, in the hue of their grouping */
 .groupRegion,
 .region {

@@ -1,4 +1,5 @@
 import { peopleOf } from "../core/planner/people/participation";
+import { personKey } from "../core/team/daysOff";
 import type { EditSprint } from "../core/planner/people/memberEdits";
 import type {
   ApplyPreview,
@@ -27,13 +28,13 @@ export interface SharedCapacityDeps {
   post: (message: PlannerHostMessage) => void;
   /** `planner.repeatModifier`, read now (FR-021). */
   settings: () => SharedSettings;
-  /** The planner teams' members: team id → person keys (the people with no entry yet, FR-004, FR-020). */
   /** After a write: the held capacity reads are forgotten and the planner's capacity is read again. */
   afterWrite?: () => void;
+  /** The planner teams' members: team id → person keys (the people with no entry yet, FR-004, FR-020), and their names. */
   members?: (
     request: SharedBase["request"],
     teamIds: string[],
-  ) => Promise<Record<string, string[]>>;
+  ) => Promise<{ members: Record<string, string[]>; names: Record<string, string> }>;
 }
 
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -72,10 +73,16 @@ export class SharedCapacity {
         ...this.deps.settings(),
       };
       const members = await this.deps.members?.(base.request, teamIds).catch(() => undefined);
-      if (members) data.members = members;
+      if (members) data.members = members.members;
+      // Names for the people the planner has none for: the members with no entry show their name, not their id.
+      const names: Record<string, string> = { ...members?.names };
       for (const s of base.sprints) {
         if (s.leftOut) continue;
         const page = read.pages.get(`${s.teamId}/${s.sprintId}`);
+        for (const m of page?.capacity?.teamMembers ?? []) {
+          const key = personKey(m.teamMember);
+          if (key && m.teamMember.displayName) names[key] ??= m.teamMember.displayName;
+        }
         data.capacities.push({
           teamId: s.teamId,
           sprintId: s.sprintId,
@@ -86,6 +93,7 @@ export class SharedCapacity {
         if (page?.teamDaysOff?.length)
           data.teamDaysOff.push({ teamId: s.teamId, sprintId: s.sprintId, days: page.teamDaysOff });
       }
+      if (Object.keys(names).length > 0) data.names = names;
       this.deps.post({ type: "sharedData", ...data });
     } catch (e) {
       this.deps.post({ type: "error", message: messageOf(e) });

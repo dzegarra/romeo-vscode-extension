@@ -1983,17 +1983,19 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     // The members of the planner teams, for the people with no capacity entry yet (045/FR-004).
     members: async (k, ids) => {
-      const out: Record<string, string[]> = {};
+      const members: Record<string, string[]> = {};
+      const names: Record<string, string> = {};
       await Promise.all(
         ids.map(async (id) => {
           const list = await teams.teamMembers(k, { id, name: id });
-          out[id] = list.flatMap(({ identity }) => {
+          members[id] = list.flatMap(({ identity }) => {
             const key = personKey(identity);
+            if (key && identity.displayName) names[key] = identity.displayName;
             return key ? [key] : [];
           });
         }),
       );
-      return out;
+      return { members, names };
     },
   });
   const plannerFeatures = plannerFeatureHandler({

@@ -243,7 +243,7 @@ describe("fit at the default width", () => {
         ...p,
         lanes: p.lanes.map((l) => ({
           ...l,
-          part: l.part && { ...l.part, notIn: "not in Iteration 14–15" },
+          part: l.part && { ...l.part, teamOff: "Team off: Dec 24 – 26, Jan 4" },
         })),
       })),
     };
@@ -269,7 +269,7 @@ describe("fit at the default width", () => {
 
   it("a lane's note stays on the badge's line, so the lane keeps its height", () => {
     draw(920, ["u2"]);
-    const notes = [...host!.querySelectorAll<HTMLElement>("[class*=notIn]")];
+    const notes = [...host!.querySelectorAll<HTMLElement>("[class*=teamOff]")];
     expect(notes.length).toBeGreaterThan(0);
     const mid = (el: Element): number => {
       const r = el.getBoundingClientRect();
@@ -279,6 +279,45 @@ describe("fit at the default width", () => {
       expect(Math.abs(mid(note) - mid(note.parentElement!))).toBeLessThan(2);
       expect(note.parentElement!.title).toBe(note.textContent);
     }
+  });
+});
+
+describe("Add capacity… on a sprint the person skips (FR-018)", () => {
+  it("is a quiet link; saving joins the person in that sprint only, then holds the capacity", async () => {
+    const onJoin = vi.fn();
+    const bars: BarEdits = {
+      step: vi.fn(),
+      remove: vi.fn(),
+      drag: vi.fn(),
+      set: vi.fn(),
+      preview: vi.fn(() => ({ targets: [], skipped: [] })),
+    };
+    host = document.createElement("div");
+    host.style.width = "920px";
+    document.body.append(host);
+    root = createRoot(host);
+    act(() =>
+      root!.render(
+        <SharedCapacity model={model} bars={bars} initialOpen={["u3"]} onJoin={onJoin} />,
+      ),
+    );
+    const skipped = host.querySelector<HTMLElement>('[title="Sprint 45 · not taking part"]')!;
+    const link = skipped.querySelector<HTMLElement>('[role="button"]')!;
+    expect(link.textContent).toBe("Add capacity…");
+    expect(getComputedStyle(link).cursor).toBe("pointer");
+    expect(skipped.querySelector("button")).toBeNull();
+    act(() => link.click());
+    const card = host.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(card.textContent).not.toContain("Remove user");
+    await userEvent.fill(card.querySelector<HTMLInputElement>("input")!, "2");
+    act(() => [...card.querySelectorAll("button")].find((b) => b.textContent === "Save")!.click());
+    expect(onJoin).toHaveBeenCalledWith({
+      personId: "u3",
+      teamId: "a",
+      fromSprintId: "45",
+      onlyThis: true,
+    });
+    expect(bars.set).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -318,7 +357,7 @@ describe("the exact-hours card (FR-008)", () => {
     const input = card.querySelector<HTMLInputElement>("input")!;
     await userEvent.fill(input, "abc");
     expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(card.textContent).toContain("Type hours from 0 to 24.");
+    expect(card.textContent).toContain("Type a number from 0 to 24.");
     expect(button(card, "Save").disabled).toBe(true);
     act(() => button(card, "Cancel").click());
     expect(bars.set).not.toHaveBeenCalled();

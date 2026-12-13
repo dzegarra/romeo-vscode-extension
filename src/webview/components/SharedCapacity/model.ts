@@ -58,8 +58,10 @@ export interface SprintBar {
   edited: boolean;
   /** Ended before today: faded, locked. */
   past: boolean;
-  /** No hours: "Add hours…". */
+  /** No hours: "Add capacity…". */
   empty: boolean;
+  /** The person does not take part in this sprint: saving capacity joins it, in this sprint only (FR-018). */
+  joins?: boolean;
   /** "Sprint 44 · <activity> 3, <activity> 1 · 4 h/day". */
   title: string;
 }
@@ -69,15 +71,8 @@ export interface TeamLane {
   teamId: string;
   team: string;
   bars: SprintBar[];
-  /** Where they take part (045/FR-018): Leave, and "not in Sprint 5–6" after the badge. */
+  /** Where they take part (045/FR-018): Leave, and the team's days off after the badge. */
   part?: TeamPart;
-}
-
-/** Working days with no hours (FR-020). */
-export interface Hole {
-  start: Day;
-  end: Day;
-  text: string;
 }
 
 /**
@@ -121,12 +116,12 @@ export interface DaysOffBeyondRow {
   text: string;
 }
 
-/** A team of the person and where they take part (045/FR-018): Leave, and "not in Sprint 5–6" after the badge. */
+/** A team of the person and where they take part (045/FR-018): Leave, and the team's days off after the badge. */
 export interface TeamPart {
   teamId: string;
   team: string;
-  /** "not in Sprint 5–6" (the badge names the team); none when they take part in every sprint shown. */
-  notIn?: string;
+  /** "Team off: Dec 24 – 26, Jan 1" (the badge names the team); none when the team has no days off shown. */
+  teamOff?: string;
   /** The sprints they take part in, in date order: Leave "from a sprint on" offers them. */
   taking: { sprintId: string; name: string }[];
 }
@@ -140,7 +135,6 @@ export interface PersonRow {
   under: number;
   /** The header: a bar per working day with hours, from the current sprint to the release's end. */
   days: DayBar[];
-  holes: Hole[];
   off: OffBand[];
   /** The ranges of the days-off rows: the typed list when the lead changed it, else the merged days read. */
   daysOff: DaysOffRow[];
@@ -169,8 +163,6 @@ export interface SharedModel {
   releaseEnd: Day;
   releaseName: string;
   people: PersonRow[];
-  /** The people with holes: the header's "N people with unplanned days". */
-  unplanned: number;
   /** The working days of the weeks ("Monday"…), to count days. */
   workingDays?: readonly string[];
   /** The daily target in the project's time unit (`dailyTarget` of `planner.capacity`, 048): the dashed line and the scale (FR-002). */
@@ -181,23 +173,6 @@ export interface SharedModel {
   repeatModifier?: "ctrl" | "alt" | "shift";
   /** The activities in the process's order, then any others in use; "" (unassigned) is grey. */
   activities: ActivityInfo[];
-}
-
-/** "Sprint 5–6" for consecutive sprints named alike, else "A – B"; several runs are joined by commas. */
-export function sprintRunsText(
-  names: readonly string[],
-  runs: readonly (readonly number[])[],
-): string {
-  return runs
-    .map((run) => {
-      const first = names[run[0] ?? 0] ?? "";
-      const last = names[run.at(-1) ?? 0] ?? "";
-      if (run.length === 1) return first;
-      const a = /^(.*?)(\d+)$/.exec(first);
-      const b = /^(.*?)(\d+)$/.exec(last);
-      return a && b && a[1] === b[1] ? `${first}–${b[2] ?? ""}` : `${first} – ${last}`;
-    })
-    .join(", ");
 }
 
 /** What a repeat reaches, for the readout and the marks (FR-009). */

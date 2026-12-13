@@ -165,26 +165,26 @@ export const UpToDate: Story = {
   },
 };
 
-/** Members capacity (045): the unplanned-days count, Discard edits once there are edits, and Apply… */
-export const MembersUnplanned: Story = {
+/** Members capacity (045): Discard edits once there are edits, and Apply… */
+export const Members: Story = {
   args: {
     grouping: "members",
     modeLabel: "Task hours",
-    members: { unplanned: 2, edited: false, changes: 0, onApply: () => {}, onDiscard: () => {} },
+    members: { edited: false, changes: 0, onApply: () => {}, onDiscard: () => {} },
   },
 };
 export const MembersEdited: Story = {
   args: {
     grouping: "members",
     modeLabel: "Task hours",
-    members: { unplanned: 0, edited: true, changes: 12, onApply: () => {}, onDiscard: () => {} },
+    members: { edited: true, changes: 12, onApply: () => {}, onDiscard: () => {} },
   },
 };
 /** Capacity Off: the split is equal, and the view still applies. */
 export const MembersCapacityOff: Story = {
   args: {
     grouping: "members",
-    members: { unplanned: 0, edited: false, changes: 0, onApply: () => {}, onDiscard: () => {} },
+    members: { edited: false, changes: 0, onApply: () => {}, onDiscard: () => {} },
   },
 };
 
@@ -196,13 +196,13 @@ export const UnappliedEdits: Story = {
 export const UnappliedEditsOff: Story = {
   args: { grouping: "team", pendingApply: { onApply: () => {} } },
 };
-/** Members capacity: people with unplanned days, items assigned outside, Apply… (045/FR-019, FR-020). */
+/** Members capacity: items assigned outside, Apply… (045/FR-019). */
 export const MembersWarnings: Story = {
   args: {
     grouping: "members",
     modeLabel: "Task hours",
     assignedOutside: 3,
-    members: { unplanned: 2, edited: true, changes: 12, onApply: () => {}, onDiscard: () => {} },
+    members: { edited: true, changes: 12, onApply: () => {}, onDiscard: () => {} },
   },
 };
 
