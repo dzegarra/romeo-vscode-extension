@@ -7,7 +7,7 @@ describe("readCapacitySettings", () => {
   it("no entry: no mode, defaults", () => {
     expect(readCapacitySettings(undefined, KEY)).toEqual({
       conversion: { kind: "velocity", sprints: 3 },
-      skillRules: [],
+      activityRules: [],
     });
     expect(readCapacitySettings({ other: { mode: "taskHours" } }, KEY).mode).toBeUndefined();
   });
@@ -20,11 +20,11 @@ describe("readCapacitySettings", () => {
           estimateField: " X.Effort ",
           conversion: { kind: "ratio", unitsPerDay: 2, focus: 0.5, hoursPerDay: 6 },
           checkPersonActivities: true, // an old stored value: ignored
-          skillRules: [
+          activityRules: [
             { source: "tag", value: " fe ", activity: "Dev" },
             { source: "field", field: "X.Area", value: "Web" },
             { source: "title", value: "^\\[(\\w+)\\]" },
-            { source: "tagPrefix", value: "skill:", activity: "" },
+            { source: "tagPrefix", value: "activity:", activity: "" },
           ],
         },
       },
@@ -34,11 +34,11 @@ describe("readCapacitySettings", () => {
     expect(got.estimateField).toBe("X.Effort");
     expect(got.conversion).toEqual({ kind: "ratio", unitsPerDay: 2, focus: 0.5, hoursPerDay: 6 });
     expect(got).not.toHaveProperty("checkPersonActivities");
-    expect(got.skillRules).toEqual([
+    expect(got.activityRules).toEqual([
       { source: "tag", value: "fe", activity: "Dev" },
       { source: "field", field: "X.Area", value: "Web" },
       { source: "title", value: "^\\[(\\w+)\\]" },
-      { source: "tagPrefix", value: "skill:" },
+      { source: "tagPrefix", value: "activity:" },
     ]);
   });
 
@@ -48,7 +48,7 @@ describe("readCapacitySettings", () => {
         [KEY]: {
           mode: "nope",
           conversion: { kind: "ratio", focus: -1 },
-          skillRules: [
+          activityRules: [
             { source: "field", value: "x" },
             { source: "title", value: "(" },
             { source: "nope", value: "x" },
@@ -61,8 +61,8 @@ describe("readCapacitySettings", () => {
     );
     expect(got.mode).toBeUndefined();
     expect(got.conversion).toEqual({ kind: "ratio", unitsPerDay: 1, focus: 1, hoursPerDay: 8 });
-    expect(got.skillRules).toEqual([]);
-    expect(readCapacitySettings("junk", KEY).skillRules).toEqual([]);
+    expect(got.activityRules).toEqual([]);
+    expect(readCapacitySettings("junk", KEY).activityRules).toEqual([]);
   });
 
   it("cleans hiddenPeople: text keys, trimmed, once each; none when empty", () => {

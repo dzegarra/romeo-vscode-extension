@@ -155,7 +155,7 @@ const DAYS_UNITS = unitsOf({
   timeUnit: "days",
   dailyTarget: 1,
   conversion: { kind: "ratio", unitsPerDay: 1, focus: 1, hoursPerDay: 8 },
-  skillRules: [],
+  activityRules: [],
 });
 const DAYS_DATA: SharedData = {
   ...REPEAT_DATA,

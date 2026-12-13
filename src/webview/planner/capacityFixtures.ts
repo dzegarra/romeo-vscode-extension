@@ -187,7 +187,7 @@ const base: Pick<CapacityData, "people" | "activities" | "requirementType" | "ta
 
 const settings = {
   conversion: { kind: "ratio", unitsPerDay: 1, focus: 1, hoursPerDay: 8 },
-  skillRules: [],
+  activityRules: [],
 } as const;
 
 const estimates: CapacityData = {
@@ -197,7 +197,7 @@ const estimates: CapacityData = {
   availability: AVAILABILITY,
   loads: estimateLoads(),
   velocity: [],
-  settings: { ...settings, mode: "pbiEstimates", skillRules: [] },
+  settings: { ...settings, mode: "pbiEstimates", activityRules: [] },
   projectKey: "example-org/Project",
 };
 
@@ -225,7 +225,7 @@ const taskHours: CapacityData = {
     },
   })),
   velocity: [],
-  settings: { ...settings, mode: "taskHours", skillRules: [] },
+  settings: { ...settings, mode: "taskHours", activityRules: [] },
   projectKey: "example-org/Project",
 };
 
@@ -234,7 +234,7 @@ const off: CapacityData = {
   availability: [],
   loads: [],
   velocity: [],
-  settings: { ...settings, skillRules: [] },
+  settings: { ...settings, activityRules: [] },
   projectKey: "example-org/Project",
 };
 

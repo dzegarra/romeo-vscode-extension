@@ -247,13 +247,13 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     itemOf: (id) => {
       const item = plan?.items.find((i) => i.id === id);
       if (!item || item.lane === undefined) return undefined;
-      const skill = capacity?.skills?.[String(id)];
+      const activity = capacity?.itemActivities?.[String(id)];
       return {
         title: item.title,
         team: item.lane,
         sprint: item.iterationPath.split("\\").pop() ?? item.iterationPath,
         ...(item.assignee ? { assignee: item.assignee.key } : {}),
-        ...(skill ? { skill } : {}),
+        ...(activity ? { activity } : {}),
       };
     },
     onAssign: (id, person, sprint) => {
@@ -366,7 +366,9 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             {...(board?.modeLabel ? { modeLabel: board.modeLabel } : {})}
             {...(board?.summary ? { summary: board.summary } : {})}
             onGuide={() => send({ type: "openGuide", anchor: "how-capacity-is-counted" })}
-            {...(board ? { unassigned: board.unassigned, withoutSkill: board.withoutSkill } : {})}
+            {...(board
+              ? { unassigned: board.unassigned, withoutActivity: board.withoutActivity }
+              : {})}
             unmatchedRules={
               board?.modeLabel && capacity?.mode === "pbiEstimates" ? (capacity.unmatched ?? 0) : 0
             }

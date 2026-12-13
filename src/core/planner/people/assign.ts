@@ -17,16 +17,16 @@ import type { CapacityMode } from "./settings";
 export const ASSIGNEE_FIELD = "System.AssignedTo";
 const ITERATION = "System.IterationPath";
 
-/** What is dropped: a PBI or a Bug of a planner team, with its skill (none: no rule gave one). */
+/** What is dropped: a PBI or a Bug of a planner team, with its activity (none: no rule gave one). */
 export interface AssignItem {
   team: string;
-  skill?: string;
+  activity?: string;
 }
 
-/** Where it is dropped: a person's lane or row, or a pool (a skill's unassigned lane; no skill: any, By person). */
+/** Where it is dropped: a person's lane or row, or a pool (an activity's unassigned lane; no activity: any, By person). */
 export type AssignTarget =
-  | { kind: "person"; person: string; team: string; skills: readonly string[] }
-  | { kind: "pool"; team: string; skill?: string };
+  | { kind: "person"; person: string; team: string; activities: readonly string[] }
+  | { kind: "pool"; team: string; activity?: string };
 
 export type DropCheck = { ok: true } | { ok: false; why: string };
 
@@ -41,13 +41,13 @@ export function canAssign(
   if (mode !== "pbiEstimates") return { ok: false, why: "Assigning works in PBI estimates only." };
   if (target.team !== item.team) return { ok: false, why: "Another team." };
   if (target.kind === "pool") {
-    if (target.skill === undefined) return { ok: true };
-    return item.skill === target.skill
+    if (target.activity === undefined) return { ok: true };
+    return item.activity === target.activity
       ? { ok: true }
-      : { ok: false, why: `Only ${target.skill} items.` };
+      : { ok: false, why: `Only ${target.activity} items.` };
   }
-  if (item.skill !== undefined && !target.skills.includes(item.skill)) {
-    return { ok: false, why: `${nameOf(target.person)} has no ${item.skill} capacity.` };
+  if (item.activity !== undefined && !target.activities.includes(item.activity)) {
+    return { ok: false, why: `${nameOf(target.person)} has no ${item.activity} capacity.` };
   }
   return { ok: true };
 }

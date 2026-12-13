@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs, width } from "../storyFrames.tsx";
-import type { SkillRule } from "../../../core/planner/people/settings.ts";
+import type { ActivityRule } from "../../../core/planner/people/settings.ts";
 import { CapacitySettings } from "./CapacitySettings.tsx";
 
 const meta = {
@@ -23,7 +23,7 @@ const meta = {
     settingKey: "romeo-azdo.planner.capacity › example-project",
     value: {
       conversion: { kind: "velocity", sprints: 3 },
-      skillRules: [],
+      activityRules: [],
     },
   },
 } satisfies Meta<typeof CapacitySettings>;
@@ -37,7 +37,7 @@ export const TaskHours: Story = {
     value: {
       mode: "taskHours",
       conversion: { kind: "velocity", sprints: 3 },
-      skillRules: [],
+      activityRules: [],
     },
   },
 };
@@ -48,7 +48,7 @@ export const EstimatesVelocity: Story = {
     value: {
       mode: "pbiEstimates",
       conversion: { kind: "velocity", sprints: 3 },
-      skillRules: [],
+      activityRules: [],
     },
   },
 };
@@ -56,7 +56,7 @@ export const EstimatesVelocity: Story = {
 const ratio = (unitsPerDay: number, focus: number, hoursPerDay: number) => ({
   mode: "pbiEstimates" as const,
   conversion: { kind: "ratio" as const, unitsPerDay, focus, hoursPerDay },
-  skillRules: [],
+  activityRules: [],
 });
 const at300 = [width(300)];
 
@@ -98,7 +98,7 @@ export const TaskHoursDays: Story = {
       mode: "taskHours",
       timeUnit: "days",
       conversion: { kind: "velocity", sprints: 3 },
-      skillRules: [],
+      activityRules: [],
     },
   },
 };
@@ -110,7 +110,7 @@ export const TaskHoursTypedTarget: Story = {
       mode: "taskHours",
       dailyTarget: 7,
       conversion: { kind: "velocity", sprints: 3 },
-      skillRules: [],
+      activityRules: [],
     },
   },
 };
@@ -124,7 +124,7 @@ export const EstimatesDaysTypedNames: Story = {
       timeUnit: "days",
       estimateUnit: { plural: "story points", short: "SP" },
       conversion: { kind: "ratio", unitsPerDay: 1, focus: 0.7, hoursPerDay: 8 },
-      skillRules: [],
+      activityRules: [],
     },
   },
 };
@@ -137,7 +137,7 @@ export const EstimatesDefaultNamesUnits: Story = {
       mode: "pbiEstimates",
       estimateField: "Custom.Size",
       conversion: { kind: "velocity", sprints: 3 },
-      skillRules: [],
+      activityRules: [],
     },
   },
 };
@@ -150,7 +150,7 @@ export const TaskHoursInvalidTarget: Story = {
       mode: "taskHours",
       dailyTarget: 0,
       conversion: { kind: "velocity", sprints: 3 },
-      skillRules: [],
+      activityRules: [],
     },
   },
 };
@@ -164,7 +164,7 @@ export const EstimatesDaysVelocity: Story = {
       mode: "pbiEstimates",
       timeUnit: "days",
       conversion: { kind: "velocity", sprints: 3 },
-      skillRules: [],
+      activityRules: [],
     },
   },
 };
@@ -180,7 +180,7 @@ export const EstimatesNoRoleField: Story = {
     value: {
       mode: "pbiEstimates",
       conversion: { kind: "velocity", sprints: 3 },
-      skillRules: [],
+      activityRules: [],
     },
   },
 };
@@ -193,90 +193,90 @@ export const Refused: Story = {
     value: {
       mode: "taskHours",
       conversion: { kind: "velocity", sprints: 3 },
-      skillRules: [],
+      activityRules: [],
     },
   },
 };
 
 const rules = [
-  { source: "tag", value: "skill:frontend", activity: "Development" },
-  { source: "tag", value: "skill:design", activity: "Design" },
+  { source: "tag", value: "activity:frontend", activity: "Development" },
+  { source: "tag", value: "activity:design", activity: "Design" },
   { source: "title", value: "^\\[QA\\]", activity: "Testing" },
   { source: "area", value: "example-project\\Documentation", activity: "Documentation" },
   { source: "field", field: "Custom.ValueArea", value: "Architectural", activity: "Development" },
-] satisfies SkillRule[];
+] satisfies ActivityRule[];
 
-const skillArgs = {
+const activityArgs = {
   activities: ["Development", "Design", "Testing", "Documentation"],
-  skillValues: () => undefined,
+  ruleValues: () => undefined,
 };
-const estimates = (skillRules: readonly SkillRule[]) => ({
+const estimates = (activityRules: readonly ActivityRule[]) => ({
   mode: "pbiEstimates" as const,
   conversion: { kind: "velocity" as const, sprints: 3 },
-  skillRules: [...skillRules],
+  activityRules: [...activityRules],
 });
 const openFirstPicker = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   canvasElement.querySelector<HTMLButtonElement>("button[aria-expanded]")?.click();
 };
 
-export const SkillRulesEmpty: Story = {
-  args: { ...skillArgs, value: estimates([]), unmatched: 12 },
+export const ActivityRulesEmpty: Story = {
+  args: { ...activityArgs, value: estimates([]), unmatched: 12 },
 };
 
-export const SkillRulesList: Story = {
-  args: { ...skillArgs, value: estimates(rules), unmatched: 4 },
+export const ActivityRulesList: Story = {
+  args: { ...activityArgs, value: estimates(rules), unmatched: 4 },
 };
 
-export const SkillRulesAllMatched: Story = {
-  args: { ...skillArgs, value: estimates(rules.slice(0, 2)), unmatched: 0 },
+export const ActivityRulesAllMatched: Story = {
+  args: { ...activityArgs, value: estimates(rules.slice(0, 2)), unmatched: 0 },
 };
 
-export const SkillValuesLoading: Story = {
+export const RuleValuesLoading: Story = {
   args: {
-    ...skillArgs,
+    ...activityArgs,
     value: estimates(rules.slice(0, 1)),
-    skillValues: () => ({ status: "loading" }),
+    ruleValues: () => ({ status: "loading" }),
   },
   play: openFirstPicker,
 };
 
-export const SkillValuesReadFailed: Story = {
+export const RuleValuesReadFailed: Story = {
   args: {
-    ...skillArgs,
+    ...activityArgs,
     value: estimates(rules.slice(0, 1)),
-    skillValues: () => ({ status: "error", error: "TF400813: not authorized." }),
+    ruleValues: () => ({ status: "error", error: "TF400813: not authorized." }),
   },
   play: openFirstPicker,
 };
 
-export const SkillValuesPicking: Story = {
+export const RuleValuesPicking: Story = {
   args: {
-    ...skillArgs,
-    value: estimates([{ source: "tag", value: "skill:frontend", activity: "Development" }]),
-    skillValues: () => ({
+    ...activityArgs,
+    value: estimates([{ source: "tag", value: "activity:frontend", activity: "Development" }]),
+    ruleValues: () => ({
       status: "ready",
-      values: ["skill:frontend", "skill:design", "skill:api", "skill:infra", "mobile"],
+      values: ["activity:frontend", "activity:design", "activity:api", "activity:infra", "mobile"],
     }),
   },
   play: openFirstPicker,
 };
 
-export const SkillSourceMissing: Story = {
+export const ActivitySourceMissing: Story = {
   args: {
-    ...skillArgs,
+    ...activityArgs,
     value: estimates([
-      { source: "tag", value: "skill:frontend", activity: "Development" },
+      { source: "tag", value: "activity:frontend", activity: "Development" },
       { source: "field", field: "Custom.Component", value: "Web", activity: "Development" },
     ]),
     unmatched: 4,
-    skillValues: (source, field) =>
+    ruleValues: (source, field) =>
       source === "field" && !field ? { status: "ready", values: ["Custom.ValueArea"] } : undefined,
   },
 };
 
-export const SkillRuleInvalidPattern: Story = {
+export const ActivityRuleInvalidPattern: Story = {
   args: {
-    ...skillArgs,
+    ...activityArgs,
     value: estimates([
       { source: "title", value: "^[QA", activity: "Testing" },
       { source: "tag", value: "", activity: "Design" },
@@ -285,10 +285,10 @@ export const SkillRuleInvalidPattern: Story = {
   },
 };
 
-export const SkillActivityNoLongerAllowed: Story = {
+export const RuleActivityNoLongerAllowed: Story = {
   args: {
-    ...skillArgs,
-    value: estimates([{ source: "tag", value: "skill:ops", activity: "Deployment" }]),
+    ...activityArgs,
+    value: estimates([{ source: "tag", value: "activity:ops", activity: "Deployment" }]),
     unmatched: 2,
   },
 };

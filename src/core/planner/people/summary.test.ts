@@ -55,7 +55,7 @@ describe("capacitySummary", () => {
       timeUnit: "days",
       estimateUnit: { plural: "story points", short: "pts" },
       conversion: ratio,
-      skillRules: [],
+      activityRules: [],
     });
     expect(
       capacitySummary({
@@ -83,7 +83,7 @@ describe("capacitySummary", () => {
     const units = unitsOf({
       estimateUnit: { plural: "points" },
       conversion: ratio,
-      skillRules: [],
+      activityRules: [],
     });
     expect(units.estimate.short).toBe("points");
   });

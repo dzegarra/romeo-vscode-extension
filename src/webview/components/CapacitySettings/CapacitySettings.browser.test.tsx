@@ -16,7 +16,7 @@ afterEach(() => {
 
 const value: ProjectCapacity = {
   conversion: { kind: "velocity", sprints: 3 },
-  skillRules: [],
+  activityRules: [],
 };
 
 function render(props: Partial<CapacitySettingsProps> = {}) {
@@ -74,7 +74,7 @@ describe("CapacitySettings", () => {
       value: {
         mode: "pbiEstimates",
         conversion: { kind: "ratio", unitsPerDay: 1, focus: 0.7, hoursPerDay: 8 },
-        skillRules: [],
+        activityRules: [],
       },
     });
     const share = host!.querySelector<HTMLInputElement>('input[aria-label^="Share of the day"]')!;
@@ -145,7 +145,7 @@ describe("CapacitySettings", () => {
         mode: "pbiEstimates",
         timeUnit: "days",
         conversion: { kind: "ratio", unitsPerDay: 1, focus: 0.7, hoursPerDay: 0 },
-        skillRules: [],
+        activityRules: [],
       },
     });
     expect(host!.querySelector('input[aria-label="Hours in a working day"]')).toBeNull();
@@ -170,16 +170,16 @@ describe("CapacitySettings", () => {
     expect(host!.querySelector("[role=alert]")?.textContent).toContain("Locked.");
   });
 
-  it("adds, reorders and removes skill rules and saves them in order", async () => {
+  it("adds, reorders and removes activity rules and saves them in order", async () => {
     const onSave = vi.fn();
-    const onNeedSkillValues = vi.fn();
+    const onNeedRuleValues = vi.fn();
     render({
       onSave,
-      onNeedSkillValues,
+      onNeedRuleValues,
       requirementPlural: "User Stories",
       activities: ["Development", "Design"],
       unmatched: 4,
-      value: { ...value, mode: "pbiEstimates", skillRules: [{ source: "tag", value: "a" }] },
+      value: { ...value, mode: "pbiEstimates", activityRules: [{ source: "tag", value: "a" }] },
     });
     expect(host!.textContent).toContain("4 User Stories and Bugs");
     await userEvent.click(button("+ Add rule"));
@@ -192,11 +192,11 @@ describe("CapacitySettings", () => {
     );
     await userEvent.click(host!.querySelector('button[aria-label="Move rule 2 up"]')!);
     await userEvent.click(button("Pick…"));
-    expect(onNeedSkillValues).toHaveBeenCalledWith("tag", undefined);
+    expect(onNeedRuleValues).toHaveBeenCalledWith("tag", undefined);
     await userEvent.keyboard("{Escape}");
     await userEvent.click(host!.querySelector('button[aria-label="Remove rule 2"]')!);
     await userEvent.click(button("Save"));
-    expect(onSave.mock.calls[0]![0].skillRules).toEqual([
+    expect(onSave.mock.calls[0]![0].activityRules).toEqual([
       { source: "tag", value: "b", activity: "Design" },
     ]);
   });

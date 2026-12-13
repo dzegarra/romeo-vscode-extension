@@ -1,30 +1,30 @@
 import { useId, useState } from "react";
-import type { SkillRule, SkillRuleSource } from "../../../core/planner/people/settings.ts";
+import type { ActivityRule, ActivityRuleSource } from "../../../core/planner/people/settings.ts";
 import { Button } from "../Button/Button.tsx";
-import s from "./SkillRules.module.css";
+import s from "./ActivityRules.module.css";
 
-/** What the host answered to `skillValues`: loading, the values, or why the read failed. */
-export type SkillValuesState =
+/** What the host answered to `ruleValues`: loading, the values, or why the read failed. */
+export type RuleValuesState =
   | { status: "loading" }
   | { status: "ready"; values: readonly string[] }
   | { status: "error"; error: string };
 
-export interface SkillRulesProps {
-  rules: readonly SkillRule[];
-  onChange: (rules: SkillRule[]) => void;
+export interface ActivityRulesProps {
+  rules: readonly ActivityRule[];
+  onChange: (rules: ActivityRule[]) => void;
   /** The requirement level's plural name from the process (never "PBIs"). */
   requirementPlural: string;
   /** The allowed Activity values. */
   activities: readonly string[];
-  /** How many requirements and bugs no rule gives a skill; none: not known yet. */
+  /** How many requirements and bugs no rule gives an activity; none: not known yet. */
   unmatched?: number;
   /** The values read for a source (a Field rule: for the field; no field: the picklist fields); none: not asked. */
-  valuesOf?: (source: SkillRuleSource, field?: string) => SkillValuesState | undefined;
+  valuesOf?: (source: ActivityRuleSource, field?: string) => RuleValuesState | undefined;
   /** A rule of this source is being edited: ask the host for its values. */
-  onNeedValues?: (source: SkillRuleSource, field?: string) => void;
+  onNeedValues?: (source: ActivityRuleSource, field?: string) => void;
 }
 
-const SOURCES: { source: SkillRuleSource; label: string }[] = [
+const SOURCES: { source: ActivityRuleSource; label: string }[] = [
   { source: "tag", label: "Tag" },
   { source: "tagPrefix", label: "Tag prefix" },
   { source: "area", label: "Area path" },
@@ -33,7 +33,7 @@ const SOURCES: { source: SkillRuleSource; label: string }[] = [
 ];
 
 /** A rule the host would keep: a value, a field for a Field rule, a pattern that compiles. */
-export function ruleProblem(rule: SkillRule): string | undefined {
+export function ruleProblem(rule: ActivityRule): string | undefined {
   if (!rule.value.trim()) return "needs a value";
   if (rule.source === "field" && !rule.field?.trim()) return "needs a field";
   if (rule.source === "title") {
@@ -48,8 +48,8 @@ export function ruleProblem(rule: SkillRule): string | undefined {
 
 type Target = { index: number; part: "field" | "value" };
 
-/** The ordered skill rules of the project (035/FR-020): where a skill comes from and which Activity it names. */
-export function SkillRules({
+/** The ordered activity rules of the project (035/FR-020): where an activity comes from and which Activity it names. */
+export function ActivityRules({
   rules,
   onChange,
   requirementPlural,
@@ -57,19 +57,22 @@ export function SkillRules({
   unmatched,
   valuesOf,
   onNeedValues,
-}: SkillRulesProps) {
+}: ActivityRulesProps) {
   const [open, setOpen] = useState<Target | undefined>();
   const [filter, setFilter] = useState("");
   const id = useId();
-  const set = (i: number, patch: Partial<SkillRule>) =>
-    onChange(rules.map((r, j) => (j === i ? ({ ...r, ...patch } as SkillRule) : r)));
+  const set = (i: number, patch: Partial<ActivityRule>) =>
+    onChange(rules.map((r, j) => (j === i ? ({ ...r, ...patch } as ActivityRule) : r)));
   const move = (i: number, by: -1 | 1) => {
     const next = [...rules];
     const [r] = next.splice(i, 1);
     next.splice(i + by, 0, r!);
     onChange(next);
   };
-  const query = (r: SkillRule, part: "field" | "value"): [SkillRuleSource, string?] | undefined => {
+  const query = (
+    r: ActivityRule,
+    part: "field" | "value",
+  ): [ActivityRuleSource, string?] | undefined => {
     if (part === "field") return ["field"];
     if (r.source === "field") return r.field ? ["field", r.field] : undefined;
     return [r.source];
@@ -101,10 +104,10 @@ export function SkillRules({
         }
       }}
     >
-      <div className={s.group}>Skills of {bugs}</div>
+      <div className={s.group}>Activities of {bugs}</div>
       <div className={s.sub}>
-        For the whole project. Rules run in order: the first that matches gives the skill. A value
-        with an activity's name needs no rule.
+        For the whole project. Rules run in order: the first that matches gives the activity. A
+        value with an activity's name needs no rule.
       </div>
       {rules.length > 0 && (
         <ol className={s.list}>
@@ -155,7 +158,7 @@ export function SkillRules({
                   aria-label={`Source of rule ${i + 1}`}
                   value={r.source}
                   onChange={(e) => {
-                    const source = e.target.value as SkillRuleSource;
+                    const source = e.target.value as ActivityRuleSource;
                     const { field: _f, ...rest } = r;
                     onChange(rules.map((x, j) => (j === i ? { ...rest, source, value: "" } : x)));
                     setOpen(undefined);
@@ -312,7 +315,7 @@ export function SkillRules({
       )}
       {rules.length === 0 && (
         <div className={s.sub}>
-          No rules yet: every {requirementPlural} item has no skill until a rule or an activity's
+          No rules yet: every {requirementPlural} item has no activity until a rule or an activity's
           name gives it one.
         </div>
       )}
@@ -337,10 +340,10 @@ export function SkillRules({
               <span className={s.pill}>
                 {unmatched} {bugs}
               </span>{" "}
-              in this release match no rule: they have no skill.
+              in this release match no rule: they have no activity.
             </>
           ) : (
-            <>Every one of the {bugs} in this release has a skill.</>
+            <>Every one of the {bugs} in this release has an activity.</>
           )}
         </div>
       )}

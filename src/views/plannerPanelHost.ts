@@ -145,7 +145,7 @@ export async function saveEpicColour(id: number, colour: string): Promise<void> 
 export const openPlannerItem: PlannerFeatureDeps["openItem"] = (id) =>
   vscode.commands.executeCommand(OPEN_DETAILS, id);
 
-/** The page's `capacitySettings`: the entry of the project in `romeo-azdo.planner.capacity` (application scope). */
+/** The page's `capacitySettings`: the entry of the project in `romeo-azdo.planner.capacity`. */
 export async function saveCapacitySettings(
   projectKey: string,
   value: ProjectCapacity,

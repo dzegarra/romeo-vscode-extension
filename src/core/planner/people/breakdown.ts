@@ -192,17 +192,17 @@ export function capacityBreakdown(
   return out;
 }
 
-export interface SkillBreakdown {
-  skill: string;
+export interface ActivityBreakdown {
+  activity: string;
   team: string;
   sprint: string;
   rule: "total" | "perActivity";
-  /** The people with hours in the skill: their hours in it and their total hours. */
-  people: { person: string; skillHours: number; totalHours: number }[];
-  /** The hours the bar is against: the skill's hours (`perActivity`) or the total of those people (`total`). */
+  /** The people with hours in the activity: their hours in it and their total hours. */
+  people: { person: string; activityHours: number; totalHours: number }[];
+  /** The hours the bar is against: the activity's hours (`perActivity`) or the total of those people (`total`). */
   hours: number;
-  /** The skill's hours of those people, and their total hours (the two columns; their sums). */
-  skillHours: number;
+  /** The activity's hours of those people, and their total hours (the two columns; their sums). */
+  activityHours: number;
   peopleHours: number;
   /** PBI estimates with a conversion: `hours` in units; none otherwise. */
   units?: number;
@@ -212,24 +212,24 @@ export interface SkillBreakdown {
 }
 
 /**
- * The breakdown of a skill's bar in `sprint` of `team`: the people with hours in `activity` and the hours the bar is
- * against (as the board's `barHours`). `items` are the skill's items (the caller picks them by skill).
+ * The breakdown of an activity's bar in `sprint` of `team`: the people with hours in `activity` and the hours the bar is
+ * against (as the board's `barHours`). `items` are the activity's items (the caller picks them by activity).
  */
-export function skillBreakdown(
+export function activityBreakdown(
   data: BreakdownData,
   mode: CapacityMode,
   team: string,
   sprint: { path: string },
   activity: string,
   options: { activityCapacity?: "total" | "perActivity"; items?: readonly LoadItem[] } = {},
-): SkillBreakdown {
+): ActivityBreakdown {
   const rule = options.activityCapacity ?? "total";
   const same = data.availability.filter((a) => a.team === team && samePath(a.sprint, sprint.path));
   const people = same
     .filter((a) => (a.hours[activity] ?? 0) > 0)
     .map((a) => ({
       person: a.person,
-      skillHours: a.hours[activity] ?? 0,
+      activityHours: a.hours[activity] ?? 0,
       totalHours: totalHours(a),
     }));
   const hours =
@@ -249,13 +249,13 @@ export function skillBreakdown(
   }
   const m = meterOf([...(options.items ?? [])], undefined, mode === "taskHours" ? "h" : "");
   return {
-    skill: activity,
+    activity,
     team,
     sprint: sprint.path,
     rule,
     people,
     hours,
-    skillHours: people.reduce((n, p) => n + p.skillHours, 0),
+    activityHours: people.reduce((n, p) => n + p.activityHours, 0),
     peopleHours: people.reduce((n, p) => n + p.totalHours, 0),
     ...(units === undefined ? {} : { units }),
     ...(unitSteps === undefined ? {} : { unitSteps }),

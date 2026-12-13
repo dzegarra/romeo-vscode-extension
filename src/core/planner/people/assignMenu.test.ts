@@ -58,18 +58,18 @@ describe("rankedPeople", () => {
     velocity: [],
   };
 
-  it("ranks skill match, then its team, then free room; matches id then sign-in", () => {
+  it("ranks activity match, then its team, then free room; matches id then sign-in", () => {
     const out = rankedPeople(people, data, {
       team: "A",
       sprint: SPRINT,
-      skill: "Dev",
+      activity: "Dev",
       estimate: 3,
     });
     expect(out.map((r) => r.name)).toEqual(["Bo", "Ann", "Cy"]);
     expect(out[0]?.signIn).toBe("bo@x");
     expect(out[0]?.candidate.free).toBe(10);
     expect(out[1]?.candidate.free).toBe(6);
-    expect(out[2]?.candidate.skillMatch).toBe(false);
+    expect(out[2]?.candidate.activityMatch).toBe(false);
     expect(candidateDescription(out[1]!.candidate, "Dev")).toBe("A · Dev · 6 free · +3");
   });
 });

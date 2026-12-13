@@ -2149,13 +2149,13 @@ export function activate(context: vscode.ExtensionContext): void {
     item: (id) => {
       const it = plannerStore.state.plan?.snapshot.items.find((i) => i.id === id);
       if (!it?.lane) return undefined;
-      const skill = plannerStore.capacity?.skills?.[String(id)];
+      const activity = plannerStore.capacity?.itemActivities?.[String(id)];
       const estimate =
         it.effort ?? plannerStore.capacity?.loads.find((l) => l.item.id === id)?.item.amount;
       return {
         team: it.lane,
         sprint: it.iterationPath,
-        ...(skill ? { skill } : {}),
+        ...(activity ? { activity } : {}),
         ...(estimate === undefined ? {} : { estimate }),
       };
     },

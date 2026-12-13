@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ProjectCapacity } from "./settings";
 import { defaultEstimateUnit, unitsOf } from "./units";
 
-const base: ProjectCapacity = { conversion: { kind: "velocity", sprints: 3 }, skillRules: [] };
+const base: ProjectCapacity = { conversion: { kind: "velocity", sprints: 3 }, activityRules: [] };
 
 describe("defaultEstimateUnit", () => {
   it("points when the last segment says point, in any case", () => {

@@ -55,7 +55,7 @@
   cursor: pointer;
 }
 
-.setSkills {
+.setActivities {
   height: 20px;
   padding: 0 var(--space-2);
   border: 1px solid var(--hairline-strong);
@@ -66,19 +66,19 @@
   cursor: pointer;
 }
 
-.setSkills {
+.setActivities {
   border-color: var(--warning);
   color: var(--warning-fg);
   pointer-events: auto;
 }
 
 .fold:hover,
-.setSkills:hover {
+.setActivities:hover {
   background: var(--raised-hover);
 }
 
 .fold:focus-visible,
-.setSkills:focus-visible,
+.setActivities:focus-visible,
 .more:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
@@ -98,7 +98,7 @@
   position: relative;
 }
 
-/* A header row (a team, a skill group, a person): opaque, it stays under the axis (inline top) while its lanes
+/* A header row (a team, an activity group, a person): opaque, it stays under the axis (inline top) while its lanes
    scroll under it */
 .rail {
   position: sticky;
@@ -132,7 +132,7 @@
   background: var(--row-bg, var(--page, var(--bg)));
 }
 
-/* A group's name (a skill): in capitals, as the design's */
+/* A group's name (an activity): in capitals, as the design's */
 .groupName {
   color: var(--fg-muted);
   font: 600 var(--text-caption-size) / var(--text-meta-line) var(--font-display);

@@ -6,13 +6,13 @@ import type { CapacityMode } from "../../core/planner/people/settings.ts";
 /** A lane of the board as the drop sees it. */
 export interface DropLane {
   team: string;
-  /** A person's lane (`person` is their key) or a pool of unassigned items (a skill's, or any). */
+  /** A person's lane (`person` is their key) or a pool of unassigned items (an activity's, or any). */
   kind: "person" | "pool";
   person?: string;
-  /** The person's skills in this team. */
-  skills: readonly string[];
-  /** A pool's skill; none: any. */
-  skill?: string;
+  /** The person's activities in this team. */
+  activities: readonly string[];
+  /** A pool's activity; none: any. */
+  activity?: string;
   /** The sprints of the lane, by `col`. */
   cells: readonly { col: number; sprint: string }[];
 }
@@ -24,7 +24,7 @@ export interface DropItem {
   sprint: string;
   /** The key of its assignee; none: unassigned. */
   assignee?: string;
-  skill?: string;
+  activity?: string;
 }
 
 export type DropOutcome =
@@ -48,7 +48,8 @@ export function dropOutcome(
   const own =
     lane.kind === "person"
       ? item.assignee !== undefined && item.assignee === lane.person
-      : item.assignee === undefined && (lane.skill === undefined || lane.skill === item.skill);
+      : item.assignee === undefined &&
+        (lane.activity === undefined || lane.activity === item.activity);
   if (own) {
     if (lane.team !== item.team) return { kind: "refused", label: "Another team." };
     if (same(cell.sprint, item.sprint)) return { kind: "none" };
@@ -65,16 +66,16 @@ export function dropOutcome(
           kind: "person",
           person: lane.person ?? "",
           team: lane.team,
-          skills: lane.skills,
+          activities: lane.activities,
         } as const)
       : ({
           kind: "pool",
           team: lane.team,
-          ...(lane.skill === undefined ? {} : { skill: lane.skill }),
+          ...(lane.activity === undefined ? {} : { activity: lane.activity }),
         } as const);
   const check = canAssign(
     mode,
-    { team: item.team, ...(item.skill === undefined ? {} : { skill: item.skill }) },
+    { team: item.team, ...(item.activity === undefined ? {} : { activity: item.activity }) },
     target,
     nameOf,
   );

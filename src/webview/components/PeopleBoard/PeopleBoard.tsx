@@ -25,7 +25,7 @@ const AXIS_H = 28;
 const DATE_H = 20;
 /** The board's days run at the Capacity planner's scale: a 14-day sprint is 180 px. */
 export const PEOPLE_PX_PER_WEEK = 90;
-/** Every header row (a team, a skill group, a person): one height, its content centred. */
+/** Every header row (a team, an activity group, a person): one height, its content centred. */
 const GROUP_H = 32;
 /** A section's header row (a team By team, a person By person): taller, on a tint. */
 const SECTION_H = 40;
@@ -68,10 +68,10 @@ export interface PeopleGroupModel {
   /**
    * A section header (a team By team, a person By person): a taller row on a tint; it stays at the top while the
    * groups after it, up to the next section, scroll under it; their own headers stay just below it. The name of a
-   * group that is no section (a skill) is in capitals.
+   * group that is no section (an activity) is in capitals.
    */
   section?: boolean;
-  /** The name in amber (a group of people with no skill). */
+  /** The name in amber (a group of people with no activity). */
   warn?: boolean;
   action?: { text: string; onClick: () => void };
   /** Left of the name: an avatar or a team badge. */
@@ -262,7 +262,7 @@ function place(lane: PeopleLaneModel, y: number): PlacedLane {
 /**
  * The lanes of the People layout (035): a band per group, a lane per person and one per pool of unassigned items;
  * in each sprint a load meter and one or two cards, the rest behind "+N more" (a click opens the whole row). Only the
- * people, the cards and the sentences come in as props: no level or skill name is fixed here.
+ * people, the cards and the sentences come in as props: no level or activity name is fixed here.
  */
 export function PeopleBoard({
   columns,
@@ -403,7 +403,7 @@ export function PeopleBoard({
         <span className={cx(s.groupName, group.warn && s.warn)}>{group.name}</span>
         {group.sub && <span className={s.groupSub}>{group.sub}</span>}
         {group.action && (
-          <button type="button" className={s.setSkills} onClick={group.action.onClick}>
+          <button type="button" className={s.setActivities} onClick={group.action.onClick}>
             {group.action.text}
           </button>
         )}

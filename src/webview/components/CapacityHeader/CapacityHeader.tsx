@@ -25,9 +25,9 @@ export interface CapacityHeaderProps {
   assignedOutside?: number;
   /** Its native tooltip: what it means and the ids of the items, one per line. */
   assignedOutsideTip?: string;
-  /** Items no skill rule gave a skill (By team, estimates). */
-  withoutSkill?: number;
-  /** Skill rules that match no item: quiet, not a warning. */
+  /** Items no activity rule gave an activity (By team, estimates). */
+  withoutActivity?: number;
+  /** Activity rules that match no item: quiet, not a warning. */
   unmatchedRules?: number;
   /** Teams whose velocity has no value yet. */
   noVelocity?: readonly string[];
@@ -87,7 +87,7 @@ export function CapacityHeader({
   summary,
   onGuide,
   unassigned = 0,
-  withoutSkill = 0,
+  withoutActivity = 0,
   assignedOutside = 0,
   assignedOutsideTip,
   unmatchedRules = 0,
@@ -146,9 +146,9 @@ export function CapacityHeader({
             ⚠ {unassigned} unassigned · at the bottom
           </span>
         )}
-        {!shared && !off && grouping === "team" && withoutSkill > 0 && (
+        {!shared && !off && grouping === "team" && withoutActivity > 0 && (
           <span className={s.warn} role="status">
-            ⚠ {withoutSkill} without skill
+            ⚠ {withoutActivity} without activity
           </span>
         )}
         {!off && assignedOutside > 0 && (
@@ -165,7 +165,8 @@ export function CapacityHeader({
         )}
         {!shared && !off && unmatchedRules > 0 && (
           <span className={s.quiet}>
-            {unmatchedRules} skill {unmatchedRules === 1 ? "rule matches" : "rules match"} nothing
+            {unmatchedRules} activity {unmatchedRules === 1 ? "rule matches" : "rules match"}{" "}
+            nothing
           </span>
         )}
         {!shared && !off && noVelocity.length > 0 && (

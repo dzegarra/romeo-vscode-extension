@@ -27,7 +27,7 @@ export interface PlanCardItemProps extends Pick<
 }
 
 /**
- * A requirement or a bug as a grey card with a border in the hue of its grouping: id, skill, badges, effort,
+ * A requirement or a bug as a grey card with a border in the hue of its grouping: id, activity, badges, effort,
  * assignee and the title. Readiness shows in the border and the surface. In the eagle view only the title.
  */
 export function PlanCardItem({
@@ -125,9 +125,9 @@ export function PlanCardItem({
             {...(model.category ? { category: model.category } : {})}
             {...(onOpen ? { onClick: () => onOpen(id) } : {})}
           />
-          {model.skill && (
-            <span className={s.skill} title={model.skill}>
-              {model.skill}
+          {model.activity && (
+            <span className={s.activity} title={model.activity}>
+              {model.activity}
             </span>
           )}
           {model.noCapacity && (

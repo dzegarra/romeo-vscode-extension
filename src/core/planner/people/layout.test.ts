@@ -22,7 +22,7 @@ const person = (key: string, over: Partial<PeoplePerson> = {}): PeoplePerson => 
   key,
   name: key,
   teams: ["A"],
-  skills: {},
+  activities: {},
   ...over,
 });
 const base = (over: Partial<PeopleInput> = {}): PeopleInput => ({
@@ -53,14 +53,14 @@ describe("sortCellCards", () => {
 describe("layoutByTeam", () => {
   const hide = (...keys: string[]): ReadonlySet<string> => new Set(keys);
   const people = [
-    person("zoe", { skills: { A: ["Test"] } }),
-    person("yan", { skills: { A: ["Test", "Dev"] } }),
-    person("ann", { skills: { A: ["Dev"] } }),
-    person("bob", { teams: ["A", "B"], skills: { A: ["Dev"], B: ["Test"] } }),
-    person("eve", { skills: {} }),
+    person("zoe", { activities: { A: ["Test"] } }),
+    person("yan", { activities: { A: ["Test", "Dev"] } }),
+    person("ann", { activities: { A: ["Dev"] } }),
+    person("bob", { teams: ["A", "B"], activities: { A: ["Dev"], B: ["Test"] } }),
+    person("eve", { activities: {} }),
   ];
 
-  it("groups by activity order then No skill, people by name, a person in each of their skills", () => {
+  it("groups by activity order then No activity, people by name, a person in each of their activities", () => {
     const cards = [
       card({ id: 1, assignee: "zoe" }),
       card({ id: 2, assignee: "ann" }),
@@ -72,25 +72,25 @@ describe("layoutByTeam", () => {
     const out = layoutByTeam(base({ people, cards }));
     const a = out.sections[0]!;
     expect(a.team).toBe("A");
-    expect(a.groups.map((g) => [g.skill, g.lanes.map((l) => l.person)])).toEqual([
+    expect(a.groups.map((g) => [g.activity, g.lanes.map((l) => l.person)])).toEqual([
       ["Dev", ["ann", "bob", "yan"]],
       ["Test", ["yan", "zoe"]],
       [undefined, ["eve"]],
     ]);
-    // yan has both skills, listed in activity order, and stands in each, a lane key per skill
-    expect(a.groups[0]!.lanes[2]!.skills).toEqual(["Dev", "Test"]);
+    // yan has both activities, listed in activity order, and stands in each, a lane key per activity
+    expect(a.groups[0]!.lanes[2]!.activities).toEqual(["Dev", "Test"]);
     expect(a.groups[0]!.lanes[2]!.key).not.toBe(a.groups[1]!.lanes[0]!.key);
-    // bob stands in team B with his skill there
-    expect(out.sections[1]!.groups[0]!.skill).toBe("Test");
+    // bob stands in team B with his activity there
+    expect(out.sections[1]!.groups[0]!.activity).toBe("Test");
   });
 
-  it("a person in two skills: each lane has the cards of its skill, the others go to the first", () => {
-    const yan = person("yan", { skills: { A: ["Dev", "Test"] } });
+  it("a person in two activities: each lane has the cards of its activity, the others go to the first", () => {
+    const yan = person("yan", { activities: { A: ["Dev", "Test"] } });
     const cards = [
-      card({ id: 1, assignee: "yan", skill: "Dev" }),
-      card({ id: 2, assignee: "yan", skill: "Test" }),
+      card({ id: 1, assignee: "yan", activity: "Dev" }),
+      card({ id: 2, assignee: "yan", activity: "Test" }),
       card({ id: 3, assignee: "yan" }),
-      card({ id: 4, assignee: "yan", skill: "Design" }),
+      card({ id: 4, assignee: "yan", activity: "Design" }),
     ];
     const out = layoutByTeam(base({ people: [yan], cards, mode: "pbiEstimates" }));
     const ids = (g: number): number[] =>
@@ -128,35 +128,35 @@ describe("layoutByTeam", () => {
     ]);
   });
 
-  it("adds a pool per skill with unassigned cards, and No skill only when needed", () => {
+  it("adds a pool per activity with unassigned cards, and No activity only when needed", () => {
     const cards = [
       card({ id: 1, assignee: "ann" }),
-      card({ id: 2, skill: "Dev" }),
-      card({ id: 3, skill: "Test", kind: "bug" }),
+      card({ id: 2, activity: "Dev" }),
+      card({ id: 3, activity: "Test", kind: "bug" }),
     ];
     const idle = hide("zoe", "yan", "bob", "eve");
     const none = layoutByTeam(base({ people, cards, hidden: idle })).sections[0]!;
-    expect(none.groups.map((g) => g.lanes.map((l) => `${l.kind}:${l.skill ?? ""}`))).toEqual([
+    expect(none.groups.map((g) => g.lanes.map((l) => `${l.kind}:${l.activity ?? ""}`))).toEqual([
       ["person:", "pool:Dev"],
       ["pool:Test"],
     ]);
     const out = layoutByTeam(base({ people, cards: [...cards, card({ id: 4 })], hidden: idle }));
     const g = out.sections[0]!.groups.at(-1)!;
-    expect(g.skill).toBeUndefined();
+    expect(g.activity).toBeUndefined();
     expect(g.lanes[0]).toMatchObject({ kind: "pool", cells: [{ cardIds: [4] }, { cardIds: [] }] });
     expect(out.unassignedCount).toBe(3);
-    expect(out.noSkillCount).toBe(1);
+    expect(out.noActivityCount).toBe(1);
   });
 
-  it("treats a skill that is no activity as no skill", () => {
+  it("treats an activity that is not allowed as no activity", () => {
     const out = layoutByTeam(
       base({
         people,
-        cards: [card({ id: 1, skill: "Gone" })],
+        cards: [card({ id: 1, activity: "Gone" })],
         hidden: hide("zoe", "yan", "ann", "bob", "eve"),
       }),
     );
-    expect(out.noSkillCount).toBe(1);
+    expect(out.noActivityCount).toBe(1);
     expect(out.sections[0]!.groups[0]!.lanes[0]).toMatchObject({ kind: "pool" });
   });
 
@@ -166,11 +166,11 @@ describe("layoutByTeam", () => {
         mode: "taskHours",
         people,
         hidden: hide("zoe", "yan", "bob", "eve"),
-        cards: [card({ id: 1, assignee: "ann" }), card({ id: 2, skill: "Dev" })],
+        cards: [card({ id: 1, assignee: "ann" }), card({ id: 2, activity: "Dev" })],
       }),
     );
     expect(out.sections[0]!.groups.flatMap((g) => g.lanes.map((l) => l.kind))).toEqual(["person"]);
-    expect(out.noSkillCount).toBe(0);
+    expect(out.noActivityCount).toBe(0);
   });
 
   it("with capacity Off is one plain group of lanes and cards", () => {
@@ -182,15 +182,15 @@ describe("layoutByTeam", () => {
         cards: [
           card({ id: 1, assignee: "zoe" }),
           card({ id: 2, assignee: "ann" }),
-          card({ id: 3, skill: "Dev" }),
+          card({ id: 3, activity: "Dev" }),
         ],
       }),
     );
     const a = out.sections[0]!;
     expect(a.groups).toHaveLength(1);
-    expect(a.groups[0]!.skill).toBeUndefined();
+    expect(a.groups[0]!.activity).toBeUndefined();
     expect(a.groups[0]!.lanes.map((l) => l.person)).toEqual(["ann", "zoe"]);
-    expect(out.noSkillCount).toBe(0);
+    expect(out.noActivityCount).toBe(0);
   });
 
   it("draws a lane for an assignee nobody listed", () => {
@@ -200,7 +200,7 @@ describe("layoutByTeam", () => {
 });
 
 describe("layoutByPerson", () => {
-  const people = [person("zoe", { teams: ["A", "B"], skills: { A: ["Dev"] } }), person("ann")];
+  const people = [person("zoe", { teams: ["A", "B"], activities: { A: ["Dev"] } }), person("ann")];
 
   it("has a section per person by name with a lane per team, cells in that team's sprints", () => {
     const out = layoutByPerson(
@@ -215,12 +215,12 @@ describe("layoutByPerson", () => {
     );
     expect(out.sections.map((s) => s.name)).toEqual(["ann", "zoe"]);
     const zoe = out.sections[1]!;
-    expect(zoe.lanes.map((l) => [l.team, l.skills, l.cells.map((c) => c.cardIds)])).toEqual([
+    expect(zoe.lanes.map((l) => [l.team, l.activities, l.cells.map((c) => c.cardIds)])).toEqual([
       ["A", ["Dev"], [[1], []]],
       ["B", [], [[2]]],
     ]);
     expect(out.unassigned).toBeUndefined();
-    expect(out.noSkillCount).toBe(0);
+    expect(out.noActivityCount).toBe(0);
   });
 
   it("adds Unassigned only with unassigned cards, a lane per team, folded above 20", () => {

@@ -9,7 +9,7 @@ async function run(argument: unknown, opts: { editing?: boolean; pick?: number |
   const pick = vi.fn(async (_rows: unknown, _title: string) => opts.pick);
   await plannerAssignCommand({
     editing: () => opts.editing ?? true,
-    item: () => ({ team: "A", sprint: "P\\S7", skill: "Dev" }),
+    item: () => ({ team: "A", sprint: "P\\S7", activity: "Dev" }),
     capacity: () => ({ availability: [], loads: [], velocity: [] }),
     people: async () => [
       { team: "A", signIn: "ann@x", name: "Ann" },

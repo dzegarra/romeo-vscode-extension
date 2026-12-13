@@ -176,7 +176,7 @@ const requirement = (id: number, team: number, bug = false): PlanItemModel => ({
   tone: id % 3 === 0 ? "new" : "committed",
   badges: [],
   effort: id % 4 === 0 ? "–" : `${String((id % 5) + 1)}d`,
-  ...(bug ? {} : { skill: id % 2 ? "FE" : "BE" }),
+  ...(bug ? {} : { activity: id % 2 ? "FE" : "BE" }),
   ...(id % 2 ? { who: "User 2" } : {}),
 });
 

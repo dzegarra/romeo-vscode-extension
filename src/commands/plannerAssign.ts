@@ -9,7 +9,7 @@ import {
 } from "../core/planner/people/assignMenu";
 
 // Assign to… on a card of the Release planner or the Capacity planner (035/FR-015, FR-019): a native QuickPick of the
-// people of the planner teams, ranked like the drawer (skill, team, free room), with the search of the QuickPick over
+// people of the planner teams, ranked like the drawer (activity, team, free room), with the search of the QuickPick over
 // all of them. The picked cards (one or several) go to one `assignDrop` with the sprint kept; the writer asks with
 // its one dialog. Only in PBI estimates and while the plan is unlocked.
 
@@ -17,7 +17,7 @@ import {
 export interface AssignItemInfo {
   team: string;
   sprint: string;
-  skill?: string;
+  activity?: string;
   estimate?: number;
 }
 
@@ -48,7 +48,7 @@ export function plannerAssignCommand(
     if (ranked.length === 0) return;
     const rows = ranked.map((r) => ({
       label: r.name,
-      description: candidateDescription(r.candidate, first.skill),
+      description: candidateDescription(r.candidate, first.activity),
     }));
     const title =
       ids.length === 1 ? `Assign #${String(ids[0])} to…` : `Assign ${String(ids.length)} items to…`;

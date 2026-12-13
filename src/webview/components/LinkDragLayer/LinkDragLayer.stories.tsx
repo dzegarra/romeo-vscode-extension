@@ -16,7 +16,7 @@ const item = (id: number, title: string): PlanItemModel => ({
   hue: "var(--team-0)",
   tone: "committed",
   badges: [],
-  skill: "FE",
+  activity: "FE",
   effort: "3d",
 });
 

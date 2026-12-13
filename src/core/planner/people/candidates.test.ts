@@ -22,10 +22,10 @@ const item = (
 const person = (
   name: string,
   team: string,
-  skills: string[],
+  activities: string[],
   capacity: number | undefined,
   items: LoadItem[] = [],
-): CandidatePerson => ({ person: name, team, skills, capacity, items });
+): CandidatePerson => ({ person: name, team, activities, capacity, items });
 
 describe("free room", () => {
   it("is capacity minus the open load, never below 0", () => {
@@ -62,42 +62,42 @@ describe("meterAfter", () => {
 });
 
 describe("candidateOf", () => {
-  it("matches the skill, gives free room and the preview", () => {
+  it("matches the activity, gives free room and the preview", () => {
     const c = candidateOf(person("Bo", "T1", ["Design"], 8, [item(6)]), {
-      skill: "Design",
+      activity: "Design",
       estimate: 3,
     });
     expect(c).toEqual({
       person: "Bo",
       team: "T1",
-      skillMatch: true,
+      activityMatch: true,
       free: 2,
       preview: 3,
       over: true,
     });
   });
-  it("is a match for anyone when the item has no skill, and has no preview without an estimate", () => {
+  it("is a match for anyone when the item has no activity, and has no preview without an estimate", () => {
     expect(candidateOf(person("Bo", "T1", [], 8), {})).toEqual({
       person: "Bo",
       team: "T1",
-      skillMatch: true,
+      activityMatch: true,
       free: 8,
     });
   });
   it("has no free room without capacity", () => {
-    const c = candidateOf(person("Bo", "T1", ["Design"], undefined), { skill: "Dev" });
-    expect(c).toEqual({ person: "Bo", team: "T1", skillMatch: false });
+    const c = candidateOf(person("Bo", "T1", ["Design"], undefined), { activity: "Dev" });
+    expect(c).toEqual({ person: "Bo", team: "T1", activityMatch: false });
   });
 });
 
 describe("rankCandidates", () => {
-  const c = (person: string, team: string, skillMatch: boolean, free?: number): Candidate => ({
+  const c = (person: string, team: string, activityMatch: boolean, free?: number): Candidate => ({
     person,
     team,
-    skillMatch,
+    activityMatch,
     ...(free === undefined ? {} : { free }),
   });
-  it("puts the skill first, then the team, then room, then name; no capacity last", () => {
+  it("puts the activity first, then the team, then room, then name; no capacity last", () => {
     const list = [
       c("Zed", "B", true, 9),
       c("Ana", "A", false, 9),
@@ -135,7 +135,7 @@ describe("candidatesFor", () => {
       person("Ann", "A", ["Dev"], 4, [item(3)]),
       person("Bo", "A", ["Design"], 20),
     ];
-    const ranked = candidatesFor(people, { team: "A", skill: "Dev", estimate: 2 });
+    const ranked = candidatesFor(people, { team: "A", activity: "Dev", estimate: 2 });
     expect(ranked.map((r) => r.person)).toEqual(["Ann", "Zed", "Bo"]);
     expect(ranked[0]).toMatchObject({ free: 1, preview: 2, over: true });
   });

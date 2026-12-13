@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { availabilityOf, type CapacityMember, type SprintDays } from "./availability";
-import { capacityBreakdown, skillBreakdown, type BreakdownData } from "./breakdown";
+import { capacityBreakdown, activityBreakdown, type BreakdownData } from "./breakdown";
 import { personMeter } from "./personMeter";
 import { parseDay } from "../dates";
 
@@ -168,7 +168,7 @@ describe("capacityBreakdown", () => {
   });
 });
 
-describe("skillBreakdown", () => {
+describe("activityBreakdown", () => {
   const two = (): BreakdownData => ({
     availability: [
       availabilityOf({
@@ -194,17 +194,17 @@ describe("skillBreakdown", () => {
   });
   const sp = { path: sprint.path };
 
-  it("lists the people with hours in the skill; total counts their total hours", () => {
-    const b = skillBreakdown(two(), "taskHours", "T", sp, "Dev");
-    expect(b.people).toEqual([{ person: "ann", skillHours: 40, totalHours: 60 }]);
+  it("lists the people with hours in the activity; total counts their total hours", () => {
+    const b = activityBreakdown(two(), "taskHours", "T", sp, "Dev");
+    expect(b.people).toEqual([{ person: "ann", activityHours: 40, totalHours: 60 }]);
     expect(b.hours).toBe(60);
-    const t = skillBreakdown(two(), "taskHours", "T", sp, "Test");
+    const t = activityBreakdown(two(), "taskHours", "T", sp, "Test");
     expect(t.people.map((p) => p.person)).toEqual(["ann", "bob"]);
     expect(t.hours).toBe(110);
   });
 
-  it("perActivity counts the skill's own hours", () => {
-    const b = skillBreakdown(two(), "taskHours", "T", sp, "Test", {
+  it("perActivity counts the activity's own hours", () => {
+    const b = activityBreakdown(two(), "taskHours", "T", sp, "Test", {
       activityCapacity: "perActivity",
     });
     expect(b.hours).toBe(70);
@@ -216,11 +216,11 @@ describe("skillBreakdown", () => {
       ...two(),
       conversion: { kind: "ratio", unitsPerDay: 1, focus: 0.7, hoursPerDay: 8 } as const,
     };
-    const b = skillBreakdown(d, "pbiEstimates", "T", sp, "Dev");
+    const b = activityBreakdown(d, "pbiEstimates", "T", sp, "Dev");
     expect(b.units).toBeGreaterThan(0);
     expect(b.unitSteps).toMatchObject({ kind: "ratio", value: b.units });
-    expect(b.skillHours).toBe(40);
+    expect(b.activityHours).toBe(40);
     expect(b.peopleHours).toBe(60);
-    expect(skillBreakdown(two(), "pbiEstimates", "T", sp, "Dev").units).toBeUndefined();
+    expect(activityBreakdown(two(), "pbiEstimates", "T", sp, "Dev").units).toBeUndefined();
   });
 });

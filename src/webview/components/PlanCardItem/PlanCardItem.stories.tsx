@@ -16,7 +16,7 @@ const pbi: PlanItemModel = {
   hue: "var(--team-0)",
   tone: "committed",
   badges: [],
-  skill: "FE",
+  activity: "FE",
   effort: "3d",
   who: "User 2",
 };
@@ -28,7 +28,7 @@ const bug: PlanItemModel = {
   type: T.Bug,
   effort: "2h",
   effortTip: "Time logged on it",
-  skill: undefined as never,
+  activity: undefined as never,
   who: undefined as never,
 };
 
@@ -66,7 +66,7 @@ export const Badges: Story = {
   args: { model: { ...pbi, badges: ["late", "sprint", "same"], error: true } },
 };
 export const NoCapacity: Story = {
-  args: { model: { ...pbi, skill: "Design", noCapacity: "Design", effort: "3" } },
+  args: { model: { ...pbi, activity: "Design", noCapacity: "Design", effort: "3" } },
 };
 const outsideOpen = { play: hoverMark, decorators: [room] };
 export const OutsideNotMember: Story = {

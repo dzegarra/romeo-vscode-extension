@@ -2,40 +2,42 @@ import { describe, expect, it } from "vitest";
 import { canAssign, capacityLine, dropLabel, planAssign, ASSIGNEE_FIELD } from "./assign";
 import { meterOf } from "./load";
 
-const ann = { kind: "person", person: "ann", team: "T1", skills: ["Design"] } as const;
+const ann = { kind: "person", person: "ann", team: "T1", activities: ["Design"] } as const;
 
 describe("canAssign", () => {
-  const item = { team: "T1", skill: "Design" };
-  it("allows a person of the team with the skill", () => {
+  const item = { team: "T1", activity: "Design" };
+  it("allows a person of the team with the activity", () => {
     expect(canAssign("pbiEstimates", item, ann)).toEqual({ ok: true });
   });
   it("refuses with no mode and in Task hours", () => {
     expect(canAssign(undefined, item, ann)).toMatchObject({ ok: false });
     expect(canAssign("taskHours", item, ann)).toMatchObject({ ok: false });
   });
-  it("refuses another team and a missing skill", () => {
+  it("refuses another team and a missing activity", () => {
     expect(canAssign("pbiEstimates", item, { ...ann, team: "T2" })).toEqual({
       ok: false,
       why: "Another team.",
     });
-    expect(canAssign("pbiEstimates", item, { ...ann, skills: ["Dev"] }, () => "Ann")).toEqual({
+    expect(canAssign("pbiEstimates", item, { ...ann, activities: ["Dev"] }, () => "Ann")).toEqual({
       ok: false,
       why: "Ann has no Design capacity.",
     });
   });
-  it("allows any person when the item has no skill", () => {
-    expect(canAssign("pbiEstimates", { team: "T1" }, { ...ann, skills: [] })).toEqual({ ok: true });
+  it("allows any person when the item has no activity", () => {
+    expect(canAssign("pbiEstimates", { team: "T1" }, { ...ann, activities: [] })).toEqual({
+      ok: true,
+    });
   });
-  it("allows a pool of its skill or the any-skill pool only", () => {
-    expect(canAssign("pbiEstimates", item, { kind: "pool", team: "T1", skill: "Design" }).ok).toBe(
-      true,
-    );
-    expect(canAssign("pbiEstimates", item, { kind: "pool", team: "T1", skill: "Dev" }).ok).toBe(
+  it("allows a pool of its activity or the any-activity pool only", () => {
+    expect(
+      canAssign("pbiEstimates", item, { kind: "pool", team: "T1", activity: "Design" }).ok,
+    ).toBe(true);
+    expect(canAssign("pbiEstimates", item, { kind: "pool", team: "T1", activity: "Dev" }).ok).toBe(
       false,
     );
     expect(canAssign("pbiEstimates", { team: "T1" }, { kind: "pool", team: "T1" }).ok).toBe(true);
     expect(
-      canAssign("pbiEstimates", { team: "T1" }, { kind: "pool", team: "T1", skill: "Dev" }).ok,
+      canAssign("pbiEstimates", { team: "T1" }, { kind: "pool", team: "T1", activity: "Dev" }).ok,
     ).toBe(false);
   });
 });

@@ -1,4 +1,7 @@
-import type { CapacityBreakdown, SkillBreakdown } from "../../../core/planner/people/breakdown.ts";
+import type {
+  CapacityBreakdown,
+  ActivityBreakdown,
+} from "../../../core/planner/people/breakdown.ts";
 import type { PiecePart } from "../../../core/planner/people/layout.ts";
 import type { CapacityUnits } from "../../../core/planner/people/units.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
@@ -7,7 +10,7 @@ import { activityColor } from "../SharedCapacity/activityColor.ts";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import s from "./CapacityBreakdownCard.module.css";
 import { PieceCard } from "./PieceCard.tsx";
-import { SkillCard } from "./SkillCard.tsx";
+import { ActivityCard } from "./ActivityCard.tsx";
 import {
   DEFAULT_UNITS,
   HATCH,
@@ -21,10 +24,10 @@ import {
 } from "./parts.tsx";
 
 export interface CapacityBreakdownCardProps {
-  /** A person's meter. The three variants take one of `breakdown`, `skill` or `piece`. */
+  /** A person's meter. The three variants take one of `breakdown`, `activity` or `piece`. */
   breakdown?: CapacityBreakdown;
-  /** A skill bar: the people with hours in it. */
-  skill?: SkillBreakdown;
+  /** An activity bar: the people with hours in it. */
+  activity?: ActivityBreakdown;
   /** A By person piece: what each team sprint adds. */
   piece?: { person: string; parts: readonly PiecePart[] };
   /** The model the planner draws for this meter: the card shows the same bar and numbers. */
@@ -45,12 +48,12 @@ export interface CapacityBreakdownCardProps {
 
 /**
  * The card of a load meter (047): the sum behind the meter, top to bottom. Person: working days, hours per
- * activity, the units when the mode is estimates, then the work against it. Skill bar: the people with hours in the
- * skill and the hours the bar is against. By person piece: what each team sprint adds. Zero lines are left out. It
+ * activity, the units when the mode is estimates, then the work against it. Activity bar: the people with hours in the
+ * activity and the hours the bar is against. By person piece: what each team sprint adds. Zero lines are left out. It
  * draws no surface of its own: `HoverCardHost` (`PopoverCard`) does.
  */
 export function CapacityBreakdownCard(props: CapacityBreakdownCardProps) {
-  if (props.skill) return <SkillCard {...props} skill={props.skill} />;
+  if (props.activity) return <ActivityCard {...props} activity={props.activity} />;
   if (props.piece) return <PieceCard {...props} piece={props.piece} />;
   if (props.breakdown) return <PersonCard {...props} breakdown={props.breakdown} />;
   return null;

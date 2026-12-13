@@ -386,7 +386,7 @@ describe("plannerFeatureHandler", () => {
   describe("capacitySettings (035/FR-005)", () => {
     const value: ProjectCapacity = {
       conversion: { kind: "velocity", sprints: 3 },
-      skillRules: [],
+      activityRules: [],
     };
     function run(reason?: string, fail = false) {
       const post = vi.fn();
@@ -519,7 +519,7 @@ describe("plannerFeatureHandler", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("skillUnmatched: answers the count of the draft rules with the same sequence number (035/FR-011)", async () => {
+  it("activityUnmatched: answers the count of the draft rules with the same sequence number (035/FR-011)", async () => {
     const post = vi.fn();
     const unmatchedFor = vi.fn(async () => 7);
     const handle = plannerFeatureHandler({
@@ -530,31 +530,31 @@ describe("plannerFeatureHandler", () => {
       post,
     });
     const rules = [{ source: "tag" as const, value: "ui" }];
-    await handle({ type: "skillUnmatched", seq: 4, rules });
+    await handle({ type: "activityUnmatched", seq: 4, rules });
     expect(unmatchedFor).toHaveBeenCalledWith(rules);
-    expect(post).toHaveBeenCalledWith({ type: "skillUnmatched", seq: 4, unmatched: 7 });
+    expect(post).toHaveBeenCalledWith({ type: "activityUnmatched", seq: 4, unmatched: 7 });
   });
 
-  describe("skillValues (035/FR-020)", () => {
+  describe("ruleValues (035/FR-020)", () => {
     function run(read: () => Promise<string[]>) {
       const post = vi.fn();
-      const skillValues = vi.fn(read);
+      const ruleValues = vi.fn(read);
       const handle = plannerFeatureHandler({
-        store: { state: {}, skillValues } as never,
+        store: { state: {}, ruleValues } as never,
         pickRelease: () => Promise.resolve(undefined),
         setEpicColour: () => undefined,
         openItem: () => undefined,
         post,
       });
-      return { handle, post, skillValues };
+      return { handle, post, ruleValues };
     }
 
     it("answers with the values of the source", async () => {
       const t = run(async () => ["a", "b"]);
-      await t.handle({ type: "skillValues", source: "field", field: "Custom.X" });
-      expect(t.skillValues).toHaveBeenCalledWith("field", "Custom.X");
+      await t.handle({ type: "ruleValues", source: "field", field: "Custom.X" });
+      expect(t.ruleValues).toHaveBeenCalledWith("field", "Custom.X");
       expect(t.post).toHaveBeenCalledWith({
-        type: "skillValues",
+        type: "ruleValues",
         source: "field",
         field: "Custom.X",
         values: ["a", "b"],
@@ -565,9 +565,9 @@ describe("plannerFeatureHandler", () => {
       const t = run(async () => {
         throw new Error("TF400813");
       });
-      await t.handle({ type: "skillValues", source: "tag" });
+      await t.handle({ type: "ruleValues", source: "tag" });
       expect(t.post).toHaveBeenCalledWith({
-        type: "skillValues",
+        type: "ruleValues",
         source: "tag",
         error: "TF400813",
       });

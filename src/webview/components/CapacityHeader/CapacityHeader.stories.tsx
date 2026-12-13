@@ -37,11 +37,11 @@ type Story = StoryObj<typeof meta>;
 export const ByTeamTaskHours: Story = {
   args: { grouping: "team", modeLabel: "Task hours" },
 };
-export const ByTeamWithoutSkill: Story = {
+export const ByTeamWithoutActivity: Story = {
   args: {
     grouping: "team",
     modeLabel: `${T.Pbi.name} estimates`,
-    withoutSkill: 4,
+    withoutActivity: 4,
     unmatchedRules: 1,
   },
 };

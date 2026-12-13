@@ -216,7 +216,7 @@ describe("capacitySettings (035/FR-005)", () => {
         type: "capacitySettings",
         value: {
           mode: "taskHours",
-          skillRules: [
+          activityRules: [
             { source: "tag", value: "fe", activity: "Dev" },
             { source: "x", value: "y" },
           ],
@@ -227,7 +227,7 @@ describe("capacitySettings (035/FR-005)", () => {
       value: {
         mode: "taskHours",
         conversion: { kind: "velocity", sprints: 3 },
-        skillRules: [{ source: "tag", value: "fe", activity: "Dev" }],
+        activityRules: [{ source: "tag", value: "fe", activity: "Dev" }],
       },
     });
   });
@@ -257,40 +257,38 @@ describe("capacitySettings (035/FR-005)", () => {
   });
 });
 
-describe("skillUnmatched (035/FR-011)", () => {
+describe("activityUnmatched (035/FR-011)", () => {
   it("accepts a sequence number and the rules, cleaned; refuses a bad one", () => {
     expect(
       parsePlannerMessage({
-        type: "skillUnmatched",
+        type: "activityUnmatched",
         seq: 3,
         rules: [{ source: "tag", value: "ui", activity: "Design" }, { source: "nope" }],
       }),
     ).toEqual({
-      type: "skillUnmatched",
+      type: "activityUnmatched",
       seq: 3,
       rules: [{ source: "tag", value: "ui", activity: "Design" }],
     });
-    expect(parsePlannerMessage({ type: "skillUnmatched", seq: "3", rules: [] })).toBeUndefined();
-    expect(parsePlannerMessage({ type: "skillUnmatched", seq: 1 })).toBeUndefined();
+    expect(parsePlannerMessage({ type: "activityUnmatched", seq: "3", rules: [] })).toBeUndefined();
+    expect(parsePlannerMessage({ type: "activityUnmatched", seq: 1 })).toBeUndefined();
   });
 });
 
-describe("skillValues (035/FR-020)", () => {
+describe("ruleValues (035/FR-020)", () => {
   it("accepts a source, with a field for a Field rule", () => {
-    expect(parsePlannerMessage({ type: "skillValues", source: "tag" })).toEqual({
-      type: "skillValues",
+    expect(parsePlannerMessage({ type: "ruleValues", source: "tag" })).toEqual({
+      type: "ruleValues",
       source: "tag",
     });
-    expect(
-      parsePlannerMessage({ type: "skillValues", source: "field", field: "Custom.X" }),
-    ).toEqual({ type: "skillValues", source: "field", field: "Custom.X" });
+    expect(parsePlannerMessage({ type: "ruleValues", source: "field", field: "Custom.X" })).toEqual(
+      { type: "ruleValues", source: "field", field: "Custom.X" },
+    );
   });
 
   it("refuses an unknown source or an empty field", () => {
-    expect(parsePlannerMessage({ type: "skillValues", source: "x" })).toBeUndefined();
-    expect(
-      parsePlannerMessage({ type: "skillValues", source: "field", field: "" }),
-    ).toBeUndefined();
+    expect(parsePlannerMessage({ type: "ruleValues", source: "x" })).toBeUndefined();
+    expect(parsePlannerMessage({ type: "ruleValues", source: "field", field: "" })).toBeUndefined();
   });
 });
 

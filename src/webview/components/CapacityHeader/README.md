@@ -4,7 +4,7 @@ The header of the Capacity planner (035): title, the By team | By person switch,
 
 ## Props
 
-`grouping`, `modeLabel?` (none: capacity is Off and the header offers "Choose how this project counts capacity…"), `unassigned?` (By person: "⚠ N unassigned · at the bottom"), `withoutSkill?` (By team: "⚠ N without skill"), `unmatchedRules?` (quiet "N skill rules match nothing"), `noVelocity?` (team names: quiet "No velocity yet"), `onGrouping`, `onSettings`, `lock?`, `onLock?`; the people filter: `people?` (a `PeoplePicker` model with no teams: every person the board knows, `chosen` = shown, `count` = shown), `peopleOpen?`, `onPeopleOpen?`, `onTogglePerson?`, `onShowEveryone?`; Refresh: `loading?` (the plan or the capacity is being read), `upToDate?`, `onRefresh?`.
+`grouping`, `modeLabel?` (none: capacity is Off and the header offers "Choose how this project counts capacity…"), `unassigned?` (By person: "⚠ N unassigned · at the bottom"), `withoutActivity?` (By team: "⚠ N without activity"), `unmatchedRules?` (quiet "N activity rules match nothing"), `noVelocity?` (team names: quiet "No velocity yet"), `onGrouping`, `onSettings`, `lock?`, `onLock?`; the people filter: `people?` (a `PeoplePicker` model with no teams: every person the board knows, `chosen` = shown, `count` = shown), `peopleOpen?`, `onPeopleOpen?`, `onTogglePerson?`, `onShowEveryone?`; Refresh: `loading?` (the plan or the capacity is being read), `upToDate?`, `onRefresh?`.
 
 ## Rules
 

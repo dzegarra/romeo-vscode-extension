@@ -186,7 +186,7 @@ describe("activity values (API-PROCX-27)", () => {
     ],
   };
 
-  it("reads the skill field's values once per project, then from the cache", async () => {
+  it("reads the activity field's values once per project, then from the cache", async () => {
     const { gateway, calls } = makeGateway([{ body: answer }]);
     const store = new ProcessStore(gateway);
     const field = "Microsoft.VSTS.Common.Activity";

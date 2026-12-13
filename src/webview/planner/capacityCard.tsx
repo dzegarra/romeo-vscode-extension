@@ -8,9 +8,9 @@ export interface CapacityCard {
   label: string;
 }
 
-/** The card of a person's meter, a skill bar or a By person piece (047); `tip.text` is the plain label. */
+/** The card of a person's meter, an activity bar or a By person piece (047); `tip.text` is the plain label. */
 export function renderCapacityCard(tip: CapacityTip): CapacityCard {
-  const who = tip.breakdown?.person ?? tip.skill?.skill ?? tip.piece?.person ?? "";
+  const who = tip.breakdown?.person ?? tip.activity?.activity ?? tip.piece?.person ?? "";
   return {
     label: tip.text || `Capacity of ${who}`,
     content: (
@@ -21,7 +21,7 @@ export function renderCapacityCard(tip: CapacityTip): CapacityCard {
         sprintName={tip.sprintName}
         activities={tip.activities}
         {...(tip.breakdown ? { breakdown: tip.breakdown } : {})}
-        {...(tip.skill ? { skill: tip.skill } : {})}
+        {...(tip.activity ? { activity: tip.activity } : {})}
         {...(tip.piece ? { piece: tip.piece } : {})}
         {...(tip.when === undefined ? {} : { when: tip.when })}
         {...(tip.velocitySprints === undefined ? {} : { velocitySprints: tip.velocitySprints })}

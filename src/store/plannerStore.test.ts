@@ -676,7 +676,7 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     await t.store.load();
     const base: ProjectCapacity = {
       conversion: { kind: "velocity", sprints: 3 },
-      skillRules: [],
+      activityRules: [],
     };
     expect(await t.store.checkCapacity({ ...base, estimateField: "My.Text" })).toMatch(
       /not a number field/,
@@ -692,7 +692,7 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     const base: ProjectCapacity = {
       mode: "taskHours",
       conversion: { kind: "velocity", sprints: 3 },
-      skillRules: [],
+      activityRules: [],
     };
     expect(await t.store.checkCapacity(base)).toBeUndefined();
     for (const role of ["activityField", "remainingField"]) {
@@ -704,12 +704,12 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     }
   });
 
-  it("skillValues: title starts come from the loaded plan, with no request", async () => {
+  it("ruleValues: title starts come from the loaded plan, with no request", async () => {
     const t = setup();
     t.store.setVisible(true);
     await t.store.load();
     const before = t.calls.length;
-    const values = await t.store.skillValues("title");
+    const values = await t.store.ruleValues("title");
     expect(t.calls.length).toBe(before);
     expect(Array.isArray(values)).toBe(true);
   });
@@ -746,7 +746,7 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     expect(data.participation?.[0]).toMatchObject({ taking: [{ person: "u1", hoursPerDay: 6 }] });
     expect(t.wiqls.filter((q) => q.includes("IN ('Task')"))).toHaveLength(2); // one per team
     const before = t.calls.length;
-    t.capacity.raw = { [KEY]: { mode: "taskHours", skillRules: [] } }; // a hand edit
+    t.capacity.raw = { [KEY]: { mode: "taskHours", activityRules: [] } }; // a hand edit
     t.store.rebuildCapacity();
     await new Promise((r) => setTimeout(r, 0));
     expect(t.calls).toHaveLength(before);
@@ -761,13 +761,13 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     const tagged = () => t.batches.some((b) => b.fields?.includes("System.Tags"));
     expect(tagged()).toBe(false);
     t.capacity.raw = {
-      [KEY]: { mode: "pbiEstimates", skillRules: [{ source: "tag", value: "a" }] },
+      [KEY]: { mode: "pbiEstimates", activityRules: [{ source: "tag", value: "a" }] },
     };
     t.store.rebuildCapacity();
     await vi.waitFor(() => expect(tagged()).toBe(true));
     const reads = t.wiqls.length;
     t.capacity.raw = {
-      [KEY]: { mode: "pbiEstimates", skillRules: [{ source: "tag", value: "b" }] },
+      [KEY]: { mode: "pbiEstimates", activityRules: [{ source: "tag", value: "b" }] },
     };
     t.store.rebuildCapacity();
     await new Promise((r) => setTimeout(r, 0));

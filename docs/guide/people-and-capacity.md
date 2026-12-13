@@ -45,14 +45,14 @@ Just before each write Romeo reads that capacity again. If someone changed the p
 
 A person's hours per activity are a guide by default. Set `romeo-azdo.planner.activityCapacity`:
 
-- `total` (default): only a person's total hours count. Their meter, free room and the "no capacity" mark on a card use the total, and a skill's bar in By team is its load against the total hours of the people with hours in it, never red.
-- `perActivity`: each activity's hours are a limit. A person over in one activity is marked over, and skill bars and free room use the activity's hours.
+- `total` (default): only a person's total hours count. Their meter, free room and the "no capacity" mark on a card use the total, and an activity's bar in By team is its load against the total hours of the people with hours in it, never red.
+- `perActivity`: each activity's hours are a limit. A person over in one activity is marked over, and activity bars and free room use the activity's hours.
 
-Activities still decide a person's skill lanes and who matches first in Assign to….
+Activities still decide a person's activity lanes and who matches first in Assign to….
 
 ## How capacity is counted
 
-Hover a person's meter, a skill bar or a piece in By person to see the numbers behind it. This is the order Romeo follows.
+Hover a person's meter, an activity bar or a piece in By person to see the numbers behind it. This is the order Romeo follows.
 
 ### Working days and activities
 
@@ -88,7 +88,7 @@ The daily target is per project too: 8 hours, or 1 day, unless you change it.
 ### The hover cards
 
 - A person's **meter** shows the steps above for that person, team and sprint.
-- A **skill bar** shows the people and hours behind the skill's capacity.
+- An **activity bar** shows the people and hours behind the activity's capacity.
 - A piece in **By person** shows the parts it is made of, one for each team sprint it covers.
 
 The line under the planner's title repeats the main settings in one line, for example "PBI estimates · velocity share (last 3 sprints) · days off counted · activity hours are a guide".
