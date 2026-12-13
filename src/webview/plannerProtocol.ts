@@ -29,6 +29,7 @@ import {
   type SkillRule,
   type SkillRuleSource,
 } from "../core/planner/people/settings.ts";
+import type { CapacityUnits } from "../core/planner/people/units.ts";
 
 /** A calendar day as a whole number (days since an epoch fixed by the host). */
 export type Day = number;
@@ -206,6 +207,8 @@ const SKILL_SOURCES: readonly SkillRuleSource[] = ["tag", "tagPrefix", "area", "
 export type CapacityData = {
   mode?: CapacityMode;
   conversion?: Conversion;
+  /** The project's units (048), resolved on the host; none: hours and the estimate's defaults. */
+  units?: CapacityUnits;
   availability: Availability[];
   loads: CapacityLoad[];
   /** One entry per team of the conversion by velocity; no `value`: the team has no velocity yet (FR-005). */
@@ -260,6 +263,8 @@ export type SharedData = {
   teamDaysOff: { teamId: string; sprintId: string; days: { start: string; end: string }[] }[];
   /** The planner teams' members: team id → person keys (FR-004, FR-020); none: the people with an entry only. */
   members?: Record<string, string[]>;
+  /** The project's units (048): the labels of the screen. */
+  units?: CapacityUnits;
   /** Hours per day of the dashed target line (045/FR-021). */
   dailyTarget: number;
   /** The key that repeats a step on the same day of the other sprints (045/FR-021). */

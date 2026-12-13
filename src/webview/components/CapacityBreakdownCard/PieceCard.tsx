@@ -3,7 +3,7 @@ import { Avatar } from "../Avatar/Avatar.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import s from "./CapacityBreakdownCard.module.css";
 import type { CapacityBreakdownCardProps } from "./CapacityBreakdownCard.tsx";
-import { MeterBlock, Row, Section, round1 } from "./parts.tsx";
+import { DEFAULT_UNITS, MeterBlock, Row, Section, round1 } from "./parts.tsx";
 
 /** The card of a By person piece: what each team sprint adds (its share by working days), then the piece's total. */
 export function PieceCard({
@@ -11,8 +11,9 @@ export function PieceCard({
   meter,
   mode,
   when,
+  units: labels = DEFAULT_UNITS,
 }: CapacityBreakdownCardProps & { piece: { person: string; parts: readonly PiecePart[] } }) {
-  const unit = mode === "taskHours" ? " h" : " units";
+  const unit = ` ${mode === "taskHours" ? labels.time.short : labels.estimate.short}`;
   const hasCapacity = !meter.past && piece.parts.some((p) => p.capacity !== undefined);
   const work = meter.planned + (meter.done ?? 0);
   const over = meter.planned - meter.capacity;

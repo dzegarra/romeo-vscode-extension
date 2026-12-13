@@ -4,6 +4,7 @@
 import { createElement } from "react";
 import { workingDaysBetween, type Day } from "../../core/planner/dates.ts";
 import { unitsOfHours } from "../../core/planner/people/conversion.ts";
+import { unitsOf, type CapacityUnits } from "../../core/planner/people/units.ts";
 import { capacitySummary } from "../../core/planner/people/summary.ts";
 import { personMeter as personMeterOf } from "../../core/planner/people/personMeter.ts";
 import {
@@ -123,8 +124,10 @@ export interface CapacityBoardModel {
   modeLabel?: string;
   /** How capacity is counted, in one line (047/FR-009); none: capacity is Off. */
   summary?: string;
-  /** The unit after the numbers of a meter: "h" in Task hours, none in estimates. */
-  unit: "h" | "";
+  /** The label after the numbers of a meter: the time unit in Task hours, the estimate's short name in estimates. */
+  unit: string;
+  /** The project's units (048), for the card. */
+  units: CapacityUnits;
   unassigned: number;
   withoutSkill: number;
   noVelocity: string[];
@@ -143,6 +146,8 @@ export interface CapacityTip {
   /** The model the meter is drawn with. */
   meter: LoadMeterModel;
   mode: "taskHours" | "pbiEstimates";
+  /** The project's units (048): the card's labels. */
+  units: CapacityUnits;
   sprintName: string;
   /** "6 of 10 days left", "starts Jan 25", "ended Jan 8". */
   when?: string;
@@ -236,7 +241,9 @@ export function knownPeople(
 export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardModel {
   const { plan, capacity, grouping, today } = input;
   const mode = capacity?.mode;
-  const unit: "h" | "" = mode === "taskHours" ? "h" : "";
+  const units = capacity?.units ?? unitsOf(undefined);
+  const unit =
+    mode === "taskHours" ? units.time.short : mode === "pbiEstimates" ? units.estimate.short : "";
   const teams = teamsOf(plan);
   // One shared day axis, from the earliest sprint of the teams shown: no blank span before it.
   const shown = teams.filter(
@@ -274,6 +281,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           mode,
           conversion: capacity?.conversion ?? DEFAULT_CONVERSION,
           activityCapacity: capacity?.activityCapacity === "perActivity" ? "perActivity" : "total",
+          units,
         }).replace(/^(PBI estimates|Task hours)/, modeLabel)
       : undefined;
 
@@ -439,6 +447,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       text: [meterTip(shown), shown.past ? undefined : model.daysOff].filter(Boolean).join(". "),
       meter: shown,
       mode,
+      units,
       sprintName: sprint.name,
       when: whenOf(sprint, input.today),
       activities: capacity?.activities ?? [],
@@ -460,7 +469,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     return {
       ...rest,
       neverOver: true,
-      tip: `${skill}: ${amountText(m.done, m.inProgress, m.notStarted, m.hours, m.unit ?? "h")}`,
+      tip: `${skill}: ${amountText(m.done, m.inProgress, m.notStarted, m.hours, m.unit ?? units.time.short)}`,
     };
   };
   /** The hours a skill's bar is against in a sprint: the skill's own (`perActivity`) or the total of the people with it (`total`). */
@@ -520,6 +529,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         text: meterTip(shown),
         meter: shown,
         mode,
+        units,
         sprintName: sprint.name,
         when: whenOf(sprint, input.today),
         activities: capacity?.activities ?? [],
@@ -747,6 +757,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       ...(modeLabel ? { modeLabel } : {}),
       ...(summary ? { summary } : {}),
       unit,
+      units,
       ...counts,
       noVelocity:
         mode === "pbiEstimates" && conversion?.kind === "velocity"
@@ -827,9 +838,14 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           ...here.taking.map((t) => ({
             key: t.person,
             name: nameOfKey(t.person),
-            hours: `${String(t.hoursPerDay)} h/day`,
+            hours: `${String(t.hoursPerDay)} ${units.time.short}/day`,
           })),
-          ...extra.map((k) => ({ key: k, name: nameOfKey(k), hours: "0 h/day", added: true })),
+          ...extra.map((k) => ({
+            key: k,
+            name: nameOfKey(k),
+            hours: `0 ${units.time.short}/day`,
+            added: true,
+          })),
         ],
         notTaking: here.notTaking
           .filter((k) => !joined.has(k))
@@ -1020,7 +1036,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           lanes,
         });
       }
-      // Task hours: an activity the Tasks need and nobody has still gets its bar, against 0h.
+      // Task hours: an activity the Tasks need and nobody has still gets its bar, against 0.
       if (mode === "taskHours") {
         const known = new Set(section.groups.map((g) => g.skill));
         const missing = [
@@ -1034,7 +1050,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           groups.push({
             key: `${section.team}|${skill}`,
             name: skill,
-            sub: "no one has hours",
+            sub: `no one has ${units.time.long}`,
             meters: activityBars(section.team, own, skill),
             lanes: [],
           });
@@ -1070,6 +1086,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
             text: meterTip(shown),
             meter: shown,
             mode,
+            units,
             sprintName: "",
             when: `${monthDay(piece.start)} – ${monthDay(piece.end)} · ${String(workingDaysBetween(piece.start, piece.end))} working days`,
             activities: capacity?.activities ?? [],

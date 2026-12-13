@@ -1,6 +1,16 @@
 // Hours to estimate units (035/FR-009), PBI estimates only. Pure.
 import type { Conversion } from "./settings";
 
+/** The conversion as read: with days, the Fixed ratio has one "hour" per day (048/FR-003); the stored value is untouched. */
+export function inTimeUnit(
+  conversion: Conversion,
+  timeUnit: "hours" | "days" | undefined,
+): Conversion {
+  return conversion.kind === "ratio" && timeUnit === "days"
+    ? { ...conversion, hoursPerDay: 1 }
+    : conversion;
+}
+
 /** The average of the estimate totals of the team's last `sprints` past sprints (oldest first); none: undefined. */
 export function velocityOf(totals: readonly number[], sprints: number): number | undefined {
   const last = totals.slice(-Math.max(1, Math.floor(sprints)));

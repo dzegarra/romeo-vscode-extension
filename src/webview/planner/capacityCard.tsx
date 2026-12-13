@@ -17,6 +17,7 @@ export function renderCapacityCard(tip: CapacityTip): CapacityCard {
       <CapacityBreakdownCard
         meter={tip.meter}
         mode={tip.mode}
+        units={tip.units}
         sprintName={tip.sprintName}
         activities={tip.activities}
         {...(tip.breakdown ? { breakdown: tip.breakdown } : {})}

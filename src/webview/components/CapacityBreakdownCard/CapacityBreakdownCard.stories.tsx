@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CapacityBreakdown, SkillBreakdown } from "../../../core/planner/people/breakdown.ts";
 import type { LoadMeterModel } from "../LoadMeter/LoadMeter.tsx";
+import type { CapacityUnits } from "../../../core/planner/people/units.ts";
 import { PopoverCard } from "../Popover/Popover.tsx";
 import { componentDocs } from "../storyFrames.tsx";
 import readme from "./README.md?raw";
@@ -23,6 +24,16 @@ const dev = (days: number, perDay = 6) => ({
   perDay,
   hours: perDay * days,
 });
+
+const DAYS: CapacityUnits = {
+  time: { short: "d", long: "days", step: 0.1 },
+  estimate: { short: "units", plural: "units" },
+  dailyTarget: 1,
+};
+const POINTS: CapacityUnits = {
+  ...DAYS,
+  estimate: { short: "pts", plural: "story points" },
+};
 
 const meta = {
   title: "Overlays/CapacityBreakdownCard",
@@ -70,6 +81,69 @@ export const TaskHoursCurrentSprint: Story = {
 export const EstimatesVelocityShare: Story = {
   args: {
     meter: { planned: 5, inProgress: 2, capacity: 7.5, sprintCapacity: 9.4, unit: "" },
+    mode: "pbiEstimates",
+    velocitySprints: 3,
+    breakdown: {
+      ...base,
+      days: { sprint: 10, teamOff: 0, ownOff: 2, worked: 8 },
+      activities: [dev(8, 5), { activity: "Testing", perDay: 1, hours: 8 }],
+      total: 48,
+      full: 60,
+      units: { kind: "velocity", velocity: 30, teamHours: 192, value: 7.5, exact: 7.5 },
+      work: { done: 0, inProgress: 2, notStarted: 3, notEstimated: 0 },
+    },
+  },
+};
+
+/** Days as the time unit (048): "d" and "days" where hours were; the same sum. */
+export const TaskHoursInDays: Story = {
+  args: {
+    units: DAYS,
+    meter: { planned: 3, done: 1, inProgress: 1.5, capacity: 4, sprintCapacity: 5, unit: "d" },
+    sprintName: "Sprint 12",
+    when: "6 of 10 days left",
+    breakdown: {
+      ...base,
+      days: { sprint: 6, teamOff: 1, ownOff: 1, worked: 4, fromToday: 20_000 },
+      activities: [dev(4, 0.8), { activity: "Testing", perDay: 0.2, hours: 0.8 }],
+      total: 4,
+      full: 5,
+      work: { done: 1, inProgress: 1.5, notStarted: 0.5, notEstimated: 0 },
+    },
+  },
+};
+
+/** Days and a named estimate unit: no hours-per-day step (a working day is 1), "3.5 d × 1 pts × 70 % = 2.5 story points". */
+export const EstimatesFixedRatioInDays: Story = {
+  args: {
+    units: POINTS,
+    meter: { planned: 1, done: 1, inProgress: 0.5, capacity: 2.5, unit: "pts" },
+    mode: "pbiEstimates",
+    breakdown: {
+      ...base,
+      days: { sprint: 5, teamOff: 0, ownOff: 1.5, worked: 3.5 },
+      activities: [dev(3.5, 1)],
+      total: 3.5,
+      full: 5,
+      units: {
+        kind: "ratio",
+        hoursPerDay: 1,
+        days: 3.5,
+        unitsPerDay: 1,
+        percent: 70,
+        value: 2.5,
+        exact: 2.45,
+      },
+      work: { done: 1, inProgress: 0.5, notStarted: 0.5, notEstimated: 0 },
+    },
+  },
+};
+
+/** A named estimate unit with the velocity share: "story points" in sentences, "pts" next to numbers. */
+export const EstimatesVelocityNamedUnit: Story = {
+  args: {
+    units: POINTS,
+    meter: { planned: 5, inProgress: 2, capacity: 7.5, sprintCapacity: 9.4, unit: "pts" },
     mode: "pbiEstimates",
     velocitySprints: 3,
     breakdown: {

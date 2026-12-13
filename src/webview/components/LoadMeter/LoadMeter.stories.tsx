@@ -69,3 +69,12 @@ export const PastThick: Story = {
     model: { planned: 20, done: 32, inProgress: 8, capacity: 0, unit: "h", past: true },
   },
 };
+/** Days as the time unit (048): "d" sticks to the number, as "h" does. */
+export const Days: Story = {
+  args: { model: { planned: 3.5, done: 1, inProgress: 1, capacity: 5, unit: "d" } },
+};
+/** A named estimate unit (048): a short longer than one letter is spaced ("2.5/5 pts"). */
+export const EstimateUnit: Story = {
+  decorators: [width(160)],
+  args: { model: { planned: 2.5, done: 1, inProgress: 1, capacity: 5, unit: "pts" } },
+};

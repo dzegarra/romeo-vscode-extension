@@ -7,6 +7,7 @@ import { CapacityStore } from "./capacityStore";
 import { CapacityWriter } from "./capacityWriter";
 import { SharedCapacity } from "./sharedCapacity";
 import type { SharedSettings } from "../core/planner/people/settings";
+import { unitsOf } from "../core/planner/people/units";
 import type { SharedBase } from "./plannerStore";
 
 beforeEach(resetRegistry);
@@ -44,7 +45,7 @@ function setup(
     };
   });
   const store = new CapacityStore(gateway);
-  const settings: SharedSettings = { dailyTarget: 8, repeatModifier: "ctrl" };
+  const settings: SharedSettings = { repeatModifier: "ctrl" };
   const groups: ChangeGroup[] = [];
   const written: string[] = [];
   const posted: PlannerHostMessage[] = [];
@@ -65,6 +66,7 @@ function setup(
     ],
     ...(extra.after ? { after: extra.after } : {}),
     personName: (k) => k,
+    units: unitsOf(undefined),
   };
   const shared = new SharedCapacity({
     base: () => (extra.noPlan ? undefined : base),
@@ -110,12 +112,11 @@ describe("SharedCapacity (045)", () => {
     expect(t.posted).toEqual([]);
     await t.shared.data();
     expect(t.posted[0]).toMatchObject({ dailyTarget: 8, repeatModifier: "ctrl" });
-    t.settings.dailyTarget = 9;
     t.settings.repeatModifier = "alt";
     await t.shared.settingsChanged();
     expect(t.posted[1]).toMatchObject({
       type: "sharedData",
-      dailyTarget: 9,
+      dailyTarget: 8,
       repeatModifier: "alt",
     });
   });

@@ -67,6 +67,8 @@ export class SharedCapacity {
         capacities: [],
         sprints: [...base.sprints, ...(base.after ?? [])].map(({ path: _path, ...s }) => s),
         teamDaysOff: [],
+        units: base.units,
+        dailyTarget: 8, // replaced by the project's units (048)
         ...this.deps.settings(),
       };
       const members = await this.deps.members?.(base.request, teamIds).catch(() => undefined);

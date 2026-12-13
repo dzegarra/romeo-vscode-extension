@@ -1,5 +1,6 @@
 import type { CapacityBreakdown, SkillBreakdown } from "../../../core/planner/people/breakdown.ts";
 import type { PiecePart } from "../../../core/planner/people/layout.ts";
+import type { CapacityUnits } from "../../../core/planner/people/units.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import type { LoadMeterModel } from "../LoadMeter/LoadMeter.tsx";
 import { activityColor } from "../SharedCapacity/activityColor.ts";
@@ -8,6 +9,7 @@ import s from "./CapacityBreakdownCard.module.css";
 import { PieceCard } from "./PieceCard.tsx";
 import { SkillCard } from "./SkillCard.tsx";
 import {
+  DEFAULT_UNITS,
   HATCH,
   MeterBlock,
   Row,
@@ -37,6 +39,8 @@ export interface CapacityBreakdownCardProps {
   activities?: readonly string[];
   /** The sprints behind the team velocity ("last 3 sprints"). */
   velocitySprints?: number;
+  /** The time and estimate units of the project (048); hours and "units" by default. */
+  units?: CapacityUnits;
 }
 
 /**
@@ -60,6 +64,7 @@ function PersonCard({
   when,
   activities = [],
   velocitySprints,
+  units: labels = DEFAULT_UNITS,
 }: CapacityBreakdownCardProps & { breakdown: CapacityBreakdown }) {
   const taskHours = mode === "taskHours";
   const u = b.units;
@@ -115,17 +120,17 @@ function PersonCard({
 
       {b.total !== undefined && !b.past && (
         <Section
-          title="Hours"
+          title={labels.time.long === "hours" ? "Hours" : "Days"}
           note={
             <>
               {b.rule === "perActivity"
-                ? "Each activity's hours are its limit."
-                : "The total is the limit; activity hours are a guide."}
+                ? `Each activity's ${labels.time.long} are its limit.`
+                : `The total is the limit; activity ${labels.time.long} are a guide.`}
               {b.overIn.length > 0 && (
                 <span className={s.dangerText}> Over in {b.overIn.map(label).join(", ")}.</span>
               )}
               {days && days.ownOff > 0 && ownOffHours > 0
-                ? ` Your day off${days.ownOff > 1 ? "s take" : " takes"} ${hours(ownOffHours)}: hatched on the meter.`
+                ? ` Your day off${days.ownOff > 1 ? "s take" : " takes"} ${hours(ownOffHours, labels)}: hatched on the meter.`
                 : ""}
             </>
           }
@@ -134,14 +139,16 @@ function PersonCard({
             <Row
               key={a.activity}
               swatch={colourOf(a.activity)}
-              {...(days ? { note: `${round1(a.perDay)} h × ${String(days.worked)} d` } : {})}
+              {...(days
+                ? { note: `${round1(a.perDay)} ${labels.time.short} × ${String(days.worked)} d` }
+                : {})}
               {...(b.overIn.includes(a.activity) ? { tag: "over" } : {})}
-              value={hours(a.hours)}
+              value={hours(a.hours, labels)}
             >
               {label(a.activity)}
             </Row>
           ))}
-          <Row result value={hours(b.total)}>
+          <Row result value={hours(b.total, labels)}>
             Total
           </Row>
         </Section>
@@ -152,6 +159,7 @@ function PersonCard({
           units={u}
           hours={b.total ?? 0}
           who="Your"
+          labels={labels}
           team={b.team}
           {...(velocitySprints === undefined ? {} : { velocitySprints })}
         />
@@ -163,6 +171,7 @@ function PersonCard({
         taskHours={taskHours}
         hasCapacity={hasCapacity}
         showLeft
+        labels={labels}
         overIn={b.overIn}
         {...(b.past ? { past: true } : {})}
       />

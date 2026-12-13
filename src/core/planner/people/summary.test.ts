@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { capacitySummary } from "./summary";
 import type { Conversion } from "./settings";
+import { unitsOf } from "./units";
 
 const velocity = (sprints: number): Conversion => ({ kind: "velocity", sprints });
 const ratio: Conversion = { kind: "ratio", unitsPerDay: 1, focus: 0.7, hoursPerDay: 8 };
@@ -32,7 +33,7 @@ describe("capacitySummary", () => {
     expect(
       capacitySummary({ mode: "pbiEstimates", conversion: ratio, activityCapacity: "total" }),
     ).toBe(
-      "PBI estimates · fixed ratio (8 h = 1 unit at 70 %) · days off counted · activity hours are a guide",
+      "PBI estimates · fixed ratio (8 h = 1 units at 70 %) · days off counted · activity hours are a guide",
     );
     expect(
       capacitySummary({ mode: "pbiEstimates", conversion: ratio, activityCapacity: "perActivity" }),
@@ -47,5 +48,43 @@ describe("capacitySummary", () => {
     expect(
       capacitySummary({ mode: "taskHours", conversion: ratio, activityCapacity: "perActivity" }),
     ).toBe("Task hours · days off counted · each activity's hours are its limit");
+  });
+
+  it("names the units: days, and a short estimate name", () => {
+    const units = unitsOf({
+      timeUnit: "days",
+      estimateUnit: { plural: "story points", short: "pts" },
+      conversion: ratio,
+      skillRules: [],
+    });
+    expect(
+      capacitySummary({
+        mode: "pbiEstimates",
+        conversion: { ...ratio, hoursPerDay: 1 },
+        activityCapacity: "total",
+        units,
+      }),
+    ).toBe(
+      "PBI estimates · fixed ratio (1 d = 1 pts at 70 %) · days off counted · activity days are a guide",
+    );
+  });
+  it("defaults: points for a point field, units for another", () => {
+    const text = (field: string) =>
+      capacitySummary({
+        mode: "pbiEstimates",
+        conversion: ratio,
+        activityCapacity: "total",
+        units: unitsOf(undefined, field),
+      });
+    expect(text("Microsoft.VSTS.Scheduling.StoryPoints")).toContain("8 h = 1 pts at 70 %");
+    expect(text("Microsoft.VSTS.Scheduling.Effort")).toContain("8 h = 1 units at 70 %");
+  });
+  it("a short name left empty is the plural", () => {
+    const units = unitsOf({
+      estimateUnit: { plural: "points" },
+      conversion: ratio,
+      skillRules: [],
+    });
+    expect(units.estimate.short).toBe("points");
   });
 });

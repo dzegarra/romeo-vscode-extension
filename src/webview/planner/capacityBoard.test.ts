@@ -1,3 +1,4 @@
+import { unitsOf, type CapacityUnits } from "../../core/planner/people/units.ts";
 import { T } from "../../../design/data.ts";
 import { describe, expect, it } from "vitest";
 import type { CapacityData, PlannerHostMessage } from "../plannerProtocol.ts";
@@ -34,7 +35,7 @@ describe("capacity board (035/FR-001–FR-004)", () => {
   it("By team, estimates: skill groups with a thick bar, pool lane, no-skill count, level name in the mode", () => {
     const board = build(CAPACITY_BY_TEAM_ESTIMATES);
     expect(board.modeLabel).toBe(`${T.Pbi.name} estimates`);
-    expect(board.unit).toBe("");
+    expect(board.unit).toBe("units");
     expect(board.axisRows).toHaveLength(2); // one row per cadence
     const names = board.groups.map((g) => g.name);
     expect(names).toContain("Team A");
@@ -43,6 +44,43 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     expect(dev?.meters?.length).toBeGreaterThan(0);
     expect(board.withoutSkill).toBeGreaterThan(0);
     expect(board.groups.some((g) => g.lanes.some((l) => l.pool))).toBe(true);
+  });
+
+  it("units (048): the estimate's short name in estimates, the time unit in Task hours", () => {
+    const est = of(CAPACITY_BY_TEAM_ESTIMATES);
+    const withUnits = (capacity: typeof est.capacity, units: CapacityUnits) =>
+      buildCapacityBoard({
+        plan: est.plan,
+        capacity: capacity && { ...capacity, units },
+        grouping: "team",
+        today: TODAY,
+        open: new Set(),
+        unassignedOpen: false,
+      });
+    const named = unitsOf({
+      estimateUnit: { plural: "story points", short: "pts" },
+      conversion: { kind: "velocity", sprints: 3 },
+      skillRules: [],
+    });
+    expect(withUnits(est.capacity, named).unit).toBe("pts");
+    const days = of(CAPACITY_BY_TEAM_TASK_HOURS);
+    const board = buildCapacityBoard({
+      plan: days.plan,
+      capacity: days.capacity && {
+        ...days.capacity,
+        units: unitsOf({
+          timeUnit: "days",
+          conversion: { kind: "velocity", sprints: 3 },
+          skillRules: [],
+        }),
+      },
+      grouping: "team",
+      today: TODAY,
+      open: new Set(),
+      unassignedOpen: false,
+    });
+    expect(board.unit).toBe("d");
+    expect(board.summary).toBe("Task hours · days off counted · activity days are a guide");
   });
 
   it("Axis: teams with the same sprint dates share a row, a badge each", () => {

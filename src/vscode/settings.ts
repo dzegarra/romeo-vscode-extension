@@ -441,10 +441,7 @@ export const plannerActivityCapacity = (): "total" | "perActivity" =>
 
 /** 045/FR-021: the daily target and the repeat modifier of the Members capacity view. */
 export const plannerSharedSettings = (): SharedSettings =>
-  cleanSharedSettings(
-    config().get<unknown>("planner.dailyTarget"),
-    config().get<unknown>("planner.repeatModifier"),
-  );
+  cleanSharedSettings(config().get<unknown>("planner.repeatModifier"));
 
 export const plannerLockMinutes = (): number => {
   const n = config().get<number>("planner.lockAfterMinutes");

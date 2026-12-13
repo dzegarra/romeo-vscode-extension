@@ -47,6 +47,7 @@ import type {
   TeamPart,
 } from "../components/SharedCapacity/model.ts";
 import { sprintRunsText } from "../components/SharedCapacity/model.ts";
+import { unitsOf } from "../../core/planner/people/units.ts";
 import type { ApplyPreview, SharedData, SharedEdits } from "../plannerProtocol.ts";
 import type {
   CapacityApplyLabels,
@@ -71,7 +72,6 @@ export interface SharedBoardInput {
 const round1 = (v: number): number => Math.round(v * 10) / 10;
 const sum = (h: Readonly<Record<string, number>>): number =>
   round1(Object.values(h).reduce((a, b) => a + b, 0));
-const hoursText = (h: number): string => `${String(h)} h`;
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 /** Hours of a day or sprint as segments: with hours only, in the order of `order`, "" (unassigned) last. */
@@ -110,6 +110,8 @@ function cadencesOf(sprints: SharedData["sprints"]): Cadence[] {
 export function buildSharedModel(input: SharedBoardInput): SharedModel {
   const { data, today } = input;
   const releaseName = input.releaseName ?? "this release";
+  const time = (data.units ?? unitsOf(undefined)).time;
+  const hoursText = (h: number): string => `${String(h)} ${time.short}`;
   const sprints = data.sprints;
   const current = sprints.filter((s) => s.start <= today && today <= s.end);
   const upcoming = sprints.filter((s) => s.end >= today);
@@ -297,7 +299,9 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
       return {
         start,
         end: endOf(r.end),
-        text: nothing ? `no hours planned in ${releaseName}` : `no hours · ${names.join(", ")}`,
+        text: nothing
+          ? `no ${time.long} planned in ${releaseName}`
+          : `no ${time.long} · ${names.join(", ")}`,
       };
     });
 
@@ -399,7 +403,7 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
             edited: false,
             past,
             empty: true,
-            title: `${s.name} · no hours`,
+            title: `${s.name} · no ${time.long}`,
           });
         if (cap && taking) {
           const segments = segmentsOf(cap.people[id]?.activities ?? {}, order);
@@ -417,7 +421,7 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
             empty: total === 0,
             title:
               total === 0
-                ? `${s.name} · no hours`
+                ? `${s.name} · no ${time.long}`
                 : `${s.name} · ${segments.map((g) => `${g.key === "" ? "Unassigned" : g.key} ${String(g.hours)}`).join(", ")} · ${hoursText(total)}/day`,
           });
         }

@@ -22,7 +22,8 @@ import { readerFor, watchWorkItems } from "./data/readers";
 import { diskKey, type DiskCache } from "../azdo/diskCache";
 import { availabilityOf, type Availability } from "../core/planner/people/availability";
 import type { LoadItem } from "../core/planner/people/load";
-import { velocityOf } from "../core/planner/people/conversion";
+import { inTimeUnit, velocityOf } from "../core/planner/people/conversion";
+import { unitsOf, type CapacityUnits } from "../core/planner/people/units";
 import {
   completedStates,
   lastPastSprints,
@@ -310,6 +311,8 @@ export interface SharedBase {
   /** The first sprint after the release, per team: the view runs one sprint past the release end. */
   after?: SharedBase["sprints"];
   personName: (key: string) => string;
+  /** The project's units (048): time and estimate labels, the daily target. */
+  units: CapacityUnits;
 }
 
 /** The team's first sprint that starts after the release's last one (the Members capacity view shows it). */
@@ -429,12 +432,14 @@ export class PlannerStore {
       if (next) after.push(row(next, idOf(next.path) ?? ""));
     }
     const names = new Map((this.capacityData?.people ?? []).map((p) => [p.key, p.name]));
+    const cfg = readCapacitySettings(this.deps.capacity?.(), `${c.org}/${c.project}`);
     return {
       request: { org: c.org, project: c.project, projectId: c.projectId },
       today,
       sprints,
       after,
       personName: (key) => names.get(key) ?? key,
+      units: unitsOf(cfg, cfg.estimateField ?? b.effortField),
     };
   }
 
@@ -1301,7 +1306,8 @@ export class PlannerStore {
     }
     const data: CapacityData = {
       ...(mode ? { mode } : {}),
-      conversion: cfg.conversion,
+      conversion: inTimeUnit(cfg.conversion, cfg.timeUnit),
+      units: unitsOf(cfg, estimateField),
       skills,
       unmatched,
       availability,

@@ -79,17 +79,52 @@ describe("readCapacitySettings", () => {
     );
   });
 
-  it("the shared settings fall back to 8 h and Ctrl when invalid (045/FR-021)", () => {
-    expect(cleanSharedSettings(undefined, undefined)).toEqual({
-      dailyTarget: 8,
-      repeatModifier: "ctrl",
-    });
-    expect(cleanSharedSettings(6.5, "shift")).toEqual({
-      dailyTarget: 6.5,
-      repeatModifier: "shift",
-    });
-    expect(cleanSharedSettings(0, "meta")).toEqual({ dailyTarget: 8, repeatModifier: "ctrl" });
-    expect(cleanSharedSettings("9", "alt")).toEqual({ dailyTarget: 8, repeatModifier: "alt" });
+  it("the shared settings fall back to Ctrl when invalid (045/FR-021)", () => {
+    expect(cleanSharedSettings(undefined)).toEqual({ repeatModifier: "ctrl" });
+    expect(cleanSharedSettings("shift")).toEqual({ repeatModifier: "shift" });
+    expect(cleanSharedSettings("meta")).toEqual({ repeatModifier: "ctrl" });
+    expect(cleanSharedSettings("alt")).toEqual({ repeatModifier: "alt" });
+  });
+
+  it("reads the units: time unit, estimate unit and daily target (048/FR-009)", () => {
+    const got = readCapacitySettings(
+      {
+        [KEY]: {
+          timeUnit: "days",
+          dailyTarget: 0.8,
+          estimateUnit: {
+            plural: "  story points of the team that is very long ",
+            short: " pointsxyz ",
+          },
+        },
+      },
+      KEY,
+    );
+    expect(got.timeUnit).toBe("days");
+    expect(got.dailyTarget).toBe(0.8);
+    expect(got.estimateUnit).toEqual({ plural: "story points of the", short: "points" });
+    expect(got.estimateUnit?.plural.length).toBeLessThanOrEqual(20);
+  });
+
+  it("bad units are dropped (048/FR-009)", () => {
+    for (const bad of [0, -2, "8", NaN, null]) {
+      expect(readCapacitySettings({ [KEY]: { dailyTarget: bad } }, KEY)).not.toHaveProperty(
+        "dailyTarget",
+      );
+    }
+    const got = readCapacitySettings(
+      { [KEY]: { timeUnit: "weeks", estimateUnit: { plural: "  ", short: "p" } } },
+      KEY,
+    );
+    expect(got).not.toHaveProperty("timeUnit");
+    expect(got).not.toHaveProperty("estimateUnit");
+    expect(readCapacitySettings({ [KEY]: { timeUnit: "hours" } }, KEY)).not.toHaveProperty(
+      "timeUnit",
+    );
+    expect(
+      readCapacitySettings({ [KEY]: { estimateUnit: { plural: "pts", short: " " } } }, KEY)
+        .estimateUnit,
+    ).toEqual({ plural: "pts" });
   });
 
   it("velocity sprints are a whole number of at least 1", () => {

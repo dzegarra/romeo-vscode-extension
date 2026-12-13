@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ratioSteps, unitsOfHours, velocityOf, velocitySteps } from "./conversion";
+import { inTimeUnit, ratioSteps, unitsOfHours, velocityOf, velocitySteps } from "./conversion";
 
 describe("velocityOf", () => {
   it("averages the last N sprints, fewer if fewer exist", () => {
@@ -50,5 +50,21 @@ describe("velocitySteps", () => {
   it("no velocity or no team hours: undefined", () => {
     expect(velocitySteps(30, { hours: 120 })).toBeUndefined();
     expect(velocitySteps(30, { hours: 0, velocity: 24 })).toBeUndefined();
+  });
+});
+
+describe("inTimeUnit (048)", () => {
+  const conv = { kind: "ratio", unitsPerDay: 1, focus: 0.5, hoursPerDay: 8 } as const;
+  it("hours: the stored ratio; days: one per day, stored value untouched", () => {
+    expect(inTimeUnit(conv, undefined)).toBe(conv);
+    expect(inTimeUnit(conv, "hours")).toBe(conv);
+    const days = inTimeUnit(conv, "days");
+    expect(days).toEqual({ ...conv, hoursPerDay: 1 });
+    expect(conv.hoursPerDay).toBe(8);
+    expect(unitsOfHours(days, 5, { hours: 0 })).toBe(2.5);
+  });
+  it("velocity share: unchanged", () => {
+    const v = { kind: "velocity", sprints: 3 } as const;
+    expect(inTimeUnit(v, "days")).toBe(v);
   });
 });

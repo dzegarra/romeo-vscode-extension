@@ -1,12 +1,24 @@
 import type { ReactNode } from "react";
 import type { UnitSteps } from "../../../core/planner/people/breakdown.ts";
+import type { CapacityUnits } from "../../../core/planner/people/units.ts";
 import { cx } from "../cx.ts";
-import { LoadMeter, type LoadMeterModel } from "../LoadMeter/LoadMeter.tsx";
+import { LoadMeter, unitSuffix, type LoadMeterModel } from "../LoadMeter/LoadMeter.tsx";
 import s from "./CapacityBreakdownCard.module.css";
 
 /** The steps every variant of the card shares: a row of the sum, a titled section, the meter, units and work. */
 export const round1 = (n: number): string => String(Math.round(n * 10) / 10);
-export const hours = (n: number): string => `${round1(n)} h`;
+/** Hours and estimate "units": the output before the capacity units (048) were settable. */
+export const DEFAULT_UNITS: CapacityUnits = {
+  time: { short: "h", long: "hours", step: 0.5 },
+  estimate: { short: "units", plural: "units" },
+  dailyTarget: 8,
+};
+/** A time amount in the project's unit: "12 h" or "3.5 d". */
+export const hours = (n: number, units: CapacityUnits = DEFAULT_UNITS): string =>
+  `${round1(n)} ${units.time.short}`;
+/** An estimate amount: "2.5 pts". */
+export const estimate = (n: number, units: CapacityUnits = DEFAULT_UNITS): string =>
+  `${round1(n)} ${units.estimate.short}`;
 export const HATCH = "var(--card-hatch)";
 export const NOT_STARTED = "color-mix(in oklab, var(--bg), var(--fg) 45%)";
 
@@ -63,7 +75,7 @@ export function MeterBlock(props: { meter: LoadMeterModel; noCapacity: boolean }
       {noCapacity && (
         <span className={s.bareNumber}>
           {round1(planned)}
-          {meter.unit ?? ""}
+          {unitSuffix(meter.unit ?? "")}
         </span>
       )}
     </div>
@@ -77,15 +89,19 @@ export function UnitsSection(props: {
   who: "Your" | "Their";
   team: string;
   velocitySprints?: number;
+  labels?: CapacityUnits;
 }) {
   const { units: u, who, team, velocitySprints } = props;
+  const labels = props.labels ?? DEFAULT_UNITS;
+  const long = labels.time.long;
+  const plural = labels.estimate.plural;
   if (u.kind === "none") {
     return (
       <Section title="Units">
         <p className={s.message}>
           {u.reason === "noVelocity"
-            ? `No units: ${team} has no velocity yet.`
-            : "No units: no team hours in this sprint."}
+            ? `No ${plural}: ${team} has no velocity yet.`
+            : `No ${plural}: no team ${long} in this sprint.`}
         </p>
       </Section>
     );
@@ -95,18 +111,18 @@ export function UnitsSection(props: {
     return (
       <Section title="Units · velocity share">
         <Row
-          value={round1(u.velocity)}
+          value={estimate(u.velocity, labels)}
           {...(velocitySprints ? { note: `last ${String(velocitySprints)} sprints` } : {})}
         >
           Team velocity
         </Row>
-        <Row op="×" value={hours(props.hours)}>
-          {who} hours
+        <Row op="×" value={hours(props.hours, labels)}>
+          {who} {long}
         </Row>
-        <Row op="÷" value={hours(u.teamHours)}>
-          Team hours
+        <Row op="÷" value={hours(u.teamHours, labels)}>
+          Team {long}
         </Row>
-        <Row op="=" result value={`${round1(u.value)} units`} {...exact}>
+        <Row op="=" result value={`${round1(u.value)} ${plural}`} {...exact}>
           Capacity
         </Row>
       </Section>
@@ -114,20 +130,27 @@ export function UnitsSection(props: {
   }
   return (
     <Section title="Units · fixed ratio">
-      <Row value={hours(props.hours)}>{who} hours</Row>
-      <Row op="÷" value={hours(u.hoursPerDay)}>
-        Hours in a working day
+      <Row value={hours(props.hours, labels)}>
+        {who} {long}
       </Row>
-      <Row op="=" value={`${round1(u.days)} d`}>
-        Days of work
-      </Row>
-      <Row op="×" value={round1(u.unitsPerDay)}>
-        Units per full day
+      {/* With days a working day is 1 (048/FR-003): no hours-per-day step, the days are the amount. */}
+      {labels.time.short === "h" && (
+        <>
+          <Row op="÷" value={hours(u.hoursPerDay, labels)}>
+            Hours in a working day
+          </Row>
+          <Row op="=" value={`${round1(u.days)} d`}>
+            Days of work
+          </Row>
+        </>
+      )}
+      <Row op="×" value={estimate(u.unitsPerDay, labels)}>
+        {plural.charAt(0).toUpperCase() + plural.slice(1)} per full day
       </Row>
       <Row op="×" value={`${round1(u.percent)} %`}>
         Day on planned work
       </Row>
-      <Row op="=" result value={`${round1(u.value)} units`} {...exact}>
+      <Row op="=" result value={`${round1(u.value)} ${plural}`} {...exact}>
         Capacity
       </Row>
     </Section>
@@ -146,9 +169,12 @@ export function WorkSection(props: {
   showLeft?: boolean;
   /** Over in these activities (a person under the per-activity rule). */
   overIn?: readonly string[];
+  labels?: CapacityUnits;
 }) {
   const { work, meter, taskHours, hasCapacity, past, showLeft, overIn = [] } = props;
-  const unit = taskHours ? " h" : "";
+  const labels = props.labels ?? DEFAULT_UNITS;
+  const unit = ` ${taskHours ? labels.time.short : labels.estimate.short}`;
+  const total = ` ${taskHours ? labels.time.short : labels.estimate.plural}`;
   const open = work.inProgress + work.notStarted;
   const planned = work.done + open;
   const capacity = meter.capacity;
@@ -181,11 +207,11 @@ export function WorkSection(props: {
       {hasCapacity ? (
         <Row result over={over} value={value}>
           {round1(planned)} of {round1(capacity)}
-          {taskHours ? " h" : " units"}
+          {total}
         </Row>
       ) : (
         <Row result value="">
-          {`${round1(planned)} ${taskHours ? "h" : "units"}${past ? "" : " planned"}`}
+          {`${round1(planned)}${total}${past ? "" : " planned"}`}
         </Row>
       )}
     </Section>

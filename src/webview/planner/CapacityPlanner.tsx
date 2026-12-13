@@ -1,3 +1,4 @@
+import { unitSuffix } from "../components/LoadMeter/LoadMeter.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
@@ -436,7 +437,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               {...(board.note ? { note: board.note } : {})}
               loading={loading && !plan}
               overText={(meter) =>
-                `${String(Math.round((meter.planned - meter.capacity) * 10) / 10)}${board.unit}`
+                `${String(Math.round((meter.planned - meter.capacity) * 10) / 10)}${unitSuffix(board.unit)}`
               }
               onToggleRow={toggleRow}
               onFoldAll={(mode) => setOpen(mode === "unfold" ? new Set(board.laneKeys) : new Set())}
