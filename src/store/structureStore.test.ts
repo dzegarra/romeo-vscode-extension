@@ -74,6 +74,8 @@ describe("StructureStore", () => {
     expect(m.teams[0]!.yours).toBe(true);
     expect(m.iterations.rows.length).toBeGreaterThan(0);
     expect(m.areas.state).toBe("ready");
+    expect(m.areas.rows.length).toBeGreaterThan(0);
+    expect(m.areas.teamFieldIsArea).toBe(true);
   });
 
   it("reads nothing more after the project changed, within the cache time", async () => {
@@ -119,7 +121,7 @@ describe("StructureStore", () => {
         Array.from({ length: 9 }, (_, i) => ({ id: `t${i}`, name: `T${i}` })),
       myTeamIds: async () => [],
       iterationTree: async () => fx.tree,
-      areaTree: async () => ({}),
+      areaTree: async () => ({ name: "P", hasChildren: false }),
       teamSettings: async () => {
         running++;
         max = Math.max(max, running);

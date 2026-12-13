@@ -4,7 +4,7 @@ import { Glyph, type GlyphName } from "../icons.tsx";
 import s from "./Badge.module.css";
 
 export interface BadgeProps {
-  tone?: "neutral" | "accent" | "count" | "warning";
+  tone?: "neutral" | "accent" | "count" | "warning" | "hint";
   /** Passed to the pill, for a variant that explains itself (ZzBadge). */
   title?: string;
   icon?: GlyphName;

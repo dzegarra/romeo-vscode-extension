@@ -33,8 +33,8 @@
 
 **Goal**: the Areas tab. **Independent Test**: on Scrum and Custom, columns equal the Areas settings pages; a sub-area under "with sub-areas" shows the inherited mark.
 
-- [ ] T010 [US2] Create `src/core/structure/areas.ts`: rows from the area tree (keys from names, API-TEAM-22), marks `ownsWithChildren`, `ownsOnly`, `inherited` (any descendant of an area owned with sub-areas), `default`; `teamFieldIsArea` false → no area marks. Tests on the fixtures: parent with children + child owned by another team, a team listing both parent and child.
-- [ ] T011 [US2] [UI:new] Areas tab in `src/webview/structure/` using `StructureMatrix`, with its own legend and stories (inherited, default area, two teams on one area, team field other than the area path). Reference: T004 board. Self-check: ui-check.
+- [x] T010 [US2] Create `src/core/structure/areas.ts`: rows from the area tree (keys from names, API-TEAM-22), marks `ownsWithChildren`, `ownsOnly`, `inherited` (any descendant of an area owned with sub-areas), `default`; `teamFieldIsArea` false → no area marks. Tests on the fixtures: parent with children + child owned by another team, a team listing both parent and child.
+- [x] T011 [US2] [UI:new] Areas tab in `src/webview/structure/` using `StructureMatrix`, with its own legend and stories (inherited, default area, two teams on one area, team field other than the area path). Reference: T004 board. Self-check: ui-check.
 
 **Checkpoint**: both tabs work.
 
@@ -44,8 +44,8 @@
 
 **Goal**: quiet hints. **Independent Test**: the unconfigured team shows "Not set up"; an unowned area shows "No team"; the filter leaves only labelled rows.
 
-- [ ] T012 [US3] Add hints to `iterations.ts`, `areas.ts` and `teams.ts` (FR-009): `noTeam` on an unowned area and on a dated iteration no team follows, `shared` with the team count, `notSetUp`; none of the all-team hints on a tab while any team is `unreadable` for it (FR-011); `onlyHints` filter keeping the parents of labelled rows (FR-012). Tests: a failed team removes the hints; shared counts a team once.
-- [ ] T013 [US3] [UI:variant] Hint label (variant of `Badge`), the header states "Not set up" and "Couldn't read" with tooltip, and the "Only rows with a hint" toggle in the page toolbar. Stories for each. Reference: T004 board and `Badge`. Self-check: ui-check.
+- [x] T012 [US3] Add hints to `iterations.ts`, `areas.ts` and `teams.ts` (FR-009): `noTeam` on an unowned area and on a dated iteration no team follows, `shared` with the team count, `notSetUp`; none of the all-team hints on a tab while any team is `unreadable` for it (FR-011); `onlyHints` filter keeping the parents of labelled rows (FR-012). Tests: a failed team removes the hints; shared counts a team once.
+- [x] T013 [US3] [UI:variant] Hint label (variant of `Badge`), the header states "Not set up" and "Couldn't read" with tooltip, and the "Only rows with a hint" toggle in the page toolbar. Stories for each. Reference: T004 board and `Badge`. Self-check: ui-check.
 
 ---
 

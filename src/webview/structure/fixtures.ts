@@ -86,6 +86,12 @@ export const AREAS: TreeRow[] = [
   row("P/Legacy", "Legacy", 1, {}, { hint: { kind: "noTeam" } }),
 ];
 
+/** The team field is not the area path: the rows keep their names and hints, without marks. */
+export const AREAS_NO_OWNERSHIP: TreeRow[] = AREAS.map(({ hint: _hint, ...r }) => ({
+  ...r,
+  marks: {},
+}));
+
 export const MODEL: StructureModel = {
   project: "My Project",
   teams: TEAMS,

@@ -49,6 +49,19 @@ describe("structure page (049 T009)", () => {
     expect(h.posted).toContainEqual({ type: "refresh" });
   });
 
+  it("Only rows with a hint keeps the rows with a hint and their parents", async () => {
+    await draw();
+    await userEvent.click([...host!.querySelectorAll<HTMLElement>('[role="tab"]')][1]!);
+    expect(host!.textContent).toContain("Storefront");
+    const box = [...host!.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find((i) =>
+      i.parentElement?.textContent?.includes("Only rows with a hint"),
+    )!;
+    await userEvent.click(box);
+    expect(host!.textContent).not.toContain("Storefront");
+    expect(host!.textContent).toContain("Legacy");
+    expect(host!.textContent).toContain("Admin");
+  });
+
   it("shows the no-teams state with the tabs kept", async () => {
     const h = installHarness();
     host = document.createElement("div");

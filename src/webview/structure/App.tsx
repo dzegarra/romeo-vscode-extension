@@ -9,6 +9,7 @@ import {
 } from "../components";
 import { Glyph } from "../components/icons.tsx";
 import { hidePast } from "../../core/structure/iterations.ts";
+import { onlyHints } from "../../core/structure/rows.ts";
 import type { MarkKind, StructureModel, TeamColumn } from "../../core/structure/model.ts";
 import type {
   StructureHostMessage,
@@ -124,7 +125,9 @@ const unreadable = (teams: readonly TeamColumn[]) =>
   teams.filter((t) => t.status === "unreadable").map((t) => t.name);
 
 /** `initialTab`, `initialShowPast`: what the page starts with (stories). */
-export function App(props: { initialTab?: TabId; initialShowPast?: boolean } = {}) {
+export function App(
+  props: { initialTab?: TabId; initialShowPast?: boolean; initialOnlyHints?: boolean } = {},
+) {
   const [page] = useState(() => createPageStore<StructureModel>((m) => vsCodeApi().postMessage(m)));
   return (
     <RenderCount id="StructureView">
@@ -136,10 +139,12 @@ export function App(props: { initialTab?: TabId; initialShowPast?: boolean } = {
 function StructurePage({
   initialTab = "iterations",
   initialShowPast = false,
+  initialOnlyHints = false,
   page,
 }: {
   initialTab?: TabId;
   initialShowPast?: boolean;
+  initialOnlyHints?: boolean;
   page: PageStore<StructureModel>;
 }) {
   const model = page.usePage((m) => m);
@@ -149,9 +154,16 @@ function StructurePage({
   const [state, update] = useVsCodeState<{
     tab: TabId;
     showPast: boolean;
+    onlyHints: boolean;
     foldedIterations: string[];
     foldedAreas: string[];
-  }>({ tab: initialTab, showPast: initialShowPast, foldedIterations: [], foldedAreas: [] });
+  }>({
+    tab: initialTab,
+    showPast: initialShowPast,
+    onlyHints: initialOnlyHints,
+    foldedIterations: [],
+    foldedAreas: [],
+  });
 
   useHostMessages(
     useCallback(
@@ -174,8 +186,9 @@ function StructurePage({
   const section = model ? (tab === "iterations" ? model.iterations : model.areas) : undefined;
   const rows = useMemo(() => {
     if (!section) return [];
-    return tab === "iterations" && !state.showPast ? hidePast(section.rows) : section.rows;
-  }, [section, tab, state.showPast]);
+    const shown = tab === "iterations" && !state.showPast ? hidePast(section.rows) : section.rows;
+    return state.onlyHints ? onlyHints(shown) : shown;
+  }, [section, tab, state.showPast, state.onlyHints]);
   const foldedList = tab === "iterations" ? state.foldedIterations : state.foldedAreas;
   const folded = useMemo(() => new Set(foldedList), [foldedList]);
 
@@ -271,6 +284,11 @@ function StructurePage({
                 onChange={(showPast) => update({ showPast })}
               />
             ) : null}
+            <Toggle
+              label="Only rows with a hint"
+              checked={state.onlyHints}
+              onChange={(v) => update({ onlyHints: v })}
+            />
             <span className="st-sp" />
             <Button
               variant="ghost"
@@ -281,6 +299,11 @@ function StructurePage({
             </Button>
           </div>
           <Legend tab={tab} />
+          {tab === "areas" && model && !model.areas.teamFieldIsArea ? (
+            <p className="st-quiet">
+              The team field isn’t the area path, so which team owns which area isn’t shown.
+            </p>
+          ) : null}
           {failed.length > 0 ? (
             <p className="st-note" role="status">
               <Glyph name="alert" size={12} />

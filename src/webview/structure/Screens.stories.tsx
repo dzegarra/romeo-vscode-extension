@@ -4,7 +4,7 @@ import "./page.css";
 import { App } from "./App.tsx";
 import type { StructureHostMessage } from "../structureProtocol.ts";
 import type { StructureModel } from "../../core/structure/model.ts";
-import { MODEL, TEAMS } from "./fixtures.ts";
+import { AREAS_NO_OWNERSHIP, MODEL, TEAMS } from "./fixtures.ts";
 
 // Screens: the real structure page (App) fed the host's messages. What is drawn here is what ships.
 
@@ -22,10 +22,12 @@ function Screen({
   messages,
   tab,
   showPast,
+  onlyHints,
 }: {
   messages: StructureHostMessage[];
   tab?: "iterations" | "areas";
   showPast?: boolean;
+  onlyHints?: boolean;
 }) {
   useState(installApi);
   useEffect(() => {
@@ -36,6 +38,7 @@ function Screen({
       <App
         {...(tab ? { initialTab: tab } : {})}
         {...(showPast !== undefined ? { initialShowPast: showPast } : {})}
+        {...(onlyHints !== undefined ? { initialOnlyHints: onlyHints } : {})}
       />
     </div>
   );
@@ -66,6 +69,20 @@ export const AreasTab: Story = { args: { messages: READY, tab: "areas" } };
 export const AreasTeamColoursOff: Story = {
   args: {
     messages: [CONN, { type: "settings", teamColours: false }, model(MODEL)],
+    tab: "areas",
+  },
+};
+export const OnlyHintsIterations: Story = { args: { messages: READY, onlyHints: true } };
+export const OnlyHintsAreas: Story = { args: { messages: READY, tab: "areas", onlyHints: true } };
+export const AreasTeamFieldNotArea: Story = {
+  args: {
+    messages: [
+      CONN,
+      model({
+        ...MODEL,
+        areas: { state: "ready", rows: AREAS_NO_OWNERSHIP, teamFieldIsArea: false },
+      }),
+    ],
     tab: "areas",
   },
 };

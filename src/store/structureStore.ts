@@ -1,5 +1,6 @@
 import { Emitter } from "../core/emitter";
 import type { IterationNode, TeamFieldValues, TeamIteration, TeamSettings } from "../core/answers";
+import { areaRows, type AreaTreeNode } from "../core/structure/areas";
 import { iterationRows } from "../core/structure/iterations";
 import type { StructureModel } from "../core/structure/model";
 import { teamColumns, type TeamInput, type TeamReads } from "../core/structure/teams";
@@ -20,8 +21,7 @@ export interface StructureDeps {
   /** The ids of the teams the user belongs to (cached by teamStore). */
   myTeamIds: (org: string, project: string) => Promise<string[]>;
   iterationTree: (org: string, project: string) => Promise<IterationNode>;
-  /** Kept raw until the Areas tab is built (T010). */
-  areaTree: (org: string, project: string) => Promise<unknown>;
+  areaTree: (org: string, project: string) => Promise<AreaTreeNode>;
   teamSettings: (org: string, project: string, team: string) => Promise<TeamSettings>;
   teamFieldValues: (org: string, project: string, team: string) => Promise<TeamFieldValues>;
   teamIterations: (org: string, project: string, team: string) => Promise<TeamIteration[]>;
@@ -30,8 +30,6 @@ export interface StructureDeps {
 
 /** Teams read at the same time (plan "Performance Goals"). */
 const MAX_PARALLEL = 4;
-
-const AREA_FIELD = "System.AreaPath";
 
 export function loadingModel(project: string): StructureModel {
   return {
@@ -137,13 +135,14 @@ export class StructureStore {
     } catch {
       iterationTree = undefined;
     }
+    let areaTree: AreaTreeNode | undefined;
     try {
-      await areas;
+      areaTree = await areas;
     } catch {
       areasOk = false;
     }
     if (g !== this.generation || !this.current) return;
-    const readable = inputs.filter((t) => t.reads.ok);
+    const areaResult = areaTree ? areaRows(areaTree, inputs) : undefined;
     const rows = iterationTree
       ? iterationRows(iterationTree, inputs, localDate(this.now()))
       : undefined;
@@ -155,10 +154,8 @@ export class StructureStore {
         : { state: "error", rows: [], unknownSprints: {} },
       areas: {
         state: areasOk ? "ready" : "error",
-        rows: [],
-        teamFieldIsArea: readable.every(
-          (t) => t.reads.ok && t.reads.fieldValues.field.referenceName === AREA_FIELD,
-        ),
+        rows: areaResult?.rows ?? [],
+        teamFieldIsArea: areaResult?.teamFieldIsArea ?? false,
       },
     };
     this.changed.fire();

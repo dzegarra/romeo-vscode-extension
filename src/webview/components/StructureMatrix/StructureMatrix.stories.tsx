@@ -265,6 +265,37 @@ export const DeepTreeFolded: Story = {
   },
 };
 
+/** The hints: "No team" and "Shared by 2 teams" are quiet labels after the name; headers keep "Not set up" and "Couldn’t read" (hover for the reason). */
+export const Hints: Story = {
+  args: {
+    corner: "Area",
+    mode: "areas",
+    teams: TEAMS,
+    rows: [
+      row("h1", "Web", 0, { t0: ["ownsWithChildren", "default"] }, { hasChildren: true }),
+      row(
+        "h2",
+        "Admin",
+        1,
+        { t0: ["inherited"], t3: ["ownsOnly"] },
+        { hint: { kind: "shared", teams: 2 } },
+      ),
+      row("h3", "Storefront", 1, { t0: ["inherited"] }),
+      row("h4", "Legacy", 0, {}, { hint: { kind: "noTeam" } }),
+    ],
+  },
+};
+
+/** The team field is not the area path: rows without marks or hints. */
+export const TeamFieldNotArea: Story = {
+  args: {
+    corner: "Area",
+    mode: "areas",
+    teams: [CHECKOUT, MOBILE],
+    rows: [row("n1", "Web", 0, {}, { hasChildren: true }), row("n2", "Admin", 1)],
+  },
+};
+
 /** The setting "team colours" off: every column uses the one accent. */
 export const TeamColoursOff: Story = {
   args: { corner: "Area", mode: "areas", teams: TEAMS, rows: AREAS, teamColours: false },
