@@ -215,3 +215,11 @@
 .overCards {
   z-index: 3;
 }
+.cadenceText {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 400;
+  color: var(--fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

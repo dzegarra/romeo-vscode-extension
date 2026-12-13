@@ -202,3 +202,46 @@ describe("buildAxis merged sprints (022)", () => {
     ]);
   });
 });
+
+describe("buildAxis unique sprint labels (046)", () => {
+  const r = (id: string, label: string, start: string, finish: string) => ({
+    id,
+    name: "Sprint 6",
+    label,
+    start,
+    finish,
+  });
+  const run = (mergeSprints: boolean, same: boolean) =>
+    buildAxis({
+      iterations: [
+        r("a", "R1 / Sprint 6", "2026-11-16", "2026-11-27"),
+        r(
+          "b",
+          "R2 / Sprint 6",
+          same ? "2026-11-16" : "2026-11-23",
+          same ? "2026-11-27" : "2026-12-04",
+        ),
+      ],
+      workingDays: WEEK,
+      now: at(2027, 1, 1),
+      mergeSprints,
+    });
+  it("different dates: bracket names are the unique labels", () => {
+    expect(run(true, false)?.brackets.map((b) => b.name)).toEqual([
+      "R1 / Sprint 6",
+      "R2 / Sprint 6",
+    ]);
+  });
+  it("same dates merged: Sprint 6, tooltip lists both", () => {
+    const b = run(true, true)?.brackets;
+    expect(b).toHaveLength(1);
+    expect(b?.[0]?.name).toBe("Sprint 6");
+    expect(b?.[0]?.names).toEqual(["R1 / Sprint 6", "R2 / Sprint 6"]);
+  });
+  it("merge off: each sprint keeps its label", () => {
+    expect(run(false, true)?.brackets.map((b) => b.name)).toEqual([
+      "R1 / Sprint 6",
+      "R2 / Sprint 6",
+    ]);
+  });
+});

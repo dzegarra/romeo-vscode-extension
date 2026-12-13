@@ -3,6 +3,7 @@
   {
    "id": "705f8cc2-9b34-4d03-85c8-01a7cd1a3135",
    "name": "Iteration 1",
+   "path": "My CMMI project\\Iteration 1",
    "team": "My CMMI project Team",
    "start": "2026-11-09",
    "finish": "2026-11-20",
@@ -12,6 +13,7 @@
   {
    "id": "cc142d1e-5d66-4170-83dc-76bcdfba3f21",
    "name": "Iteration 2",
+   "path": "My CMMI project\\Iteration 2",
    "team": "My CMMI project Team",
    "start": "2026-11-16",
    "finish": "2026-11-27",
@@ -21,6 +23,7 @@
   {
    "id": "ea5d8792-0434-4454-84ad-67a94f5207eb",
    "name": "Iteration 0",
+   "path": "My CMMI project\\Iteration 0",
    "team": "My CMMI project Team",
    "current": false,
    "chosen": false

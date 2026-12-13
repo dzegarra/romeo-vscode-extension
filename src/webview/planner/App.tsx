@@ -44,6 +44,7 @@ import {
   PlannerToolbar,
   ReleaseStrip,
   SyncBar,
+  SprintOverlapNotice,
   SyncDialog,
   TeamsBoard,
   TimelineFooter,
@@ -54,6 +55,10 @@ import {
   type LinkEndInfo,
 } from "../components/index.ts";
 import type { Box } from "../../core/planner/routes.ts";
+import { useOverlapFold } from "./overlapFold.ts";
+import type { SprintOverlap } from "../../core/planner/cadences.ts";
+
+const NO_OVERLAPS: readonly SprintOverlap[] = [];
 import type { KindOffer, LinkKind } from "../../core/planner/linkEdits.ts";
 import { POPOVER_WIDTH } from "../components/Popover/Popover.tsx";
 import { placePopover } from "../popover/popoverPlacement.ts";
@@ -66,6 +71,7 @@ import { createPageStore, RenderCount } from "../pageStore.ts";
 import { markLinkTargets, markPlannerCards } from "../contextMenu.ts";
 import { boardArrows } from "./arrowScene.ts";
 import { buildBoard, type Board } from "./board.ts";
+import { withOutsideMarks } from "./releaseOutside.ts";
 import { ScrollStore, todayHidden, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
 import { usePlannerAnchor } from "./usePlannerAnchor.ts";
 import { anchorsInView } from "./anchor.ts";
@@ -73,6 +79,7 @@ import { usePlannerPicks } from "./usePlannerPicks.ts";
 import { DragStore, useDragValue, usePlannerDrag } from "./usePlannerDrag.ts";
 import { LinkStore, useLinkDragState, usePlannerLinkDrag } from "./usePlannerLinkDrag.ts";
 import { usePlannerWrite } from "./usePlannerWrite.ts";
+import { AvatarProvider, useAvatarStore } from "../avatars.tsx";
 import { CapacityPlanner } from "./CapacityPlanner.tsx";
 import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
 
@@ -195,14 +202,21 @@ const bootView = (): "release" | "capacity" =>
 
 /** The one page bundle serves both panels: the Release planner, and the Capacity planner when booted so. */
 export function App({ today, view = bootView() }: AppProps) {
-  return view === "capacity" ? (
-    <RenderCount id="CapacityPlannerView">
-      <CapacityPlanner {...(today === undefined ? {} : { today })} />
-    </RenderCount>
-  ) : (
-    <RenderCount id="PlannerView">
-      <ReleasePlanner {...(today === undefined ? {} : { today })} />
-    </RenderCount>
+  const avatars = useAvatarStore();
+  // The avatar channel's messages (photos) reach the store; the pages' own handlers ignore them.
+  useHostMessages(useCallback((data: unknown) => void avatars.receive(data), [avatars]));
+  return (
+    <AvatarProvider store={avatars}>
+      {view === "capacity" ? (
+        <RenderCount id="CapacityPlannerView">
+          <CapacityPlanner {...(today === undefined ? {} : { today })} />
+        </RenderCount>
+      ) : (
+        <RenderCount id="PlannerView">
+          <ReleasePlanner {...(today === undefined ? {} : { today })} />
+        </RenderCount>
+      )}
+    </AvatarProvider>
   );
 }
 
@@ -293,6 +307,9 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
         const m = data as PlannerHostMessage | undefined;
         if (m && onWriteMessage(m)) return;
         switch (m?.type) {
+          case "showChanges":
+            setLogOpen(true);
+            break;
           case "capacity":
             setCapacity(m);
             break;
@@ -362,6 +379,18 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
       pxPerWeek,
       light,
     ],
+  );
+
+  // The Release page needs the capacity reads for the marks of work assigned outside (045/FR-019).
+  useEffect(() => {
+    send({ type: "capacityNeeded", visible: true });
+  }, [capacityDialog]);
+  const cardItems = useMemo(
+    () =>
+      board
+        ? withOutsideMarks(board.items, capacity, () => send({ type: "openCapacityPlanner" }))
+        : undefined,
+    [board, capacity],
   );
 
   // The write is over when its progress goes (the host sends `pending` with no ids).
@@ -707,6 +736,9 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   };
 
   const axis = axisPx;
+  const [overlapFolded, toggleOverlap, unfoldOverlap] = useOverlapFold(
+    plan?.overlaps ?? NO_OVERLAPS,
+  );
 
   return (
     <TeamPaletteProvider palette={message?.teamPalette}>
@@ -728,7 +760,10 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             onLog={() => setLogOpen((o) => !o)}
             upToDate={message !== undefined && !loading}
             {...(error ? { error } : {})}
-            onRefresh={() => send({ type: "refresh" })}
+            onRefresh={() => {
+              unfoldOverlap();
+              send({ type: "refresh" });
+            }}
             onCapacityPlanner={() => send({ type: "openCapacityPlanner" })}
             legend={
               <Button
@@ -749,6 +784,15 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
               />
             }
           />
+          {plan?.overlaps?.length ? (
+            <div className="pl-notice">
+              <SprintOverlapNotice
+                overlaps={plan.overlaps}
+                folded={overlapFolded}
+                onToggle={toggleOverlap}
+              />
+            </div>
+          ) : null}
           {panel === "legend" && plan && board && (
             <div className="pl-pop pl-pop-legend">
               <PlannerLegend
@@ -878,7 +922,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                 lanes={board.laneModels}
                 groups={board.groups}
                 cards={board.cards}
-                items={board.items}
+                items={cardItems ?? board.items}
                 density={density}
                 labels={board.labels}
                 onToggleLane={(team) => {

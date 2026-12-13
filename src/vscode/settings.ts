@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { cleanSharedSettings, type SharedSettings } from "../core/planner/people/settings";
 import type { TimelineView } from "../core/timeline/types";
 import { normalizeZoom, normalizeZoomModifier } from "../core/timeline/zoom";
 import { DEFAULT_DONE_FOR_DEPENDENCIES } from "../core/links/openPredecessors";
@@ -434,8 +435,13 @@ export function plannerSettings(): PlannerSettings {
 /** The raw `romeo-azdo.planner.capacity` (035/FR-005); the store cleans it. */
 export const plannerCapacitySetting = (): unknown => config().get<unknown>("planner.capacity");
 
-export const plannerDaysOffInMeters = (): boolean =>
-  config().get<boolean>("planner.daysOffInMeters") === true;
+/** 045/FR-022: `total` (default) or `perActivity`; anything else is `total`. */
+export const plannerActivityCapacity = (): "total" | "perActivity" =>
+  config().get<unknown>("planner.activityCapacity") === "perActivity" ? "perActivity" : "total";
+
+/** 045/FR-021: the daily target and the repeat modifier of the Members capacity view. */
+export const plannerSharedSettings = (): SharedSettings =>
+  cleanSharedSettings(config().get<unknown>("planner.repeatModifier"));
 
 export const plannerLockMinutes = (): number => {
   const n = config().get<number>("planner.lockAfterMinutes");

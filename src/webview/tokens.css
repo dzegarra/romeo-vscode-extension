@@ -49,6 +49,17 @@
   --team-13: #e9cda5;
   --team-14: #d5b3e6;
   --team-15: #ebadc2;
+  --activity-1: #80c6c5;
+  --activity-2: #deaa93;
+  --activity-3: #96bbe3;
+  --activity-4: #a4c295;
+  --activity-5: #d2a8cd;
+  --activity-6: #cfb384;
+  --activity-7: #b2b2e3;
+  --activity-8: #8dc6ac;
+  --activity-9: #e1a6a9;
+  --activity-10: #beba86;
+  --activity-fg: #141414;
   --space-0\.5: 2px;
   --space-1: 4px;
   --space-1\.5: 6px;
@@ -111,6 +122,17 @@ body.vscode-light, body.vscode-high-contrast-light {
   --team-13: #664619;
   --team-14: #53246b;
   --team-15: #721d39;
+  --activity-1: #006c6c;
+  --activity-2: #854d33;
+  --activity-3: #35618c;
+  --activity-4: #486836;
+  --activity-5: #784b74;
+  --activity-6: #77581c;
+  --activity-7: #59568c;
+  --activity-8: #236d51;
+  --activity-9: #87484e;
+  --activity-10: #65601f;
+  --activity-fg: #ffffff;
 }
 body.vscode-light {
   --shadow-card: 0 1px 2px rgba(15,23,42,0.06);

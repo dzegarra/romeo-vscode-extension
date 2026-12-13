@@ -11,7 +11,7 @@ export interface SkillBarModel {
   /** The hours (or converted units) of the members in the skill: 0 when nobody has any. */
   hours: number;
   /** "h" in Task hours, "" in estimates. */
-  unit?: "h" | "";
+  unit?: string;
   /** No capacity data in Azure DevOps: the number is italic. */
   estimated?: boolean;
   /** Narrow piece: the bar alone. */

@@ -9,7 +9,13 @@ import type { WorkItem } from "../core/myWork/model";
 import { dayOfDate } from "../core/planner/dates";
 import { ProcessStore } from "./processStore";
 import { TeamStore } from "./teamStore";
-import { OPTIONS_KEY, PlannerStore, RELEASE_KEY, type PlannerSettings } from "./plannerStore";
+import {
+  OPTIONS_KEY,
+  PlannerStore,
+  RELEASE_KEY,
+  type PlannerDeps,
+  type PlannerSettings,
+} from "./plannerStore";
 import { addEdit, reverseEdit } from "../core/planner/linkEdits";
 import type { Connection } from "./connectionStore";
 
@@ -53,7 +59,12 @@ interface Answers {
 const bodyOf = (init: RequestInit): string => (typeof init.body === "string" ? init.body : "");
 
 function setup(
-  over: { settings?: Partial<PlannerSettings>; wiql?: () => number[]; capacity?: unknown } = {},
+  over: {
+    settings?: Partial<PlannerSettings>;
+    wiql?: () => number[];
+    capacity?: unknown;
+    projectFields?: PlannerDeps["projectFields"];
+  } = {},
 ) {
   const capacity = { raw: over.capacity };
   const batches: { ids: number[]; fields?: string[]; $expand?: string }[] = [];
@@ -212,6 +223,8 @@ function setup(
         },
       };
     if (path.endsWith("/teamdaysoff")) return { body: { daysOff: [] } };
+    if (path.endsWith("/members"))
+      return { body: { value: [{ identity: { id: "u1", displayName: "U1" } }] } };
     const team = plannerTeams.find((t) => path.includes(`/${t.id}/_apis/work/`));
     if (team) {
       const file = path.endsWith("/backlogconfiguration")
@@ -245,6 +258,7 @@ function setup(
     connection: () => connection,
     settings: () => settings,
     capacity: () => capacity.raw,
+    ...(over.projectFields ? { projectFields: over.projectFields } : {}),
     followed: () => undefined,
     storage: {
       get: <T>(key: string) => memory.get(key) as T | undefined,
@@ -662,7 +676,6 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     await t.store.load();
     const base: ProjectCapacity = {
       conversion: { kind: "velocity", sprints: 3 },
-      checkPersonActivities: false,
       skillRules: [],
     };
     expect(await t.store.checkCapacity({ ...base, estimateField: "My.Text" })).toMatch(
@@ -679,7 +692,6 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     const base: ProjectCapacity = {
       mode: "taskHours",
       conversion: { kind: "velocity", sprints: 3 },
-      checkPersonActivities: false,
       skillRules: [],
     };
     expect(await t.store.checkCapacity(base)).toBeUndefined();
@@ -729,9 +741,12 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
       amount: 5,
     });
     expect(data.activities).toEqual(["Design", "Development"]);
+    // Everyone assigned has an entry (u1), so nothing is outside; both team sprints list who takes part.
+    expect(data.assignedOutside).toBe(0);
+    expect(data.participation?.[0]).toMatchObject({ taking: [{ person: "u1", hoursPerDay: 6 }] });
     expect(t.wiqls.filter((q) => q.includes("IN ('Task')"))).toHaveLength(2); // one per team
     const before = t.calls.length;
-    t.capacity.raw = { [KEY]: { mode: "taskHours", checkPersonActivities: true } }; // a hand edit
+    t.capacity.raw = { [KEY]: { mode: "taskHours", skillRules: [] } }; // a hand edit
     t.store.rebuildCapacity();
     await new Promise((r) => setTimeout(r, 0));
     expect(t.calls).toHaveLength(before);
@@ -757,6 +772,87 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     t.store.rebuildCapacity();
     await new Promise((r) => setTimeout(r, 0));
     expect(t.wiqls).toHaveLength(reads);
+  });
+
+  describe("estimate fields (048)", () => {
+    const field = (referenceName: string, name: string, type: string, isPicklist = false) => ({
+      referenceName,
+      name,
+      type,
+      ...(isPicklist ? { isPicklist: true as const } : {}),
+    });
+    const all = [
+      field("System.Id", "ID", "integer"),
+      field("System.Rev", "Rev", "integer"),
+      field("Microsoft.VSTS.Common.StackRank", "Stack Rank", "double"),
+      field("Custom.Size", "T-shirt Size", "integer"),
+      field("Custom.Hours", "Expected Hours", "double"),
+      field("Custom.Level", "Level", "integer", true),
+      field("Custom.Note", "Note", "string"),
+      field("Microsoft.VSTS.Scheduling.StoryPoints", "Story Points", "double"),
+    ];
+    const open = async (over: Parameters<typeof setup>[0]) => {
+      const t = setup({ capacity: { [KEY]: { mode: "pbiEstimates" } }, ...over });
+      t.store.setVisible(true);
+      await t.store.load();
+      t.store.setCapacityNeeded(true);
+      await vi.waitFor(() => expect(t.store.capacity?.mode).toBe("pbiEstimates"));
+      return t;
+    };
+
+    it("lists the numeric fields by display name, the role's field first, no counters or picklists", async () => {
+      const t = await open({ projectFields: async () => all });
+      const list = t.store.capacity!.estimateFields!;
+      const refs = list.map((f) => f.ref);
+      expect(refs).not.toContain("System.Id");
+      expect(refs).not.toContain("System.Rev");
+      expect(refs).not.toContain("Microsoft.VSTS.Common.StackRank");
+      expect(refs).not.toContain("Custom.Level");
+      expect(refs).not.toContain("Custom.Note");
+      expect(refs).toContain("Custom.Size");
+      expect(list.find((f) => f.ref === "Custom.Hours")?.name).toBe("Expected Hours");
+      const role = t.store.capacity!.estimateFields![0]!;
+      expect(role.role).toBe(true);
+      expect(list.filter((f) => f.role)).toHaveLength(1);
+      expect(refs.filter((r) => r === role.ref)).toHaveLength(1);
+    });
+
+    it("keeps the chosen field even when the project does not list it", async () => {
+      const t = await open({
+        capacity: { [KEY]: { mode: "pbiEstimates", estimateField: "Custom.Gone" } },
+        projectFields: async () => all,
+      });
+      expect(t.store.capacity!.estimateFields!.map((f) => f.ref)).toContain("Custom.Gone");
+    });
+
+    it("reads the fields once per project, not on every build", async () => {
+      const read = vi.fn(async () => all);
+      const t = await open({ projectFields: read });
+      t.store.rebuildCapacity();
+      await vi.waitFor(() => expect(t.store.capacity?.mode).toBe("pbiEstimates"));
+      await new Promise((r) => setTimeout(r, 0));
+      expect(read).toHaveBeenCalledTimes(1);
+    });
+
+    it("a failed read falls back to the role's field and the chosen one, silently", async () => {
+      const t = await open({
+        capacity: { [KEY]: { mode: "pbiEstimates", estimateField: "Custom.Size" } },
+        projectFields: async () => {
+          throw new Error("TF400813");
+        },
+      });
+      const list = t.store.capacity!.estimateFields!;
+      expect(list.map((f) => f.ref)).toContain("Custom.Size");
+      expect(list.length).toBeLessThanOrEqual(2);
+    });
+
+    it("the default unit name reads the field's display name", async () => {
+      const t = await open({
+        capacity: { [KEY]: { mode: "pbiEstimates", estimateField: "Custom.Size" } },
+        projectFields: async () => [field("Custom.Size", "Size in points", "integer")],
+      });
+      expect(t.store.capacity!.units!.estimate).toEqual({ short: "pts", plural: "points" });
+    });
   });
 
   it("unmatchedFor: the draft rules' count; a field the plan lacked is read once", async () => {

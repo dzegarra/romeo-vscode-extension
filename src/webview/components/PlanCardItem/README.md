@@ -13,3 +13,7 @@ First line: RefBadge, skill (cut with an ellipsis, its name as the hover), the n
 ## Link handle (034 US2)
 
 `linkHandle?` (`{ onStart(event, id) }`, left out while locked) draws the handle of a new link: a 12 px ring centred on the right border (half outside), at the card's middle so it never covers the avatar; shown on hover or focus. `hideLinkHandle?` hides it while a link is dragged. The card carries `data-card-id` (and `data-id`) so the drag finds the card under the pointer; the drag sets `data-link-target` to light it. The line is `LinkDragLayer`.
+
+## Assigned outside (045 FR-019)
+
+`model.outside?` (`text`, `action`, `added?`, `onAdd?`) draws the warning mark of the no-capacity mark's look as a button: hover or focus opens a small popup with the reason ("Rosa is not a member of Team B") and **Add <name> to this sprint**; once added the mark is muted and the popup says "Added to this sprint". The Capacity planner sets it from `CapacityData.outside`; the Release planner does not read capacity unless its dialog asks, so it sets none.

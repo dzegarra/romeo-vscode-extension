@@ -1,0 +1,444 @@
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import "../../tokens.css";
+import type { Day } from "../../../core/planner/dates.ts";
+import { buildSharedModel } from "../../planner/sharedBoard.ts";
+import {
+  SHARED_ACTIVITIES,
+  SHARED_DATA,
+  SHARED_NAMES,
+  SHARED_RELEASE_END,
+  SHARED_TODAY,
+  withHours,
+} from "../../planner/sharedFixtures.ts";
+import { SharedCapacity, type BarEdits } from "./SharedCapacity.tsx";
+
+let root: Root | undefined;
+let host: HTMLDivElement | undefined;
+afterEach(() => {
+  act(() => root?.unmount());
+  host?.remove();
+  host = undefined;
+});
+
+const model = buildSharedModel({
+  data: SHARED_DATA,
+  today: SHARED_TODAY as Day,
+  releaseEnd: SHARED_RELEASE_END as Day,
+  names: SHARED_NAMES,
+  activities: SHARED_ACTIVITIES,
+});
+
+const onLeave = vi.fn();
+
+function render(repeatModifier?: "ctrl" | "alt" | "shift") {
+  onLeave.mockClear();
+  const bars: BarEdits = {
+    step: vi.fn(),
+    remove: vi.fn(),
+    drag: vi.fn((_b, _l, _r, n) => n),
+    set: vi.fn(),
+    preview: vi.fn(() => ({ targets: [], skipped: [] })),
+  };
+  host = document.createElement("div");
+  host.style.width = "920px";
+  document.body.append(host);
+  root = createRoot(host);
+  act(() =>
+    root!.render(
+      <SharedCapacity
+        model={repeatModifier ? { ...model, repeatModifier } : model}
+        bars={bars}
+        initialOpen={["u2"]}
+        onLeave={onLeave}
+      />,
+    ),
+  );
+  return bars;
+}
+
+const bar = (): HTMLElement =>
+  host!.querySelector<HTMLElement>('[data-bar][data-person="u2"][data-team="a"][data-writable]')!;
+
+describe("edits on a bar", () => {
+  it("the wheel on an activity steps it by a notch", () => {
+    const bars = render();
+    const part = bar().querySelector<HTMLElement>("[data-activity]")!;
+    act(() => {
+      part.dispatchEvent(
+        new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true }),
+      );
+    });
+    expect(bars.step).toHaveBeenCalledWith(
+      expect.objectContaining({ personId: "u2", teamId: "a" }),
+      part.dataset["activity"],
+      1,
+      undefined,
+    );
+  });
+
+  it("a pinch over a bar never edits", () => {
+    const bars = render();
+    const part = bar().querySelector<HTMLElement>("[data-activity]")!;
+    act(() => {
+      part.dispatchEvent(
+        new WheelEvent("wheel", { deltaY: -2.5, ctrlKey: true, bubbles: true, cancelable: true }),
+      );
+    });
+    expect(bars.step).not.toHaveBeenCalled();
+  });
+
+  it("Ctrl + wheel repeats on the day under the pointer and never zooms", () => {
+    const bars = render();
+    const part = bar().querySelector<HTMLElement>("[data-activity]")!;
+    const e = new WheelEvent("wheel", {
+      deltaY: -100,
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      part.dispatchEvent(e);
+    });
+    expect(e.defaultPrevented).toBe(true);
+    expect(bars.step).toHaveBeenCalledWith(
+      expect.objectContaining({ personId: "u2", teamId: "a" }),
+      part.dataset["activity"],
+      1,
+      expect.any(Number),
+    );
+  });
+
+  it("with Alt as the key, Ctrl + wheel does not edit but still never zooms", () => {
+    const bars = render("alt");
+    const part = bar().querySelector<HTMLElement>("[data-activity]")!;
+    const e = new WheelEvent("wheel", {
+      deltaY: -100,
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      part.dispatchEvent(e);
+    });
+    expect(e.defaultPrevented).toBe(true);
+    expect(bars.step).not.toHaveBeenCalled();
+  });
+
+  it("with Shift as the key, Shift + wheel over a bar edits and does not pan", () => {
+    const bars = render("shift");
+    const part = bar().querySelector<HTMLElement>("[data-activity]")!;
+    const e = new WheelEvent("wheel", {
+      deltaX: -100,
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      part.dispatchEvent(e);
+    });
+    expect(e.defaultPrevented).toBe(true);
+    expect(bars.step).toHaveBeenCalledWith(
+      expect.anything(),
+      part.dataset["activity"],
+      1,
+      expect.any(Number),
+    );
+  });
+
+  it("dragging a boundary moves steps; the arrow keys move one", async () => {
+    const bars = render();
+    const handle = bar().querySelector<HTMLElement>("[data-boundary]")!;
+    handle.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(bars.drag).toHaveBeenCalledWith(
+      expect.objectContaining({ personId: "u2" }),
+      handle.dataset["before"],
+      handle.dataset["after"],
+      1,
+      undefined,
+    );
+    const target = bar().querySelector<HTMLElement>('[data-activity="Analysis"]')!;
+    await userEvent.dragAndDrop(handle, target);
+    expect(vi.mocked(bars.drag).mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it("Delete removes the picked activity", async () => {
+    const bars = render();
+    bar().focus();
+    await userEvent.keyboard("{ArrowRight}{Delete}");
+    expect(bars.remove).toHaveBeenCalled();
+  });
+});
+
+describe("the target line (FR-002)", () => {
+  for (const target of [8, 6]) {
+    it(`a stack of exactly ${String(target)} h reaches the dashed line`, () => {
+      // Every day of every person totals the target, in one activity.
+      const scaled = {
+        ...model,
+        dailyTarget: target,
+        people: model.people.map((p) => ({
+          ...p,
+          days: p.days.map((b) => ({
+            ...b,
+            segments: [{ key: b.segments[0]?.key ?? "", hours: target }],
+            total: target,
+          })),
+        })),
+      };
+      host = document.createElement("div");
+      host.style.width = "920px";
+      document.body.append(host);
+      root = createRoot(host);
+      act(() => root!.render(<SharedCapacity model={scaled} />));
+      const header = host.querySelector("[data-dy]")!;
+      const stack = header.querySelector("[data-day]")!.firstElementChild!.getBoundingClientRect();
+      const line = header.querySelector("[aria-hidden]")!.getBoundingClientRect();
+      expect(Math.abs(stack.top - line.top)).toBeLessThanOrEqual(1);
+    });
+  }
+});
+
+describe("over and under the target", () => {
+  it("the red excess rises above the line and the amber gap ends on it", () => {
+    const day = (total: number) => ({
+      day: 0,
+      label: "",
+      segments: [{ key: "", hours: total }],
+      total,
+      card: { activities: [], teams: [] },
+    });
+    const people = model.people.slice(0, 1).map((p) => ({
+      ...p,
+      days: [day(10), day(6)].map((b, i) => ({ ...b, day: model.from + i })),
+    }));
+    host = document.createElement("div");
+    host.style.width = "920px";
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => root!.render(<SharedCapacity model={{ ...model, people, dailyTarget: 8 }} />));
+    const header = host.querySelector("[data-dy]")!;
+    const line = header.querySelector("[aria-hidden]")!.getBoundingClientRect();
+    const [over, under] = [...header.querySelectorAll("[data-day]")];
+    const excess = over!.querySelector<HTMLElement>('[class*="excess"]')!.getBoundingClientRect();
+    expect(excess.bottom).toBeLessThanOrEqual(line.top + 4);
+    expect(excess.top).toBeLessThan(line.top);
+    const gap = under!.querySelector<HTMLElement>('[class*="gap"]')!.getBoundingClientRect();
+    expect(Math.abs(gap.top - line.top)).toBeLessThanOrEqual(2);
+  });
+});
+
+describe("fit at the default width", () => {
+  const draw = (width: number, open: string[] = []) => {
+    host = document.createElement("div");
+    host.style.width = `${String(width)}px`;
+    document.body.append(host);
+    root = createRoot(host);
+    const withPart = {
+      ...model,
+      people: model.people.map((p) => ({
+        ...p,
+        lanes: p.lanes.map((l) => ({
+          ...l,
+          part: l.part && { ...l.part, notIn: "not in Iteration 14–15" },
+        })),
+      })),
+    };
+    act(() => root!.render(<SharedCapacity model={withPart} initialOpen={open} />));
+  };
+
+  it("the legend wraps inside a 640 px panel", () => {
+    draw(640);
+    const legend = host!.querySelector<HTMLElement>('[aria-label="Legend"]')!;
+    expect(legend.getBoundingClientRect().right).toBeLessThanOrEqual(
+      host!.getBoundingClientRect().right,
+    );
+    expect(legend.scrollWidth).toBeLessThanOrEqual(legend.clientWidth);
+  });
+
+  it("the over and under counts are read in full", () => {
+    draw(920, ["u2"]);
+    const clipped = [...host!.querySelectorAll<HTMLElement>("small")].filter(
+      (el) => el.scrollWidth > el.clientWidth,
+    );
+    expect(clipped.map((el) => el.textContent)).toEqual([]);
+  });
+
+  it("a lane's note stays on the badge's line, so the lane keeps its height", () => {
+    draw(920, ["u2"]);
+    const notes = [...host!.querySelectorAll<HTMLElement>("[class*=notIn]")];
+    expect(notes.length).toBeGreaterThan(0);
+    const mid = (el: Element): number => {
+      const r = el.getBoundingClientRect();
+      return r.top + r.height / 2;
+    };
+    for (const note of notes) {
+      expect(Math.abs(mid(note) - mid(note.parentElement!))).toBeLessThan(2);
+      expect(note.parentElement!.title).toBe(note.textContent);
+    }
+  });
+});
+
+describe("the exact-hours card (FR-008)", () => {
+  const open = (): HTMLElement => {
+    act(() => bar().querySelector<HTMLButtonElement>("button[aria-label^='Exact hours']")!.click());
+    return host!.querySelector<HTMLElement>('[role="dialog"]')!;
+  };
+  const button = (card: HTMLElement, name: string): HTMLButtonElement =>
+    [...card.querySelectorAll("button")].find((b) => b.textContent === name)!;
+
+  it("typing adds an activity, clearing removes one, Save holds the whole list", async () => {
+    const bars = render();
+    const card = open();
+    expect(card).not.toBeNull();
+    expect(card.querySelector('select[aria-label="Add activity"]')).toBeNull();
+    expect(card.querySelector('button[aria-label^="Remove"]')).toBeNull();
+    const inputs = [...card.querySelectorAll<HTMLInputElement>("input")];
+    const filled = inputs.find((i) => i.value !== "")!;
+    const empty = inputs.find((i) => i.value === "")!;
+    expect(empty.placeholder).toBe("–");
+    await userEvent.fill(empty, "2");
+    expect(empty.hasAttribute("data-edited")).toBe(true);
+    expect(card.textContent).toContain("was none");
+    await userEvent.fill(filled, "");
+    act(() => button(card, "Save").click());
+    expect(bars.set).toHaveBeenCalledTimes(1);
+    const hours = vi.mocked(bars.set!).mock.calls[0]![1];
+    expect(hours[empty.getAttribute("aria-label")!]).toBeUndefined();
+    expect(Object.values(hours)).toContain(2);
+    expect(host!.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it("invalid text is flagged and blocks Save; Cancel closes without a change", async () => {
+    const bars = render();
+    const card = open();
+    const input = card.querySelector<HTMLInputElement>("input")!;
+    await userEvent.fill(input, "abc");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(card.textContent).toContain("Type hours from 0 to 24.");
+    expect(button(card, "Save").disabled).toBe(true);
+    act(() => button(card, "Cancel").click());
+    expect(bars.set).not.toHaveBeenCalled();
+    expect(host!.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it("Remove user takes the person out of this sprint only, with an explanation on hover", () => {
+    const bars = render();
+    const card = open();
+    const remove = button(card, "Remove user");
+    expect(remove.closest("[title]")?.getAttribute("title")).toContain("only");
+    act(() => remove.click());
+    expect(onLeave).toHaveBeenCalledTimes(1);
+    expect(onLeave.mock.calls[0]![0]).toMatchObject({ personId: "u2", onlyThis: true });
+    expect(bars.set).not.toHaveBeenCalled();
+    expect(host!.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it("Esc closes it without writing", () => {
+    const bars = render();
+    const card = open();
+    act(() => {
+      card
+        .querySelector("input")!
+        .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(bars.set).not.toHaveBeenCalled();
+    expect(host!.querySelector('[role="dialog"]')).toBeNull();
+  });
+});
+
+describe("the days-off editor", () => {
+  it("moving over it or pressing arrows in it opens no day card", () => {
+    host = document.createElement("div");
+    host.style.width = "920px";
+    document.body.append(host);
+    root = createRoot(host);
+    act(() =>
+      root!.render(<SharedCapacity model={model} initialBand={{ personId: "you", index: 0 }} />),
+    );
+    const editor = host.querySelector<HTMLElement>('[data-dy] [role="dialog"]')!;
+    expect(editor).not.toBeNull();
+    const input = editor.querySelector<HTMLInputElement>("input")!;
+    const r = input.getBoundingClientRect();
+    act(() => {
+      input.dispatchEvent(
+        new PointerEvent("pointermove", { bubbles: true, clientX: r.left + 5, clientY: r.top + 5 }),
+      );
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    });
+    expect(host.querySelector('[data-dy] [role="status"]')).toBeNull();
+  });
+});
+
+describe("the team sprint bar's geometry", () => {
+  const small = buildSharedModel({
+    data: ["42", "43", "44", "45"].reduce(
+      (d, id) => withHours(d, "u2", "a", id, { Development: 0.3, Analysis: 0.2 }),
+      SHARED_DATA,
+    ),
+    today: SHARED_TODAY as Day,
+    releaseEnd: SHARED_RELEASE_END as Day,
+    names: SHARED_NAMES,
+    activities: SHARED_ACTIVITIES,
+  });
+
+  function mount(m: typeof model) {
+    host = document.createElement("div");
+    host.style.width = "920px";
+    document.body.append(host);
+    root = createRoot(host);
+    act(() =>
+      root!.render(
+        <SharedCapacity
+          model={m}
+          bars={{
+            step: vi.fn(),
+            remove: vi.fn(),
+            drag: vi.fn(),
+            set: vi.fn(),
+            preview: vi.fn(() => ({ targets: [], skipped: [] })),
+          }}
+          initialOpen={["u2"]}
+        />,
+      ),
+    );
+  }
+
+  it("segments of a bar with under one hour fill it in proportion", () => {
+    mount(small);
+    const b = bar();
+    const [a, c] = [...b.querySelectorAll<HTMLElement>("[data-activity]")].map((p) =>
+      p.getBoundingClientRect(),
+    );
+    const whole = b.getBoundingClientRect();
+    expect(a!.width + c!.width).toBeGreaterThan(whole.width - 4);
+    expect(a!.width / c!.width).toBeCloseTo(0.3 / 0.2, 0);
+  });
+
+  it("the handle sits on the boundary and the exact-hours button beside the bar", async () => {
+    mount(model);
+    const b = bar();
+    const [p1, p2] = [...b.querySelectorAll<HTMLElement>("[data-activity]")].map((p) =>
+      p.getBoundingClientRect(),
+    );
+    const h = b.querySelector<HTMLElement>("[data-boundary]")!.getBoundingClientRect();
+    const boundary = (p1!.right + p2!.left) / 2;
+    expect(Math.abs(h.left + h.width / 2 - boundary)).toBeLessThanOrEqual(1.5);
+    await userEvent.hover(b);
+    const btn = b.querySelector<HTMLElement>("button")!.getBoundingClientRect();
+    expect(btn.left).toBeGreaterThanOrEqual(b.getBoundingClientRect().right);
+  });
+});
+
+describe("segment labels (FR-003)", () => {
+  it('"Dev 4" from 46 px, the number alone from 16 px, nothing below', async () => {
+    const { segmentLabel } = await import("./SharedCapacity.tsx");
+    expect(segmentLabel("Development", 4, 46)).toBe("Dev 4");
+    expect(segmentLabel("Development", 4, 45)).toBe("4");
+    expect(segmentLabel("Development", 4, 16)).toBe("4");
+    expect(segmentLabel("Development", 4, 15)).toBe("");
+  });
+});

@@ -8,7 +8,15 @@ import {
   teamAnswer,
 } from "../../../test/fixtures";
 import type { CapacityAnswer } from "../../core/answers";
-import { areaItemPaths, areaTree, cardSettings, teamCapacity, type AreaNode } from "./work";
+import {
+  areaItemPaths,
+  areaTree,
+  cardSettings,
+  isNoTeamWritePermission,
+  teamCapacity,
+  updateMemberCapacity,
+  type AreaNode,
+} from "./work";
 
 describe("cardSettings (API-BOARD-9)", () => {
   it("asks the level's id as the board and keeps the field order per type", async () => {
@@ -138,5 +146,65 @@ describe("areaTree (API-TEAM-22)", () => {
       "My Project\\Team A\\UI",
       "My Project\\Team B",
     ]);
+  });
+});
+
+describe("updateMemberCapacity (API-TEAM-23)", () => {
+  const capacity = {
+    activities: [{ name: "Development", capacityPerDay: 4 }],
+    daysOff: [{ start: "2027-06-30", end: "2027-07-01" }],
+  };
+
+  it("PATCHes the person's entry with the full body and returns the answer", async () => {
+    const saved = { teamMember: { id: "u1" }, ...capacity };
+    const { gateway, calls } = makeGateway([{ body: saved }]);
+    expect(
+      await updateMemberCapacity(gateway, "o", "My Project", "t1", "it1", "u1", capacity),
+    ).toEqual(saved);
+    expect(calls[0]!.init.method).toBe("PATCH");
+    expect(calls[0]!.url.pathname).toBe(
+      "/o/My%20Project/t1/_apis/work/teamsettings/iterations/it1/capacities/u1",
+    );
+    expect(calls[0]!.url.searchParams.get("api-version")).toBe("7.1");
+    expect(JSON.parse(calls[0]!.init.body as string)).toEqual(capacity);
+  });
+
+  it("refuses an empty activities list without a request", async () => {
+    const { gateway, calls } = makeGateway([]);
+    await expect(
+      updateMemberCapacity(gateway, "o", "p", "t", "it", "u", { activities: [], daysOff: [] }),
+    ).rejects.toThrow(/empty/);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("keeps the server's 400 as an error that is not a permission one", async () => {
+    const { gateway } = makeGateway([
+      {
+        status: 400,
+        body: { typeKey: "ArgumentOutOfRangeException", message: "patch.Activities" },
+      },
+    ]);
+    const e = await updateMemberCapacity(gateway, "o", "p", "t", "it", "u", capacity).catch(
+      (x: unknown) => x,
+    );
+    expect(e).toMatchObject({ status: 400 });
+    expect(isNoTeamWritePermission(e)).toBe(false);
+  });
+
+  it("recognises the 500 TF400491 as no permission", async () => {
+    const { gateway } = makeGateway([
+      {
+        status: 500,
+        body: {
+          typeKey: "TeamSecurityException",
+          message: "TF400491: User has no team write permissions.",
+        },
+      },
+    ]);
+    const e = await updateMemberCapacity(gateway, "o", "p", "t", "it", "u", capacity).catch(
+      (x: unknown) => x,
+    );
+    expect(isNoTeamWritePermission(e)).toBe(true);
+    expect(isNoTeamWritePermission(new Error("x"))).toBe(false);
   });
 });

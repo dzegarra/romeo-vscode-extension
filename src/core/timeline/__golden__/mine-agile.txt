@@ -3,6 +3,7 @@
   {
    "id": "b814ea94-29f9-4094-808d-5acf695e84bb",
    "name": "Iteration 1",
+   "path": "My Agile Project\\Iteration 1",
    "team": "My Agile Project Team",
    "start": "2026-10-26",
    "finish": "2026-11-06",
@@ -12,6 +13,7 @@
   {
    "id": "d07b091b-e575-4b60-84ce-5b2ec3120f60",
    "name": "Iteration 2",
+   "path": "My Agile Project\\Iteration 2",
    "team": "My Agile Project Team",
    "start": "2026-11-09",
    "finish": "2026-11-20",
@@ -21,6 +23,7 @@
   {
    "id": "dfb3868b-6053-4ae3-89fd-71907b2f7506",
    "name": "Iteration 3",
+   "path": "My Agile Project\\Iteration 3",
    "team": "My Agile Project Team",
    "start": "2026-11-23",
    "finish": "2026-12-04",

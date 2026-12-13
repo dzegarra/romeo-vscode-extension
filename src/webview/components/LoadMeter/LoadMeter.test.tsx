@@ -19,6 +19,14 @@ describe("LoadMeter", () => {
     expect(html({ planned: 2, capacity: 0, unit: "h", past: true })).toContain(">2h<");
   });
 
+  it("a card target (capacityKey) has no title of its own, keeps its label, and carries the hover keys", () => {
+    const out = html({ planned: 6, capacity: 8, capacityKey: "ana|UI|Sprint 1" });
+    expect(attr(out, "data-tip")).toBe("capacity");
+    expect(attr(out, "data-key")).toBe("ana|UI|Sprint 1");
+    expect(out).not.toContain("title=");
+    expect(out).toContain("aria-label=");
+  });
+
   it("writes planned and available days and explains them", () => {
     const out = html({ planned: 6, capacity: 8 });
     expect(out).toContain("6/8d");

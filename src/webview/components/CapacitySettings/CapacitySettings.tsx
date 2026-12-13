@@ -6,7 +6,10 @@ import {
   type ProjectCapacity,
   type SkillRule,
   type SkillRuleSource,
+  type TimeUnit,
 } from "../../../core/planner/people/settings.ts";
+import { defaultEstimateUnit } from "../../../core/planner/people/units.ts";
+import { ratioSteps } from "../../../core/planner/people/conversion.ts";
 import { Button } from "../Button/Button.tsx";
 import { ruleProblem, SkillRules, type SkillValuesState } from "./SkillRules.tsx";
 import s from "./CapacitySettings.module.css";
@@ -20,6 +23,8 @@ export interface EstimateFieldOption {
   /** The field's reference name. */
   ref: string;
   name: string;
+  /** The Effort role's field: the default, saved as no field. */
+  role?: boolean;
 }
 
 export interface CapacitySettingsProps {
@@ -33,7 +38,7 @@ export interface CapacitySettingsProps {
   taskHoursAvailable: boolean;
   /** The settings as saved now. */
   value: ProjectCapacity;
-  /** Numeric fields the estimate can come from; the first is the role's own. */
+  /** Numeric fields the estimate can come from; the one marked `role` is the default. */
   estimateFields: readonly EstimateFieldOption[];
   /** The setting's key, shown in the footer. */
   settingKey?: string;
@@ -69,10 +74,13 @@ function initial(value: ProjectCapacity) {
     kind: c.kind as Kind,
     sprints: String(c.kind === "velocity" ? c.sprints : DEFAULT_VELOCITY_SPRINTS),
     unitsPerDay: String(c.kind === "ratio" ? c.unitsPerDay : DEFAULT_RATIO.unitsPerDay),
-    focus: String(c.kind === "ratio" ? c.focus : DEFAULT_RATIO.focus),
+    focus: percentOf(c.kind === "ratio" ? c.focus : DEFAULT_RATIO.focus),
     hoursPerDay: String(c.kind === "ratio" ? c.hoursPerDay : DEFAULT_RATIO.hoursPerDay),
-    check: value.checkPersonActivities,
     rules: value.skillRules as SkillRule[],
+    timeUnit: (value.timeUnit ?? "hours") as TimeUnit,
+    target: value.dailyTarget === undefined ? "" : String(value.dailyTarget),
+    plural: value.estimateUnit?.plural ?? "",
+    short: value.estimateUnit?.short ?? "",
   };
 }
 
@@ -81,7 +89,28 @@ const good = (v: string, integer = false): boolean => {
   const n = num(v);
   return v.trim() !== "" && Number.isFinite(n) && n > 0 && (!integer || Number.isInteger(n));
 };
-const round = (n: number): number => Math.round(n * 100) / 100;
+/** The share of the day, as the field shows it (0.7 → "70", no float noise). */
+const percentOf = (focus: number): string => String(Math.round(focus * 10000) / 100);
+const focusOf = (percent: string): number => Math.round(num(percent) * 100) / 10000;
+const percentGood = (v: string): boolean => good(v) && num(v) >= 1 && num(v) <= 100;
+const trim = (n: number): string => String(Math.round(n * 10) / 10);
+/** Why a field of the Fixed ratio is not valid, in the order of the fields; none: all valid. */
+const ratioProblem = (d: {
+  hoursPerDay: string;
+  unitsPerDay: string;
+  focus: string;
+  timeUnit: TimeUnit;
+}) =>
+  // In days a working day is 1 (048/FR-003): the hours field is hidden and not checked.
+  d.timeUnit !== "days" && !good(d.hoursPerDay)
+    ? "Hours in a working day must be above 0."
+    : !good(d.unitsPerDay)
+      ? "Type the units for a full day of work."
+      : !percentGood(d.focus)
+        ? "The share of the day goes from 1 to 100 %."
+        : undefined;
+
+const cap = (v: string): string => v.charAt(0).toUpperCase() + v.slice(1);
 
 /** The dialog of the Capacity planner's settings: how capacity is counted in one project (035/FR-020). */
 export function CapacitySettings({
@@ -110,12 +139,26 @@ export function CapacitySettings({
   const titleId = useId();
   const group = useId();
 
+  const days = d.timeUnit === "days";
+  const time = days
+    ? { short: "d", long: "days", target: "1" }
+    : { short: "h", long: "hours", target: "8" };
+  // The estimate unit's names: typed, else the default of the field in use (048/FR-004, by its name).
+  const fieldName = estimateFields.find((f) =>
+    d.estimateField ? f.ref === d.estimateField : f.role,
+  )?.name;
+  const fallback = defaultEstimateUnit(fieldName);
+  const typedPlural = d.plural.trim();
+  const typedShort = d.short.trim();
+  const plural = typedPlural || fallback.plural;
+  const short = typedShort || (typedPlural ? typedPlural : fallback.short);
+  const targetOk = d.target.trim() === "" || good(d.target);
+
   const valid =
-    d.mode !== "pbiEstimates" ||
-    ((d.kind === "velocity"
-      ? good(d.sprints, true)
-      : good(d.unitsPerDay) && good(d.focus) && num(d.focus) <= 1 && good(d.hoursPerDay)) &&
-      d.rules.every((r) => ruleProblem(r) === undefined));
+    targetOk &&
+    (d.mode !== "pbiEstimates" ||
+      ((d.kind === "velocity" ? good(d.sprints, true) : ratioProblem(d) === undefined) &&
+        d.rules.every((r) => ruleProblem(r) === undefined)));
   const changed = JSON.stringify(d) !== JSON.stringify(start);
   const canSave = changed && valid && !saving;
 
@@ -127,16 +170,33 @@ export function CapacitySettings({
         : {
             kind: "ratio",
             unitsPerDay: num(d.unitsPerDay),
-            focus: num(d.focus),
+            focus: focusOf(d.focus),
             hoursPerDay: num(d.hoursPerDay),
           };
-    const { mode: _m, estimateField: _e, ...rest } = value;
+    const {
+      mode: _m,
+      estimateField: _e,
+      timeUnit: _t,
+      estimateUnit: _u,
+      dailyTarget: _d,
+      ...rest
+    } = value;
     onSave?.({
       ...rest,
       ...(d.mode ? { mode: d.mode } : {}),
       ...(d.mode === "pbiEstimates" && d.estimateField ? { estimateField: d.estimateField } : {}),
+      ...(days ? { timeUnit: "days" as const } : {}),
+      ...(d.target.trim() !== "" ? { dailyTarget: num(d.target) } : {}),
+      // Names are kept as typed when the mode does not use them; a short form alone keeps the default plural.
+      ...(typedPlural || typedShort
+        ? {
+            estimateUnit: {
+              plural: typedPlural || fallback.plural,
+              ...(typedShort ? { short: typedShort } : {}),
+            },
+          }
+        : {}),
       conversion,
-      checkPersonActivities: d.check,
       skillRules: d.rules,
     });
   };
@@ -165,10 +225,15 @@ export function CapacitySettings({
     </label>
   );
 
-  const hoursPerDay = good(d.hoursPerDay) ? num(d.hoursPerDay) : DEFAULT_RATIO.hoursPerDay;
-  const example =
-    good(d.unitsPerDay) && good(d.focus)
-      ? round((60 / hoursPerDay) * num(d.unitsPerDay) * num(d.focus))
+  const problem = ratioProblem(d);
+  const steps =
+    problem === undefined
+      ? ratioSteps(days ? 7.5 : 60, {
+          kind: "ratio",
+          unitsPerDay: num(d.unitsPerDay),
+          focus: focusOf(d.focus),
+          hoursPerDay: days ? 1 : num(d.hoursPerDay),
+        })
       : undefined;
 
   return (
@@ -187,7 +252,7 @@ export function CapacitySettings({
           {choice(
             "taskHours",
             "Task hours",
-            "Remaining Work of each person's Tasks against their hours.",
+            "Remaining Work of each person's Tasks against their time.",
             taskHoursAvailable ? (
               <a
                 className={s.link}
@@ -218,28 +283,62 @@ export function CapacitySettings({
           {choice(
             "pbiEstimates",
             `${requirementType} estimates`,
-            `Estimates of each person's ${requirementPlural} and Bugs against their hours in units.`,
+            `Estimates of each person's ${requirementPlural} and Bugs against their time.`,
           )}
         </div>
       </fieldset>
 
+      {d.mode && (
+        <div className={s.section}>
+          <div className={s.group}>Time</div>
+          <div className={s.line}>
+            <span className={s.label}>Time unit</span>
+            {(["hours", "days"] as const).map((u) => (
+              <label key={u} className={s.inline}>
+                <input
+                  type="radio"
+                  name={`${group}-time`}
+                  checked={d.timeUnit === u}
+                  onChange={() => set({ timeUnit: u })}
+                />
+                {cap(u)}
+              </label>
+            ))}
+          </div>
+          <p className={s.hint}>
+            As your teams enter capacity and Remaining Work: numbers are not converted.
+          </p>
+          <div className={s.line}>
+            <label className={s.label} htmlFor={`${group}-target`}>
+              Daily target
+            </label>
+            <input
+              id={`${group}-target`}
+              className={s.number}
+              type="number"
+              min={0}
+              step="any"
+              placeholder={time.target}
+              aria-invalid={!targetOk}
+              value={d.target}
+              onChange={(e) => set({ target: e.target.value })}
+            />
+            <span>{time.short} a day</span>
+          </div>
+          <p className={s.hint}>
+            The target line of the Members view, per person. Empty: {time.target} {time.short}.
+          </p>
+          {!targetOk && (
+            <p className={`${s.example} ${s.exampleBad}`} role="alert">
+              The daily target must be above 0.
+            </p>
+          )}
+        </div>
+      )}
+
       {d.mode === "taskHours" && (
         <div className={s.section}>
           <div className={s.group}>Task hours</div>
-          <label className={s.option}>
-            <input
-              type="checkbox"
-              checked={d.check}
-              onChange={(e) => set({ check: e.target.checked })}
-            />
-            <span>
-              <b>Check each person's activities</b>
-              <span className={s.sub}>
-                Also check each person's Tasks of an activity against their own hours in it. Off:
-                only each activity's total in the team.
-              </span>
-            </span>
-          </label>
           <div className={s.muted}>
             Skills come from the Activity of each Task: no rules needed.
           </div>
@@ -260,27 +359,67 @@ export function CapacitySettings({
                 value={d.estimateField}
                 onChange={(e) => set({ estimateField: e.target.value })}
               >
-                {estimateFields.map((f, i) => (
-                  <option key={f.ref} value={i === 0 ? "" : f.ref}>
+                {!d.estimateField && !estimateFields.some((f) => f.role) && (
+                  <option value="" disabled>
+                    Choose a field
+                  </option>
+                )}
+                {estimateFields.map((f) => (
+                  <option key={f.ref} value={f.role ? "" : f.ref}>
                     {f.name}
                   </option>
                 ))}
               </select>
               <span className={`${s.sub} ${s.mono}`}>
-                {d.estimateField || estimateFields[0]?.ref}
+                {d.estimateField || estimateFields.find((f) => f.role)?.ref}
               </span>
             </div>
+            <div className={s.names}>
+              <span className={s.field}>
+                <label className={s.caption} htmlFor={`${group}-plural`}>
+                  Unit name
+                </label>
+                <input
+                  id={`${group}-plural`}
+                  className={s.text}
+                  type="text"
+                  maxLength={20}
+                  placeholder={fallback.plural}
+                  value={d.plural}
+                  onChange={(e) => set({ plural: e.target.value })}
+                />
+              </span>
+              <span className={s.field}>
+                <label className={s.caption} htmlFor={`${group}-short`}>
+                  Short
+                </label>
+                <input
+                  id={`${group}-short`}
+                  className={s.text}
+                  type="text"
+                  maxLength={6}
+                  placeholder={fallback.short}
+                  value={d.short}
+                  onChange={(e) => set({ short: e.target.value })}
+                />
+              </span>
+            </div>
+            <p className={s.hint}>
+              Shown as <em>5 {short}</em> next to numbers and <em>5 {plural}</em> in sentences.
+            </p>
           </div>
 
           <fieldset className={s.section}>
             <legend className={s.legendLine}>
-              <span className={s.group}>Hours to estimate units</span>
+              <span className={s.group}>
+                {cap(time.long)} to {plural}
+              </span>
               <button
                 type="button"
                 className={`${s.link} ${s.plain} ${s.small}`}
                 onClick={() => onOpenGuide?.(GUIDE_WHY_HOURS_ANCHOR)}
               >
-                Why hours?
+                Why {time.long}?
               </button>
             </legend>
             <label className={s.option}>
@@ -293,7 +432,7 @@ export function CapacitySettings({
               <span className={s.grow}>
                 <b>Velocity share</b>
                 <span className={s.sub}>
-                  Each team's average done estimates, shared by each person's hours.
+                  Each team's average done estimates, shared by each person's {time.long}.
                 </span>
                 {d.kind === "velocity" && (
                   <>
@@ -326,49 +465,73 @@ export function CapacitySettings({
               <span className={s.grow}>
                 <b>Fixed ratio</b>
                 <span className={s.sub}>
-                  The same number of units for every hour, in every team.
+                  The same number of {plural} for every {days ? "day" : "hour"}, in every team.
                 </span>
                 {d.kind === "ratio" && (
                   <>
-                    <span className={s.line}>
+                    <span className={s.ratio}>
+                      <span className={s.ratioLead}>
+                        {cap(plural)} = {time.long}
+                      </span>
+                      {!days && (
+                        <>
+                          <i>÷</i>
+                          <input
+                            className={s.number}
+                            type="number"
+                            min={0}
+                            step="any"
+                            aria-label="Hours in a working day"
+                            aria-invalid={!good(d.hoursPerDay)}
+                            value={d.hoursPerDay}
+                            onChange={(e) => set({ hoursPerDay: e.target.value })}
+                          />
+                          <span>h in a working day</span>
+                        </>
+                      )}
+                      <i>×</i>
                       <input
                         className={s.number}
                         type="number"
                         min={0}
                         step="any"
-                        aria-label="Units per ideal day"
+                        aria-label="Units per full day of work"
                         aria-invalid={!good(d.unitsPerDay)}
                         value={d.unitsPerDay}
                         onChange={(e) => set({ unitsPerDay: e.target.value })}
                       />
-                      unit per ideal day ×
+                      <span>{short} per full day of work</span>
+                      <i>×</i>
                       <input
                         className={s.number}
                         type="number"
-                        min={0}
-                        max={1}
+                        min={1}
+                        max={100}
                         step="any"
-                        aria-label="Focus factor"
-                        aria-invalid={!(good(d.focus) && num(d.focus) <= 1)}
+                        aria-label="Share of the day spent on planned work, in percent"
+                        aria-invalid={!percentGood(d.focus)}
                         value={d.focus}
                         onChange={(e) => set({ focus: e.target.value })}
                       />
-                      focus ÷
-                      <input
-                        className={s.number}
-                        type="number"
-                        min={0}
-                        step="any"
-                        aria-label="Hours in an ideal day"
-                        aria-invalid={!good(d.hoursPerDay)}
-                        value={d.hoursPerDay}
-                        onChange={(e) => set({ hoursPerDay: e.target.value })}
-                      />
-                      hours in an ideal day
+                      <span>% of the day spent on planned work</span>
                     </span>
-                    {example !== undefined && (
-                      <span className={s.muted}>
-                        6 h/day for 10 days = 60 h = <em>{example} units</em>.
+                    {steps ? (
+                      <span className={s.example}>
+                        For example,{" "}
+                        <span>
+                          {days ? "0.75 d/day × 10 days = 7.5 d" : "6 h/day × 10 days = 60 h"}
+                        </span>{" "}
+                        {!days && <span>→ {trim(steps.days)} days </span>}
+                        <span>
+                          →{" "}
+                          <em>
+                            {steps.unitsRounded} {short}
+                          </em>
+                        </span>
+                      </span>
+                    ) : (
+                      <span className={`${s.example} ${s.exampleBad}`} role="alert">
+                        {problem}
                       </span>
                     )}
                   </>

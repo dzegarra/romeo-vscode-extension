@@ -5,6 +5,8 @@
 export interface MergeSprint {
   id: string;
   name: string;
+  /** Unique label (046) when leaf names collide; the tooltip names use it. */
+  label?: string;
   /** `YYYY-MM-DD…`, the time part is ignored. */
   start: string;
   finish: string;
@@ -59,8 +61,14 @@ export function mergeSprints<T extends MergeSprint>(sprints: readonly T[]): Merg
   }
   return [...groups.values()].map((members) => {
     const [first] = members;
-    if (members.length === 1 && first) return { id: first.id, label: first.name, members };
+    if (members.length === 1 && first)
+      return { id: first.id, label: first.label ?? first.name, members };
     const names = members.map((m) => m.name);
-    return { id: first?.id ?? "", label: mergedLabel(names), names, members };
+    return {
+      id: first?.id ?? "",
+      label: mergedLabel(names),
+      names: members.map((m) => m.label ?? m.name),
+      members,
+    };
   });
 }

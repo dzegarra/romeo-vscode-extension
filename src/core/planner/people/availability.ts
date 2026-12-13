@@ -3,6 +3,17 @@
 import type { DayRange } from "../../team/daysOff";
 import { dayToIso, workingDaysBetween, type Day } from "../dates";
 
+/** The working days of a person in a sprint, without double counting: sprint − teamOff − ownOff = worked. */
+export interface DayCount {
+  /** Working days in the range (from `fromToday` when set). */
+  sprint: number;
+  teamOff: number;
+  /** Working days of the person's own days off that are not already team days off. */
+  ownOff: number;
+  worked: number;
+  fromToday?: Day;
+}
+
 export interface Availability {
   person: string;
   team: string;
@@ -10,6 +21,10 @@ export interface Availability {
   /** Hours by activity; "" is the unassigned activity. */
   hours: Record<string, number>;
   daysOff: DayRange[];
+  /** The days behind the hours (absent in old data). */
+  days?: DayCount;
+  /** Hours per day by activity, same keys as `hours` (absent in old data). */
+  perDay?: Record<string, number>;
 }
 
 export interface CapacityMember {
@@ -58,17 +73,28 @@ export function availabilityOf(input: {
   fromToday?: Day;
 }): Availability {
   const { member, sprint } = input;
-  const days = workingDaysOf({
+  const base = {
     sprint,
     workingDays: input.workingDays,
-    teamDaysOff: input.teamDaysOff ?? [],
-    daysOff: member.daysOff,
     fromToday: input.fromToday,
-  });
+  };
+  const teamDaysOff = input.teamDaysOff ?? [];
+  const days = workingDaysOf({ ...base, teamDaysOff, daysOff: member.daysOff });
+  const whole = workingDaysOf({ ...base, teamDaysOff: [], daysOff: [] });
+  const teamOff = whole - workingDaysOf({ ...base, teamDaysOff, daysOff: [] });
+  const count: DayCount = {
+    sprint: whole,
+    teamOff,
+    ownOff: whole - teamOff - days,
+    worked: days,
+    ...(input.fromToday === undefined ? {} : { fromToday: input.fromToday }),
+  };
   const hours: Record<string, number> = {};
+  const perDay: Record<string, number> = {};
   for (const a of member.activities) {
     const key = a.name ?? "";
     hours[key] = round1((hours[key] ?? 0) + a.capacityPerDay * days);
+    perDay[key] = (perDay[key] ?? 0) + a.capacityPerDay;
   }
   return {
     person: member.person,
@@ -76,6 +102,8 @@ export function availabilityOf(input: {
     sprint: sprint.path,
     hours,
     daysOff: member.daysOff.map((r) => ({ ...r })),
+    days: count,
+    perDay,
   };
 }
 

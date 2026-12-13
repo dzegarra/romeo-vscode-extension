@@ -75,6 +75,7 @@ import {
 } from "./azdo/endpoints/wit";
 import { buildTimeline, prBuilds, projectPrBuilds } from "./azdo/endpoints/builds";
 import { teamMembers } from "./azdo/endpoints/teams";
+import { personKey } from "./core/team/daysOff";
 import { DaysOffStore } from "./store/daysOffStore";
 import { TeamPeopleStore } from "./store/teamPeopleStore";
 import { listFingerprint } from "./core/team/attempt";
@@ -85,6 +86,7 @@ import { DetailsPanels } from "./views/detailsPanels";
 import { createDetailsPanel, openExternal } from "./views/detailsPanelHost";
 import { ImageRequests, detailsModel, workItemUrl } from "./views/detailsWiring";
 import { capacityPageUrl } from "./core/planner/people/capacityUrl";
+import { guideUrl } from "./core/planner/people/guideUrl";
 import { personMeter } from "./core/planner/people/personMeter";
 import { registerDetailsCommands } from "./commands/details";
 import {
@@ -110,6 +112,8 @@ import { registerTimelineCommand } from "./commands/timeline";
 import { PlannerStore } from "./store/plannerStore";
 import { samePath } from "./core/sprints/paths";
 import { PlannerWriter } from "./store/plannerWriter";
+import { CapacityWriter } from "./store/capacityWriter";
+import { SharedCapacity } from "./store/sharedCapacity";
 import {
   PlannerPanel,
   plannerFeatureHandler,
@@ -267,7 +271,8 @@ import {
   affectsTimeline,
   affectsPlanner,
   plannerCapacitySetting,
-  plannerDaysOffInMeters,
+  plannerActivityCapacity,
+  plannerSharedSettings,
   plannerSettings,
   plannerLockMinutes,
   affectsAvatars,
@@ -1867,7 +1872,9 @@ export function activate(context: vscode.ExtensionContext): void {
     connection: () => connection.ready?.connection,
     settings: plannerSettings,
     capacity: plannerCapacitySetting,
-    daysOffInMeters: plannerDaysOffInMeters,
+    activityCapacity: plannerActivityCapacity,
+    projectFields: (org, project) =>
+      withFeature("releasePlanner", () => readProjectFields(gateway, org, project)),
     followed: () => {
       const c = connection.ready?.connection;
       return c ? followedTeams(c.org, c.project) : undefined;
@@ -1931,9 +1938,8 @@ export function activate(context: vscode.ExtensionContext): void {
         .find((sp) => sp.members.some((m) => m.team === team && samePath(m.path, sprintPath)));
       const capacity = plannerStore.capacity;
       if (!sprint || !capacity?.mode) return undefined;
-      const name = sprint.members.find((m) => m.team === team)?.name ?? sprint.label;
       return personMeter(capacity, capacity.mode, [person], team, {
-        name,
+        path: sprintPath,
         start: sprint.start,
         end: sprint.end,
       }).meter;
@@ -1949,17 +1955,60 @@ export function activate(context: vscode.ExtensionContext): void {
       else for (const panel of [plannerPanel, capacityPanel]) panel.send(m);
     },
   });
+  // Shared capacity (045): its writes are Team Sprint capacity writes, apart from the plan lock.
+  const sharedCapacity = new SharedCapacity({
+    base: () => plannerStore.sharedBase(),
+    store: plannerStore.capacityStore,
+    writer: new CapacityWriter(gateway, plannerStore.capacityStore),
+    record: (group) => plannerWriter.record(group),
+    group: (id) => plannerWriter.groupById(id),
+    post: (m) => {
+      plannerPanel.send(m);
+      capacityPanel.send(m);
+    },
+    settings: plannerSharedSettings,
+    afterWrite: () => {
+      plannerStore.capacityStore.clear();
+      plannerStore.rebuildCapacity();
+    },
+    // The members of the planner teams, for the people with no capacity entry yet (045/FR-004).
+    members: async (k, ids) => {
+      const out: Record<string, string[]> = {};
+      await Promise.all(
+        ids.map(async (id) => {
+          const list = await teams.teamMembers(k, { id, name: id });
+          out[id] = list.flatMap(({ identity }) => {
+            const key = personKey(identity);
+            return key ? [key] : [];
+          });
+        }),
+      );
+      return out;
+    },
+  });
   const plannerFeatures = plannerFeatureHandler({
     store: plannerStore,
     writer: plannerWriter,
+    shared: sharedCapacity,
     post: (m) => {
       plannerPanel.send(m);
       capacityPanel.send(m);
     },
     openCapacityPlanner: () => capacityPanel.open(),
+    openChanges: () => {
+      plannerPanel.open();
+      plannerPanel.send({ type: "showChanges" });
+    },
     openCapacityPage: (team, sprint) => {
       const c = connection.ready?.connection;
       if (c) void vscode.env.openExternal(vscode.Uri.parse(capacityPageUrl(c, team, sprint)));
+    },
+    openGuide: (anchor) => {
+      const url = guideUrl(
+        (context.extension.packageJSON as { repository?: unknown }).repository,
+        anchor,
+      );
+      if (url) void vscode.env.openExternal(vscode.Uri.parse(url));
     },
     pickRelease: pickPlannerRelease,
     setEpicColour: saveEpicColour,
@@ -2019,9 +2068,12 @@ export function activate(context: vscode.ExtensionContext): void {
         );
       },
     });
-  const plannerPanel = newPlannerPanel(createPlannerPanel(context.extensionUri), "release");
+  const plannerPanel = newPlannerPanel(
+    createPlannerPanel(context.extensionUri, avatars),
+    "release",
+  );
   const capacityPanel = newPlannerPanel(
-    createCapacityPlannerPanel(context.extensionUri),
+    createCapacityPlannerPanel(context.extensionUri, avatars),
     "capacity",
   );
   const eitherVisible = (): boolean => plannerPanel.visible || capacityPanel.visible;
@@ -2055,13 +2107,17 @@ export function activate(context: vscode.ExtensionContext): void {
       if (s.focused && eitherVisible()) void plannerStore.returned();
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
+      // The target line and the repeat key (045/FR-021): the screen gets its data again.
+      if (e.affectsConfiguration("romeo-azdo.planner.repeatModifier"))
+        void sharedCapacity.settingsChanged();
       if (affectsPlanner(e) && eitherVisible()) {
         if (e.affectsConfiguration("romeo-azdo.planner.dateFields")) plannerStore.rebuild();
         else if (
           e.affectsConfiguration("romeo-azdo.planner.capacity") ||
-          e.affectsConfiguration("romeo-azdo.planner.daysOffInMeters")
+          e.affectsConfiguration("romeo-azdo.planner.activityCapacity")
         )
           plannerStore.rebuildCapacity(); // no request for a hand edit (035/FR-005)
+        else if (e.affectsConfiguration("romeo-azdo.planner.repeatModifier")) return; // sent to the screen above: the plan itself is not read again
         else void plannerStore.refresh();
       }
     }),

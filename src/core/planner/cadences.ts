@@ -2,7 +2,7 @@
 // and finish dates share one header row. Projected sprints run on to the release end. Pure.
 import { mergeSprints } from "../timeline/sprintMerge";
 import { dayToIso, type Day } from "./dates";
-import type { TeamSprint } from "./release";
+import { withSprintLabels, type TeamSprint } from "./release";
 
 export interface CadenceSprint {
   start: Day;
@@ -25,20 +25,73 @@ export interface Cadence {
   sprints: CadenceSprint[];
 }
 
+const byOrder = (a: TeamSprint, b: TeamSprint): number => {
+  const pa = a.path.toLowerCase();
+  const pb = b.path.toLowerCase();
+  return a.start - b.start || a.end - b.end || (pa < pb ? -1 : pa > pb ? 1 : 0);
+};
+
+/** A team's dated, not projected sprints in the FR-001 order. */
+const datedInOrder = (sprints: readonly TeamSprint[]): TeamSprint[] =>
+  sprints.filter((s) => s.end >= s.start && !s.projected).sort(byOrder);
+
 /**
  * One team's dated sprints in order. An overlapping sprint starts where the earlier one ends (the overlap is
  * not drawn twice); one inside the earlier one is dropped.
  */
 export function teamSprintsInOrder(sprints: readonly TeamSprint[]): TeamSprint[] {
-  const sorted = sprints
-    .filter((s) => s.end >= s.start)
-    .sort((a, b) => a.start - b.start || a.end - b.end);
+  const sorted = sprints.filter((s) => s.end >= s.start).sort(byOrder);
   const out: TeamSprint[] = [];
   for (const s of sorted) {
     const prev = out.at(-1);
     const start = prev && s.start <= prev.end ? prev.end + 1 : s.start;
     if (start > s.end) continue;
     out.push(start === s.start ? s : { ...s, start });
+  }
+  return out;
+}
+
+export interface SprintOverlap {
+  team: string;
+  kind: "same" | "partial" | "inside";
+  /** Shown in full (first by FR-001). */
+  kept: string;
+  /** Trimmed or dropped, full paths. */
+  others: string[];
+  from: Day; // inclusive
+  to: Day; // inclusive
+}
+
+/** Where one team's dated sprints overlap (FR-007); equal-dated runs fold into one entry. Undated and projected sprints never take part. */
+export function teamOverlaps(team: string, sprints: readonly TeamSprint[]): SprintOverlap[] {
+  const out: SprintOverlap[] = [];
+  let kept: TeamSprint | undefined;
+  let keptEnd = 0;
+  let last: SprintOverlap | undefined;
+  let lastOf: TeamSprint | undefined;
+  for (const s of datedInOrder(sprints.filter((x) => x.team === team))) {
+    if (!kept || s.start > keptEnd) {
+      kept = s;
+      keptEnd = s.end;
+      last = undefined;
+      continue;
+    }
+    const same = s.start === kept.start && s.end === kept.end;
+    const kind = same ? "same" : s.end <= keptEnd ? "inside" : "partial";
+    const to = Math.min(s.end, keptEnd);
+    if (last && lastOf && lastOf.start === s.start && lastOf.end === s.end && last.kind === kind) {
+      last.others.push(s.path);
+    } else {
+      last = { team, kind, kept: kept.path, others: [s.path], from: s.start, to };
+      lastOf = s;
+      out.push(last);
+    }
+    if (s.end > keptEnd) {
+      // The later part of a partial overlap is drawn: a next overlap is with it.
+      kept = s;
+      keptEnd = s.end;
+      last = undefined;
+    }
   }
   return out;
 }
@@ -86,6 +139,7 @@ export function buildCadences(
   teamOrder: readonly string[],
   releaseEnd: Day,
 ): Cadence[] {
+  sprints = withSprintLabels(sprints);
   const byKey = new Map<string, { teams: string[]; per: TeamSprint[][] }>();
   for (const team of teamOrder) {
     const own = teamSprintsInOrder(sprints.filter((s) => s.team === team && !s.projected));

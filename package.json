@@ -1834,14 +1834,34 @@
             "default": {},
             "scope": "application",
             "order": 8,
-            "markdownDescription": "The capacity settings of the planner, by project (`organization/project`): `mode` (`taskHours` or `pbiEstimates`; none: the capacity features are off), `estimateField`, `conversion`, `checkPersonActivities`, `skillRules` and `hiddenPeople` (person keys left out of the Capacity planner: team members who need no planning; a person who still has items in the release stays). Written by the Capacity settings screen of the planner."
+            "markdownDescription": "The capacity settings of the planner, by project (`organization/project`): `mode` (`taskHours` or `pbiEstimates`; none: the capacity features are off), `estimateField`, `conversion`, `skillRules`, `timeUnit` (`hours` or `days`; none: hours), `estimateUnit` (`{ plural, short? }`: the name of the estimate; none: from the estimate field), `dailyTarget` (per day a person is expected to be planned, in the time unit; none: 8 hours or 1 day) and `hiddenPeople` (person keys left out of the Capacity planner: team members who need no planning; a person who still has items in the release stays). Written by the Capacity settings screen of the planner."
           },
-          "romeo-azdo.planner.daysOffInMeters": {
-            "type": "boolean",
-            "default": false,
+          "romeo-azdo.planner.repeatModifier": {
+            "type": "string",
+            "enum": [
+              "ctrl",
+              "alt",
+              "shift"
+            ],
+            "default": "ctrl",
             "scope": "application",
-            "order": 9,
-            "markdownDescription": "The load meters of the planner count days off: the capacity of a person with days off is shown reduced, as the Capacity page does."
+            "order": 11,
+            "markdownDescription": "The key that, held while changing an activity's hours on a bar, repeats the same step on the person's other team sprints covering that day."
+          },
+          "romeo-azdo.planner.activityCapacity": {
+            "type": "string",
+            "enum": [
+              "total",
+              "perActivity"
+            ],
+            "enumDescriptions": [
+              "Only a person's total hours count; the hours per activity are a guide.",
+              "Each activity's hours are a limit: a person can be over in one activity."
+            ],
+            "default": "total",
+            "scope": "application",
+            "order": 12,
+            "markdownDescription": "A person's hours per activity are a guide (`total`: only their total hours count) or a limit (`perActivity`)."
           }
         }
       },

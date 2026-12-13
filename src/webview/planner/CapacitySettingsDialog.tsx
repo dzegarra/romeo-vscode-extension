@@ -25,8 +25,12 @@ export interface CapacitySettingsDialogProps {
 function velocityLine(capacity: CapacityData): string | undefined {
   const known = capacity.velocity.filter((v) => v.value !== undefined);
   if (known.length === 0) return undefined;
+  const short = capacity.units?.estimate.short;
   return known
-    .map((v) => `${v.team}: ${String(Math.round((v.value ?? 0) * 10) / 10)} a sprint`)
+    .map(
+      (v) =>
+        `${v.team}: ${String(Math.round((v.value ?? 0) * 10) / 10)}${short ? ` ${short}` : ""} a sprint`,
+    )
     .join(" · ");
 }
 
@@ -65,8 +69,9 @@ export function CapacitySettingsDialog({
   }, []);
   useEffect(() => {
     if (!needsRead) return undefined;
+    // The page keeps the reads on for the marks of work assigned outside: the dialog only asks, never turns off.
     send({ type: "capacityNeeded", visible: true });
-    return () => send({ type: "capacityNeeded", visible: false });
+    return undefined;
   }, [needsRead]);
   useHostMessages(
     useCallback(

@@ -2,6 +2,7 @@
 // nodes and the default. No process, type or team name is known here (constitution I). Pure.
 import { nodePathToItemPath, pathIsUnder, samePath } from "../sprints/paths";
 import type { Sprint } from "../sprints/model";
+import { uniqueSprintLabels } from "../sprints/sprintLabels";
 import { nearestDay, parseDay, type Day } from "./dates";
 
 export type Release = { kind: "node"; path: string } | { kind: "range"; start: Day; end: Day };
@@ -11,6 +12,8 @@ export interface TeamSprint {
   team: string;
   path: string;
   name: string;
+  /** Unique label (046/FR-004), set by `withSprintLabels`; absent: `name`. */
+  label?: string;
   start: Day;
   end: Day;
   projected?: true;
@@ -139,4 +142,16 @@ export function defaultRelease(input: {
     .filter((n) => pathIsUnder(sprint.path, n.path, true) && !samePath(sprint.path, n.path))
     .sort((a, b) => b.depth - a.depth)[0];
   return holder ? { kind: "node", path: holder.path } : undefined;
+}
+
+/**
+ * The sprints with their FR-004 label: computed over all the given sprints of the planner teams in the release
+ * (before any trimming), so a dropped twin still makes the other's label unique. Projected sprints are left as is.
+ */
+export function withSprintLabels(sprints: readonly TeamSprint[]): TeamSprint[] {
+  const labels = uniqueSprintLabels(sprints.filter((s) => !s.projected));
+  return sprints.map((s) => {
+    const label = s.projected ? undefined : labels.get(s.path.toLowerCase());
+    return label === undefined ? s : { ...s, label };
+  });
 }

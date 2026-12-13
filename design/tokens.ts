@@ -131,6 +131,22 @@ export const TEAM_PALETTE: { name: string; values: { dark: string; light: string
   { name: "team-15", values: { dark: "#ebadc2", light: "#721d39" }, usage: "Team badge colour 15 (pale/deep pink)." },
 ];
 
+/** Activity colours (045/FR-005), apart from the team palette: dark and light only. */
+// prettier-ignore
+export const ACTIVITY_PALETTE: { name: string; values: { dark: string; light: string }; usage: string }[] = [
+  { name: "activity-1", values: { dark: "#80c6c5", light: "#006c6c" }, usage: "Activity colour 1 (nth activity of the process list)." },
+  { name: "activity-2", values: { dark: "#deaa93", light: "#854d33" }, usage: "Activity colour 2 (nth activity of the process list)." },
+  { name: "activity-3", values: { dark: "#96bbe3", light: "#35618c" }, usage: "Activity colour 3 (nth activity of the process list)." },
+  { name: "activity-4", values: { dark: "#a4c295", light: "#486836" }, usage: "Activity colour 4 (nth activity of the process list)." },
+  { name: "activity-5", values: { dark: "#d2a8cd", light: "#784b74" }, usage: "Activity colour 5 (nth activity of the process list)." },
+  { name: "activity-6", values: { dark: "#cfb384", light: "#77581c" }, usage: "Activity colour 6 (nth activity of the process list)." },
+  { name: "activity-7", values: { dark: "#b2b2e3", light: "#59568c" }, usage: "Activity colour 7 (nth activity of the process list)." },
+  { name: "activity-8", values: { dark: "#8dc6ac", light: "#236d51" }, usage: "Activity colour 8 (nth activity of the process list)." },
+  { name: "activity-9", values: { dark: "#e1a6a9", light: "#87484e" }, usage: "Activity colour 9 (nth activity of the process list)." },
+  { name: "activity-10", values: { dark: "#beba86", light: "#65601f" }, usage: "Activity colour 10 (nth activity of the process list)." },
+  { name: "activity-fg", values: { dark: "#141414", light: "#ffffff" }, usage: "Label on an activity colour." },
+];
+
 type Kind = "dark" | "light" | "hc";
 // prettier-ignore
 export const SHADOWS: { name: string; values: Record<Kind, string>; usage: string }[] = [
@@ -198,7 +214,9 @@ export function themeCss(): string {
     const colors = names.map((n) => `--${n}:${colorValue(n, id)};`).join("");
     const shadows = SHADOWS.map((s) => `--${s.name}:${s.values[kindOf(id)]};`).join("");
     const scheme = id.includes("light") ? "light" : "dark";
-    const team = TEAM_PALETTE.map((t) => `--${t.name}:${t.values[scheme]};`).join("");
+    const team = [...TEAM_PALETTE, ...ACTIVITY_PALETTE]
+      .map((t) => `--${t.name}:${t.values[scheme]};`)
+      .join("");
     const contrast = HC.includes(id) ? "high" : "normal";
     return `.bu-theme-${id}{${colors}${shadows}${team}color-scheme:${scheme};--contrast:${contrast}}`;
   });
@@ -234,14 +252,14 @@ export function webviewTokensCss(): string {
     ":root {",
     ...baseDecl,
     ...layerDecl,
-    ...TEAM_PALETTE.map((t) => `  --${t.name}: ${t.values.dark};`),
+    ...[...TEAM_PALETTE, ...ACTIVITY_PALETTE].map((t) => `  --${t.name}: ${t.values.dark};`),
     ...constantsCss()
       .split(";")
       .filter(Boolean)
       .map((d) => `  ${d.replace(":", ": ")};`),
     "}",
     `body.vscode-dark {\n${shadow("dark")}\n}`,
-    `body.vscode-light, body.vscode-high-contrast-light {\n${TEAM_PALETTE.map((t) => `  --${t.name}: ${t.values.light};`).join("\n")}\n}`,
+    `body.vscode-light, body.vscode-high-contrast-light {\n${[...TEAM_PALETTE, ...ACTIVITY_PALETTE].map((t) => `  --${t.name}: ${t.values.light};`).join("\n")}\n}`,
     `body.vscode-light {\n${shadow("light")}\n${BASE.filter((b) => b.webviewLight)
       .map((b) => `  --${b.name}: ${b.webviewLight};`)
       .join("\n")}\n}`,

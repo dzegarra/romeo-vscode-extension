@@ -4,6 +4,10 @@
 export { Avatar, type AvatarProps } from "./Avatar/Avatar.tsx";
 export { Badge, type BadgeProps } from "./Badge/Badge.tsx";
 export { Banner, type BannerProps } from "./Banner/Banner.tsx";
+export {
+  SprintOverlapNotice,
+  type SprintOverlapNoticeProps,
+} from "./SprintOverlapNotice/SprintOverlapNotice.tsx";
 export { Breadcrumb, type BreadcrumbProps } from "./Breadcrumb/Breadcrumb.tsx";
 export { Button, type ButtonProps } from "./Button/Button.tsx";
 export {
@@ -285,8 +289,15 @@ export {
   type HoverTarget,
 } from "./HoverCardHost/HoverCardHost.tsx";
 export { MoveDialog, type MoveDialogLine, type MoveDialogProps } from "./MoveDialog/MoveDialog.tsx";
+export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog/ConfirmDialog.tsx";
 export { SyncBar, SyncList, type SyncBarProps } from "./SyncBar/SyncBar.tsx";
 export { SyncDialog, type SyncDialogProps } from "./SyncDialog/SyncDialog.tsx";
+export {
+  CapacityApplyDialog,
+  type CapacityApplyDialogProps,
+  type CapacityApplyLabels,
+  type CapacityApplyState,
+} from "./CapacityApplyDialog/CapacityApplyDialog.tsx";
 export {
   ChangeLogPanel,
   type ChangeLogPanelProps,
@@ -315,9 +326,16 @@ export {
 } from "./PeopleBoard/PeopleBoard.tsx";
 export { LoadMeter, type LoadMeterModel, type LoadMeterProps } from "./LoadMeter/LoadMeter.tsx";
 export {
+  CapacityBreakdownCard,
+  type CapacityBreakdownCardProps,
+} from "./CapacityBreakdownCard/CapacityBreakdownCard.tsx";
+export {
   EstimateCard,
   parseEstimate,
   type EstimateCardProps,
 } from "./EstimateCard/EstimateCard.tsx";
 export { SkillBar, skillMeterOf, type SkillBarModel } from "./SkillBar/SkillBar.tsx";
 export { EditLockButton, type EditLockButtonProps } from "./EditLockButton/EditLockButton.tsx";
+export { DaysOffCalendar, type DaysOffCalendarProps } from "./DaysOffCalendar/DaysOffCalendar.tsx";
+export { SharedCapacity, type SharedCapacityProps } from "./SharedCapacity/SharedCapacity.tsx";
+export type { SharedModel, PersonRow } from "./SharedCapacity/model.ts";

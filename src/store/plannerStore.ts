@@ -1,3 +1,10 @@
+import {
+  outsideCards,
+  peopleOf,
+  sprintParticipation,
+  type OutsideCard,
+  type SprintParticipation,
+} from "../core/planner/people/participation";
 import { queryIds, queryLinks } from "../azdo/endpoints/wiql";
 import {
   iterationTree,
@@ -9,12 +16,14 @@ import {
 } from "../azdo/endpoints/wit";
 import { areaItemPaths, areaTree } from "../azdo/endpoints/work";
 import { workItemKey } from "./data/collections";
+import { descriptorOf } from "../core/avatars/descriptor";
 import { rowToItem } from "./data/items";
 import { readerFor, watchWorkItems } from "./data/readers";
 import { diskKey, type DiskCache } from "../azdo/diskCache";
 import { availabilityOf, type Availability } from "../core/planner/people/availability";
 import type { LoadItem } from "../core/planner/people/load";
-import { velocityOf } from "../core/planner/people/conversion";
+import { inTimeUnit, velocityOf } from "../core/planner/people/conversion";
+import { unitsOf, type CapacityUnits } from "../core/planner/people/units";
 import {
   completedStates,
   lastPastSprints,
@@ -35,13 +44,14 @@ import type { CapacityData, CapacityLoad } from "../webview/plannerProtocol";
 import { CapacityStore, type CapacityRequest } from "./capacityStore";
 import { currentFeature, withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
+import type { ProjectField } from "../azdo/endpoints/wit";
 import { Emitter } from "../core/emitter";
 import type { WorkItem } from "../core/myWork/model";
 import { parseRelations } from "../core/links/parseRelations";
 import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
 import type { ParentDropTeam } from "../core/planner/parentDrop";
 import type { TeamRef } from "../azdo/endpoints/teams";
-import { buildCadences, type Cadence } from "../core/planner/cadences";
+import { buildCadences, teamOverlaps, type Cadence } from "../core/planner/cadences";
 import type { SyncSource } from "../core/planner/sync";
 import { dateFieldProblems, datesEnabled, type TypeFieldTypes } from "../core/planner/dateFields";
 import type { Overrides } from "../core/planner/colours";
@@ -66,6 +76,7 @@ import {
   sprintsInRelease,
   toIterationTree,
   toTeamSprints,
+  withSprintLabels,
   type Release,
   type ReleaseNode,
   type TeamSprint,
@@ -247,17 +258,31 @@ export type PlannerChange =
   /** The capacity read started or ended (`capacityLoading`). */
   | { kind: "capacityLoading" };
 
+/** Reference names of numeric system fields that are counters or ids, never an estimate. */
+const NOT_ESTIMATES = /^(system\.|microsoft\.vsts\.common\.(stackrank|backlogpriority)$)/i;
+
+/** An integer or double field, not a picklist, that is not a system counter (048). */
+export function isEstimateCandidate(f: ProjectField): boolean {
+  return (
+    (f.type === "integer" || f.type === "double") &&
+    f.isPicklist !== true &&
+    !NOT_ESTIMATES.test(f.referenceName)
+  );
+}
+
 export interface PlannerDeps {
   gateway: Gateway;
-  teams: Pick<TeamStore, "allTeams" | "myTeams" | "team">;
+  teams: Pick<TeamStore, "allTeams" | "myTeams" | "team"> & Partial<Pick<TeamStore, "teamMembers">>;
   process: Pick<ProcessStore, "processModel" | "teamBacklog" | "activityValues">;
   /** The ready connection; undefined: signed out. */
   connection: () => Connection | undefined;
   settings: () => PlannerSettings;
   /** The raw `romeo-azdo.planner.capacity` (035/FR-005); absent: no mode, nothing extra is read. */
   capacity?: () => unknown;
-  /** `romeo-azdo.planner.daysOffInMeters`: the meters take the days off out of the capacity. */
-  daysOffInMeters?: () => boolean;
+  /** `romeo-azdo.planner.activityCapacity` (045/FR-022). */
+  activityCapacity?: () => "total" | "perActivity";
+  /** The project's fields (`wit/fields`), read once per project and session for the estimate field choice (048). */
+  projectFields?: (org: string, project: string) => Promise<readonly ProjectField[]>;
   /** `romeo-azdo.teams.followed`: the planner teams when `planner.teams` is empty and it is set. */
   followed: () => readonly string[] | undefined;
   /** `workspaceState`. */
@@ -281,6 +306,40 @@ const typeOf = (w: WorkItem): string => {
   return typeof t === "string" ? t : "";
 };
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+/** What Shared capacity reads of the plan on screen (`PlannerStore.sharedBase`). */
+export interface SharedBase {
+  request: { org: string; project: string; projectId: string };
+  today: Day;
+  /** The release's team sprints still running; a projected one or one with no Capacity id carries `leftOut`. */
+  sprints: {
+    teamId: string;
+    teamName: string;
+    sprintId: string;
+    name: string;
+    path: string;
+    start: Day;
+    end: Day;
+    workingDays: string[];
+    leftOut?: "projected" | "noSprint";
+  }[];
+  /** The first sprint after the release, per team: the view runs one sprint past the release end. */
+  after?: SharedBase["sprints"];
+  personName: (key: string) => string;
+  /** The project's units (048): time and estimate labels, the daily target. */
+  units: CapacityUnits;
+}
+
+/** The team's first sprint that starts after the release's last one (the Members capacity view shows it). */
+export function nextSprintAfterRelease(
+  release: Release,
+  sprints: readonly TeamSprint[],
+): TeamSprint | undefined {
+  const inside = sprintsInRelease(release, sprints);
+  const end = release.kind === "range" ? release.end : Math.max(...inside.map((s) => s.end), -1);
+  if (end < 0) return undefined;
+  return [...sprints].filter((s) => s.start > end).sort((a, b) => a.start - b.start)[0];
+}
 
 export class PlannerStore {
   private readonly changed = new Emitter<PlannerChange>();
@@ -314,6 +373,7 @@ export class PlannerStore {
   private draftFieldNames = new Set<string>();
   private capacityGeneration = 0;
   private capacityData: CapacityData | undefined;
+  /** Shared people whose Team Sprint capacities differ from the split (045/FR-014); 0 while capacity is Off. */
   /** A capacity read is running (035): the Capacity planner's footer is busy meanwhile. */
   private capacityBusy = false;
 
@@ -337,6 +397,65 @@ export class PlannerStore {
     if (this.capacityBusy === busy) return;
     this.capacityBusy = busy;
     this.changed.fire({ kind: "capacityLoading" });
+  }
+
+  /** The capacity reads (045): the same store the capacity build uses, so held pages are shared. */
+  get capacityStore(): CapacityStore {
+    return this.people;
+  }
+
+  /**
+   * What Shared capacity needs of the plan (045): the connection's scope, the release's team sprints with their
+   * Capacity ids, the past ones (the last 3 per team) and the work by team sprint, from the loads already built for
+   * the meters. Undefined: not connected, no plan, or the mode is Off (no loads: an equal split is still possible).
+   */
+  sharedBase(): SharedBase | undefined {
+    const c = this.deps.connection();
+    const b = this.built;
+    if (!c || !b) return undefined;
+    const today = (this.deps.today ?? (() => dayOfDate(new Date())))();
+    const labelled = withSprintLabels(
+      b.teams.flatMap((t) => sprintsInRelease(b.release, t.sprints)),
+    );
+    const labelOf = (s: TeamSprint): string =>
+      labelled.find((x) => x.team === s.team && x.path.toLowerCase() === s.path.toLowerCase())
+        ?.label ?? s.name;
+    const sprints: SharedBase["sprints"] = [];
+    const after: SharedBase["sprints"] = [];
+    for (const t of b.teams) {
+      const info = b.people.find((p) => p.name === t.name);
+      if (!info) continue;
+      const idOf = (path: string) =>
+        info.sprints.find((x) => x.path.toLowerCase() === path.toLowerCase())?.id;
+      const row = (s: TeamSprint, id: string) => ({
+        teamId: info.id,
+        teamName: t.name,
+        sprintId: id,
+        name: labelOf(s),
+        path: s.path,
+        start: s.start,
+        end: s.end,
+        workingDays: info.workingDays,
+      });
+      for (const s of sprintsInRelease(b.release, t.sprints)) {
+        const id = idOf(s.path);
+        if (s.projected) sprints.push({ ...row(s, id ?? ""), leftOut: "projected" });
+        else if (!id) sprints.push({ ...row(s, ""), leftOut: "noSprint" });
+        else if (s.end >= today) sprints.push(row(s, id));
+      }
+      const next = nextSprintAfterRelease(b.release, t.sprints);
+      if (next) after.push(row(next, idOf(next.path) ?? ""));
+    }
+    const names = new Map((this.capacityData?.people ?? []).map((p) => [p.key, p.name]));
+    const cfg = readCapacitySettings(this.deps.capacity?.(), `${c.org}/${c.project}`);
+    return {
+      request: { org: c.org, project: c.project, projectId: c.projectId },
+      today,
+      sprints,
+      after,
+      personName: (key) => names.get(key) ?? key,
+      units: unitsOf(cfg, this.nameOfField(c, cfg.estimateField ?? b.effortField)),
+    };
   }
 
   /** What People and the drawer draw; undefined until asked for (`setCapacityNeeded`). */
@@ -984,7 +1103,7 @@ export class PlannerStore {
         loads: [],
         velocity: [],
         activities: [],
-        ...this.flags(b, cfg),
+        ...(await this.flags(b, cfg)),
       });
       return;
     }
@@ -1095,6 +1214,7 @@ export class PlannerStore {
     const availability: Availability[] = [];
     const people = new Map<string, string>();
     const signIns = new Map<string, string>();
+    const photos = new Map<string, string>();
     const loads: CapacityLoad[] = [];
     const velocity: CapacityData["velocity"] = [];
     for (const { team, sprints, working } of teams) {
@@ -1105,6 +1225,8 @@ export class PlannerStore {
           if (!person) continue;
           if (m.teamMember.displayName) people.set(person, m.teamMember.displayName);
           if (m.teamMember.uniqueName) signIns.set(person, m.teamMember.uniqueName);
+          const photo = descriptorOf(m.teamMember);
+          if (photo) photos.set(person, photo);
           availability.push(
             availabilityOf({
               team: team.name,
@@ -1149,6 +1271,46 @@ export class PlannerStore {
         loads.push({ team: i.team ?? "", sprint: i.iterationPath, item });
       }
     }
+    // Who takes part and the items assigned outside (045/FR-004, FR-019): from the reads just made; the members
+    // (cached by the team store) only tell "not a member" from "no capacity" and fill the "Not taking part" list.
+    const members = await this.membersOf(
+      c,
+      teams.map((t) => t.team.id),
+    );
+    const participation: SprintParticipation[] = [];
+    const outside: Record<string, OutsideCard> = {};
+    for (const { team, sprints } of teams) {
+      for (const { s, id } of sprints) {
+        const page = id && s.end >= today ? read.pages.get(`${team.id}/${id}`) : undefined;
+        if (!id || !page?.capacity) continue;
+        const people = peopleOf(page.capacity);
+        const memberKeys = members[team.id];
+        participation.push(
+          sprintParticipation({
+            teamId: team.id,
+            team: team.name,
+            sprintId: id,
+            sprint: s.name,
+            people,
+            ...(memberKeys ? { members: memberKeys } : {}),
+          }),
+        );
+        Object.assign(
+          outside,
+          outsideCards({
+            items: loads
+              .filter(
+                (l) => l.team === team.name && l.sprint.toLowerCase() === s.path.toLowerCase(),
+              )
+              .map((l) => l.item),
+            people,
+            ...(memberKeys ? { members: memberKeys } : {}),
+            team: team.name,
+            sprint: s.name,
+          }),
+        );
+      }
+    }
     // The skill of each requirement and bug (FR-011): the first rule that names an allowed Activity.
     const skills: Record<string, string> = {};
     let unmatched = 0;
@@ -1157,45 +1319,130 @@ export class PlannerStore {
       if (skill === undefined) unmatched++;
       else skills[String(id)] = skill;
     }
-    return {
+    await this.numericFieldsOf(c); // the estimate field's display name, for the unit default
+    const data: CapacityData = {
       ...(mode ? { mode } : {}),
-      conversion: cfg.conversion,
+      conversion: inTimeUnit(cfg.conversion, cfg.timeUnit),
+      units: unitsOf(cfg, this.nameOfField(c, estimateField)),
       skills,
       unmatched,
       availability,
       loads,
       velocity,
       activities,
+      participation,
+      outside,
+      assignedOutside: Object.keys(outside).length,
       people: [...people].map(([key, name]) => ({
         key,
         name,
         ...(signIns.has(key) ? { signIn: signIns.get(key) } : {}),
+        ...(photos.has(key) ? { photo: photos.get(key) } : {}),
       })),
-      ...(this.deps.daysOffInMeters?.() ? { daysOffInMeters: true } : {}),
-      ...this.flags(b, cfg),
+      ...(this.deps.activityCapacity?.() === "perActivity"
+        ? { activityCapacity: "perActivity" as const }
+        : {}),
+      ...(await this.flags(b, cfg)),
     };
+    return data;
+  }
+
+  /** The members of the planner teams by team id (cached reads); {} when they cannot be read. */
+  private async membersOf(
+    c: { org: string; project: string; projectId: string },
+    teamIds: string[],
+  ): Promise<Record<string, string[]>> {
+    const read = this.deps.teams.teamMembers;
+    if (!read) return {};
+    const out: Record<string, string[]> = {};
+    await Promise.all(
+      teamIds.map(async (id) => {
+        try {
+          const list = await read.call(this.deps.teams, c, { id, name: id });
+          out[id] = list.flatMap(({ identity }) => {
+            const key = personKey(identity);
+            return key ? [key] : [];
+          });
+        } catch {
+          // Unknown members: every assignee counts as a member.
+        }
+      }),
+    );
+    return out;
+  }
+
+  /** The project's numeric fields by project key, read once per session; undefined: not read or the read failed. */
+  private readonly numericFields = new Map<string, Promise<readonly ProjectField[] | undefined>>();
+  private readonly fieldNames = new Map<string, Map<string, string>>();
+
+  /** The estimate candidates of the project (048): integer and double fields, no picklists, no system counters. */
+  private async numericFieldsOf(c: Connection): Promise<readonly ProjectField[] | undefined> {
+    const read = this.deps.projectFields;
+    if (!read) return undefined;
+    const key = `${c.org}/${c.project}`;
+    let p = this.numericFields.get(key);
+    if (!p) {
+      p = read(c.org, c.project).then(
+        (all) => {
+          const fields = all.filter(isEstimateCandidate);
+          this.fieldNames.set(
+            key,
+            new Map(fields.map((f) => [f.referenceName.toLowerCase(), f.name])),
+          );
+          return fields;
+        },
+        () => undefined, // constitution II: silent, today's list
+      );
+      this.numericFields.set(key, p);
+    }
+    return p;
+  }
+
+  /** The display name of an estimate field when the project's fields are known; else its reference name. */
+  private nameOfField(c: Connection, ref: string | undefined): string | undefined {
+    if (!ref) return ref;
+    return this.fieldNames.get(`${c.org}/${c.project}`)?.get(ref.toLowerCase()) ?? ref;
   }
 
   /** What the dialog needs: the settings as saved, Task hours available, the requirement level's own name, the fields. */
-  private flags(
+  private async flags(
     b: Built,
     cfg: ProjectCapacity,
-  ): Pick<
-    CapacityData,
-    "taskHoursAvailable" | "requirementType" | "settings" | "projectKey" | "estimateFields"
+  ): Promise<
+    Pick<
+      CapacityData,
+      "taskHoursAvailable" | "requirementType" | "settings" | "projectKey" | "estimateFields"
+    >
   > {
     // The level's default type, not its first one (a process may list another type first).
     const name = b.levels.requirement?.defaultType ?? b.levels.requirement?.types[0];
     const c = this.deps.connection();
-    const refs = [b.effortField, cfg.estimateField].filter(
-      (r, i, all): r is string => !!r && all.indexOf(r) === i,
+    const known = c ? await this.numericFieldsOf(c) : undefined;
+    const nameOf = (ref: string) =>
+      known?.find((f) => f.referenceName.toLowerCase() === ref.toLowerCase())?.name ??
+      ref.split(".").pop() ??
+      ref;
+    // The role's field first, the chosen one always there, then the project's numeric fields by name.
+    const refs = [
+      b.effortField,
+      cfg.estimateField,
+      ...[...(known ?? [])]
+        .sort((x, y) => x.name.localeCompare(y.name))
+        .map((f) => f.referenceName),
+    ].filter(
+      (r, i, all): r is string =>
+        !!r && all.findIndex((o) => o?.toLowerCase() === r.toLowerCase()) === i,
     );
     return {
       taskHoursAvailable: !!(b.remainingField && b.activityField),
       ...(name ? { requirementType: name } : {}),
       settings: cfg,
       ...(c ? { projectKey: `${c.org}/${c.project}` } : {}),
-      estimateFields: refs.map((ref) => ({ ref, name: ref.split(".").pop() ?? ref })),
+      estimateFields: refs.map((ref) => ({
+        ref,
+        name: nameOf(ref),
+        ...(ref === b.effortField ? { role: true } : {}),
+      })),
     };
   }
 
@@ -1211,8 +1458,10 @@ export class PlannerStore {
       scopeIds: b.scope,
       epicColours: settings.epicColours,
     });
+    const inRelease = sprintsInRelease(b.release, b.sprints);
+    const overlaps = b.teams.flatMap((t) => teamOverlaps(t.name, inRelease));
     const cadences = buildCadences(
-      sprintsInRelease(b.release, b.sprints),
+      inRelease,
       b.teams.map((t) => t.name),
       model.range?.end ?? 0,
     );
@@ -1236,6 +1485,7 @@ export class PlannerStore {
         release: b.release,
         levels: b.levels,
         cadences,
+        overlaps,
         model,
       }),
       dateFields: settings.dateFields,

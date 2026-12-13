@@ -10,6 +10,7 @@ Guides for Romeo, the VS Code extension that brings your Azure DevOps sprint wor
 - [Fill field values](fill-field-values.md): fill a field from a package, a pipeline or a command, and clear it when an item is reopened.
 - [Sprint timeline](sprint-timeline.md): your sprint on a days axis, and the whole team.
 - [Release planner](release-planner.md): a release across your teams: move PBIs and Features, keep dates in step.
+- [People and capacity](people-and-capacity.md): shared capacity across teams, days off and who takes part.
 - [Usage and limits](usage-and-limits.md): how much Romeo asks of Azure DevOps, and how to check it.
 - [Settings](settings.md): every setting, with its default.
 - [Privacy](privacy.md): what Romeo contacts, stores and keeps.

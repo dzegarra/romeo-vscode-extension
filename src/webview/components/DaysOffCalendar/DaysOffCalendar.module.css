@@ -1,0 +1,127 @@
+/* The calendar popover of a person's days off (045 T024), from the approved board "Members capacity · days off".
+   The 22 px day cell and its 20 px height are the board's: no token has them. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: 560px;
+  padding: 10px var(--space-3);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised-hover);
+  box-shadow: var(--shadow-pop);
+  color: var(--fg);
+  cursor: default;
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  user-select: none;
+}
+.title {
+  font: 600 var(--text-title-size) / var(--text-title-line) var(--font-display);
+}
+.sub {
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+/* Three months per line; a longer release wraps onto more lines and scrolls inside the popover. */
+.cal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) var(--space-4);
+  max-height: 60vh;
+  overflow-y: auto;
+  touch-action: none;
+}
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, 22px);
+  gap: 2px;
+}
+.mt {
+  grid-column: 1 / -1;
+  padding-bottom: 2px;
+  color: var(--fg);
+  font: 600 var(--text-caption-size) / 16px var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.wd {
+  color: var(--fg-muted);
+  font: 500 var(--text-caption-size) / 14px var(--font-sans);
+  text-align: center;
+}
+.d {
+  position: relative;
+  height: 20px;
+  border-radius: 3px;
+  color: var(--fg);
+  cursor: pointer;
+  font: 400 var(--text-caption-size) / 20px var(--font-mono);
+  text-align: center;
+}
+.d:hover {
+  background-color: color-mix(in oklab, transparent, var(--fg) 10%);
+}
+.we {
+  color: var(--fg-subtle);
+}
+.out {
+  color: color-mix(in oklab, var(--raised-hover), var(--fg) 35%);
+  cursor: default;
+}
+.out:hover {
+  background-color: transparent;
+}
+.today {
+  color: var(--warning-fg);
+  font-weight: 600;
+}
+.of {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, transparent, var(--fg) 22%) 0 2px,
+    transparent 2px 6px
+  );
+}
+.ed {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, transparent, var(--accent) 55%) 0 2px,
+    transparent 2px 6px
+  );
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.rm {
+  outline: 1px dashed var(--fg-subtle);
+  outline-offset: -1px;
+}
+.sel {
+  background-color: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.wn::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+}
+.fill {
+  flex: 1;
+}
+.strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+.warn {
+  color: var(--warning-fg);
+}

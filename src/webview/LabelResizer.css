@@ -1,0 +1,57 @@
+/* The resize handle of a pinned label column, shared by the Sprint timeline (014 T040) and the Members capacity view
+   (045 T025). The parent is positioned and sets --label-width; the 8 px hit area spans its height. */
+.tl-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--label-width) - 4px);
+  z-index: 13;
+  box-sizing: border-box;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.tl-resize::before,
+.tl-resize::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+/* The 2 px line, centred on the 1 px edge. */
+.tl-resize::before {
+  left: 3px;
+  width: 2px;
+  background: var(--ring);
+  transition: opacity 120ms ease;
+}
+/* The band, only while dragging or focused. */
+.tl-resize::after {
+  left: -4px;
+  width: 16px;
+  background: color-mix(in srgb, var(--ring) 16%, transparent);
+}
+.tl-resize:hover::before {
+  opacity: 1;
+  transition-delay: 300ms;
+}
+.tl-resize.active::before,
+.tl-resize:focus-visible::before,
+.tl-resize.active::after,
+.tl-resize:focus-visible::after {
+  opacity: 1;
+  transition-delay: 0s;
+}
+body.tl-resizing,
+body.tl-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-resize::before {
+    transition: none;
+  }
+}

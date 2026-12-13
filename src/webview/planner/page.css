@@ -147,3 +147,7 @@ body {
   color: var(--danger);
   font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }
+/* The sprint overlap notice (046), under the header. */
+.pl-notice {
+  margin-top: var(--space-2);
+}

@@ -105,5 +105,90 @@
 
 /* The warning keeps its whole text on one line; the mode label gives way first */
 .root > .warn {
+  flex: 0 1 auto;
+  min-width: 9ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The title and the grouping tabs give way first, so the warning keeps its icon and count */
+.root > .title,
+.root > .group {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The assigned-outside warning and the mode text after it keep a gap */
+.warn + .mode {
+  margin-left: var(--space-2);
+}
+
+/* Members capacity: the row wraps rather than clip; Discard edits and Apply… stay together on the last line. */
+.root.wrap {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+
+.root.wrap > .title,
+.root.wrap > .group {
   flex: none;
+  overflow: visible;
+}
+
+.root.wrap > .warn {
+  flex: none;
+  min-width: 0;
+  overflow: visible;
+}
+
+.root > .actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* How capacity is counted (047/FR-009): a quiet second line; the text gives way with an ellipsis, Guide stays */
+.summary {
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: var(--space-0\.5) 0 0;
+  color: var(--fg-muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+}
+
+.text {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lead {
+  color: var(--fg-subtle);
+}
+
+.guide {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  cursor: pointer;
+}
+
+.guide:hover {
+  text-decoration: underline;
+}
+
+.guide:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
 }

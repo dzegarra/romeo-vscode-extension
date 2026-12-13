@@ -1,6 +1,6 @@
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
 import { describe, expect, it } from "vitest";
-import { MAX_ID, MAX_LIST, parsePlannerMessage } from "./plannerProtocol";
+import { applySharedProblem, MAX_ID, MAX_LIST, parsePlannerMessage } from "./plannerProtocol";
 
 describe("page messages of the Release planner are validated by the host (032 T010)", () => {
   it("accepts the known messages and returns them", () => {
@@ -227,10 +227,28 @@ describe("capacitySettings (035/FR-005)", () => {
       value: {
         mode: "taskHours",
         conversion: { kind: "velocity", sprints: 3 },
-        checkPersonActivities: false,
         skillRules: [{ source: "tag", value: "fe", activity: "Dev" }],
       },
     });
+  });
+
+  it("cleans the unit fields (048/FR-009): unknown unit, bad target, long names", () => {
+    const msg = parsePlannerMessage({
+      type: "capacitySettings",
+      value: {
+        mode: "pbiEstimates",
+        timeUnit: "weeks",
+        dailyTarget: -1,
+        estimateUnit: { plural: "  story points and more words ", short: " SPSPSPSP " },
+      },
+    });
+    expect(msg).toMatchObject({
+      type: "capacitySettings",
+      value: { estimateUnit: { plural: "story points and mor", short: "SPSPSP" } },
+    });
+    const value = (msg as unknown as { value: Record<string, unknown> }).value;
+    expect(value).not.toHaveProperty("timeUnit");
+    expect(value).not.toHaveProperty("dailyTarget");
   });
 
   it("refuses a value that is not an object", () => {
@@ -273,5 +291,55 @@ describe("skillValues (035/FR-020)", () => {
     expect(
       parsePlannerMessage({ type: "skillValues", source: "field", field: "" }),
     ).toBeUndefined();
+  });
+});
+
+describe("Shared capacity messages (045)", () => {
+  const edits = {
+    hours: { ana: { "A/s1": { Dev: 4 } } },
+    daysOff: { ana: [{ start: "2026-12-22", end: "2027-01-06" }] },
+    join: [{ personId: "ana", teamId: "B", fromSprintId: "s2", onlyThis: true }],
+    leave: [],
+  };
+  it("accepts well-formed messages", () => {
+    expect(parsePlannerMessage({ type: "sharedNeeded" })).toEqual({ type: "sharedNeeded" });
+    expect(parsePlannerMessage({ type: "applyShared", edits })).toEqual({
+      type: "applyShared",
+      edits,
+    });
+    expect(parsePlannerMessage({ type: "confirmApply" })).toEqual({ type: "confirmApply" });
+    expect(parsePlannerMessage({ type: "cancelApply" })).toEqual({ type: "cancelApply" });
+  });
+  it("refuses edits of the wrong shape", () => {
+    expect(parsePlannerMessage({ type: "applyShared", edits: { hours: 1 } })).toBeUndefined();
+    const bad = { ...edits, daysOff: { ana: [{ start: "x", end: "y" }] } };
+    expect(parsePlannerMessage({ type: "applyShared", edits: bad })).toBeUndefined();
+  });
+  it("says why an applyShared was refused, so the panel can answer it", () => {
+    expect(applySharedProblem({ type: "applyShared", edits })).toBeUndefined();
+    expect(applySharedProblem({ type: "confirmApply" })).toBeUndefined();
+    // A total across teams may pass 24 h a day (10 h in each of three teams).
+    const acrossTeams = {
+      ...edits,
+      hours: { ana: { "A/s1": { Dev: 30 } } },
+    };
+    expect(applySharedProblem({ type: "applyShared", edits: acrossTeams })).toBeUndefined();
+    const tooMany = {
+      ...edits,
+      hours: { ana: { "A/s1": { Dev: 1001 } } },
+    };
+    expect(applySharedProblem({ type: "applyShared", edits: tooMany })).toBe(
+      'ana: 1001 h of "Dev" a day in A/s1 (0 to 1000 h)',
+    );
+    // NaN reaches the host as null (the message is JSON).
+    const nan = JSON.parse(
+      JSON.stringify({
+        ...edits,
+        hours: { ana: { "A/s1": { Dev: NaN } } },
+      }),
+    );
+    expect(applySharedProblem({ type: "applyShared", edits: nan })).toBe(
+      'ana: null h of "Dev" a day in A/s1 (0 to 1000 h)',
+    );
   });
 });

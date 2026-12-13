@@ -20,16 +20,29 @@ export interface SkillRule {
   activity?: string;
 }
 
+export type TimeUnit = "hours" | "days";
+
+/** The name of the estimate unit (048/FR-009): plural, and a short form (none: the plural). */
+export interface EstimateUnit {
+  plural: string;
+  short?: string;
+}
+
 export interface ProjectCapacity {
   /** None: the capacity features are off and nothing extra is read. */
   mode?: CapacityMode;
   /** Override of the Effort role's field (PBI estimates). */
   estimateField?: string;
   conversion: Conversion;
-  checkPersonActivities: boolean;
   skillRules: SkillRule[];
   /** Person keys (as the capacity people and assignee keys) the managers left out of the board; none when empty. */
   hiddenPeople?: string[];
+  /** None: hours. */
+  timeUnit?: TimeUnit;
+  /** None: the default of the estimate field (`units.ts`). */
+  estimateUnit?: EstimateUnit;
+  /** In the time unit, per day a person is expected to be planned (> 0); none: 8 hours / 1 day. */
+  dailyTarget?: number;
 }
 
 export const DEFAULT_VELOCITY_SPRINTS = 3;
@@ -103,6 +116,18 @@ export function cleanHiddenPeople(raw: unknown): string[] {
   return out;
 }
 
+const MAX_PLURAL = 20;
+const MAX_SHORT = 6;
+
+/** The estimate unit: names trimmed, plural cut to 20 characters, short to 6; no plural, no unit. */
+export function cleanEstimateUnit(raw: unknown): EstimateUnit | undefined {
+  if (!isObject(raw)) return undefined;
+  const plural = text(raw.plural)?.slice(0, MAX_PLURAL).trim();
+  if (!plural) return undefined;
+  const short = text(raw.short)?.slice(0, MAX_SHORT).trim();
+  return { plural, ...(short ? { short } : {}) };
+}
+
 /** The settings of one project (`<org>/<project>`) from the raw value of the setting. */
 export function readCapacitySettings(raw: unknown, projectKey: string): ProjectCapacity {
   const entry = isObject(raw) && isObject(raw[projectKey]) ? raw[projectKey] : {};
@@ -112,12 +137,32 @@ export function readCapacitySettings(raw: unknown, projectKey: string): ProjectC
     : [];
   const estimateField = text(entry.estimateField);
   const hiddenPeople = cleanHiddenPeople(entry.hiddenPeople);
+  const timeUnit = entry.timeUnit === "days" ? "days" : undefined;
+  const estimateUnit = cleanEstimateUnit(entry.estimateUnit);
+  const dailyTarget = positive(entry.dailyTarget, 0) || undefined;
   return {
     ...(mode ? { mode } : {}),
     ...(estimateField ? { estimateField } : {}),
     conversion: cleanConversion(entry.conversion),
-    checkPersonActivities: entry.checkPersonActivities === true,
     skillRules,
     ...(hiddenPeople.length ? { hiddenPeople } : {}),
+    ...(timeUnit ? { timeUnit } : {}),
+    ...(estimateUnit ? { estimateUnit } : {}),
+    ...(dailyTarget ? { dailyTarget } : {}),
+  };
+}
+
+// ---- The setting of the Members capacity view (045/FR-021): project-wide, no personal data.
+
+export type RepeatModifier = "ctrl" | "alt" | "shift";
+
+export interface SharedSettings {
+  repeatModifier: RepeatModifier;
+}
+
+/** The raw value of `planner.repeatModifier`; a bad value falls back to Ctrl. */
+export function cleanSharedSettings(modifier: unknown): SharedSettings {
+  return {
+    repeatModifier: modifier === "alt" || modifier === "shift" ? modifier : "ctrl",
   };
 }

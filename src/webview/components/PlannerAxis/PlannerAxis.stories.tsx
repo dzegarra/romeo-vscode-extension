@@ -109,3 +109,16 @@ export const EagleView: Story = {
     summary: "3 teams",
   },
 };
+
+/** Two areas with a sprint of the same name: the brackets carry the unique names "R1 / Sprint 6" and "R2 / Sprint 6". */
+export const CollidingNames: Story = {
+  args: {
+    ...OneCadence.args,
+    cadences: [
+      cadence(["R1 Team"], run("R1 / Sprint", 6, "2026-11-16", 12, 14, 5, 3)),
+      cadence(["R2 Team"], run("R2 / Sprint", 6, "2026-11-17", 12, 14, 5, 3)),
+    ],
+    pxPerWeek: 80,
+    summary: "2 teams",
+  },
+};

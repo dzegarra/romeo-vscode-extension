@@ -162,3 +162,34 @@ describe("toLayoutLanes", () => {
     for (const i of withDays) expect(placed.has(i.id)).toBe(true);
   });
 });
+
+describe("unique sprint labels (046/FR-004)", () => {
+  const input = plannerFixture("scrum", root("My Scrum project\\Release 1"));
+  const [a, b] = input.teams;
+  const twin = (team: string, release: string) => ({
+    team,
+    path: `My Scrum project\\Release 1\\${release}\\Sprint 6`,
+    name: "Sprint 6",
+    start: d("2027-01-04"),
+    end: d("2027-01-15"),
+  });
+  it("two teams on same-named sprints of different paths get path-based labels", () => {
+    if (!a || !b) throw new Error("fixture needs two teams");
+    const m = buildPlannerModel({
+      ...input,
+      teams: [
+        { ...a, sprints: [...a.sprints, twin(a.name, "R1")] },
+        { ...b, sprints: [...b.sprints, twin(b.name, "R2")] },
+      ],
+    });
+    const label = (team: string) =>
+      m.lanes.find((l) => l.team === team)?.sprints.find((s) => s.name === "Sprint 6")?.label;
+    expect(label(a.name)).toBe("R1 / Sprint 6");
+    expect(label(b.name)).toBe("R2 / Sprint 6");
+  });
+  it("keeps the plain name with no collision", () => {
+    const m = model("scrum", "My Scrum project");
+    const lane = m.lanes[0];
+    expect(lane?.sprints.every((s) => s.label === s.name)).toBe(true);
+  });
+});

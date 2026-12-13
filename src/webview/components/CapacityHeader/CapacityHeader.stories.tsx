@@ -55,6 +55,58 @@ export const NoVelocity: Story = {
     noVelocity: ["Team B"],
   },
 };
+const how = "days off counted";
+const guide = { onGuide: () => undefined };
+const PBI = `${T.Pbi.name} estimates`;
+/** The summary line (047/FR-009), one story per mode, conversion and activity rule. */
+export const SummaryTaskHoursTotal: Story = {
+  args: {
+    grouping: "team",
+    modeLabel: "Task hours",
+    summary: `Task hours · ${how} · activity hours are a guide`,
+    ...guide,
+  },
+};
+export const SummaryTaskHoursPerActivity: Story = {
+  args: {
+    grouping: "team",
+    modeLabel: "Task hours",
+    summary: `Task hours · ${how} · each activity's hours are its limit`,
+    ...guide,
+  },
+};
+export const SummaryVelocityTotal: Story = {
+  args: {
+    grouping: "team",
+    modeLabel: PBI,
+    summary: `${PBI} · velocity share (last 3 sprints) · ${how} · activity hours are a guide`,
+    ...guide,
+  },
+};
+export const SummaryVelocityPerActivity: Story = {
+  args: {
+    grouping: "team",
+    modeLabel: PBI,
+    summary: `${PBI} · velocity share (last 3 sprints) · ${how} · each activity's hours are its limit`,
+    ...guide,
+  },
+};
+export const SummaryRatioTotal: Story = {
+  args: {
+    grouping: "team",
+    modeLabel: PBI,
+    summary: `${PBI} · fixed ratio (8 h = 1 unit at 70 %) · ${how} · activity hours are a guide`,
+    ...guide,
+  },
+};
+export const SummaryRatioPerActivity: Story = {
+  args: {
+    grouping: "team",
+    modeLabel: PBI,
+    summary: `${PBI} · fixed ratio (8 h = 1 unit at 70 %) · ${how} · each activity's hours are its limit`,
+    ...guide,
+  },
+};
 export const Off: Story = { args: { grouping: "team" } };
 
 /** The plan is locked: "Edit plan". */
@@ -111,4 +163,50 @@ export const UpToDate: Story = {
     upToDate: true,
     onRefresh: () => undefined,
   },
+};
+
+/** Members capacity (045): the unplanned-days count, Discard edits once there are edits, and Apply… */
+export const MembersUnplanned: Story = {
+  args: {
+    grouping: "members",
+    modeLabel: "Task hours",
+    members: { unplanned: 2, edited: false, changes: 0, onApply: () => {}, onDiscard: () => {} },
+  },
+};
+export const MembersEdited: Story = {
+  args: {
+    grouping: "members",
+    modeLabel: "Task hours",
+    members: { unplanned: 0, edited: true, changes: 12, onApply: () => {}, onDiscard: () => {} },
+  },
+};
+/** Capacity Off: the split is equal, and the view still applies. */
+export const MembersCapacityOff: Story = {
+  args: {
+    grouping: "members",
+    members: { unplanned: 0, edited: false, changes: 0, onApply: () => {}, onDiscard: () => {} },
+  },
+};
+
+/** Edits wait to be applied (045): the marker with Apply…, in By team and By person. */
+export const UnappliedEdits: Story = {
+  args: { grouping: "team", modeLabel: "Task hours", pendingApply: { onApply: () => {} } },
+};
+/** Capacity Off: no marker (II). */
+export const UnappliedEditsOff: Story = {
+  args: { grouping: "team", pendingApply: { onApply: () => {} } },
+};
+/** Members capacity: people with unplanned days, items assigned outside, Apply… (045/FR-019, FR-020). */
+export const MembersWarnings: Story = {
+  args: {
+    grouping: "members",
+    modeLabel: "Task hours",
+    assignedOutside: 3,
+    members: { unplanned: 2, edited: true, changes: 12, onApply: () => {}, onDiscard: () => {} },
+  },
+};
+
+/** Work assigned to people who take no part in their team sprint (045/FR-019). */
+export const AssignedOutside: Story = {
+  args: { grouping: "team", modeLabel: "Task hours", assignedOutside: 3 },
 };

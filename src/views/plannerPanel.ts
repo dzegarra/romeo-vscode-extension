@@ -21,6 +21,7 @@ import type { PlannerOptions, PlannerState, PlannerStore } from "../store/planne
 import { PageChannel } from "./pageChannel";
 import type { ViewMeasures } from "./viewMeasures";
 import {
+  applySharedProblem,
   parsePlannerMessage,
   type CapacityData,
   type ChangeGroup,
@@ -30,6 +31,7 @@ import {
   type PlannerHostMessage,
   type PlannerModel,
   type PlannerMessage,
+  type SharedEdits,
 } from "../webview/plannerProtocol";
 
 // The Release planner's panel (032): ONE reused editor tab, opened by `romeo-azdo.planner.open`. It
@@ -237,7 +239,9 @@ export class PlannerPanel implements Disposable {
   /** The capacity reads, when the page asked for them (`capacityNeeded`) and they arrived. */
   sendCapacity(): void {
     const capacity = this.deps.capacity?.();
-    if (capacity) this.post({ type: "capacity", ...capacity });
+    if (capacity) {
+      this.post({ type: "capacity", ...capacity });
+    }
   }
 
   /** The mismatch list after a plan; an older answer than the last asked is dropped. */
@@ -308,7 +312,12 @@ export class PlannerPanel implements Disposable {
     )
       return;
     const m = parsePlannerMessage(raw);
-    if (!m) return;
+    if (!m) {
+      // A refused Apply is answered: its dialog waits for a preview or an error (045).
+      const problem = applySharedProblem(raw);
+      if (problem) this.post({ type: "error", message: `Apply could not start: ${problem}.` });
+      return;
+    }
     if (m.type === "ready") {
       this.ready = true;
       this.channel?.syncMeasure();
@@ -397,6 +406,17 @@ export interface PlannerWriterLike {
   cancelSync?(): void;
 }
 
+/** What the Shared capacity messages need (`store/sharedCapacity.ts`); the answers are posted by it. */
+export interface SharedCapacityLike {
+  data(): Promise<void>;
+  preview(edits: SharedEdits): Promise<void>;
+  confirm(): Promise<void>;
+  cancel(): void;
+  /** Whether the group holds capacity lines: its Undo is `undo`, not the writer's. */
+  owns(groupId: string): boolean;
+  undo(groupId: string): Promise<void>;
+}
+
 /** What the feature messages need from the editor (supplied by `plannerPanelHost.ts`). */
 export interface PlannerFeatureDeps {
   store: Pick<
@@ -410,9 +430,11 @@ export interface PlannerFeatureDeps {
   saveHiddenPeople?: (people: string[]) => PromiseLike<void> | void;
   /** The Release planner's button: opens the Capacity planner (035). */
   openCapacityPlanner?: () => void;
+  /** The Apply dialog's "Open Changes": shows the Release planner with its Changes log. */
+  openChanges?: () => void;
   /** The No skill group's action: opens the team's Capacity page of the sprint (iteration path or name) in the browser. */
   openCapacityPage?: (team: string, sprint: string) => void;
-  /** A link to a section of the guide, by anchor. TODO(035 T025): the guide's address once the page is written. */
+  /** A link to a section of the people-and-capacity guide, by anchor (047). */
   openGuide?: (anchor: string) => void;
   /** Sends a message to the page (the link card, errors). Absent: nothing is sent. */
   post?: (message: PlannerHostMessage) => void;
@@ -423,6 +445,8 @@ export interface PlannerFeatureDeps {
   ) => Promise<Release | undefined>;
   /** The writes of the page (drop, confirm, cancel, undo); absent: they are ignored. */
   writer?: PlannerWriterLike;
+  /** Shared capacity (045): the screen's data and Apply. Not the plan lock's: they are capacity writes. */
+  shared?: SharedCapacityLike;
   setEpicColour: (id: number, colour: string) => PromiseLike<void> | void;
   openItem: (id: number) => PromiseLike<unknown> | void;
 }
@@ -486,6 +510,9 @@ export function plannerFeatureHandler(
         return;
       case "openCapacityPlanner":
         deps.openCapacityPlanner?.();
+        return;
+      case "openChanges":
+        deps.openChanges?.();
         return;
       case "openCapacityPage":
         deps.openCapacityPage?.(m.team, m.sprint);
@@ -596,7 +623,17 @@ export function plannerFeatureHandler(
         deps.writer?.cancel();
         return;
       case "undo":
+        if (deps.shared?.owns(m.group)) return deps.shared.undo(m.group);
         return deps.writer?.undo(m.group);
+      case "sharedNeeded":
+        return deps.shared?.data();
+      case "applyShared":
+        return deps.shared?.preview(m.edits);
+      case "confirmApply":
+        return deps.shared?.confirm();
+      case "cancelApply":
+        deps.shared?.cancel();
+        return;
       case "syncDates":
         return deps.writer?.syncDates?.();
       case "confirmSync":

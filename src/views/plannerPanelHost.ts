@@ -5,6 +5,7 @@ import type { Release, ReleaseNode } from "../core/planner/release";
 import { OPEN_DETAILS } from "../commands/details";
 import { config } from "../vscode/settings";
 import type { PlannerFeatureDeps, PlannerPanelLike } from "./plannerPanel";
+import type { AvatarLinks } from "./avatarLinks";
 import { shellHtml } from "./shell";
 
 // The real panel of the Release planner (032): a `WebviewPanel` in the active column, nothing kept
@@ -22,6 +23,7 @@ function createPanelOf(
   column: vscode.ViewColumn,
   rootData: Record<string, string>,
   iconName: string,
+  avatars?: AvatarLinks,
 ): () => PlannerPanelLike {
   const root = vscode.Uri.joinPath(extensionUri, "dist", "webview");
   return () => {
@@ -39,11 +41,38 @@ function createPanelOf(
       "planner",
       rootData,
     );
-    return panel;
+    if (!avatars) return panel;
+    const link = avatars.create(
+      (m) => void panel.webview.postMessage(m),
+      () => panel.visible,
+    );
+    panel.onDidDispose(() => link.dispose());
+    panel.onDidChangeViewState(() => {
+      if (panel.visible) link.shown();
+    });
+    return {
+      get visible() {
+        return panel.visible;
+      },
+      webview: {
+        postMessage: (m) => panel.webview.postMessage(m),
+        onDidReceiveMessage: (listener) =>
+          panel.webview.onDidReceiveMessage((raw: unknown) => {
+            if (!link.intercept(raw)) listener(raw);
+          }),
+      },
+      onDidChangeViewState: (l) => panel.onDidChangeViewState(l),
+      onDidDispose: (l) => panel.onDidDispose(() => l()),
+      reveal: () => panel.reveal(),
+      dispose: () => panel.dispose(),
+    };
   };
 }
 
-export const createPlannerPanel = (extensionUri: vscode.Uri): (() => PlannerPanelLike) =>
+export const createPlannerPanel = (
+  extensionUri: vscode.Uri,
+  avatars?: AvatarLinks,
+): (() => PlannerPanelLike) =>
   createPanelOf(
     extensionUri,
     PLANNER_VIEW_TYPE,
@@ -51,10 +80,14 @@ export const createPlannerPanel = (extensionUri: vscode.Uri): (() => PlannerPane
     vscode.ViewColumn.Active,
     {},
     "release-planner",
+    avatars,
   );
 
 /** The Capacity planner opens as a tab of its own in the active group (full width), as the Release planner does. */
-export const createCapacityPlannerPanel = (extensionUri: vscode.Uri): (() => PlannerPanelLike) =>
+export const createCapacityPlannerPanel = (
+  extensionUri: vscode.Uri,
+  avatars?: AvatarLinks,
+): (() => PlannerPanelLike) =>
   createPanelOf(
     extensionUri,
     CAPACITY_VIEW_TYPE,
@@ -62,6 +95,7 @@ export const createCapacityPlannerPanel = (extensionUri: vscode.Uri): (() => Pla
     vscode.ViewColumn.Active,
     { view: "capacity" },
     "capacity-planner",
+    avatars,
   );
 
 const DATE_RANGE = "Date range…";

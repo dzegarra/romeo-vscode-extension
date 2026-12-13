@@ -1,3 +1,14 @@
+import type {
+  CapacityDiff,
+  SharedEdits as CoreSharedEdits,
+  TeamSprintRead,
+} from "../core/planner/people/memberEdits";
+import type {
+  JoinEdit,
+  LeaveEdit,
+  OutsideCard,
+  SprintParticipation,
+} from "../core/planner/people/participation";
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
 // The contract between the extension host and the Release planner's page (032, plan "Data" and
 // "Messages"). Self-contained: the page cannot import vscode, and the model is plain data. The host
@@ -6,6 +17,7 @@
 import type { TeamPalette } from "../core/cards/teamColors.ts";
 import type { PageMeasureMessage, PageModelMessage } from "./protocol.ts";
 import type { KindOffer, LinkKind } from "../core/planner/linkEdits.ts";
+import type { SprintOverlap } from "../core/planner/cadences.ts";
 import type { SyncItem } from "../core/planner/sync.ts";
 import type { Availability } from "../core/planner/people/availability.ts";
 import type { LoadItem } from "../core/planner/people/load.ts";
@@ -17,6 +29,7 @@ import {
   type SkillRule,
   type SkillRuleSource,
 } from "../core/planner/people/settings.ts";
+import type { CapacityUnits } from "../core/planner/people/units.ts";
 
 /** A calendar day as a whole number (days since an epoch fixed by the host). */
 export type Day = number;
@@ -39,6 +52,8 @@ export type CadenceSprint = {
   projected?: true;
   /** Each team's own sprint name, when the teams' names differ and `name` is the merged one. */
   teamNames?: Record<string, string>;
+  /** Each team's own sprint iteration path, by team (what capacity is matched by). */
+  teamPaths?: Record<string, string>;
 };
 
 /** Teams with the same sprint dates share a cadence (names merged per 022). */
@@ -101,6 +116,26 @@ export type ChangeLine = {
   assign?: { from?: string; to?: string };
   /** An estimate edit (035/FR-016): `field` is the estimate field; none: no value. */
   estimate?: { from?: number; to?: number };
+  /**
+   * A Team Sprint capacity write (045/FR-013): one person in one team sprint, with `id: 0`, `rev: 0` (no revision).
+   * `team` and `person` are ids; the names are for the panel. Undo writes `before` back if the capacity still is `after`.
+   */
+  capacity?: {
+    team: string;
+    sprintId: string;
+    sprintName: string;
+    person: string;
+    teamName?: string;
+    personName?: string;
+    before: CapacityValue;
+    after: CapacityValue;
+  };
+};
+
+/** A person's activities (hours per day) and days off in one Team Sprint capacity. */
+export type CapacityValue = {
+  activities: Record<string, number>;
+  daysOff: { start: string; end: string }[];
 };
 
 export type ChangeGroup = {
@@ -141,6 +176,8 @@ export type PlanSnapshot = {
   release?: Release;
   levels: Levels;
   cadences: Cadence[];
+  /** Sprints of a team that overlap (046/FR-007); left out when none. */
+  overlaps?: SprintOverlap[];
   items: PlanItem[];
   /** Colour and icon of the types of `items`. */
   types?: PlanType[];
@@ -170,6 +207,8 @@ const SKILL_SOURCES: readonly SkillRuleSource[] = ["tag", "tagPrefix", "area", "
 export type CapacityData = {
   mode?: CapacityMode;
   conversion?: Conversion;
+  /** The project's units (048), resolved on the host; none: hours and the estimate's defaults. */
+  units?: CapacityUnits;
   availability: Availability[];
   loads: CapacityLoad[];
   /** One entry per team of the conversion by velocity; no `value`: the team has no velocity yet (FR-005). */
@@ -180,9 +219,9 @@ export type CapacityData = {
   /** How many requirements and bugs no rule gave a skill. */
   unmatched?: number;
   /** Display names of the people of the Capacity pages, by person key (a person with none shows the key). */
-  people?: { key: string; name: string; signIn?: string }[];
-  /** `romeo-azdo.planner.daysOffInMeters`: the meters show the capacity reduced by days off. */
-  daysOffInMeters?: boolean;
+  people?: { key: string; name: string; signIn?: string; photo?: string }[];
+  /** `romeo-azdo.planner.activityCapacity` (045/FR-022); none: `total`. */
+  activityCapacity?: "perActivity";
   /** The process has the Activity and Remaining Work roles: Task hours can be chosen (FR-009). */
   taskHoursAvailable?: boolean;
   /** The requirement level's own name for its work items, as the page says it (never "PBI"). */
@@ -190,8 +229,64 @@ export type CapacityData = {
   /** The settings of the project as saved (the Capacity dialog's start), and its key `organization/project`. */
   settings?: ProjectCapacity;
   projectKey?: string;
-  /** The numeric fields the estimate can come from: the Effort role's, then the one chosen. */
-  estimateFields?: { ref: string; name: string }[];
+  /** Who takes part in each team sprint read, and who could (045/FR-004): the people popup. Person keys. */
+  participation?: SprintParticipation[];
+  /** Work items assigned outside, by item id (045/FR-019): the card's mark; `assignedOutside` is their count. */
+  outside?: Record<string, OutsideCard>;
+  assignedOutside?: number;
+  /** The project's numeric fields the estimate can come from: the Effort role's (`role`) first, then the one chosen, then the rest (048). */
+  estimateFields?: { ref: string; name: string; role?: boolean }[];
+};
+
+// ---- Shared capacity (045): the screen's data, the edits, the Apply preview and its result.
+
+/** The edits of the Shared capacity screen that Apply turns into writes (045 plan, Data). */
+export type SharedEdits = CoreSharedEdits;
+
+/** A team sprint of the release as the screen needs it; `leftOut`: it cannot be written. */
+export type SharedSprint = {
+  teamId: string;
+  teamName: string;
+  sprintId: string;
+  name: string;
+  start: Day;
+  end: Day;
+  workingDays: string[];
+  leftOut?: "noDates" | "projected" | "noSprint";
+};
+
+/** What the Shared capacity screen draws (045 plan, Messages). */
+export type SharedData = {
+  /** Team Sprint capacities of the release's sprints (held reads). */
+  capacities: TeamSprintRead[];
+  sprints: SharedSprint[];
+  teamDaysOff: { teamId: string; sprintId: string; days: { start: string; end: string }[] }[];
+  /** The planner teams' members: team id → person keys (FR-004, FR-020); none: the people with an entry only. */
+  members?: Record<string, string[]>;
+  /** The project's units (048): the labels of the screen. */
+  units?: CapacityUnits;
+  /** Hours per day of the dashed target line (045/FR-021). */
+  dailyTarget: number;
+  /** The key that repeats a step on the same day of the other sprints (045/FR-021). */
+  repeatModifier: "ctrl" | "alt" | "shift";
+};
+
+/** The preview of Apply: what would be written, what is left out, how many are up to date. */
+export type ApplyPreview = {
+  diffs: CapacityDiff[];
+  leftOut: CapacityDiff[];
+  upToDate: number;
+  /** Typed days-off parts beyond a team's last sprint: not written, named (FR-010). */
+  daysOffBeyond?: { personId: string; teamId: string; range: { start: string; end: string } }[];
+};
+
+/** The result of a confirmed Apply. */
+export type ApplyResult = {
+  written: CapacityDiff[];
+  conflicts: CapacityDiff[];
+  failed: { diff: CapacityDiff; message: string }[];
+  /** Refused for lack of team write permission. */
+  forbidden: CapacityDiff[];
 };
 
 /** The plan the page draws (037: the page channel's `model`, whole). */
@@ -244,6 +339,15 @@ export type PlannerHostMessage =
     }
   /** The answer to `skillUnmatched`: how many requirements and bugs the draft rules give no skill; none: not known. */
   | { type: "skillUnmatched"; seq: number; unmatched?: number }
+  /** The answer to `sharedNeeded` (045). */
+  | ({ type: "sharedData" } & SharedData)
+  /** The answer to `applyShared`: the preview to confirm; `error` when it could not be built. */
+  | ({ type: "applyPreview" } & ApplyPreview)
+  /** One diff of `confirmApply` is settled (written or not): the dialog ticks its line. */
+  | { type: "applyProgress"; teamId: string; sprintId: string; personId: string }
+  | ({ type: "applyResult" } & ApplyResult)
+  /** The Capacity planner asks to see the Changes log (045): the Release planner opens it. */
+  | { type: "showChanges" }
   | { type: "error"; message: string };
 
 /** Page → host. */
@@ -282,6 +386,13 @@ export type PlannerMessage =
   | { type: "openItem"; id: number }
   /** People or the capacity drawer is shown (or not): the host reads the capacity only while it is (035/FR-023). */
   | { type: "capacityNeeded"; visible: boolean }
+  /** The Shared capacity screen is open (045): the host sends `sharedData`. */
+  | { type: "sharedNeeded" }
+  /** Apply (045/FR-011): the host reads fresh and answers `applyPreview`; nothing is written. */
+  | { type: "applyShared"; edits: SharedEdits }
+  /** The preview was confirmed / cancelled. Not a plan write: no lock (these are not work item writes). */
+  | { type: "confirmApply" }
+  | { type: "cancelApply" }
   /** The capacity dialog saves the settings of the project (035/FR-005); the host answers `capacitySettingsResult`. */
   | { type: "capacitySettings"; value: ProjectCapacity }
   /**
@@ -295,6 +406,8 @@ export type PlannerMessage =
   | { type: "skillUnmatched"; seq: number; rules: SkillRule[] }
   /** The Release planner's button: the host opens the Capacity planner beside it (035). */
   | { type: "openCapacityPlanner" }
+  /** The Apply dialog's "Open Changes": the host shows the Release planner with its Changes log open. */
+  | { type: "openChanges" }
   /** The No skill group's action: the host opens the team's Capacity page of the sprint (iteration path or name) in the browser. */
   | { type: "openCapacityPage"; team: string; sprint: string }
   /** A link to a section of our guide (people-and-capacity.md), by anchor; the host opens it. */
@@ -303,6 +416,11 @@ export type PlannerMessage =
 /** Ids and keys are at most this long; lists at most `MAX_LIST` long. */
 export const MAX_ID = 64;
 export const MAX_LIST = 200;
+/**
+ * A period's hours a day are the person's total across their teams (045), so more than 24 is data as read
+ * (10 h in each of three teams is 30): only a bound against nonsense.
+ */
+const MAX_PERIOD_HOURS = 1000;
 const MAX_COLOUR = 32;
 const MAX_HIDDEN = 500;
 const MAX_HIDDEN_KEY = 256;
@@ -476,6 +594,8 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
         : undefined;
     case "openCapacityPlanner":
       return { type: "openCapacityPlanner" };
+    case "openChanges":
+      return { type: "openChanges" };
     case "openCapacityPage":
       return isKey(o["team"]) &&
         typeof o["sprint"] === "string" &&
@@ -522,6 +642,16 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
         value: readCapacitySettings({ k: v }, "k"),
       };
     }
+    case "sharedNeeded":
+      return { type: "sharedNeeded" };
+    case "applyShared": {
+      const edits = readSharedEdits(o["edits"]);
+      return typeof edits === "string" ? undefined : { type: "applyShared", edits };
+    }
+    case "confirmApply":
+      return { type: "confirmApply" };
+    case "cancelApply":
+      return { type: "cancelApply" };
     case "undo":
       return isKey(o["group"]) ? { type: "undo", group: o["group"] } : undefined;
     case "setEpicColour": {
@@ -538,4 +668,79 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
     default:
       return undefined;
   }
+}
+
+const isIsoDate = (v: unknown): v is string =>
+  typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * Why the page's `applyShared` was refused, or undefined when it is not one or it is fine. The panel answers
+ * with it, so the Apply dialog does not wait for a preview that never comes.
+ */
+export function applySharedProblem(raw: unknown): string | undefined {
+  if (!isRecord(raw) || raw["type"] !== "applyShared") return undefined;
+  const edits = readSharedEdits(raw["edits"]);
+  return typeof edits === "string" ? edits : undefined;
+}
+
+/** The edits of `applyShared`, checked; a string says what is wrong (the page is not trusted). */
+function readSharedEdits(v: unknown): SharedEdits | string {
+  if (!isRecord(v) || !isRecord(v["hours"]) || !isRecord(v["daysOff"]))
+    return "the edits are malformed";
+  const hours: SharedEdits["hours"] = {};
+  for (const [person, bySprint] of Object.entries(v["hours"])) {
+    if (!isRecord(bySprint)) return `${person}: the hours are not a map of sprints`;
+    if (Object.keys(bySprint).length > MAX_LIST)
+      return `${person}: ${Object.keys(bySprint).length} sprints (at most ${MAX_LIST})`;
+    const out: Record<string, Record<string, number>> = {};
+    for (const [sprint, list] of Object.entries(bySprint)) {
+      if (!isRecord(list)) return `${person}: the hours of ${sprint} are not a list`;
+      const activities: Record<string, number> = {};
+      for (const [a, h] of Object.entries(list)) {
+        if (typeof h !== "number" || !Number.isFinite(h) || h < 0 || h > MAX_PERIOD_HOURS)
+          return `${person}: ${String(h)} h of "${a}" a day in ${sprint} (0 to ${MAX_PERIOD_HOURS} h)`;
+        activities[a] = h;
+      }
+      out[sprint] = activities;
+    }
+    hours[person] = out;
+  }
+  const daysOff: SharedEdits["daysOff"] = {};
+  for (const [person, list] of Object.entries(v["daysOff"])) {
+    if (!Array.isArray(list)) return `${person}: the days off are not a list`;
+    if (list.length > MAX_LIST)
+      return `${person}: ${list.length} days off ranges (at most ${MAX_LIST})`;
+    const out: { start: string; end: string }[] = [];
+    for (const r of list) {
+      if (!isRecord(r) || !isIsoDate(r["start"]) || !isIsoDate(r["end"]))
+        return `${person}: a days off range has no dates`;
+      out.push({ start: r["start"], end: r["end"] });
+    }
+    daysOff[person] = out;
+  }
+  const join: JoinEdit[] = [];
+  for (const j of Array.isArray(v["join"]) ? v["join"] : []) {
+    if (!isRecord(j) || !isKey(j["personId"]) || !isKey(j["teamId"]) || !isKey(j["fromSprintId"]))
+      return `a join has no person, team or sprint (${JSON.stringify(j).slice(0, 120)})`;
+    join.push({
+      personId: j["personId"],
+      teamId: j["teamId"],
+      fromSprintId: j["fromSprintId"],
+      onlyThis: j["onlyThis"] === true,
+    });
+  }
+  const leave: LeaveEdit[] = [];
+  for (const l of Array.isArray(v["leave"]) ? v["leave"] : []) {
+    if (!isRecord(l) || !isKey(l["personId"]) || !isKey(l["teamId"]) || !isKey(l["fromSprintId"]))
+      return `a leave has no person, team or sprint (${JSON.stringify(l).slice(0, 120)})`;
+    leave.push({
+      personId: l["personId"],
+      teamId: l["teamId"],
+      fromSprintId: l["fromSprintId"],
+      ...(l["onlyThis"] === true ? { onlyThis: true } : {}),
+    });
+  }
+  return { hours, daysOff, join, leave };
 }

@@ -507,3 +507,78 @@
   outline: 2px solid var(--link);
   outline-offset: 1px;
 }
+
+/* Work assigned outside (045/FR-019): the warning mark opens a small popup with the reason and the action */
+.outsideMark {
+  flex: none;
+  display: inline-flex;
+}
+
+.outsideButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: help;
+}
+
+.outsideButton:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+
+.outsideAdded .outsideButton {
+  color: var(--fg-muted);
+}
+
+.outsideWrap {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 20;
+  display: none;
+  padding-top: var(--space-1);
+}
+
+.outsideMark:hover .outsideWrap,
+.outsideMark:focus-within .outsideWrap {
+  display: block;
+}
+
+.outsidePop {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 220px;
+  padding: var(--space-2);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-pop);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  white-space: normal;
+}
+
+.outsideText {
+  color: var(--fg);
+}
+
+.outsideDone {
+  color: var(--fg-muted);
+}
+
+.outsideAdd {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  cursor: pointer;
+}
+
+.outsideAdd:hover {
+  text-decoration: underline;
+}

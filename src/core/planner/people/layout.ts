@@ -313,6 +313,8 @@ export function layoutByPerson(input: PeopleInput): PersonLayout {
 
 /** One team sprint of a person with its meter, for the aggregate bar. */
 export interface SprintMeter {
+  /** The team of the sprint (shown on the capacity card's parts). */
+  team?: string;
   sprint: SprintDays;
   meter: Meter;
   workingDays?: readonly string[];
@@ -321,11 +323,29 @@ export interface SprintMeter {
   fromToday?: Day;
 }
 
+/** What one sprint adds to a piece: the numbers `personPieces` multiplied by `share` (unrounded, so the parts add up to the piece). */
+export interface PiecePart {
+  sprint: string;
+  team: string;
+  /** Working days of the piece in this sprint. */
+  days: number;
+  /** Working days of the whole sprint (the "of" in "3 of 10 d"). */
+  sprintDays: number;
+  /** The part of the sprint's load and capacity in the piece (0 to 1). */
+  share: number;
+  capacity?: number;
+  done: number;
+  inProgress: number;
+  notStarted: number;
+}
+
 export interface MeterPiece {
   /** Inclusive days. */
   start: Day;
   end: Day;
   meter: Meter;
+  /** One part per sprint covering the piece; their numbers add up to the meter's (to one decimal). */
+  parts: PiecePart[];
 }
 
 const round1 = (value: number): number => Math.round(value * 10) / 10;
@@ -365,8 +385,20 @@ export function personPieces(parts: readonly SprintMeter[]): MeterPiece[] {
     let notStarted = 0;
     let capacity: number | undefined;
     let notEstimated = 0;
+    const pieceParts: PiecePart[] = [];
     for (const p of covering) {
       const f = share(p, start, end);
+      pieceParts.push({
+        sprint: p.sprint.path,
+        team: p.team ?? "",
+        days: days(p, start, end),
+        sprintDays: days(p, p.sprint.start, p.sprint.finish),
+        share: f,
+        ...(p.meter.capacity === undefined ? {} : { capacity: p.meter.capacity * f }),
+        done: p.meter.done * f,
+        inProgress: p.meter.inProgress * f,
+        notStarted: p.meter.notStarted * f,
+      });
       done += p.meter.done * f;
       inProgress += p.meter.inProgress * f;
       notStarted += p.meter.notStarted * f;
@@ -394,6 +426,7 @@ export function personPieces(parts: readonly SprintMeter[]): MeterPiece[] {
         notEstimated,
         unit: covering[0]!.meter.unit,
       },
+      parts: pieceParts,
     });
   }
   return pieces;

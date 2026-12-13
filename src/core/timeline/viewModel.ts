@@ -6,6 +6,7 @@ import type { BranchFacts, PullRequestFacts, ReviewFacts } from "../sidebar/inpu
 import type { Team } from "../sprints/model";
 import type { DaysOff } from "../team/daysOff";
 import { offModel } from "./daysOffSpans";
+import { uniqueSprintLabels } from "../sprints/sprintLabels";
 import { buildAxis, isCurrent, unionWorkingDays, type AxisIteration } from "./axis";
 import { buildSections } from "./sections";
 import type { CommitRef } from "./codingStart";
@@ -133,6 +134,7 @@ export function iterationChoices(
     team.sprints.map((s) => ({
       id: s.id,
       name: s.name,
+      path: s.path,
       team: team.name,
       ...(s.start ? { start: s.start } : {}),
       ...(s.finish ? { finish: s.finish } : {}),
@@ -231,13 +233,21 @@ function buildModel(input: ViewModelInput): TimelineModel {
       dated.push({
         id: it.id,
         name: it.name,
+        ...(it.path ? { path: it.path } : {}),
         start: it.start,
         finish: it.finish,
       });
   }
+  const labels = uniqueSprintLabels(
+    dated.flatMap((d) => (d.path ? [{ path: d.path, name: d.name }] : [])),
+  );
+  const labelled = dated.map((d) => {
+    const label = d.path ? labels.get(d.path.toLowerCase()) : undefined;
+    return label && label !== d.name ? { ...d, label } : d;
+  });
   const drawnTeams = teams.filter((t) => t.sprints.some((s) => chosen.has(s.id)));
   const axis = buildAxis({
-    iterations: dated,
+    iterations: labelled,
     workingDays: unionWorkingDays(drawnTeams.map((t) => t.workingDays)),
     now,
     ...(input.daysOff?.axisDaysOff.length ? { daysOff: input.daysOff.axisDaysOff } : {}),

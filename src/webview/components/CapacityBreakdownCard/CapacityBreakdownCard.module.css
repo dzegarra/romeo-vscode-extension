@@ -1,0 +1,206 @@
+.card {
+  --card-hatch: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--fg) 30%, transparent) 0 2px,
+    transparent 2px 4px
+  );
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  min-width: 0;
+}
+
+.header > .name {
+  font-weight: 600;
+}
+
+.team {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin-left: auto;
+  color: var(--fg-muted);
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub {
+  margin-top: -6px;
+  color: var(--fg-muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+}
+
+.meter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+}
+
+.meter > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.bareNumber {
+  color: var(--fg-subtle);
+  font: 400 var(--text-caption-size) / 16px var(--font-mono);
+}
+
+.message {
+  margin: 0;
+  color: var(--fg-muted);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--hairline);
+}
+
+.label {
+  color: var(--fg-muted);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+
+.lines {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  column-gap: var(--space-1\.5);
+  row-gap: 2px;
+}
+
+.row {
+  display: contents;
+}
+
+.row > * {
+  margin: 0;
+  padding: 1px 0;
+}
+
+.row i {
+  color: var(--fg-subtle);
+  font-style: normal;
+  text-align: center;
+}
+
+.row > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.row b {
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.row em {
+  color: var(--fg-muted);
+  font-style: normal;
+}
+
+.result > * {
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px solid var(--hairline);
+}
+
+.result b,
+.result > span {
+  font-weight: 600;
+}
+
+.result i {
+  border-top-color: transparent;
+}
+
+.over b,
+.dangerText {
+  color: var(--danger);
+}
+
+.swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.tag {
+  padding: 0 4px;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--danger) 18%, transparent);
+  font-size: var(--text-caption-size);
+  text-decoration: none;
+}
+
+.note {
+  margin: 2px 0 0;
+  color: var(--fg-muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+}
+
+.message {
+  grid-column: 1 / -1;
+}
+
+.wide {
+  grid-template-columns: 0 minmax(0, 1fr) auto auto;
+  column-gap: var(--space-3);
+}
+
+.row b.bright {
+  color: var(--fg);
+}
+
+.row b.dim {
+  color: var(--fg-muted);
+}
+
+.part {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-1) 0;
+}
+
+.part + .part {
+  border-top: 1px dashed var(--hairline);
+}
+
+.partName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+  min-width: 0;
+  font-weight: 500;
+}
+
+.muted {
+  color: var(--fg-muted);
+}

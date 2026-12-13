@@ -1,0 +1,131 @@
+/* The count in a team sprint's header: a quiet pill; amber with the mark when a member has work here and no part */
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 20px;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-1\.5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / 18px var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: default;
+  pointer-events: auto;
+}
+
+.count:hover {
+  background: var(--raised-hover);
+}
+
+.count:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.warn {
+  color: var(--warning-fg);
+}
+
+.mark {
+  font-size: var(--text-caption-size);
+}
+
+/* One surface: the hover card already draws the frame */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+
+.title {
+  font-weight: 600;
+}
+
+.sub {
+  margin-top: var(--space-1);
+  color: var(--fg-muted);
+  font: 600 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+
+.quiet {
+  color: var(--fg-muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  flex-wrap: wrap;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+}
+
+.name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.off .name {
+  color: var(--fg-muted);
+}
+
+.hours {
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.added {
+  color: var(--link);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+
+.choice {
+  flex: 0 0 100%;
+  padding-left: calc(var(--avatar-sm) + var(--space-2));
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.add,
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 20px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+  color: var(--link);
+  font: 400 var(--text-caption-size) / 18px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.add:hover,
+.pick:hover {
+  background: var(--raised-hover);
+}
+
+.add:focus-visible,
+.pick:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}

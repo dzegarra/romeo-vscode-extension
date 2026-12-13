@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import { DEFAULT_POPOVER_DELAY } from "../../popover/popoverDelay.ts";
 import { POPOVER_WIDTH, PopoverCard } from "../Popover/Popover.tsx";
 
-export type HoverTargetKind = "item" | "feature" | "epic";
+export type HoverTargetKind = "item" | "feature" | "epic" | "capacity";
 
 /** What the pointer rests on: an element marked `data-tip`, `data-id` (and `data-lane` for an Epic). */
 export interface HoverTarget {
@@ -11,6 +11,8 @@ export interface HoverTarget {
   id: number;
   /** The lane of an Epic line (an Epic has a group in each lane). */
   lane?: string;
+  /** A `capacity` target (a load meter): the key the page resolves to the card (`person|team|sprint`); `id` is 0. */
+  key?: string;
   rect: DOMRect;
 }
 
@@ -36,7 +38,7 @@ const VIEW_MARGIN = 8;
 
 /**
  * One hover card for the whole planner (a card per bar would be thousands of popovers): the pointer
- * resting on an element marked `data-tip="item|feature|epic"` and `data-id` shows it on the 018
+ * resting on an element marked `data-tip="item|feature|epic"` and `data-id` (or `data-tip="capacity"` and `data-key`, a load meter) shows it on the 018
  * `PopoverCard` surface, keyboard focus shows it at once (not the focus of a click), scrolling and a
  * press hide it; leaving hides it unless the pointer reaches the card within the grace time, and it
  * stays while the pointer is on it (its chain lines are buttons). No card while a drag runs
@@ -78,6 +80,11 @@ export function HoverCardHost({
     const find = (node: EventTarget | null): HTMLElement | undefined =>
       node instanceof Element ? (node.closest<HTMLElement>("[data-tip]") ?? undefined) : undefined;
     const targetOf = (found: HTMLElement): HoverTarget | undefined => {
+      const key = found.dataset["key"];
+      if (found.dataset["tip"] === "capacity")
+        return key
+          ? { kind: "capacity", id: 0, key, rect: found.getBoundingClientRect() }
+          : undefined;
       const id = Number(found.dataset["id"]);
       const kind = (["item", "feature", "epic"] as const).find((k) => k === found.dataset["tip"]);
       const lane = found.dataset["lane"];
@@ -176,6 +183,9 @@ export function HoverCardHost({
           collisionPadding={VIEW_MARGIN}
           aria-label={drawn.label}
           data-hover-popover=""
+          // Radix lifts its wrapper to the Content's z-index; the card's own layer (Popover's 50)
+          // is on the inner PopoverCard, so without this the board's stacked parts paint over it.
+          style={{ zIndex: 50 }}
           onOpenAutoFocus={(e) => e.preventDefault()}
           onCloseAutoFocus={(e) => e.preventDefault()}
           onInteractOutside={(e) => e.preventDefault()}

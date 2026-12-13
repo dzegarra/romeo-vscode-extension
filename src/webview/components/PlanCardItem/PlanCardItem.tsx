@@ -142,6 +142,46 @@ export function PlanCardItem({
               </svg>
             </span>
           )}
+          {model.outside && (
+            <span
+              className={cx(s.outsideMark, model.outside.added && s.outsideAdded)}
+              data-nopan=""
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              <button
+                type="button"
+                className={cx(s.noCapacity, s.outsideButton)}
+                aria-label={model.outside.text}
+                aria-haspopup="true"
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M8 1.5 15 14H1L8 1.5Zm-.8 4.5v4h1.6V6H7.2Zm0 5v1.6h1.6V11H7.2Z" />
+                </svg>
+              </button>
+              {/* Padded at the top, so the pointer can cross from the mark into the popup */}
+              <span className={s.outsideWrap}>
+                <span className={s.outsidePop} role="group" aria-label={model.outside.text}>
+                  <span className={s.outsideText}>{model.outside.text}</span>
+                  {model.outside.added ? (
+                    <span className={s.outsideDone}>Added to this sprint</span>
+                  ) : (
+                    model.outside.onAdd && (
+                      <button
+                        type="button"
+                        className={s.outsideAdd}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          model.outside?.onAdd?.();
+                        }}
+                      >
+                        {model.outside.action}
+                      </button>
+                    )
+                  )}
+                </span>
+              </span>
+            </span>
+          )}
           {model.badges.slice(0, max).map((badge) => (
             <PlanBadge key={badge} kind={badge} tip={false} />
           ))}

@@ -20,7 +20,8 @@ export interface Meter {
   capacity?: number;
   over: boolean;
   notEstimated: number;
-  unit: "h" | "";
+  /** The label after the numbers: the short form of the time unit, or of the estimate unit with PBI estimates. */
+  unit: string;
 }
 
 const round1 = (value: number): number => Math.round(value * 10) / 10;
@@ -29,7 +30,7 @@ const round1 = (value: number): number => Math.round(value * 10) / 10;
 export function meterOf(
   items: readonly LoadItem[],
   capacity: number | undefined,
-  unit: "h" | "",
+  unit: string,
 ): Meter {
   let done = 0;
   let inProgress = 0;

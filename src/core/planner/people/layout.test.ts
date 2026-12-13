@@ -262,7 +262,20 @@ describe("personPieces", () => {
   it("returns a lone sprint whole", () => {
     const m = meter({ inProgress: 3.3, notStarted: 2, capacity: 10 });
     const out = personPieces([part("2026-03-02", "2026-03-13", m)]);
-    expect(out).toEqual([{ start: d("2026-03-02"), end: d("2026-03-13"), meter: m }]);
+    expect(out).toMatchObject([{ start: d("2026-03-02"), end: d("2026-03-13"), meter: m }]);
+    expect(out[0]!.parts).toEqual([
+      {
+        sprint: "2026-03-02",
+        team: "",
+        days: 10,
+        sprintDays: 10,
+        share: 1,
+        capacity: 10,
+        done: 0,
+        inProgress: 3.3,
+        notStarted: 2,
+      },
+    ]);
   });
 
   it("cuts at the other team's boundary and shares by working days", () => {
@@ -285,6 +298,31 @@ describe("personPieces", () => {
     expect(out[2]!.meter).toMatchObject({ inProgress: 1, capacity: 2.5, over: false });
     // B's not-estimated item sits in its first biggest piece
     expect(out.map((p) => p.meter.notEstimated)).toEqual([0, 1, 0]);
+  });
+
+  it("returns parts per sprint that add up to the piece", () => {
+    const a = {
+      ...part("2026-03-02", "2026-03-13", meter({ done: 4, notStarted: 7, capacity: 10 })),
+      team: "A",
+    };
+    const b = {
+      ...part("2026-03-09", "2026-03-20", meter({ inProgress: 2, capacity: 5 })),
+      team: "B",
+    };
+    const out = personPieces([a, b]);
+    expect(out[1]!.parts.map((p) => [p.team, p.days, p.share])).toEqual([
+      ["A", 5, 0.5],
+      ["B", 5, 0.5],
+    ]);
+    expect(out[1]!.parts.map((p) => p.sprintDays)).toEqual([10, 10]);
+    for (const piece of out) {
+      const sum = (k: "done" | "inProgress" | "notStarted" | "capacity") =>
+        Math.round(piece.parts.reduce((n, p) => n + (p[k] ?? 0), 0) * 10) / 10;
+      expect(sum("done")).toBe(piece.meter.done);
+      expect(sum("inProgress")).toBe(piece.meter.inProgress);
+      expect(sum("notStarted")).toBe(piece.meter.notStarted);
+      expect(sum("capacity")).toBe(piece.meter.capacity);
+    }
   });
 
   it("marks over only on open work against the prorated capacity, and rounds to one decimal", () => {

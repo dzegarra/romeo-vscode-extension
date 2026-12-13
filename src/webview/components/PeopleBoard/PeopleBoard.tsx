@@ -11,6 +11,7 @@ import { AxisDates } from "../PlannerAxis/PlannerAxis.tsx";
 import { NowLine } from "../PlannerAxis/NowLine.tsx";
 import { PlanCardItem } from "../PlanCardItem/PlanCardItem.tsx";
 import { PlannerSkeleton } from "../PlannerSkeleton/PlannerSkeleton.tsx";
+import { SprintPeople, type SprintPeopleProps } from "./SprintPeople.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import { OVERSCAN, shouldVirtualize } from "../../virtual/threshold.ts";
 import { useMoveMotion } from "../TeamsBoard/useMoveMotion.ts";
@@ -78,7 +79,14 @@ export interface PeopleGroupModel {
   /** The aggregate bars (thick) of the band, each over the span `x`, `w` (px from the end of the label). */
   meters?: readonly { key: string; x: number; w: number; meter: LoadMeterModel }[];
   /** The sprint names of a team's header, at the start of each sprint (px from the end of the label). */
-  starts?: readonly { key: string; x: number; label: string; note?: string }[];
+  starts?: readonly {
+    key: string;
+    x: number;
+    label: string;
+    note?: string;
+    /** The count of people taking part, with its popup (045/FR-018). */
+    people?: SprintPeopleProps;
+  }[];
   lanes: readonly PeopleLaneModel[];
 }
 
@@ -404,6 +412,7 @@ export function PeopleBoard({
         <span key={st.key} className={s.start} style={{ left: LABEL_W + st.x + GAP }}>
           {st.label}
           {st.note && <span className={s.startNote}>{st.note}</span>}
+          {st.people && <SprintPeople {...st.people} />}
         </span>
       ))}
       {group.meters?.map((m) => (

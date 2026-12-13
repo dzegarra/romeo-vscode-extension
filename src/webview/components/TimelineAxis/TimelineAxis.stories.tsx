@@ -129,6 +129,45 @@ export const MergedCurrent: Story = {
   ),
 };
 
+// 046: two sprints of one name in different areas; the core gives them a unique label.
+const labelled = (id: string, label: string, start: string, finish: string): AxisIteration => ({
+  ...sprint(id, "Sprint 6", start, finish),
+  label,
+});
+
+/** Two sprints named "Sprint 6" in two areas, other dates: one bracket each, "R1 / Sprint 6" and "R2 / Sprint 6". */
+export const CollidingNames: Story = {
+  args,
+  render: () => (
+    <Frame
+      axis={build([
+        labelled("1", "R1 / Sprint 6", "2026-11-16", "2026-11-27"),
+        labelled("2", "R2 / Sprint 6", "2026-11-17", "2026-11-27"),
+      ])}
+      dayWidth={58}
+    />
+  ),
+};
+
+/** The same two sprints on the same dates, merged: one bracket "Sprint 6"; the tooltip names "R1 / Sprint 6" and "R2 / Sprint 6". */
+export const CollidingNamesMerged: Story = {
+  args,
+  render: () => (
+    <Frame
+      axis={build(
+        [
+          labelled("1", "R1 / Sprint 6", "2026-11-16", "2026-11-27"),
+          labelled("2", "R2 / Sprint 6", "2026-11-16", "2026-11-27"),
+        ],
+        false,
+        undefined,
+        true,
+      )}
+      dayWidth={58}
+    />
+  ),
+};
+
 /** The setting off: the same sprints as stacked brackets, one lane each. */
 export const MergeOff: Story = {
   args,
