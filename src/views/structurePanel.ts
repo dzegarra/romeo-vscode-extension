@@ -5,13 +5,14 @@ import type { ViewMeasures } from "./viewMeasures";
 import {
   parseStructureMessage,
   type StructureHostMessage,
+  type StructureLinkTarget,
   type StructureMessage,
 } from "../webview/structureProtocol";
 
 // The project-structure panel (049): ONE reused editor tab, opened by `romeo-azdo.structure.open`,
 // a copy of the Glossary's (030). It does not import `vscode` (unit-tested in Node); the host file supplies
 // the real `WebviewPanel`. The page asks for its data with `ready` each time it is created (a
-// hidden page is destroyed). Messages are validated here; `refresh` and `openLink` go to `onMessage`.
+// hidden page is destroyed). Messages are validated here; `refresh` goes to `onMessage`, `openLink` to `openExternal` through `linkUrl`.
 
 export interface Disposable {
   dispose(): void;
@@ -42,6 +43,10 @@ export interface StructurePanelDeps {
   teamColours?: () => boolean;
   /** A validated page message other than `ready`. */
   onMessage?: (message: Exclude<StructureMessage, { type: "ready" }>) => void;
+  /** Opens a web address in the browser (the host: `vscode.env.openExternal`). */
+  openExternal?: (url: string) => void;
+  /** The web address of an `openLink` target, or undefined (signed out, no team id). */
+  linkUrl?: (target: StructureLinkTarget, teamId?: string) => string | undefined;
   /** The collector of "Developer: measure views" (037); absent: nothing is measured. */
   measures?: ViewMeasures;
 }
@@ -137,6 +142,11 @@ export class StructurePanel implements Disposable {
       this.ready = true;
       this.channel?.syncMeasure();
       this.update();
+      return;
+    }
+    if (m.type === "openLink") {
+      const url = this.deps.linkUrl?.(m.target, m.teamId);
+      if (url) this.deps.openExternal?.(url);
       return;
     }
     this.deps.onMessage?.(m);

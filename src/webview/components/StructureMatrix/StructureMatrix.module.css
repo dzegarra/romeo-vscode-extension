@@ -144,6 +144,11 @@
   background: var(--tc, var(--accent));
 }
 .head:hover,
+.head:focus-within,
+.head:has([data-open]) {
+  padding-right: calc(var(--space-2) + 24px); /* the "…" button never sits on the name */
+}
+.head:hover,
 .head:focus-visible {
   background: var(--raised-hover);
 }
@@ -190,7 +195,8 @@
   opacity: 0;
 }
 .head:hover .more,
-.head:focus-within .more {
+.head:focus-within .more,
+.more:has([data-open]) {
   opacity: 1;
 }
 

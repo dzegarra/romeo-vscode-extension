@@ -5,6 +5,7 @@ import {
   SidebarTabs,
   StructureMark,
   StructureMatrix,
+  TeamLinksMenu,
   ViewState,
 } from "../components";
 import { Glyph } from "../components/icons.tsx";
@@ -212,7 +213,8 @@ function StructurePage({
       </main>
     );
 
-  const link = (target: StructureLinkTarget) => send({ type: "openLink", target });
+  const link = (target: StructureLinkTarget, teamId?: string) =>
+    send({ type: "openLink", target, ...(teamId ? { teamId } : {}) });
   const loading = !model || section?.state === "loading";
   const noTeams = model !== undefined && model.teams.length === 0 && !loading;
   const failed = model ? unreadable(model.teams) : [];
@@ -245,6 +247,18 @@ function StructurePage({
         corner={tab === "iterations" ? "Iteration" : "Area"}
         mode={tab}
         teamColours={teamColours}
+        headerMenu={(team) => (
+          <TeamLinksMenu
+            teamName={team.name}
+            items={[
+              {
+                text: "Open team iterations in Azure DevOps",
+                onPick: () => link("teamIterations", team.id),
+              },
+              { text: "Open team areas in Azure DevOps", onPick: () => link("teamAreas", team.id) },
+            ]}
+          />
+        )}
         folded={folded}
         onToggle={(key, now) =>
           update((c) => {
@@ -290,13 +304,17 @@ function StructurePage({
               onChange={(v) => update({ onlyHints: v })}
             />
             <span className="st-sp" />
-            <Button
-              variant="ghost"
-              icon="external"
-              onClick={() => link(tab === "iterations" ? "projectIterations" : "projectAreas")}
-            >
-              {tab === "iterations" ? "Iteration settings" : "Area settings"}
-            </Button>
+            <span className="st-link">
+              <Button
+                variant="ghost"
+                icon="external"
+                onClick={() => link(tab === "iterations" ? "projectIterations" : "projectAreas")}
+              >
+                {tab === "iterations"
+                  ? "Open iterations in Azure DevOps"
+                  : "Open areas in Azure DevOps"}
+              </Button>
+            </span>
           </div>
           <Legend tab={tab} />
           {tab === "areas" && model && !model.areas.teamFieldIsArea ? (

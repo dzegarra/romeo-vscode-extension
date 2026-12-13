@@ -53,15 +53,15 @@
 
 **Goal**: links to the settings pages. **Independent Test**: each link opens the right page; after a change there, Refresh shows it.
 
-- [ ] T014 [US4] Check on the test organization the web addresses of the project's Iterations and Areas pages and of a team's Iterations and Areas pages; write them in `docs/azure-devops-api.md` as verified facts (constitution V) with the date and project. Build nothing before this is recorded.
-- [ ] T015 [US4] Create `src/core/structure/links.ts` (pure address builder from T014, tests with names needing encoding) and handle `openLink` in `structurePanel.ts` with the real opener supplied by the host (FR-014).
-- [ ] T016 [US4] [UI:variant] Team header menu and toolbar buttons "Open … in Azure DevOps" in `src/webview/structure/` and `StructureMatrix`. Stories. Reference: T004 board. Self-check: ui-check.
+- [x] T014 [US4] Check on the test organization the web addresses of the project's Iterations and Areas pages and of a team's Iterations and Areas pages; write them in `docs/azure-devops-api.md` as verified facts (constitution V) with the date and project. Build nothing before this is recorded.
+- [x] T015 [US4] Create `src/core/structure/links.ts` (pure address builder from T014, tests with names needing encoding) and handle `openLink` in `structurePanel.ts` with the real opener supplied by the host (FR-014).
+- [x] T016 [US4] [UI:variant] Team header menu and toolbar buttons "Open … in Azure DevOps" in `src/webview/structure/` and `StructureMatrix`. Stories. Reference: T004 board. Self-check: ui-check.
 
 ---
 
 ## Phase 6: Polish
 
-- [ ] T017 Docs: a short `docs/` entry or the existing command list gets the new command; READMEs of the two components; the Glossary or user guide, if one lists commands, names it.
+- [x] T017 Docs: a short `docs/` entry or the existing command list gets the new command; READMEs of the two components; the Glossary or user guide, if one lists commands, names it.
 - [ ] T018 Run the six Checks of plan.md on the test organization (four processes), count requests in the request log (SC-003), then `npm run check` once. Tick the tasks.
 
 ## Implement chats

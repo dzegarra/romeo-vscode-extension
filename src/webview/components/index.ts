@@ -341,3 +341,8 @@ export { SharedCapacity, type SharedCapacityProps } from "./SharedCapacity/Share
 export type { SharedModel, PersonRow } from "./SharedCapacity/model.ts";
 export { StructureMark, type StructureMarkProps } from "./StructureMark/StructureMark.tsx";
 export { StructureMatrix, type StructureMatrixProps } from "./StructureMatrix/StructureMatrix.tsx";
+export {
+  TeamLinksMenu,
+  type TeamLinksMenuItem,
+  type TeamLinksMenuProps,
+} from "./StructureMatrix/TeamLinksMenu.tsx";

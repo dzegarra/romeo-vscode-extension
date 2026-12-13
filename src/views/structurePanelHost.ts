@@ -24,3 +24,8 @@ export function createStructurePanel(extensionUri: vscode.Uri): () => StructureP
     return panel;
   };
 }
+
+/** Opens a web address in the browser. */
+export const openStructureLink = (url: string): void => {
+  void vscode.env.openExternal(vscode.Uri.parse(url));
+};

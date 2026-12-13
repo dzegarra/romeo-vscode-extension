@@ -56,4 +56,24 @@ describe("StructurePanel (049 T007)", () => {
     panel.setRefreshing(true);
     expect(fake.posted).toContainEqual({ type: "refreshing", on: true });
   });
+
+  it("opens the address of a validated openLink with the host's opener", async () => {
+    const fake = new FakePanel();
+    const opened: string[] = [];
+    const got: unknown[] = [];
+    const panel = new StructurePanel({
+      createPanel: () => fake,
+      linkUrl: (target, teamId) => (teamId ? `${target}:${teamId}` : target),
+      openExternal: (u) => opened.push(u),
+      onMessage: (m) => got.push(m),
+    });
+    panel.open();
+    fake.send({ type: "openLink", target: "projectAreas" });
+    fake.send({ type: "openLink", target: "teamIterations", teamId: "g1" });
+    fake.send({ type: "openLink", target: "teamIterations" }); // no teamId: dropped
+    fake.send({ type: "openLink", target: "nope" });
+    await Promise.resolve();
+    expect(opened).toEqual(["projectAreas", "teamIterations:g1"]);
+    expect(got).toEqual([]);
+  });
 });

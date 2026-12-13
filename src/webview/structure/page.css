@@ -46,6 +46,13 @@ body {
 .st-tools > * {
   line-height: 20px;
 }
+.st-link button {
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.st-link svg {
+  width: 14px;
+  height: 14px;
+}
 .st-toggle {
   display: inline-flex;
   align-items: center;

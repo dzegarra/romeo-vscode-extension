@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { MarkKind, TeamColumn, TreeRow } from "../../../core/structure/model.ts";
 import readme from "./README.md?raw";
 import { componentDocs, width } from "../storyFrames.tsx";
-import { Button } from "../Button/Button.tsx";
 import { StructureMatrix } from "./StructureMatrix.tsx";
+import { TeamLinksMenu } from "./TeamLinksMenu.tsx";
 
 const meta = {
   title: "Layout/StructureMatrix",
@@ -307,6 +307,24 @@ export const HeaderMenu: Story = {
     corner: "Iteration",
     teams: TEAMS,
     rows: ITERATIONS,
-    headerMenu: (t) => <Button variant="icon" icon="more" label={`${t.name} actions`} />,
+    headerMenu: (t) => <TeamLinksMenu teamName={t.name} items={ITEMS(t.name)} />,
+  },
+};
+
+const ITEMS = (_name: string) => [
+  { text: "Open team iterations in Azure DevOps", onPick: () => undefined },
+  { text: "Open team areas in Azure DevOps", onPick: () => undefined },
+];
+
+/** The menu of the first header, open. */
+export const HeaderMenuOpen: Story = {
+  args: {
+    corner: "Iteration",
+    teams: TEAMS,
+    rows: ITERATIONS,
+    maxHeight: 220,
+    headerMenu: (t) => (
+      <TeamLinksMenu teamName={t.name} items={ITEMS(t.name)} open={t.id === TEAMS[0]?.id} />
+    ),
   },
 };

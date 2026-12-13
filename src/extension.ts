@@ -145,7 +145,8 @@ import { createGlossaryPanel } from "./views/glossaryPanelHost";
 import { registerGlossaryCommand } from "./commands/glossary";
 import { StructureStore } from "./store/structureStore";
 import { StructurePanel } from "./views/structurePanel";
-import { createStructurePanel } from "./views/structurePanelHost";
+import { createStructurePanel, openStructureLink } from "./views/structurePanelHost";
+import { structureLinkUrl } from "./core/structure/links";
 import { registerStructureCommand } from "./commands/structure";
 import { createDetailsFlows } from "./views/detailsTargets";
 import {
@@ -2287,7 +2288,18 @@ export function activate(context: vscode.ExtensionContext): void {
         });
         structureStore.refresh();
       }
-      // openLink: TODO T015 (web addresses of the settings pages).
+    },
+    openExternal: openStructureLink,
+    linkUrl: (target, teamId) => {
+      const c = connection.ready?.connection;
+      return c
+        ? structureLinkUrl(
+            `https://dev.azure.com/${encodeURIComponent(c.org)}`,
+            c.project,
+            target,
+            teamId,
+          )
+        : undefined;
     },
   });
   context.subscriptions.push(
