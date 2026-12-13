@@ -54,7 +54,7 @@ export function PieceCard({
                 Capacity
               </Row>
               <Row op="+" value={`${round1(p.done + p.inProgress + p.notStarted)}${unit}`}>
-                Work
+                Work planned
               </Row>
             </div>
           </div>
@@ -86,7 +86,7 @@ export function PieceCard({
               : `${round1(work)}${unit}`
           }
         >
-          Work
+          Work planned
         </Row>
       </Section>
     </div>

@@ -343,7 +343,7 @@ export const SkillBarEstimatesTotal: Story = {
 export const PieceTwoSprints: Story = {
   args: {
     sprintName: "",
-    when: "Jan 18 – Jan 22 · 5 working days",
+    when: "Piece: Jan 18 – Jan 22 · 5 working days",
     meter: { planned: 30.4, inProgress: 13.8, capacity: 39.6, unit: "h" },
     piece: {
       person: "You",
@@ -379,7 +379,7 @@ export const PieceTwoSprints: Story = {
 export const PieceWithoutCapacity: Story = {
   args: {
     sprintName: "",
-    when: "Jan 25 – Jan 29 · 5 working days",
+    when: "Piece: Jan 25 – Jan 29 · 5 working days",
     meter: { planned: 18, inProgress: 6, capacity: 16, unit: "h" },
     piece: {
       person: "You",

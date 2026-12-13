@@ -1088,7 +1088,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
             mode,
             units,
             sprintName: "",
-            when: `${monthDay(piece.start)} – ${monthDay(piece.end)} · ${String(workingDaysBetween(piece.start, piece.end))} working days`,
+            when: `Piece: ${monthDay(piece.start)} – ${monthDay(piece.end)} · ${String(workingDaysBetween(piece.start, piece.end))} working days`,
             activities: capacity?.activities ?? [],
             piece: { person: section.name, parts: piece.parts },
           }));
