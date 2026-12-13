@@ -35,8 +35,6 @@ export interface ProjectCapacity {
   estimateField?: string;
   conversion: Conversion;
   activityRules: ActivityRule[];
-  /** Person keys (as the capacity people and assignee keys) the managers left out of the board; none when empty. */
-  hiddenPeople?: string[];
   /** None: hours. */
   timeUnit?: TimeUnit;
   /** None: the default of the estimate field (`units.ts`). */
@@ -101,21 +99,6 @@ export function cleanActivityRule(raw: unknown): ActivityRule | undefined {
   };
 }
 
-const MAX_HIDDEN = 500;
-const MAX_KEY = 256;
-
-/** The hidden people: text keys, trimmed, once each, in order; anything else is dropped. */
-export function cleanHiddenPeople(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  const out: string[] = [];
-  for (const v of raw) {
-    const key = text(v);
-    if (key && key.length <= MAX_KEY && !out.includes(key)) out.push(key);
-    if (out.length >= MAX_HIDDEN) break;
-  }
-  return out;
-}
-
 const MAX_PLURAL = 20;
 const MAX_SHORT = 6;
 
@@ -136,7 +119,6 @@ export function readCapacitySettings(raw: unknown, projectKey: string): ProjectC
     ? entry.activityRules.map(cleanActivityRule).filter((r): r is ActivityRule => r !== undefined)
     : [];
   const estimateField = text(entry.estimateField);
-  const hiddenPeople = cleanHiddenPeople(entry.hiddenPeople);
   const timeUnit = entry.timeUnit === "days" ? "days" : undefined;
   const estimateUnit = cleanEstimateUnit(entry.estimateUnit);
   const dailyTarget = positive(entry.dailyTarget, 0) || undefined;
@@ -145,7 +127,6 @@ export function readCapacitySettings(raw: unknown, projectKey: string): ProjectC
     ...(estimateField ? { estimateField } : {}),
     conversion: cleanConversion(entry.conversion),
     activityRules,
-    ...(hiddenPeople.length ? { hiddenPeople } : {}),
     ...(timeUnit ? { timeUnit } : {}),
     ...(estimateUnit ? { estimateUnit } : {}),
     ...(dailyTarget ? { dailyTarget } : {}),

@@ -65,20 +65,6 @@ describe("readCapacitySettings", () => {
     expect(readCapacitySettings("junk", KEY).activityRules).toEqual([]);
   });
 
-  it("cleans hiddenPeople: text keys, trimmed, once each; none when empty", () => {
-    const got = readCapacitySettings(
-      { [KEY]: { hiddenPeople: [" a@x.com ", "a@x.com", "", 3, null, "id-2"] } },
-      KEY,
-    );
-    expect(got.hiddenPeople).toEqual(["a@x.com", "id-2"]);
-    expect(readCapacitySettings({ [KEY]: { hiddenPeople: "junk" } }, KEY).hiddenPeople).toBe(
-      undefined,
-    );
-    expect(readCapacitySettings({ [KEY]: { hiddenPeople: [] } }, KEY)).not.toHaveProperty(
-      "hiddenPeople",
-    );
-  });
-
   it("the shared settings fall back to Ctrl when invalid (045/FR-021)", () => {
     expect(cleanSharedSettings(undefined)).toEqual({ repeatModifier: "ctrl" });
     expect(cleanSharedSettings("shift")).toEqual({ repeatModifier: "shift" });

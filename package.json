@@ -1844,7 +1844,7 @@
             "default": {},
             "scope": "window",
             "order": 8,
-            "markdownDescription": "The capacity settings of the planner, by project (`organization/project`): `mode` (`taskHours` or `pbiEstimates`; none: the capacity features are off), `estimateField`, `conversion`, `activityRules`, `timeUnit` (`hours` or `days`; none: hours), `estimateUnit` (`{ plural, short? }`: the name of the estimate; none: from the estimate field), `dailyTarget` (per day a person is expected to be planned, in the time unit; none: 8 hours or 1 day) and `hiddenPeople` (person keys left out of the Capacity planner: team members who need no planning; a person who still has items in the release stays). Written by the Capacity settings screen of the planner."
+            "markdownDescription": "The capacity settings of the planner, by project (`organization/project`): `mode` (`taskHours` or `pbiEstimates`; none: the capacity features are off), `estimateField`, `conversion`, `activityRules`, `timeUnit` (`hours` or `days`; none: hours), `estimateUnit` (`{ plural, short? }`: the name of the estimate; none: from the estimate field) and `dailyTarget` (per day a person is expected to be planned, in the time unit; none: 8 hours or 1 day). Written by the Capacity settings screen of the planner."
           },
           "romeo-azdo.planner.repeatModifier": {
             "type": "string",

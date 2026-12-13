@@ -494,19 +494,6 @@ describe("plannerFeatureHandler", () => {
     });
   });
 
-  it("hiddenPeople: saves the list at once, no answer, no lock needed (035)", async () => {
-    const saveHiddenPeople = vi.fn(async () => undefined);
-    const handle = plannerFeatureHandler({
-      store: { state: {} } as never,
-      pickRelease: () => Promise.resolve(undefined),
-      setEpicColour: () => undefined,
-      openItem: () => undefined,
-      saveHiddenPeople,
-    });
-    await handle({ type: "hiddenPeople", people: ["a@x.com", "id-2"] });
-    expect(saveHiddenPeople).toHaveBeenCalledWith(["a@x.com", "id-2"]);
-  });
-
   it("refresh asks the store to read again (the plan and the capacity)", async () => {
     const refresh = vi.fn(async () => undefined);
     const handle = plannerFeatureHandler({

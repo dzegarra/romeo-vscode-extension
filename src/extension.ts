@@ -133,7 +133,6 @@ import {
   openPlannerItem,
   pickPlannerRelease,
   saveCapacitySettings,
-  saveHiddenPeople,
   saveEpicColour,
 } from "./views/plannerPanelHost";
 import { registerCapacityPlannerCommand, registerPlannerCommand } from "./commands/planner";
@@ -2028,10 +2027,6 @@ export function activate(context: vscode.ExtensionContext): void {
     saveCapacity: (value) => {
       const c = connection.ready?.connection;
       return c ? saveCapacitySettings(`${c.org}/${c.project}`, value) : undefined;
-    },
-    saveHiddenPeople: (people) => {
-      const c = connection.ready?.connection;
-      return c ? saveHiddenPeople(`${c.org}/${c.project}`, people) : undefined;
     },
   });
   // The Release planner and the Capacity planner (035) are two panels of one store and one writer, each with its own

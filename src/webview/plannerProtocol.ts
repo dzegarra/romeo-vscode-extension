@@ -397,11 +397,6 @@ export type PlannerMessage =
   | { type: "cancelApply" }
   /** The capacity dialog saves the settings of the project (035/FR-005); the host answers `capacitySettingsResult`. */
   | { type: "capacitySettings"; value: ProjectCapacity }
-  /**
-   * The people filter of the Capacity planner (035): the person keys left out of the board, saved at once to the
-   * project's `hiddenPeople` (no lock: a setting, not an Azure DevOps write). The page sends the whole list.
-   */
-  | { type: "hiddenPeople"; people: string[] }
   /** An activity rule of this source is being edited: the host reads its known values (035/FR-020); `field` for a Field rule. */
   | { type: "ruleValues"; source: ActivityRuleSource; field?: string }
   /** The activity rules being edited (not saved): the host counts the items they give no activity (035/FR-011). */
@@ -424,8 +419,6 @@ export const MAX_LIST = 200;
  */
 const MAX_PERIOD_HOURS = 1000;
 const MAX_COLOUR = 32;
-const MAX_HIDDEN = 500;
-const MAX_HIDDEN_KEY = 256;
 const MAX_DAY = 1_000_000;
 
 const isKey = (v: unknown): v is string => typeof v === "string" && v !== "" && v.length <= MAX_ID;
@@ -625,14 +618,6 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
         seq,
         rules: readCapacitySettings({ k: { activityRules: rules } }, "k").activityRules,
       };
-    }
-    case "hiddenPeople": {
-      const people = o["people"];
-      return Array.isArray(people) &&
-        people.length <= MAX_HIDDEN &&
-        people.every((k) => typeof k === "string" && k.trim() !== "" && k.length <= MAX_HIDDEN_KEY)
-        ? { type: "hiddenPeople", people: [...new Set((people as string[]).map((k) => k.trim()))] }
-        : undefined;
     }
     case "capacitySettings": {
       const v = o["value"];

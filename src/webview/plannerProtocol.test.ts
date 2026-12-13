@@ -171,22 +171,6 @@ describe("Capacity planner messages (035)", () => {
     ).toBeUndefined();
   });
 
-  it("hiddenPeople: a list of person keys, trimmed and once each", () => {
-    expect(
-      parsePlannerMessage({ type: "hiddenPeople", people: [" a@x.com ", "a@x.com", "b"] }),
-    ).toEqual({
-      type: "hiddenPeople",
-      people: ["a@x.com", "b"],
-    });
-    expect(parsePlannerMessage({ type: "hiddenPeople", people: [] })).toEqual({
-      type: "hiddenPeople",
-      people: [],
-    });
-    expect(parsePlannerMessage({ type: "hiddenPeople", people: [1] })).toBeUndefined();
-    expect(parsePlannerMessage({ type: "hiddenPeople", people: [""] })).toBeUndefined();
-    expect(parsePlannerMessage({ type: "hiddenPeople" })).toBeUndefined();
-  });
-
   it("opens the Capacity page of a team and sprint", () => {
     expect(
       parsePlannerMessage({ type: "openCapacityPage", team: "Team A", sprint: "Proj\\Sprint 1" }),

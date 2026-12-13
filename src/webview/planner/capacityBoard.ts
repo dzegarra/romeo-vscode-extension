@@ -96,8 +96,6 @@ export interface CapacityBoardInput {
   plan: PlanSnapshot;
   capacity?: CapacityData;
   grouping: "team" | "person";
-  /** Person keys the managers left out; one with items in the release keeps the lane. */
-  hiddenPeople?: ReadonlySet<string>;
   today: Day;
   /** The lanes shown whole (all their cards). */
   open: ReadonlySet<string>;
@@ -222,21 +220,6 @@ const asPast = (m: LoadMeterModel): LoadMeterModel => {
   return { ...rest, past: true };
 };
 
-/** Every person the board knows: the Capacity pages' members and the release's assignees, by name. */
-export function knownPeople(
-  plan: PlanSnapshot,
-  capacity: CapacityData | undefined,
-): { key: string; name: string; signIn?: string }[] {
-  const out = new Map<string, { key: string; name: string; signIn?: string }>();
-  for (const p of capacity?.people ?? []) out.set(p.key, p);
-  for (const i of plan.items)
-    if (i.assignee && !out.has(i.assignee.key))
-      out.set(i.assignee.key, { key: i.assignee.key, name: i.assignee.name });
-  for (const a of capacity?.availability ?? [])
-    if (!out.has(a.person)) out.set(a.person, { key: a.person, name: a.person });
-  return [...out.values()].sort((x, y) => x.name.localeCompare(y.name));
-}
-
 /** The Capacity planner's board from the plan and the capacity reads. */
 export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardModel {
   const { plan, capacity, grouping, today } = input;
@@ -360,14 +343,6 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           .map(([key, name]) => ({ key, name, teams: [], activities: {} })),
       ),
     cards,
-    // A hidden person keeps the lane while a card or a Task of the release is theirs: no item may vanish.
-    ...(input.hiddenPeople?.size
-      ? {
-          hidden: new Set(
-            [...input.hiddenPeople].filter((k) => !loads.some((l) => l.item.assignee === k)),
-          ),
-        }
-      : {}),
   };
 
   // Meters.

@@ -17,15 +17,10 @@ const of = (messages: PlannerHostMessage[]) => {
   const { type: _t, ...data } = capacity;
   return { plan: planModelOf(messages).plan, capacity: data as CapacityData };
 };
-const build = (
-  messages: PlannerHostMessage[],
-  grouping: "team" | "person" = "team",
-  hiddenPeople?: ReadonlySet<string>,
-) =>
+const build = (messages: PlannerHostMessage[], grouping: "team" | "person" = "team") =>
   buildCapacityBoard({
     ...of(messages),
     grouping,
-    ...(hiddenPeople ? { hiddenPeople } : {}),
     today: TODAY,
     open: new Set(),
     unassignedOpen: false,
@@ -178,27 +173,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     const ids = un?.lanes.flatMap((l) => l.cells.flatMap((c) => c.items.map((i) => i.id))) ?? [];
     expect(ids.sort((a, b) => a - b)).toEqual([1219, 1310]);
     expect(board.axisRows[0]?.columns[0]?.label).toBe("Merged 0");
-  });
-
-  it("hidden people leave the board, unless an item of the release is theirs", () => {
-    const lanes = (b: ReturnType<typeof build>) =>
-      b.groups.flatMap((g) => g.lanes).filter((l) => l.key.startsWith("person|"));
-    const all = lanes(build(CAPACITY_BY_TEAM_TASK_HOURS, "team"));
-    expect(all.length).toBeGreaterThan(1);
-    const personOf = (l: { key: string }) => l.key.split("|")[2] ?? "";
-    const keys = new Set(all.map(personOf));
-    const { plan, capacity } = of(CAPACITY_BY_TEAM_TASK_HOURS);
-    const owners = new Set([
-      ...plan.items.flatMap((i) => (i.assignee ? [i.assignee.key] : [])),
-      ...(capacity?.loads ?? []).flatMap((l) => (l.item.assignee ? [l.item.assignee] : [])),
-    ]);
-    const idle = [...keys].filter((k) => !owners.has(k));
-    const busy = [...keys].filter((k) => owners.has(k));
-    expect(idle.length).toBeGreaterThan(0);
-    const hidden = lanes(build(CAPACITY_BY_TEAM_TASK_HOURS, "team", new Set([...idle, ...busy])));
-    const left = new Set(hidden.map(personOf));
-    for (const k of idle) expect(left.has(k)).toBe(false);
-    for (const k of busy) expect(left.has(k)).toBe(true);
   });
 
   it("the Unassigned lanes and the pool lanes carry their cards, and the counts agree", () => {

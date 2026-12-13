@@ -1,10 +1,5 @@
-import type {
-  PeoplePicker as PeoplePickerModel,
-  PickerPerson,
-} from "../../../core/timeline/types.ts";
 import { Button } from "../Button/Button.tsx";
 import { EditLockButton } from "../EditLockButton/EditLockButton.tsx";
-import { PeoplePicker } from "../PeoplePicker/PeoplePicker.tsx";
 import { RefreshButton } from "../RefreshButton/RefreshButton.tsx";
 import { cx } from "../cx.ts";
 import s from "./CapacityHeader.module.css";
@@ -31,15 +26,6 @@ export interface CapacityHeaderProps {
   unmatchedRules?: number;
   /** Teams whose velocity has no value yet. */
   noVelocity?: readonly string[];
-  /**
-   * The people filter (the Whole team control): `count` is the people shown, a person is `chosen` when shown. Drawn when
-   * given; ticks save at once through `onTogglePerson`, `onShowEveryone` shows everyone again.
-   */
-  people?: PeoplePickerModel;
-  peopleOpen?: boolean;
-  onPeopleOpen?: (open: boolean) => void;
-  onTogglePerson?: (person: PickerPerson) => void;
-  onShowEveryone?: () => void;
   /** A load is running (the plan or the capacity): Refresh turns. */
   loading?: boolean;
   /** Everything is the host's latest: "Up to date" is written next to Refresh. */
@@ -78,7 +64,7 @@ const SWITCH: readonly { value: CapacityGrouping; text: string }[] = [
 ];
 
 /**
- * The header of the Capacity planner: its title, the By team | By person switch, the people filter, the warnings the
+ * The header of the Capacity planner: its title, the By team | By person switch, the warnings the
  * board cannot show on its own, the lock, Refresh, how capacity is counted and the Capacity settings button. Off: a prompt to choose how the project counts capacity.
  */
 export function CapacityHeader({
@@ -92,11 +78,6 @@ export function CapacityHeader({
   assignedOutsideTip,
   unmatchedRules = 0,
   noVelocity = [],
-  people,
-  peopleOpen = false,
-  onPeopleOpen,
-  onTogglePerson,
-  onShowEveryone,
   loading = false,
   upToDate = false,
   onRefresh,
@@ -128,18 +109,6 @@ export function CapacityHeader({
             </button>
           ))}
         </span>
-        {people && !shared && (
-          <PeoplePicker
-            picker={people}
-            open={peopleOpen}
-            onOpenChange={onPeopleOpen}
-            onTogglePerson={onTogglePerson}
-            onClear={onShowEveryone}
-            clearLabel="Show everyone"
-            clearDisabled={people.people.every((p) => p.chosen)}
-            emptyText="Nobody to choose: no person has capacity or an item in this release."
-          />
-        )}
         <span className={s.fill} />
         {!shared && !off && grouping === "person" && unassigned > 0 && (
           <span className={s.warn} role="status">

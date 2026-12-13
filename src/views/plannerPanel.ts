@@ -426,8 +426,6 @@ export interface PlannerFeatureDeps {
     Partial<Pick<PlannerStore, "checkCapacity" | "ruleValues" | "unmatchedFor">>;
   /** Writes `romeo-azdo.planner.capacity` for the current project (not an Azure DevOps write: no lock). */
   saveCapacity?: (value: ProjectCapacity) => PromiseLike<void> | void;
-  /** Writes `hiddenPeople` of the current project's entry (the Capacity planner's people filter); no lock. */
-  saveHiddenPeople?: (people: string[]) => PromiseLike<void> | void;
   /** The Release planner's button: opens the Capacity planner (035). */
   openCapacityPlanner?: () => void;
   /** The Apply dialog's "Open Changes": shows the Release planner with its Changes log. */
@@ -553,9 +551,6 @@ export function plannerFeatureHandler(
         });
         return;
       }
-      case "hiddenPeople":
-        await deps.saveHiddenPeople?.(m.people);
-        return;
       case "capacitySettings": {
         const reason = await store.checkCapacity?.(m.value);
         if (reason) {
