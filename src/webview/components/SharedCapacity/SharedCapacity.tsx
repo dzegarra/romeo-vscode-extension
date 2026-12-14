@@ -1539,12 +1539,11 @@ function OffEditor({
   );
 }
 
-/** The exact-hours card's usual width, the step between days in its chart, the room kept for the chart's
- * "8 h" label and what the card adds around the chart (its padding and border, the chart box's padding). */
+/** The exact-hours card's width (a long sprint's chart scrolls inside it), the step between days in its chart and
+ * the room kept for the chart's "8 h" label. */
 const EXACT_W = 340;
 const DAY_STEP = 14;
 const LABEL_ROOM = 26;
-const EXACT_CHROME = 2 * 12 + 2 + 2 * 8;
 
 /**
  * The exact-hours card of a team sprint's bar (045/FR-008): every activity as a small field (typing adds it, empty or
@@ -1632,11 +1631,11 @@ export function ExactCard({
     else runs.push({ first: d.day, last: d.day, total: t, start: monday });
   });
   /** The chart is as wide as the sprint's days (a step each, a small gap between weeks) plus the target label;
-   * a long sprint widens the card past its usual 340 px. */
+   * the card keeps its 340 px and a long sprint's chart scrolls inside it. */
   const chartW =
     Math.round((shown.length + 0.4 * Math.max(0, weekOf[weekOf.length - 1] ?? 0)) * DAY_STEP) +
     LABEL_ROOM;
-  const cardW = Math.max(EXACT_W, chartW + EXACT_CHROME);
+  const cardW = EXACT_W;
   // Below the lane, and above it where it would pass the bottom of the view (and there is room above).
   const node = useRef<HTMLDivElement>(null);
   const [above, setAbove] = useState(false);

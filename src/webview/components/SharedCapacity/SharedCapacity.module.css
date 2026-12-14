@@ -950,6 +950,9 @@
 }
 .dz {
   align-self: flex-start;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: auto;
   padding: 8px;
   border-radius: var(--radius-sm);
   background: var(--sunken);
