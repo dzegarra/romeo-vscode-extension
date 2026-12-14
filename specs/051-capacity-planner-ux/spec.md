@@ -111,8 +111,8 @@ The lead changes hours, days off and who takes part in Members capacity, and eac
 
 **Folding (US1, US2)**
 
-- **FR-001**: By team, each activity group's header row (the "No activity" group included) folds and unfolds with a click or Enter/Space on it. Folded: its person and pool lanes hide; the header row, its name, its counts and its bars stay.
-- **FR-002**: By person, each person's row folds and unfolds the same way. Folded: their team lanes hide; their row and its meters stay. The Unassigned section keeps its own Show/Hide (035).
+- **FR-001**: By team, each activity group's header row (the "No activity" group included) folds and unfolds with a click anywhere in the row (not on its bars' own controls) or Enter/Space on its label. Folded: its person and pool lanes hide; the header row, its name, its counts and its bars stay.
+- **FR-002**: By person, each person's row folds and unfolds the same way (a click anywhere in the row). Folded: their team lanes hide; their row and its meters stay. The Unassigned section keeps its own Show/Hide (035).
 - **FR-003**: Folds are remembered per workspace on this computer, with the planner's other options such as the view switch (never in settings, 045 decision 3): By team, by team and activity; By person, by person. They survive closing the planner and restarting VS Code. Default: everything unfolded. Folding hides rows only: no number, meter or count changes, and no request.
 - **FR-004**: The existing "open row" (all cards of a lane, "Show less") and the corner's fold-all icon keep acting on cards only; they neither fold nor unfold groups.
 
@@ -122,7 +122,7 @@ The lead changes hours, days off and who takes part in Members capacity, and eac
 
 **Team column (US4)**
 
-- **FR-006**: By team, the team header row goes; each team is a cell of a first column, left of the lane labels, spanning every row of the team (activity groups, people, pools), as the Release planner's team lanes (032). It shows the team badge, the name and the people count; it sticks at the left while scrolling across and keeps the name visible while scrolling down through the team. The sprint info of the old header row (team sprint name, "N of M days left" on the current sprint, the people count and popup with Add, 045/FR-018) stays available where the approved board puts it.
+- **FR-006**: By team, the team header row goes; each team is a cell of a first column, left of the lane labels, spanning every row of the team (activity groups, people, pools), as the Release planner's team lanes (032). It shows the team badge, the name and the people count; it sticks at the left while scrolling across and keeps the name visible while scrolling down through the team. The sprint info of the old header row moves to a "Team sprints" line, the team's first row, which sticks with the team cell: each team sprint's name, "N days left" on the current sprint ("N of M working days left" on hover), and the people count with its popup with Add (045/FR-018). The team column is 112 px; names take up to 2 lines. A long sprint name ends in an ellipsis before it reaches the other elements of its cell (here and in the axis header).
 
 **Scroll (US5)**
 

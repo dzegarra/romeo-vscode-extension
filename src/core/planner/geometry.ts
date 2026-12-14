@@ -7,6 +7,8 @@ export type { Day };
 
 /** Width of the fixed lane labels, in pixels */
 export const LABEL_W = 200;
+/** Width of the Capacity planner's team column (By team): the team's cell, left of the lane labels (051/FR-006) */
+export const TEAM_COL_W = 112;
 /** Height of the axis row */
 export const AXIS_H = 56;
 /** Space either side of a card inside its days, by level: nested borders step in and never touch (PLANNER-31) */

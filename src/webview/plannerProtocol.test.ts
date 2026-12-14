@@ -171,6 +171,20 @@ describe("Capacity planner messages (035)", () => {
     ).toBeUndefined();
   });
 
+  it("keeps the folded lists as options (051)", () => {
+    const ok = { type: "setOptions", options: [{ name: "foldedPeople", value: ["a", "b"] }] };
+    expect(parsePlannerMessage(ok)).toEqual(ok);
+    const acts = { type: "setOptions", options: [{ name: "foldedActivities", value: [] }] };
+    expect(parsePlannerMessage(acts)).toEqual(acts);
+    const bad = (value: unknown) =>
+      parsePlannerMessage({ type: "setOptions", options: [{ name: "foldedActivities", value }] });
+    expect(bad("a")).toBeUndefined();
+    expect(bad([1])).toBeUndefined();
+    expect(bad([""])).toBeUndefined();
+    expect(bad(Array.from({ length: 500 }, (_, i) => `k${i}`))).toBeDefined();
+    expect(bad(Array.from({ length: 501 }, (_, i) => `k${i}`))).toBeUndefined();
+  });
+
   it("opens the Capacity page of a team and sprint", () => {
     expect(
       parsePlannerMessage({ type: "openCapacityPage", team: "Team A", sprint: "Proj\\Sprint 1" }),

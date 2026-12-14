@@ -168,7 +168,10 @@ export type PlannerOption =
   /** The dotted Related lines between drawn cards (034, off by default). */
   | { name: "genericLinks"; value: boolean }
   /** The Capacity planner's grouping (035/FR-001): By team or By person. */
-  | { name: "grouping"; value: "team" | "person" };
+  | { name: "grouping"; value: "team" | "person" }
+  /** Folded groups and people of the Capacity planner (051). */
+  | { name: "foldedActivities"; value: string[] }
+  | { name: "foldedPeople"; value: string[] };
 
 export type PlannerOptionName = PlannerOption["name"];
 
@@ -193,6 +196,9 @@ export type PlanOptionValues = {
   genericLinks: boolean;
   /** The Capacity planner's grouping (035); the default is By team. */
   grouping?: "team" | "person";
+  /** Folded activity groups and people of the Capacity planner (051). */
+  foldedActivities?: string[];
+  foldedPeople?: string[];
 };
 
 /** One item of a load: a Task (Task hours) or a PBI (PBI estimates), in its team and sprint (035/FR-007). */
@@ -422,6 +428,9 @@ const MAX_COLOUR = 32;
 const MAX_DAY = 1_000_000;
 
 const isKey = (v: unknown): v is string => typeof v === "string" && v !== "" && v.length <= MAX_ID;
+/** A list of at most 500 keys (051 fold storage). */
+const isKeyList = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.length <= 500 && v.every(isKey);
 const isId = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v > 0;
 const isDay = (v: unknown): v is Day =>
   typeof v === "number" && Number.isInteger(v) && v >= -MAX_DAY && v <= MAX_DAY;
@@ -446,6 +455,9 @@ function parseOption(raw: unknown): PlannerOption | undefined {
       return typeof v === "boolean" ? { name: o["name"], value: v } : undefined;
     case "grouping":
       return v === "team" || v === "person" ? { name: "grouping", value: v } : undefined;
+    case "foldedActivities":
+    case "foldedPeople":
+      return isKeyList(v) ? { name: o["name"], value: v } : undefined;
     default:
       return undefined;
   }

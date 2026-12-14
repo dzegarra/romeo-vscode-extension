@@ -493,6 +493,8 @@ export function plannerFeatureHandler(
         for (const o of m.options) {
           if (o.name === "levels") change.levels = o.value;
           else if (o.name === "grouping") change.grouping = o.value;
+          else if (o.name === "foldedActivities") change.foldedActivities = o.value;
+          else if (o.name === "foldedPeople") change.foldedPeople = o.value;
           else change[o.name] = o.value;
         }
         return store.setOptions(change);

@@ -1,8 +1,10 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useMemo, useRef, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import type { Day } from "../../../core/planner/dates.ts";
-import { LABEL_W } from "../../../core/planner/geometry.ts";
+import { LABEL_W, TEAM_COL_W } from "../../../core/planner/geometry.ts";
+import { teamColour } from "../../../core/cards/teamInitials.ts";
 import { cx } from "../cx.ts";
+import { useTeamEntry } from "../../teamPalette.tsx";
 import { Glyph } from "../icons.tsx";
 import { LaneLabel, type LaneLabelProps } from "../LaneLabel/LaneLabel.tsx";
 import { BARE_METER_WIDTH, LoadMeter, type LoadMeterModel } from "../LoadMeter/LoadMeter.tsx";
@@ -29,6 +31,10 @@ export const PEOPLE_PX_PER_WEEK = 90;
 const GROUP_H = 32;
 /** A section's header row (a team By team, a person By person): taller, on a tint. */
 const SECTION_H = 40;
+/** The "Team sprints" line of a team cell (the section's row with a team column, 051/FR-006). */
+const SPRINTS_H = 24;
+/** A team shorter than this shows its badge and count on one line, no name (the badge's tooltip has it). */
+const SHORT_TEAM_H = 96;
 const PAD = 8;
 const METER_H = 16;
 const ITEM_H = 46;
@@ -74,6 +80,13 @@ export interface PeopleGroupModel {
   /** The name in amber (a group of people with no activity). */
   warn?: boolean;
   action?: { text: string; onClick: () => void };
+  /**
+   * Folding (051/FR-001): `onToggle` makes the header row a toggle (a click anywhere in it, Enter or Space on its label)
+   * with LaneLabel's caret; `folded` shows ▸ and the group's lanes are not built (the model carries none). `folded`
+   * without `onToggle`: nothing to fold, the caret's room stays so the name keeps its place.
+   */
+  folded?: boolean;
+  onToggle?: () => void;
   /** Left of the name: an avatar or a team badge. */
   lead?: ReactNode;
   /** The aggregate bars (thick) of the band, each over the span `x`, `w` (px from the end of the label). */
@@ -82,8 +95,12 @@ export interface PeopleGroupModel {
   starts?: readonly {
     key: string;
     x: number;
+    /** The sprint's width: a long name ends in an ellipsis before the days left and the people count. */
+    w?: number;
     label: string;
     note?: string;
+    /** The title of `note` ("7 of 10 working days left"). */
+    noteTitle?: string;
     /** The count of people taking part, with its popup (045/FR-018). */
     people?: SprintPeopleProps;
   }[];
@@ -117,6 +134,8 @@ export interface PeopleBoardLabels {
   showLess: string;
   foldAll: string;
   unfoldAll?: string;
+  /** The label of a team's first row (with a team column). Default "Team sprints". */
+  teamSprints?: string;
   loading: string;
 }
 
@@ -159,6 +178,12 @@ export interface PeopleBoardProps {
   /** Width of a column (px). */
   colW?: number;
   groups: readonly PeopleGroupModel[];
+  /**
+   * By team (051/FR-006): each `section` group is a cell of a column (`TEAM_COL_W`) left of the labels, spanning its
+   * groups, in the team colour, sticky left; its content sticks under the axis. The section's own row is the
+   * "Team sprints" line (the `starts`), sticky under the axis; the groups' headers stick under it.
+   */
+  teamColumn?: boolean;
   labels: PeopleBoardLabels;
   /** Loading: a skeleton. */
   loading?: boolean;
@@ -223,11 +248,14 @@ interface PlacedLane {
 }
 
 /** The bands of the layout, each lane placed: pure, from the groups. */
-function layoutBands(groups: readonly PeopleGroupModel[]): { bands: Band[]; height: number } {
+function layoutBands(
+  groups: readonly PeopleGroupModel[],
+  teamColumn: boolean,
+): { bands: Band[]; height: number } {
   let y = 0;
   const bands = groups.map((group): Band => {
     const top = y;
-    const bandH = group.section ? SECTION_H : GROUP_H;
+    const bandH = group.section ? (teamColumn ? SPRINTS_H : SECTION_H) : GROUP_H;
     y += bandH;
     const placed = group.lanes.map((lane) => {
       const box = place(lane, y);
@@ -241,6 +269,46 @@ function layoutBands(groups: readonly PeopleGroupModel[]): { bands: Band[]; heig
 
 const defaultOver = (meter: LoadMeterModel): string =>
   `${String(Math.round((meter.planned - meter.capacity) * 10) / 10)}d`;
+
+/**
+ * A team with a team column (051/FR-006): its cell in the team colour (--t, also the tint of its rows), badge, name
+ * (2 lines), people count; the content sticks under the axis. `children` are the team's rows.
+ */
+function TeamBand({
+  group,
+  stickyTop,
+  short,
+  width,
+  children,
+}: {
+  group: PeopleGroupModel;
+  stickyTop: number;
+  short: boolean;
+  width: number;
+  children: ReactNode;
+}) {
+  const entry = useTeamEntry(group.name);
+  const index = entry?.colour ?? teamColour(group.name);
+  const colour = entry?.override ?? `var(--team-${String(index)})`;
+  return (
+    <div
+      className={cx(s.band, s.teamBand)}
+      style={{ "--t": colour } as CSSProperties}
+      data-team={group.name}
+    >
+      <div className={s.teamCell}>
+        <div className={cx(s.teamInner, short && s.teamShort)} style={{ top: stickyTop }}>
+          <TeamBadge name={group.name} size="md" />
+          {!short && <span className={s.teamName}>{group.name}</span>}
+          {group.sub && <span className={s.teamCount}>{group.sub}</span>}
+        </div>
+      </div>
+      <div className={s.teamRows} style={{ width }}>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 /** The room of a lane: the tallest cell (meter, cards, "+N more"). */
 function place(lane: PeopleLaneModel, y: number): PlacedLane {
@@ -271,6 +339,7 @@ export function PeopleBoard({
   axisLabel = "",
   colW = 160,
   groups,
+  teamColumn = false,
   labels,
   loading,
   note,
@@ -291,7 +360,7 @@ export function PeopleBoard({
   const root = useRef<HTMLDivElement>(null);
   // A card given to another person changes lane (another parent): measured from the board.
   useMoveMotion(root, groups, moved, { fromRoot: true });
-  const { bands, height } = useMemo(() => layoutBands(groups), [groups]);
+  const { bands, height } = useMemo(() => layoutBands(groups, teamColumn), [groups, teamColumn]);
   // One virtual item per lane; the header row of its band is counted in the band's first lane.
   const flat = useMemo(() => {
     let carry = 0;
@@ -348,6 +417,8 @@ export function PeopleBoard({
       ...g.lanes.flatMap((lane) => lane.cells.map((c) => (c.x ?? c.col * colW) + (c.w ?? colW))),
     ]),
   ];
+  const off = teamColumn ? TEAM_COL_W : 0;
+  /** The rows of a team (labels and days); the team cell is `off` more at the left. */
   const width = LABEL_W + Math.max(...spanEnds);
   const anyOpen = groups.some((group) => group.lanes.some((lane) => lane.open));
   const hides = bands.some(({ placed }) =>
@@ -365,7 +436,7 @@ export function PeopleBoard({
         const meterH = cell.meter ? METER_H + GAP : 0;
         (shown.get(cell.col) ?? []).forEach((model, index) => {
           boxes.set(model.id, {
-            x: x + GAP,
+            x: off + x + GAP,
             y: top + PAD + meterH + index * (ITEM_H + GAP),
             w: cardW,
             h: ITEM_H,
@@ -377,7 +448,8 @@ export function PeopleBoard({
   const vars = {
     "--label-width": `${String(LABEL_W)}px`,
     "--axis-height": `${String(AXIS_H)}px`,
-    width,
+    "--team-col": `${String(off)}px`,
+    width: width + off,
   } as CSSProperties;
   const rows: readonly PeopleAxisRow[] = axisRows ?? [];
   const foldButton =
@@ -393,42 +465,105 @@ export function PeopleBoard({
       </button>
     ) : null;
   /** A header row, sticky under the axis (and under its section's header), then its lanes. */
-  const renderRail = ({ group, bandH }: Band, stickyTop: number): ReactNode => (
-    <div
-      className={cx(s.rail, group.section && s.sectionRow)}
-      style={{ top: stickyTop, height: bandH, width }}
-    >
-      <div className={s.group} style={{ height: bandH - 1 }}>
+  const renderRail = ({ group, bandH }: Band, stickyTop: number): ReactNode => {
+    const { onToggle, folded = false } = group;
+    const sprintsLine = teamColumn && group.section;
+    const text = sprintsLine ? (
+      <span className={s.sprintsLabel}>{labels.teamSprints ?? "Team sprints"}</span>
+    ) : (
+      <>
+        {onToggle ? (
+          <span className={s.caret} aria-hidden="true">
+            {folded ? "▸" : "▾"}
+          </span>
+        ) : (
+          group.folded !== undefined && <span className={s.caret} aria-hidden="true" />
+        )}
         {group.lead}
         <span className={cx(s.groupName, group.warn && s.warn)}>{group.name}</span>
         {group.sub && <span className={s.groupSub}>{group.sub}</span>}
-        {group.action && (
-          <button type="button" className={s.setActivities} onClick={group.action.onClick}>
-            {group.action.text}
-          </button>
+      </>
+    );
+    return (
+      <div
+        className={cx(
+          s.rail,
+          group.section && s.sectionRow,
+          sprintsLine && s.sprintsRow,
+          onToggle && s.foldable,
         )}
-      </div>
-      {group.starts?.map((st) => (
-        <span key={st.key} className={s.start} style={{ left: LABEL_W + st.x + GAP }}>
-          {st.label}
-          {st.note && <span className={s.startNote}>{st.note}</span>}
-          {st.people && <SprintPeople {...st.people} />}
-        </span>
-      ))}
-      {group.meters?.map((m) => (
-        <div
-          key={m.key}
-          className={s.bar}
-          style={{ left: LABEL_W + m.x + GAP, width: m.w - 2 * GAP }}
-        >
-          <LoadMeter
-            model={m.w - 2 * GAP < BARE_METER_WIDTH ? { ...m.meter, hideNumbers: true } : m.meter}
-            size="thick"
-          />
+        style={{ top: stickyTop, height: bandH, width }}
+        {...(onToggle
+          ? {
+              // A click anywhere in the row, except on the bars' own controls (hover cards) and buttons.
+              onClick: (e: MouseEvent<HTMLDivElement>) => {
+                if (
+                  e.target instanceof Element &&
+                  e.target.closest('button:not([data-fold]), a, [data-tip], [role="meter"]')
+                )
+                  return;
+                onToggle();
+              },
+            }
+          : {})}
+      >
+        <div className={s.group} style={{ height: bandH - 1 }}>
+          {onToggle ? (
+            <button
+              type="button"
+              data-fold=""
+              className={s.groupButton}
+              aria-expanded={!folded}
+              title="Click to fold or unfold the group"
+            >
+              {text}
+            </button>
+          ) : (
+            text
+          )}
+          {group.action && (
+            <button type="button" className={s.setActivities} onClick={group.action.onClick}>
+              {group.action.text}
+            </button>
+          )}
         </div>
-      ))}
-    </div>
-  );
+        {group.starts?.map((st) => (
+          <span
+            key={st.key}
+            className={cx(s.start, st.w !== undefined && s.startBox)}
+            style={{
+              left: LABEL_W + st.x + (st.w === undefined ? GAP : 0),
+              ...(st.w === undefined ? {} : { width: st.w }),
+            }}
+          >
+            <b className={s.startName}>{st.label}</b>
+            {st.note && (
+              <span className={s.startNote} title={st.noteTitle}>
+                {st.note}
+              </span>
+            )}
+            {st.people && (
+              <span className={s.startPeople}>
+                <SprintPeople {...st.people} />
+              </span>
+            )}
+          </span>
+        ))}
+        {group.meters?.map((m) => (
+          <div
+            key={m.key}
+            className={s.bar}
+            style={{ left: LABEL_W + m.x + GAP, width: m.w - 2 * GAP }}
+          >
+            <LoadMeter
+              model={m.w - 2 * GAP < BARE_METER_WIDTH ? { ...m.meter, hideNumbers: true } : m.meter}
+              size="thick"
+            />
+          </div>
+        ))}
+      </div>
+    );
+  };
   const renderLanes = ({ top: bandTop, bandH, placed }: Band): ReactNode => {
     const origin = bandTop + bandH;
     const lanesH = placed.reduce((n, p) => n + p.h + GAP_LANES, 0);
@@ -568,11 +703,28 @@ export function PeopleBoard({
   const bandMounted = ({ placed }: Band): boolean =>
     placed.length === 0 || placed.some((p) => mounted(p.lane.key));
   const axisH = rows.length > 0 ? rows.length * AXIS_H + DATE_H : AXIS_H;
+  /** The section's row, its own lanes and the groups after it. */
+  const renderRows = (band: Band, children: Band[]): ReactNode => (
+    <>
+      {renderRail(band, axisH)}
+      {renderLanes(band)}
+      {children.map((child) =>
+        bandMounted(child) ? (
+          <div key={child.group.key} className={s.band}>
+            {renderRail(child, axisH + band.bandH)}
+            {renderLanes(child)}
+          </div>
+        ) : (
+          <div key={child.group.key} style={{ height: bandHeight(child) }} />
+        ),
+      )}
+    </>
+  );
   return (
     <div ref={root} className={s.board} style={vars}>
       {rows.length === 0 ? (
         <div className={s.axis} style={{ height: AXIS_H }}>
-          <div className={s.corner} style={{ width: LABEL_W }}>
+          <div className={s.corner} style={{ width: LABEL_W + off }}>
             {foldButton}
           </div>
           {columns.map((column) => (
@@ -585,7 +737,7 @@ export function PeopleBoard({
         <div className={s.axisRows}>
           {rows.map((row) => (
             <div key={row.key} className={s.axis} style={{ height: AXIS_H }}>
-              <div className={cx(s.corner, s.badges)} style={{ width: LABEL_W }}>
+              <div className={cx(s.corner, s.badges)} style={{ width: LABEL_W + off }}>
                 {row.teams.map((team) => (
                   <TeamBadge key={team} name={team} size="sm" />
                 ))}
@@ -605,7 +757,7 @@ export function PeopleBoard({
             </div>
           ))}
           <div className={cx(s.axis, s.dateRow)} style={{ height: DATE_H }}>
-            <div className={s.corner} style={{ width: LABEL_W }}>
+            <div className={s.corner} style={{ width: LABEL_W + off }}>
               <span className={s.axisLabel}>{axisLabel}</span>
               <span className={s.cornerFold}>{foldButton}</span>
             </div>
@@ -624,20 +776,21 @@ export function PeopleBoard({
       <div className={s.body} style={{ height: height + PAD }}>
         {tree.map(({ band, children }) =>
           bandMounted(band) || children.some(bandMounted) ? (
-            <div key={band.group.key} className={s.band}>
-              {renderRail(band, axisH)}
-              {renderLanes(band)}
-              {children.map((child) =>
-                bandMounted(child) ? (
-                  <div key={child.group.key} className={s.band}>
-                    {renderRail(child, axisH + band.bandH)}
-                    {renderLanes(child)}
-                  </div>
-                ) : (
-                  <div key={child.group.key} style={{ height: bandHeight(child) }} />
-                ),
-              )}
-            </div>
+            teamColumn && band.group.section ? (
+              <TeamBand
+                key={band.group.key}
+                group={band.group}
+                stickyTop={axisH}
+                short={[band, ...children].reduce((n, b) => n + bandHeight(b), 0) < SHORT_TEAM_H}
+                width={width}
+              >
+                {renderRows(band, children)}
+              </TeamBand>
+            ) : (
+              <div key={band.group.key} className={s.band}>
+                {renderRows(band, children)}
+              </div>
+            )
           ) : (
             <div
               key={band.group.key}
@@ -649,12 +802,14 @@ export function PeopleBoard({
           // Ends at the last lane: the body has PAD below it
           <div style={{ position: "absolute", top: 0, left: 0, width: 0, height }}>
             <NowLine
-              x={LABEL_W + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7}
+              x={off + LABEL_W + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7}
               overCards
             />
           </div>
         )}
-        {overlay && <div className={s.overlay}>{overlay({ width, height, boxes })}</div>}
+        {overlay && (
+          <div className={s.overlay}>{overlay({ width: width + off, height, boxes })}</div>
+        )}
       </div>
     </div>
   );

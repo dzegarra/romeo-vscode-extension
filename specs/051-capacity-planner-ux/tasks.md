@@ -16,7 +16,7 @@ No setup: the stack and the files exist (plan Structure Decision).
 
 **Purpose**: the fold options that US1 and US2 both read.
 
-- [ ] T001 Add `foldedActivities` / `foldedPeople` to `PlannerOptions` in src/store/plannerStore.ts (kept in workspace storage like `grouping`) and to the `setOptions` validation in src/webview/plannerProtocol.ts (string lists, ≤ 500 keys each; plan Decisions "Fold storage"). Unit test the validation.
+- [x] T001 Add `foldedActivities` / `foldedPeople` to `PlannerOptions` in src/store/plannerStore.ts (kept in workspace storage like `grouping`) and to the `setOptions` validation in src/webview/plannerProtocol.ts (string lists, ≤ 500 keys each; plan Decisions "Fold storage"). Unit test the validation.
 
 **Checkpoint**: options round-trip host ↔ page.
 
@@ -28,9 +28,9 @@ No setup: the stack and the files exist (plan Structure Decision).
 
 **Independent Test**: spec US1.
 
-- [ ] T002 [US1] [UI:variant] Design `PeopleBoard` on the canvas with `/ui-design` (board "Capacity planner · teams and folds", dark, 300 px): fold toggle on group and section headers (US1, US2), team column and where the old header row's sprint info goes (US4), states of plan UI table. Owner approves; record the board link here. Blocks T003, T005, T007, T008.
-- [ ] T003 [US1] [UI:variant] Fold toggle on activity group headers in src/webview/components/PeopleBoard/ and `PeopleGroupModel.folded`/`onToggle` (reuse `LaneLabel`'s `onToggle`/`folded`); folded groups render only their header, lanes not built (plan "Fold vs open row"). Stories: folded/unfolded activity. Reference: T002's board. Self-check: ui-check
-- [ ] T004 [US1] Feed folds into src/webview/planner/capacityBoard.ts (`folded` input, keys `team|activity`, stale keys ignored, "No activity" group included, group with no lanes gets no toggle) and wire the toggle and `setOptions` in src/webview/planner/CapacityPlanner.tsx. Fold-all and "open row" stay cards-only (FR-004). Unit test the board model.
+- [x] T002 [US1] [UI:variant] Design `PeopleBoard` on the canvas with `/ui-design` (board "Capacity planner · teams and folds", dark, 300 px): fold toggle on group and section headers (US1, US2), team column and where the old header row's sprint info goes (US4), states of plan UI table. Owner approves; record the board link here. Blocks T003, T005, T007, T008. Approved 2026-12-14: folded into the boards "Capacity planner · By team" and "Capacity planner · By person, Off, pieces" on the Capacity planner page, note "approved-051-teams-folds" (https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL).
+- [x] T003 [US1] [UI:variant] Fold toggle on activity group headers in src/webview/components/PeopleBoard/ and `PeopleGroupModel.folded`/`onToggle` (reuse `LaneLabel`'s `onToggle`/`folded`); folded groups render only their header, lanes not built (plan "Fold vs open row"). Stories: folded/unfolded activity. Reference: T002's board. Self-check: ui-check
+- [x] T004 [US1] Feed folds into src/webview/planner/capacityBoard.ts (`folded` input, keys `team|activity`, stale keys ignored, "No activity" group included, group with no lanes gets no toggle) and wire the toggle and `setOptions` in src/webview/planner/CapacityPlanner.tsx. Fold-all and "open row" stay cards-only (FR-004). Unit test the board model.
 
 **Checkpoint**: US1 works and survives a restart.
 
@@ -42,8 +42,8 @@ No setup: the stack and the files exist (plan Structure Decision).
 
 **Independent Test**: spec US2.
 
-- [ ] T005 [US2] [UI:variant] Fold toggle on person section headers in src/webview/components/PeopleBoard/ (Unassigned keeps its Show/Hide). Stories: folded person. Reference: T002's board. Self-check: ui-check
-- [ ] T006 [US2] In src/webview/planner/capacityBoard.ts and CapacityPlanner.tsx: By person `folded` from `foldedPeople`; a folded person's row keeps its meters, lanes are not built (no drop target). Folds are per view (Assumptions). Unit test.
+- [x] T005 [US2] [UI:variant] Fold toggle on person section headers in src/webview/components/PeopleBoard/ (Unassigned keeps its Show/Hide). Stories: folded person. Reference: T002's board. Self-check: ui-check
+- [x] T006 [US2] In src/webview/planner/capacityBoard.ts and CapacityPlanner.tsx: By person `folded` from `foldedPeople`; a folded person's row keeps its meters, lanes are not built (no drop target). Folds are per view (Assumptions). Unit test.
 
 **Checkpoint**: US1 and US2 independent; By team unaffected by By person folds.
 
@@ -69,8 +69,8 @@ No setup: the stack and the files exist (plan Structure Decision).
 
 **Independent Test**: spec US4.
 
-- [ ] T010 [US4] Add `TEAM_COL_W` to src/core/planner/geometry.ts and the team-column model in src/webview/planner/capacityBoard.ts (each `section` group becomes a cell spanning its following groups; sprint info data kept in the model). Capacity Off: the cell spans the people. Unit test.
-- [ ] T011 [US4] [UI:variant] `teamColumn` mode in src/webview/components/PeopleBoard/: sticky cell (left and top), badge, name, people count, sprint info where T002's board puts it (team sprint name, days left, people popup with Add). Stories: tall team, capacity Off, loading, empty. Reference: T002's board and the Release planner's `TeamsBoard`. Self-check: ui-check
+- [x] T010 [US4] Add `TEAM_COL_W` to src/core/planner/geometry.ts and the team-column model in src/webview/planner/capacityBoard.ts (each `section` group becomes a cell spanning its following groups; sprint info data kept in the model). Capacity Off: the cell spans the people. Unit test.
+- [x] T011 [US4] [UI:variant] `teamColumn` mode in src/webview/components/PeopleBoard/: sticky cell (left and top), badge, name, people count, sprint info where T002's board puts it (team sprint name, days left, people popup with Add). Stories: tall team, capacity Off, loading, empty. Reference: T002's board and the Release planner's `TeamsBoard`. Self-check: ui-check
 
 **Checkpoint**: By team has no header rows.
 

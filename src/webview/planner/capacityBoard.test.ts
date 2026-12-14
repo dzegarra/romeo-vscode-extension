@@ -41,6 +41,37 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     expect(board.groups.some((g) => g.lanes.some((l) => l.pool))).toBe(true);
   });
 
+  it("team column (051/FR-006): By team only; the sprint info is on the section; Off has no people count", () => {
+    const withPeople = (messages: PlannerHostMessage[]) =>
+      messages.map((m) =>
+        m.type === "capacity"
+          ? {
+              ...m,
+              participation: ["Sprint 42", "Sprint 43"].map((sprint) => ({
+                teamId: "ta",
+                team: "Team A",
+                sprintId: sprint,
+                sprint,
+                taking: [{ person: "u2", hoursPerDay: 6 }],
+                notTaking: [],
+              })),
+            }
+          : m,
+      );
+    const board = build(withPeople(CAPACITY_BY_TEAM_ESTIMATES));
+    expect(board.teamColumn).toBe(true);
+    const team = board.groups.find((g) => g.name === "Team A");
+    expect(team?.section).toBe(true);
+    expect(team?.sub).toMatch(/people?$/);
+    expect(team?.starts?.length).toBeGreaterThan(0);
+    expect(team?.starts?.every((st) => st.w !== undefined && st.w > 0)).toBe(true);
+    expect(team?.starts?.some((st) => st.people)).toBe(true);
+    expect(build(CAPACITY_BY_TEAM_ESTIMATES, "person").teamColumn).toBe(false);
+    const off = build(CAPACITY_OFF).groups.filter((g) => g.section);
+    expect(off.length).toBeGreaterThan(0);
+    expect(off.flatMap((g) => g.starts ?? []).some((st) => st.people)).toBe(false);
+  });
+
   it("units (048): the estimate's short name in estimates, the time unit in Task hours", () => {
     const est = of(CAPACITY_BY_TEAM_ESTIMATES);
     const withUnits = (capacity: typeof est.capacity, units: CapacityUnits) =>
@@ -106,6 +137,76 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     expect(meter?.unit).toBe("h");
     expect(meter?.capacity).toBe(40);
     expect(meter?.done).toBe(6);
+  });
+
+  it("folds activity groups (051/FR-001): no lanes built, stale keys ignored, empty groups have no toggle", () => {
+    const plain = build(CAPACITY_BY_TEAM_TASK_HOURS);
+    const dev = plain.groups.find((g) => g.name === "Development");
+    expect(dev?.lanes.length).toBeGreaterThan(0);
+    expect(dev?.folded).toBe(false);
+    expect(dev?.onToggle).toBeDefined();
+    const toggled: string[] = [];
+    const board = buildCapacityBoard({
+      ...of(CAPACITY_BY_TEAM_TASK_HOURS),
+      grouping: "team",
+      today: TODAY,
+      open: new Set(),
+      unassignedOpen: false,
+      folded: new Set([dev?.key ?? "", "Gone team|Gone"]),
+      onToggleFold: (key) => toggled.push(key),
+    });
+    const folded = board.groups.find((g) => g.key === dev?.key);
+    expect(folded?.folded).toBe(true);
+    expect(folded?.lanes).toEqual([]);
+    expect(folded?.meters).toEqual(dev?.meters); // numbers do not change
+    expect(folded?.sub).toBe(dev?.sub);
+    expect(board.groups.filter((g) => g.folded)).toHaveLength(1);
+    // Folded lanes build no lane key and no drop lane.
+    for (const lane of dev?.lanes ?? []) expect(board.dropLanes.has(lane.key)).toBe(false);
+    folded?.onToggle?.();
+    expect(toggled).toEqual([dev?.key]);
+    // A group with no lanes has nothing to fold: folded is false, no toggle.
+    for (const g of plain.groups.filter((x) => !x.section && x.lanes.length === 0))
+      expect(g.onToggle).toBeUndefined();
+    expect(board.note).toBeUndefined();
+  });
+
+  it("folds people (051/FR-002, FR-003): meters stay, no lanes, per view", () => {
+    const base = {
+      ...of(CAPACITY_BY_PERSON),
+      grouping: "person" as const,
+      today: TODAY,
+      open: new Set<string>(),
+      unassignedOpen: false,
+    };
+    const plain = buildCapacityBoard(base);
+    const u2 = plain.groups.find((g) => g.name === "User 2");
+    expect(u2?.lanes.length).toBeGreaterThan(0);
+    expect(u2?.folded).toBe(false);
+    const toggled: string[] = [];
+    const board = buildCapacityBoard({
+      ...base,
+      folded: new Set(["User 2", "u2", "gone"]),
+      onToggleFold: (k) => toggled.push(k),
+    });
+    const f = board.groups.find((g) => g.name === "User 2");
+    expect(f?.folded).toBe(true);
+    expect(f?.lanes).toEqual([]);
+    expect(f?.meters).toEqual(u2?.meters);
+    for (const lane of u2?.lanes ?? []) expect(board.dropLanes.has(lane.key)).toBe(false);
+    f?.onToggle?.();
+    expect(toggled).toHaveLength(1);
+    expect(toggled[0]).not.toBe("");
+    // Another view's folds do not apply: By team ignores person keys.
+    const team = buildCapacityBoard({
+      ...of(CAPACITY_BY_TEAM_TASK_HOURS),
+      grouping: "team",
+      today: TODAY,
+      open: new Set(),
+      unassignedOpen: false,
+      folded: new Set(toggled),
+    });
+    expect(team.groups.some((g) => g.folded)).toBe(false);
   });
 
   it("By person: a section per person with the aggregate bar, Unassigned last", () => {
@@ -394,7 +495,8 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       const starts = hours().groups.find((g) => g.name === "Team A")?.starts ?? [];
       const notes = starts.map((s) => s.note);
       expect(notes.filter(Boolean)).toHaveLength(1);
-      expect(notes.find(Boolean)).toMatch(/^\d+ of 10 days left$/);
+      expect(notes.find(Boolean)).toMatch(/^\d+ days left$/);
+      expect(starts.find((s) => s.note)?.noteTitle).toMatch(/^\d+ of 10 working days left$/);
     });
   });
 

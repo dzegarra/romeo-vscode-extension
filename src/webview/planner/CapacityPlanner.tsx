@@ -34,6 +34,8 @@ const NO_OVERLAPS: readonly SprintOverlap[] = [];
 import { usePlannerWrite } from "./usePlannerWrite.ts";
 
 const send = (m: PlannerMessage): void => vsCodeApi().postMessage(m);
+/** The host keeps at most this many folded keys per list. */
+const MAX_FOLDED = 500;
 const NO_IDS: ReadonlySet<number> = new Set();
 /** The longest a pending mark waits for the plan that follows its write. */
 const MARK_WAIT_MS = 30_000;
@@ -174,7 +176,24 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     setMembers(value === "members");
     if (value !== "members") setOption({ name: "grouping", value });
   };
-  const setOption = (option: { name: "grouping"; value: "team" | "person" }) => {
+  // Folds are per view (051/FR-003): By team folds activity groups, By person folds people.
+  const foldName = grouping === "person" ? "foldedPeople" : "foldedActivities";
+  const foldedKeys = message?.options?.[foldName];
+  const folded = useMemo(() => new Set(foldedKeys ?? []), [foldedKeys]);
+  const toggleFold = useCallback(
+    (key: string): void => {
+      const next = new Set(folded);
+      if (!next.delete(key)) next.add(key);
+      // At most 500 keys, the oldest dropped, so the host's validation never rejects it.
+      setOption({ name: foldName, value: [...next].slice(-MAX_FOLDED) });
+    },
+    [folded, foldName],
+  );
+  const setOption = (
+    option:
+      | { name: "grouping"; value: "team" | "person" }
+      | { name: "foldedActivities" | "foldedPeople"; value: string[] },
+  ) => {
     send({ type: "setOptions", options: [option] });
     // Shown at once; the host's next plan has the kept value.
     setMessage((m) =>
@@ -195,6 +214,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             grouping,
             today,
             open,
+            folded,
+            onToggleFold: toggleFold,
             unassignedOpen,
             onToggleUnassigned: () => setUnassignedOpen((o) => !o),
             onOpenCapacityPage: (team, sprint) => send({ type: "openCapacityPage", team, sprint }),
@@ -202,7 +223,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             onJoin,
           })
         : undefined,
-    [plan, capacity, grouping, today, open, unassignedOpen, membership, onJoin],
+    [plan, capacity, grouping, today, open, folded, toggleFold, unassignedOpen, membership, onJoin],
   );
   // Dropping a card on a person's lane or a pool, or on its own lane (035/FR-015).
   const nameOf = useCallback(
@@ -404,6 +425,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               dates={board.axisDates}
               axisLabel={board.axisLabel}
               groups={board.groups}
+              teamColumn={board.teamColumn}
               labels={PEOPLE_LABELS}
               scroller={scroller}
               {...(board.note ? { note: board.note } : {})}
