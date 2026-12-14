@@ -57,7 +57,7 @@ No setup: the stack and the files exist (plan Structure Decision).
 
 - [ ] T007 [US3] [UI:variant] Design `LoadMeter` `fits` tone on the canvas with `/ui-design` (board "LoadMeter · fits": fits, over, nothing planned, past, estimated, no room). Owner approves; record the board link here. Blocks T009.
 - [ ] T008 [P] [US3] `fitsCapacity(model)` (plan Decisions "Green rule") as a pure helper with unit tests (0, = capacity, over, past, estimated, capacity 0, `neverOver`); set `fits` on By person meters (person pieces and their team lanes) in src/webview/planner/capacityBoard.ts.
-- [ ] T009 [US3] [UI:variant] `fits` tone in src/webview/components/LoadMeter/ (`--success` count). Stories for every state of T007. Rewrite 035/FR-004 in place to say when the count is green (FR-005). Reference: T007's board. Self-check: ui-check
+- [ ] T009 [US3] [UI:variant] `fits` tone in src/webview/components/LoadMeter/ (`--success` count). Stories for every state of T007. Reference: T007's board. Self-check: ui-check
 
 **Checkpoint**: By person colours as SC-002.
 
@@ -70,7 +70,7 @@ No setup: the stack and the files exist (plan Structure Decision).
 **Independent Test**: spec US4.
 
 - [ ] T010 [US4] Add `TEAM_COL_W` to src/core/planner/geometry.ts and the team-column model in src/webview/planner/capacityBoard.ts (each `section` group becomes a cell spanning its following groups; sprint info data kept in the model). Capacity Off: the cell spans the people. Unit test.
-- [ ] T011 [US4] [UI:variant] `teamColumn` mode in src/webview/components/PeopleBoard/: sticky cell (left and top), badge, name, people count, sprint info where T002's board puts it (team sprint name, days left, people popup with Add). Stories: tall team, capacity Off, loading, empty. Rewrite 045/FR-018 (and 035's By team header row, if it describes one) in place to the new place of the sprint info. Reference: T002's board and the Release planner's `TeamsBoard`. Self-check: ui-check
+- [ ] T011 [US4] [UI:variant] `teamColumn` mode in src/webview/components/PeopleBoard/: sticky cell (left and top), badge, name, people count, sprint info where T002's board puts it (team sprint name, days left, people popup with Add). Stories: tall team, capacity Off, loading, empty. Reference: T002's board and the Release planner's `TeamsBoard`. Self-check: ui-check
 
 **Checkpoint**: By team has no header rows.
 
@@ -101,7 +101,7 @@ No setup: the stack and the files exist (plan Structure Decision).
 - [ ] T017 [US6] src/store/sharedCapacity.ts `write()` replaces preview/confirm/cancel; src/views/plannerPanel.ts: `writeShared` in `isWrite` (lock-gated), `applyShared`/`confirmApply`/`cancelApply` go; after a write `capacityStore.hold()` then `plannerStore.rebuildCapacity()`, no reload; Undo of a capacity group does the same (FR-014). Add the `writeShared` / `sharedWritten` messages to src/webview/plannerProtocol.ts and drop `applyPreview`, `applyProgress`, `applyResult`, the Apply dialog's `openChanges`.
 - [ ] T018 [US6] src/webview/planner/useSharedCapacity.ts: write queue keyed `person|teamId|sprintId` / `person|daysOff` (1.5 s restart per step; exact-hours card flushes on Done; view switch, `pagehide`, hidden and the lock click flush; a key in flight queues its next edit), `base` per message, handle `sharedWritten` (written, conflict → bar takes `now`, failed → "not saved" + Retry; lock timeout with a queued edit → "not saved"). Apply/discard state goes. Unit test the queue.
 - [ ] T019 [US6] [UI:variant] src/webview/components/SharedCapacity/: `readOnly` from `write.locked` (disabled Add, Leave…, days-off editing, Copy, tooltip "Click Edit plan to change capacity"), bar write states (FR-012), Copy on the days-off warning (FR-009). Stories: locked, writing, not saved, conflict, warning with Copy. Reference: T014's board. Self-check: ui-check
-- [ ] T020 [US6] [UI:variant] src/webview/components/CapacityHeader/: Changes button (all three views, once the release has a group), Apply/Discard/pendingApply go. Wire `ChangeLogPanel` in src/webview/planner/CapacityPlanner.tsx; delete src/webview/components/CapacityApplyDialog/ and its types in `sharedBoard.ts`. Stories: no changes, n changes, panel open, locked. Rewrite specs/045-shared-capacity/spec.md in place to the behaviour of FR-009–FR-014: decisions (1) and (2), US1 and the scenarios and edge cases that mention Apply, FR-010, FR-012–FR-016, SC-003, SC-004 (no Apply, no preview, no Take/Keep, the lock). Reference: T014's board. Self-check: ui-check
+- [ ] T020 [US6] [UI:variant] src/webview/components/CapacityHeader/: Changes button (all three views, once the release has a group), Apply/Discard/pendingApply go. Wire `ChangeLogPanel` in src/webview/planner/CapacityPlanner.tsx; delete src/webview/components/CapacityApplyDialog/ and its types in `sharedBoard.ts`. Stories: no changes, n changes, panel open, locked. Reference: T014's board. Self-check: ui-check
 
 **Checkpoint**: a wheel gesture is one write, one Changes group, undoable.
 
