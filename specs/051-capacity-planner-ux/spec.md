@@ -8,7 +8,7 @@
 
 **Input**: User description: "Capacity Planner: fold Activity rows By team and people rows By person (remembered); green counts By person when planned work fits the capacity; teams in the first column By team, as in the Release planner; open scrolled to today, Members capacity too; Members capacity edits written at once, with a Changes button in the header to see and undo them."
 
-Builds on [035](../035-people-capacity/spec.md) (the Capacity planner, its views and meters), [045](../045-shared-capacity/spec.md) (Members capacity, its writes, Changes and Undo), [047](../047-capacity-breakdown/spec.md) and [048](../048-capacity-units/spec.md); and on [032](../032-release-planner/spec.md) (team lanes, scroll to today, Changes and Undo, 032/FR-014).
+Builds on 035/FR-001 (layout, views), 035/FR-004 (meter); 045/FR-003, FR-006–FR-009 (bars and edits), FR-011, FR-012 (days off), FR-014, FR-015 (writes, Changes), FR-018 (people per team sprint); 048/FR-007 (edit step); 032/FR-003 (axis, today), FR-011 (lock), FR-014 (Changes and Undo).
 
 ## Clarifications
 
