@@ -651,8 +651,11 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
   }
 }
 
-const isIsoDate = (v: unknown): v is string =>
-  typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+/** A day off bound: a plain day or the timestamp Azure DevOps reads (`2026-12-15T00:00:00Z`). */
+const isDayOffDate = (v: unknown): v is string =>
+  typeof v === "string" &&
+  /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(v) &&
+  !Number.isNaN(Date.parse(v));
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -697,7 +700,7 @@ function readSharedBase(v: unknown): SharedBase | string {
       if (p["daysOff"].length > MAX_LIST) return `${person}: too many days off in the base of ${k}`;
       const daysOff: { start: string; end: string }[] = [];
       for (const r of p["daysOff"]) {
-        if (!isRecord(r) || !isIsoDate(r["start"]) || !isIsoDate(r["end"]))
+        if (!isRecord(r) || !isDayOffDate(r["start"]) || !isDayOffDate(r["end"]))
           return `${person}: a days off range of the base has no dates`;
         daysOff.push({ start: r["start"], end: r["end"] });
       }
@@ -737,7 +740,7 @@ function readSharedEdits(v: unknown): SharedEdits | string {
       return `${person}: ${list.length} days off ranges (at most ${MAX_LIST})`;
     const out: { start: string; end: string }[] = [];
     for (const r of list) {
-      if (!isRecord(r) || !isIsoDate(r["start"]) || !isIsoDate(r["end"]))
+      if (!isRecord(r) || !isDayOffDate(r["start"]) || !isDayOffDate(r["end"]))
         return `${person}: a days off range has no dates`;
       out.push({ start: r["start"], end: r["end"] });
     }

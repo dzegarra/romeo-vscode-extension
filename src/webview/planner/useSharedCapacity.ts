@@ -230,9 +230,13 @@ export function useSharedCapacity(input: {
     setBusyKeys(q.keys());
   }
 
+  // The page may start on this view (a hidden panel is not retained: its page starts again when shown and restores the
+  // view). The host has no plan yet then and drops the request without an answer, so it is asked again once the plan has
+  // come.
+  const planReady = plan !== undefined;
   useEffect(() => {
     if (active) send({ type: "sharedNeeded" });
-  }, [active, send]);
+  }, [active, send, planReady]);
 
   // A pause is not waited out when the view goes, the page hides or the planner closes (FR-010).
   useEffect(() => {

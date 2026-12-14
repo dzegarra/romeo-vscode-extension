@@ -13,7 +13,7 @@ import {
   SHARED_TODAY,
   withHours,
 } from "../../planner/sharedFixtures.ts";
-import { SharedCapacity, type BarEdits } from "./SharedCapacity.tsx";
+import { SharedCapacity, SharedCapacityLegend, type BarEdits } from "./SharedCapacity.tsx";
 
 let root: Root | undefined;
 let host: HTMLDivElement | undefined;
@@ -250,13 +250,11 @@ describe("fit at the default width", () => {
     act(() => root!.render(<SharedCapacity model={withPart} initialOpen={open} />));
   };
 
-  it("the legend wraps inside a 640 px panel", () => {
+  it("the legend is not on the board: the page shows it in a popover", () => {
     draw(640);
-    const legend = host!.querySelector<HTMLElement>('[aria-label="Legend"]')!;
-    expect(legend.getBoundingClientRect().right).toBeLessThanOrEqual(
-      host!.getBoundingClientRect().right,
-    );
-    expect(legend.scrollWidth).toBeLessThanOrEqual(legend.clientWidth);
+    expect(host!.querySelector('[aria-label="Legend"]')).toBeNull();
+    act(() => root!.render(<SharedCapacityLegend model={model} />));
+    expect(host!.querySelector('[role="dialog"][aria-label="Legend"]')).not.toBeNull();
   });
 
   it("the over and under counts are read in full", () => {

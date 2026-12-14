@@ -333,6 +333,21 @@ describe("Shared capacity messages (045)", () => {
       "the base is malformed",
     );
   });
+  it("accepts days off as plain days or Azure DevOps timestamps", () => {
+    const ts = { start: "2026-12-15T00:00:00Z", end: "2026-12-16T00:00:00Z" };
+    const base = { ana: { "A/s1": { activities: { Dev: 2 }, daysOff: [ts] } } };
+    const mixed = { ...edits, daysOff: { ana: [ts, { start: "2026-12-22", end: "2026-12-22" }] } };
+    expect(parsePlannerMessage({ type: "writeShared", seq: 1, edits: mixed, base })).toEqual({
+      type: "writeShared",
+      seq: 1,
+      edits: mixed,
+      base,
+    });
+    const bad = { ...edits, daysOff: { ana: [{ start: "2026-12-15Tfoo", end: "2026-12-16" }] } };
+    expect(
+      parsePlannerMessage({ type: "writeShared", seq: 1, edits: bad, base: {} }),
+    ).toBeUndefined();
+  });
   it("refuses edits of the wrong shape", () => {
     expect(
       parsePlannerMessage({ type: "writeShared", seq: 1, edits: { hours: 1 }, base: {} }),

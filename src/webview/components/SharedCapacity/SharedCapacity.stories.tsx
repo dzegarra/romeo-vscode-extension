@@ -647,7 +647,7 @@ export const Locked: Story = {
   parameters: { frame: 700 },
 };
 
-/** A bar's write runs (051/FR-012): the accent ring stays, a quiet turning mark at its right end. */
+/** A bar's write runs (051/FR-012): the animated border says it; no mark. */
 export const Writing: Story = {
   args: {
     model: build({}, SHARED_DATA, { u2: { "a/44": { Development: 3.5, Analysis: 1 } } }),

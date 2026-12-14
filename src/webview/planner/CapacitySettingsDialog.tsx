@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type {
   ProjectCapacity,
   ActivityRule,
@@ -19,6 +19,8 @@ export interface CapacitySettingsDialogProps {
   /** Ask the host for the capacity (the Release planner does not read it unless asked). */
   needsRead?: boolean;
   onClose: () => void;
+  /** Drawn bare, to sit in a popover under the header (the Capacity planner); not as a modal over the page. */
+  popover?: boolean;
 }
 
 /** "Team A: 14 a sprint" for the teams that have a velocity, joined. */
@@ -34,12 +36,31 @@ function velocityLine(capacity: CapacityData): string | undefined {
     .join(" · ");
 }
 
-/** The Capacity settings over the page (035/FR-005, FR-020): saved through `capacitySettings`, refused with the reason. */
+/** The modal over the page, or nothing around it: the popover is the Capacity planner's own box. */
+function Frame({
+  popover,
+  onClose,
+  children,
+}: {
+  popover: boolean;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  if (popover) return <>{children}</>;
+  return (
+    <div className="pl-modal" onKeyDown={(e) => e.key === "Escape" && onClose()}>
+      {children}
+    </div>
+  );
+}
+
+/** The Capacity settings over the page, or in a popover (`popover`) (035/FR-005, FR-020): saved through `capacitySettings`, refused with the reason. */
 export function CapacitySettingsDialog({
   capacity,
   requirementPlural,
   needsRead,
   onClose,
+  popover = false,
 }: CapacitySettingsDialogProps) {
   const [saving, setSaving] = useState(false);
   const [refusal, setRefusal] = useState<string | undefined>();
@@ -98,7 +119,7 @@ export function CapacitySettingsDialog({
   );
   if (!capacity?.settings) {
     return (
-      <div className="pl-modal" role="status">
+      <div className={popover ? "pl-pop-loading" : "pl-modal"} role="status">
         Loading the capacity settings…
         <button type="button" onClick={onClose}>
           Cancel
@@ -109,7 +130,7 @@ export function CapacitySettingsDialog({
   const type = capacity.requirementType ?? "Item";
   const velocitySummary = velocityLine(capacity);
   return (
-    <div className="pl-modal" onKeyDown={(e) => e.key === "Escape" && onClose()}>
+    <Frame popover={popover} onClose={onClose}>
       <CapacitySettings
         key={JSON.stringify(capacity.settings)}
         project={capacity.projectKey?.split("/")[1] ?? "this project"}
@@ -137,6 +158,6 @@ export function CapacitySettingsDialog({
         onCancel={onClose}
         onOpenGuide={(anchor) => send({ type: "openGuide", anchor })}
       />
-    </div>
+    </Frame>
   );
 }

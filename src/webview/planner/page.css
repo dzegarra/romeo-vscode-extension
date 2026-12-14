@@ -51,6 +51,21 @@ body {
   right: var(--pop-edge);
   width: min(360px, calc(100% - 2 * var(--pop-edge)));
 }
+.pl-pop-settings {
+  right: var(--pop-edge);
+  width: min(560px, calc(100% - 2 * var(--pop-edge)));
+}
+.pl-pop-loading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised-hover);
+  box-shadow: var(--shadow-pop);
+}
 .pl-pop-legend {
   right: var(--pop-edge);
   width: min(760px, calc(100% - 2 * var(--pop-edge)));

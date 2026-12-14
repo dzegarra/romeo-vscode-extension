@@ -97,7 +97,8 @@ export interface UndoResult {
 }
 
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
-const rangeKey = (r: { start: string; end: string }): string => `${r.start}..${r.end}`;
+const rangeKey = (r: { start: string; end: string }): string =>
+  `${r.start.slice(0, 10)}..${r.end.slice(0, 10)}`;
 
 /** The same activities (hours by name) and the same days off, in any order. */
 export function samePerson(a: CapacityPerson, b: CapacityPerson): boolean {

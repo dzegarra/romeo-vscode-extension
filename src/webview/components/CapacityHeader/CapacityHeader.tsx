@@ -23,8 +23,12 @@ export interface CapacityHeaderProps {
   onGrouping?: (grouping: CapacityGrouping) => void;
   /** "Settings…", and the prompt shown while capacity is Off. */
   onSettings?: () => void;
-  /** The Capacity settings dialog is open: the button is pressed. */
+  /** The Capacity settings popover is open: the button is pressed. */
   settingsOpen?: boolean;
+  /** Members capacity: the info button that opens the legend; shown when given. */
+  onLegend?: () => void;
+  /** The legend popover is open: the button is pressed. */
+  legendOpen?: boolean;
   /** The edit lock (capacity edits, assign and estimate write to Azure DevOps): shown when given. */
   lock?: { locked: boolean; minutesLeft?: number };
   onLock?: (locked: boolean) => void;
@@ -56,6 +60,8 @@ export function CapacityHeader({
   onGrouping,
   onSettings,
   settingsOpen = false,
+  onLegend,
+  legendOpen = false,
   lock,
   onLock,
   changes = 0,
@@ -105,6 +111,15 @@ export function CapacityHeader({
           </span>
         )}
         {onRefresh && <RefreshButton busy={loading} onRefresh={onRefresh} />}
+        {onLegend && grouping === "members" && (
+          <Button
+            variant="icon"
+            icon="info"
+            label="Legend"
+            expanded={legendOpen}
+            onClick={onLegend}
+          />
+        )}
         {off ? (
           <button type="button" className={s.link} onClick={onSettings}>
             Choose how this project counts capacity…
@@ -113,7 +128,7 @@ export function CapacityHeader({
           <Button
             variant="icon"
             icon="sliders"
-            label="Capacity settings"
+            label="View options"
             expanded={settingsOpen}
             onClick={onSettings}
           />

@@ -192,14 +192,8 @@ function WriteMark({
     "data-mark": "",
     onClick: (e: { stopPropagation: () => void }) => e.stopPropagation(),
   };
-  if (write.state === "writing")
-    return (
-      <b className={wrap} {...swallow}>
-        <b className={cx(s.mk, s.spin)} role="img" aria-label="Writing">
-          <Glyph name="refresh" />
-        </b>
-      </b>
-    );
+  // Writing: the bar's animated border says it; no mark.
+  if (write.state === "writing") return null;
   if (write.state === "conflict") {
     const text = write.message ?? "Changed in Azure DevOps meanwhile";
     return (
@@ -1153,39 +1147,6 @@ function SharedCapacityBoard({
 
   return (
     <div ref={setRootEl} className={s.root} style={rootStyle}>
-      <div className={s.legend} aria-label="Legend">
-        {model.activities.map((a) => (
-          <span key={a.key}>
-            <i className={s.key} style={{ background: activityColor(a.colour) }} />
-            {a.label}
-          </span>
-        ))}
-        {model.activities.length > 0 && <span className={s.sep} aria-hidden />}
-        <span>
-          <i className={cx(s.key, s.underKey)} />
-          Under {hText(target)} {u}: amber gap
-        </span>
-        <span>
-          <i className={cx(s.key, s.overKey)} />
-          Over: red top, above the line
-        </span>
-        <span>
-          <i className={cx(s.key, s.offKey)} />
-          Days off
-        </span>
-        <span className={s.sep} aria-hidden />
-        <span>
-          <i className={cx(s.key, s.editedKey)} />
-          Edited, not saved
-        </span>
-        <span>
-          <i className={cx(s.key, s.pastKey)} />
-          Past: read-only
-        </span>
-        <span>
-          <span className={s.warnText}>{"⚠"}</span> a problem: hover the icon
-        </span>
-      </div>
       <div className={s.board}>
         {/* Over the content, not in it: the pinned column's edge never moves on screen (as the Sprint timeline's). */}
         <div className={s.edge}>
@@ -1979,6 +1940,47 @@ export function ExactCard({
           Save
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** What the colours and marks of the Members capacity view mean; the page places it (a popover under the header). */
+export function SharedCapacityLegend({ model }: { model: SharedModel }) {
+  const time = model.units?.time ?? unitsOf(undefined).time;
+  const u = time.short;
+  return (
+    <div className={s.legend} role="dialog" aria-label="Legend">
+      {model.activities.map((a) => (
+        <span key={a.key}>
+          <i className={s.key} style={{ background: activityColor(a.colour) }} />
+          {a.label}
+        </span>
+      ))}
+      {model.activities.length > 0 && <span className={s.sep} aria-hidden />}
+      <span>
+        <i className={cx(s.key, s.underKey)} />
+        Under {hText(model.dailyTarget)} {u}: amber gap
+      </span>
+      <span>
+        <i className={cx(s.key, s.overKey)} />
+        Over: red top, above the line
+      </span>
+      <span>
+        <i className={cx(s.key, s.offKey)} />
+        Days off
+      </span>
+      <span className={s.sep} aria-hidden />
+      <span>
+        <i className={cx(s.key, s.editedKey)} />
+        Edited, not saved
+      </span>
+      <span>
+        <i className={cx(s.key, s.pastKey)} />
+        Past: read-only
+      </span>
+      <span>
+        <span className={s.warnText}>{"⚠"}</span> a problem: hover the icon
+      </span>
     </div>
   );
 }

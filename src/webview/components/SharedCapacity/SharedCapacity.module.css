@@ -26,17 +26,17 @@
 
 /* Legend */
 .legend {
-  position: sticky;
-  left: 0;
-  box-sizing: border-box;
-  /* the board scrolls wider than the panel: the legend wraps at the panel's width */
-  width: 100%;
-  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) 14px;
-  padding: 6px var(--space-3);
-  border-bottom: 1px solid var(--hairline);
+  box-sizing: border-box;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised-hover);
+  box-shadow: var(--shadow-pop);
+  color: var(--fg-muted);
+  font: 400 11px / 14px var(--font-sans);
 }
 .legend span {
   display: inline-flex;
@@ -140,8 +140,8 @@
   bottom: 0;
   left: var(--label-width);
   width: var(--days-width);
-  /* Over the bars */
-  z-index: 2;
+  /* Over the bars and the sticky labels and headers (5, 6); only the popovers and menus (8) are above */
+  z-index: 7;
   pointer-events: none;
 }
 .past {
@@ -1136,25 +1136,12 @@ button.mk {
   outline: 1.5px solid var(--fg);
   outline-offset: 1px;
 }
-.spin svg {
-  transform-origin: center;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .spin svg {
-    animation: mkSpin 1s linear infinite;
-  }
-}
-@keyframes mkSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 .sb[data-write="notSaved"],
 .sb[data-write="notSaved"]:hover {
   box-shadow: 0 0 0 1.5px var(--danger);
 }
 /* The mark sits in room of its own: the label centres in the rest of the bar */
-.sb[data-write] {
+.sb[data-write]:not([data-write="writing"]) {
   padding-right: calc(var(--signals-line) + var(--space-1));
 }
 .sb[data-write="notSaved"]::after {
