@@ -100,6 +100,10 @@ It then reads the current and future sprints of those teams and converts, rounde
 
 One dialog confirms the whole change; **Show details** lists every value before and after. When every write goes through, the project's time unit (and its daily target) switch to the new unit. When some fail, the time unit stays and the problems are listed: undo the written ones in the planner's **Changes** before running it again, or they would be converted twice. The Changes log records the conversion only while the planner has a release loaded.
 
+### Release node and nested iterations
+
+A team that selects the release node itself (such as `MVP R3`) gets one sprint for it, with its capacity bars and meter. A team that selects a node and one of its children has no bars and is skipped by the conversion above, with an error notice. In Azure Boards, change the team's iterations so it keeps only one of the two, then refresh.
+
 ### The hover cards
 
 - A person's **meter** shows the steps above for that person, team and sprint.

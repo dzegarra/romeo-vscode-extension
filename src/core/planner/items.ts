@@ -76,6 +76,8 @@ export interface ItemContext {
   tree: readonly IterationNode[];
   /** Every planner team's dated sprints (any release). */
   sprints: readonly TeamSprint[];
+  /** Teams with nested selected iterations: no sprints, so no span for their items (050/FR-006). */
+  nestedTeams?: ReadonlySet<string>;
 }
 
 const text = (v: unknown): string => (typeof v === "string" ? v : "");
@@ -130,20 +132,22 @@ function findNode(nodes: readonly IterationNode[], path: string): IterationNode 
 /**
  * The days of an iteration: the owner team's own sprint when it has it (its start moved off an earlier overlapping
  * sprint, API-TEAM-12), else the dates of the node in the iteration tree (another team's sprint places it too).
- * None for the release node itself, an undated or an unknown iteration.
+ * None for the release node itself (unless the owner selected it), an undated or an unknown iteration.
  */
 export function placementOf(
   iterationPath: string,
   owner: string | undefined,
-  ctx: Pick<ItemContext, "release" | "tree" | "sprints">,
+  ctx: Pick<ItemContext, "release" | "tree" | "sprints" | "nestedTeams">,
 ): { from: Day; to: Day; own: boolean } | undefined {
-  if (ctx.release.kind === "node" && samePath(ctx.release.path, iterationPath)) return undefined;
+  if (owner !== undefined && ctx.nestedTeams?.has(owner)) return undefined;
   const mine = owner
     ? teamSprintsInOrder(ctx.sprints.filter((s) => s.team === owner)).find((s) =>
         samePath(s.path, iterationPath),
       )
     : undefined;
   if (mine) return { from: mine.start, to: mine.end + 1, own: true };
+  // The open release node holds no days for a team that did not select it (FR-003).
+  if (ctx.release.kind === "node" && samePath(ctx.release.path, iterationPath)) return undefined;
   const node = findNode(ctx.tree, iterationPath);
   if (node?.start === undefined || node.end === undefined || node.end < node.start)
     return undefined;

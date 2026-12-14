@@ -14,6 +14,7 @@ import {
 import { buildLevels } from "./levels";
 import { teamBacklogOf } from "../../../test/support/processFixtures";
 import type { IterationNode, TeamSprint } from "./release";
+import { RELEASE_NODE, UX_TEAM, releaseNodeFixture } from "./plannerFixture";
 
 const d = (iso: string): number => parseDay(iso) as number;
 const team = (name: string, areas: [string, boolean][], field = "System.AreaPath"): OwnerTeam => ({
@@ -104,6 +105,31 @@ describe("placementOf (plan Decisions: Placement)", () => {
     expect(placementOf("P\\R", "A", ctx)).toBeUndefined();
     expect(placementOf("P\\R\\NoDates", "A", ctx)).toBeUndefined();
     expect(placementOf("P\\Nowhere", "A", ctx)).toBeUndefined();
+  });
+});
+
+describe("placementOf on a release node a team selected (050/FR-003)", () => {
+  const input = releaseNodeFixture();
+  const ctx = {
+    release: input.release,
+    tree: input.tree,
+    sprints: input.teams.flatMap((t) => [...t.sprints]),
+  };
+  it("the owner that selected the node is placed on its dates, own", () => {
+    expect(placementOf(RELEASE_NODE, UX_TEAM, ctx)).toEqual({
+      from: d("2026-11-09"),
+      to: d("2027-02-06"),
+      own: true,
+    });
+  });
+  it("another team, or none, gets no days on the open release node", () => {
+    expect(placementOf(RELEASE_NODE, "Team B", ctx)).toBeUndefined();
+    expect(placementOf(RELEASE_NODE, undefined, ctx)).toBeUndefined();
+  });
+  it("a nested team gets no days, even on a dated node (050/FR-006)", () => {
+    const nestedTeams = new Set(["Team B"]);
+    expect(placementOf(RELEASE_NODE, "Team B", { ...ctx, nestedTeams })).toBeUndefined();
+    expect(placementOf(RELEASE_NODE, UX_TEAM, { ...ctx, nestedTeams })).toBeDefined();
   });
 });
 

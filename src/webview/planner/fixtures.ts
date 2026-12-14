@@ -314,3 +314,17 @@ export const LINKED: PlannerHostMessage[] = withLinks(TWO_CADENCES, [
   [103, 105],
   [106, 306],
 ]);
+
+/** The same messages with a nested selection of Team B in the plan (050). */
+export const withNested = (messages: readonly PlannerHostMessage[]): PlannerHostMessage[] =>
+  messages.map((m) => {
+    if (m.type !== "model") return m;
+    const model = m.model as PlannerModel;
+    return planModelMessage({
+      ...model,
+      plan: {
+        ...model.plan,
+        nested: [{ team: "Team B", outer: "Project\\R3", inner: "Project\\R3\\Sprint 127" }],
+      },
+    });
+  });

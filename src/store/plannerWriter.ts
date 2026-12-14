@@ -18,6 +18,7 @@ import {
 } from "../core/planner/changes";
 import { classify } from "../core/process/stateCategory";
 import { dropTarget } from "../core/planner/drop";
+import { nestedRefusal } from "../core/planner/release";
 import {
   shiftBy,
   shiftFeature,
@@ -292,6 +293,7 @@ export class PlannerWriter {
       day,
       item,
       ...(outside ? { outside } : {}),
+      ...(loaded.snapshot.nested ? { nested: loaded.snapshot.nested } : {}),
     };
     let target = dropTarget(input);
     if (target.sprint && !target.sprint.projected && this.deps.teamDays) {
@@ -358,6 +360,8 @@ export class PlannerWriter {
     if (feature.level !== "card")
       return this.refuse("Only a card-level item can be moved this way.");
     const sprints = planSprints(loaded);
+    const nestedWhy = nestedRefusal(loaded.snapshot.nested, lane);
+    if (nestedWhy) return this.refuse(nestedWhy);
     const by = shiftBy(sprints, lane, grabDay, day);
     if (by === undefined) return this.refuse("Drop the card on a sprint of this lane.");
     this.running = true;
@@ -707,7 +711,7 @@ export class PlannerWriter {
         return this.refuse(`#${String(id)}: Only requirements and bugs can be moved.`);
       known.set(id, { id, lane: item.lane, iterationPath: item.iterationPath });
     }
-    const early = checkGroupDrop(ids, known, sprints, day).refusal;
+    const early = checkGroupDrop(ids, known, sprints, day, loaded.snapshot.nested).refusal;
     if (early) return this.refuse(early);
     this.running = true;
     try {
@@ -721,7 +725,7 @@ export class PlannerWriter {
           { ...g, iterationPath: reads.get(id)?.item.iterationPath ?? g.iterationPath },
         ]),
       );
-      const group = checkGroupDrop(ids, fresh, sprints, day);
+      const group = checkGroupDrop(ids, fresh, sprints, day, loaded.snapshot.nested);
       if (group.refusal) return this.refuse(group.refusal);
       const moves = group.moves.map(({ item, sprint }) => {
         const read = reads.get(item.id) as { item: MoveItem; tasks: MoveTask[] };

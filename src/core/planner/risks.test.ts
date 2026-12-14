@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlannerItem } from "./items";
+import { buildPlannerModel } from "./model";
+import { RELEASE_NODE, releaseNodeFixture } from "./plannerFixture";
 import { badgeLevel, cardBadges, dependencyBadge, hasError, itemBadges, sortBadges } from "./risks";
 
 const item = (
@@ -60,5 +62,65 @@ describe("badge order", () => {
     expect(cardBadges([["same"], ["late", "same"]])).toEqual(["late", "same"]);
     expect(hasError(["sprint"])).toBe(false);
     expect(badgeLevel("late")).toBe("error");
+  });
+});
+
+const pbi = (id: number, area: string, iteration: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  rev: 1,
+  fields: {
+    "System.Title": `PBI ${id}`,
+    "System.WorkItemType": "Product Backlog Item",
+    "System.State": "New",
+    "System.AreaPath": `My Scrum project\\${area}`,
+    "System.IterationPath": iteration,
+    ...extra,
+  },
+});
+
+describe("dependency badge with a release-node team (050)", () => {
+  it("a UX successor of a Team B predecessor on the node: the predecessor has no days, no badge", () => {
+    const input = releaseNodeFixture();
+    const ux = pbi(9001, "UX", RELEASE_NODE, {});
+    const other = pbi(9002, "Team B", RELEASE_NODE);
+    const m = buildPlannerModel({
+      ...input,
+      items: [
+        {
+          ...ux,
+          relations: [
+            {
+              rel: "System.LinkTypes.Dependency-Reverse",
+              url: "https://x/_apis/wit/workItems/9002",
+            },
+          ],
+        },
+        other,
+      ],
+      scopeIds: [9001, 9002],
+    } as never);
+    expect(m.items.find((i) => i.id === 9001)?.badges).toEqual([]);
+  });
+  it("same: a UX predecessor on the node and a Team B successor in a sprint inside it share days", () => {
+    const input = releaseNodeFixture();
+    const ux = pbi(9001, "UX", RELEASE_NODE);
+    const b = pbi(9002, "Team B", "My Scrum project\\Release 1\\B Sprint 1");
+    const m = buildPlannerModel({
+      ...input,
+      items: [
+        ux,
+        {
+          ...b,
+          relations: [
+            {
+              rel: "System.LinkTypes.Dependency-Reverse",
+              url: "https://x/_apis/wit/workItems/9001",
+            },
+          ],
+        },
+      ],
+      scopeIds: [9001, 9002],
+    } as never);
+    expect(m.items.find((i) => i.id === 9002)?.badges).toContain("same");
   });
 });

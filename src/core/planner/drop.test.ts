@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dropTarget, featureDropTarget, sprintAtDay } from "./drop";
-import type { TeamSprint } from "./release";
+import { nestedReason, type TeamSprint } from "./release";
 
 // 2026-11-02 is a Monday; day numbers only need to be consistent: 20759 = 2026-11-02.
 const D = 20759;
@@ -95,6 +95,31 @@ describe("dropTarget", () => {
   it("refuses another lane", () => {
     expect(at(D + 15, { item: { lane: "Web", iterationPath: "P\\Sprint 1" } }).refused).toMatch(
       /lane/,
+    );
+  });
+});
+
+const nested = [{ team: "Apps", outer: "P\\R", inner: "P\\R\\S" }];
+describe("nested team (050/FR-007)", () => {
+  it("refuses a card drop with the reason", () => {
+    const r = at(D + 15, { sprints: [], nested });
+    expect(r.refused).toBe(nestedReason(nested[0]!));
+    expect(r.refused).toContain("Project settings");
+  });
+  it("refuses a Feature drop with the reason", () => {
+    const r = featureDropTarget({
+      lane: "Apps",
+      sprints: [],
+      grabDay: D,
+      day: D + 15,
+      feature: { lane: "Apps" },
+      nested,
+    });
+    expect(r.refused).toBe(nestedReason(nested[0]!));
+  });
+  it("keeps the plain reason for another lane", () => {
+    expect(at(D + 15, { sprints: [], nested: [{ ...nested[0]!, team: "Web" }] }).refused).toBe(
+      "There is no sprint there.",
     );
   });
 });

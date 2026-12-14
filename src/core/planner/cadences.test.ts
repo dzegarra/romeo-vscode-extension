@@ -245,3 +245,15 @@ describe("teamOverlaps", () => {
     expect(teamOverlaps("A", [x, y])).toEqual([]);
   });
 });
+
+describe("teamOverlaps with nested teams (050/FR-008)", () => {
+  it("reports a sibling overlap and nothing for a nested team the store emptied", () => {
+    const x1 = sp("X", "X Sprint 1", "2026-01-05", "2026-01-16");
+    const x2 = sp("X", "X Sprint 2", "2026-01-12", "2026-01-23");
+    const all = [x1, x2, a1, a2];
+    expect(teamOverlaps("X", all)).toHaveLength(1);
+    expect(teamOverlaps("X", all)[0]?.kind).toBe("partial");
+    expect(teamOverlaps("Nested", all)).toEqual([]);
+    expect(teamOverlaps("A", all)).toEqual([]);
+  });
+});

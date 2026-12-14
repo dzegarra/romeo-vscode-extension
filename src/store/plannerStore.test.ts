@@ -1,3 +1,4 @@
+import type { PlanItem } from "../webview/plannerProtocol";
 import type { ProjectCapacity } from "../core/planner/people/settings";
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (plan Data)
 import { describe, expect, it, vi } from "vitest";
@@ -7,12 +8,17 @@ import type { DiskEntry, DiskMetadata, DiskStore } from "../azdo/diskCache";
 import { DiskCache } from "../azdo/diskCache";
 import type { WorkItem } from "../core/myWork/model";
 import { dayOfDate } from "../core/planner/dates";
+import { RELEASE_NODE, UX_TEAM, releaseNodeFixture } from "../core/planner/plannerFixture";
+import { sprintsInRelease } from "../core/planner/release";
+import { personMeter } from "../core/planner/people/personMeter";
+import { capacityLine } from "../core/planner/people/assign";
 import { ProcessStore } from "./processStore";
 import { TeamStore } from "./teamStore";
 import {
   OPTIONS_KEY,
   PlannerStore,
   RELEASE_KEY,
+  nextSprintAfterRelease,
   type PlannerDeps,
   type PlannerSettings,
 } from "./plannerStore";
@@ -64,6 +70,8 @@ function setup(
     wiql?: () => number[];
     capacity?: unknown;
     projectFields?: PlannerDeps["projectFields"];
+    /** Team B also selects `Release 1` itself, which holds its `B Sprint 1` (050/FR-005). */
+    nestTeamB?: boolean;
   } = {},
 ) {
   const capacity = { raw: over.capacity };
@@ -234,7 +242,26 @@ function setup(
           : path.endsWith("/iterations")
             ? "iterations"
             : "teamsettings";
-      return { body: loadFixture(`${FX}/teams/${team.slug}/${file}.json`) };
+      const body = loadFixture<{ value: unknown[] }>(`${FX}/teams/${team.slug}/${file}.json`);
+      if (file === "iterations" && over.nestTeamB && team.name === "Team B")
+        return {
+          body: {
+            ...body,
+            value: [
+              ...body.value,
+              {
+                id: "release-1-node",
+                name: "Release 1",
+                path: `${p.name}\\Release 1`,
+                attributes: {
+                  startDate: "2026-11-09T00:00:00Z",
+                  finishDate: "2026-11-20T00:00:00Z",
+                },
+              },
+            ],
+          },
+        };
+      return { body };
     }
     throw new Error(`unexpected ${path}`);
   });
@@ -904,5 +931,76 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     expect(t.wiqls.filter((q) => q.includes("[System.State] IN (")).length).toBeGreaterThan(0);
     expect(t.wiqls.every((q) => !q.includes("GROUP"))).toBe(true);
     expect(t.store.capacity!.velocity.map((v) => v.team)).toEqual(["Team B", "Team C"]);
+  });
+});
+
+describe("planner store: a team that selected the release node (050 FR-004)", () => {
+  const input = releaseNodeFixture();
+  const ux = input.teams.find((t) => t.name === UX_TEAM)!;
+  const sprint = ux.sprints[0]!;
+  const data = (hours: number) => ({
+    availability: [
+      { person: "ana@x", team: UX_TEAM, sprint: RELEASE_NODE, hours: { UX: hours }, daysOff: [] },
+    ],
+    loads: [
+      {
+        team: UX_TEAM,
+        sprint: RELEASE_NODE,
+        item: { id: 9, category: "Proposed", amount: 3, assignee: "ana@x" },
+      },
+    ],
+    velocity: [],
+  });
+
+  it("the node's own sprint is in the release and nothing follows it", () => {
+    expect(sprintsInRelease(input.release, ux.sprints).map((s) => s.path)).toEqual([RELEASE_NODE]);
+    expect(nextSprintAfterRelease(input.release, ux.sprints)).toBeUndefined();
+  });
+  it("a UX person with capacity on the node gets the meter", () => {
+    const r = personMeter(data(6) as never, "taskHours", ["ana@x"], UX_TEAM, sprint);
+    expect(r.capacity).toEqual({ value: 6, full: 6 });
+    expect(r.items).toHaveLength(1);
+  });
+  it("with no entry the mark names the team and the node", () => {
+    const r = personMeter(data(6) as never, "taskHours", ["bo@x"], UX_TEAM, sprint);
+    expect(r.capacity).toBeUndefined();
+    const line = capacityLine("Bo", `${UX_TEAM} · Release 1`, r.meter, undefined);
+    expect(line.text).toBe("Bo has no capacity in User Experience Team · Release 1");
+  });
+});
+
+describe("planner store: a nested selection empties the team (050/FR-005, SC-003)", () => {
+  const laneOf = (plan: { snapshot: { items: PlanItem[] } }, lane: string) =>
+    plan.snapshot.items.filter((i) => i.lane === lane);
+
+  it("the nested team has no sprints or bars; the other teams are as without it", async () => {
+    const plain = setup();
+    plain.store.setVisible(true);
+    await plain.store.load();
+    const nest = setup({ nestTeamB: true });
+    nest.store.setVisible(true);
+    await nest.store.load();
+    const plan = nest.store.state.plan!;
+    expect(plan.snapshot.nested).toEqual([
+      {
+        team: "Team B",
+        outer: `${p.name}\\Release 1`,
+        inner: `${p.name}\\Release 1\\B Sprint 1`,
+      },
+    ]);
+    expect(plain.store.state.plan!.snapshot.nested).toBeUndefined();
+    expect(
+      plan.snapshot.cadences.flatMap((c) => c.sprints).some((s) => s.teamPaths?.["Team B"]),
+    ).toBe(false);
+    const b = laneOf(plan, "Team B");
+    expect(b.length).toBeGreaterThan(0);
+    expect(b.every((i) => i.span === undefined && !i.badges.includes("sprint"))).toBe(true);
+    expect(laneOf(plan, "Team C")).toEqual(laneOf(plain.store.state.plan!, "Team C"));
+    const only = setup({ settings: { teams: ["Team C"] } });
+    only.store.setVisible(true);
+    await only.store.load();
+    const cSprints = (pl: typeof plan) =>
+      pl.snapshot.cadences.flatMap((c) => c.sprints.map((s) => [s.name, s.start, s.end]));
+    expect(cSprints(plan)).toEqual(cSprints(only.store.state.plan!));
   });
 });

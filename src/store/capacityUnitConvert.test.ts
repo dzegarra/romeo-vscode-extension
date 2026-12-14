@@ -5,6 +5,7 @@ import { resetRegistry } from "./data/dataLayer";
 import { CapacityStore } from "./capacityStore";
 import { CapacityUnitConverter, type ConvertTeam } from "./capacityUnitConvert";
 import { CapacityWriter } from "./capacityWriter";
+import { RELEASE_NODE } from "../core/planner/plannerFixture";
 
 beforeEach(resetRegistry);
 
@@ -201,5 +202,56 @@ describe("CapacityUnitConverter", () => {
     expect(s.wiql()).toBe("");
     expect(preview.tasks).toEqual([]);
     expect(preview.diffs[0]?.new.activities).toEqual({ Dev: 8 });
+  });
+
+  it("reads the release node as the sprint of a team that selected it (050)", async () => {
+    const s = setup({ "UX/rel/ana": entry({ Design: 6 }) }, { 20: { rev: 1, remaining: 8 } });
+    const ux: ConvertTeam = {
+      id: "UX",
+      name: "User Experience Team",
+      areas: [{ field: "System.AreaPath", value: "P\\UX", includeChildren: true }],
+      sprints: [{ id: "rel", name: "Release 1", path: RELEASE_NODE, timeFrame: "current" }],
+    };
+    const preview = await s.converter.preview({
+      scope: R,
+      teams: [ux],
+      tasks: TASKS,
+      direction: "toDays",
+      hoursPerDay: 8,
+    });
+    expect(s.read).toEqual(["UX/rel"]);
+    expect(s.wiql()).toContain(`'${RELEASE_NODE}'`);
+    expect(preview.diffs.map((d) => [d.sprintId, d.new.activities])).toEqual([
+      ["rel", { Design: 0.8 }],
+    ]);
+    expect(preview.tasks).toEqual([{ id: 20, rev: 1, title: "T20", from: 8, to: 1 }]);
+  });
+});
+
+describe("nested teams (050/FR-007)", () => {
+  it("skips a team that selects a sprint and one under it, with the reason, and reads nothing for it", async () => {
+    const s = setup({ "A/s1/ana": entry({ Dev: 8 }) }, { 10: { rev: 1, remaining: 4 } });
+    const nested: ConvertTeam = {
+      id: "N",
+      name: "Nested Team",
+      areas: team.areas,
+      sprints: [
+        { id: "r", name: "Release 1", path: RELEASE_NODE, timeFrame: "current" },
+        { id: "c", name: "C Sprint 1", path: `${RELEASE_NODE}\\C Sprint 1`, timeFrame: "current" },
+      ],
+    };
+    const preview = await s.converter.preview({
+      scope: R,
+      teams: [nested, team],
+      tasks: TASKS,
+      direction: "toDays",
+      hoursPerDay: 8,
+    });
+    expect(preview.skipped).toEqual([
+      `Nested Team selects ${RELEASE_NODE} and ${RELEASE_NODE}\\C Sprint 1, which is under it: fix it in Project settings → Team configuration → Iterations.`,
+    ]);
+    expect(s.read.some((r) => r.startsWith("N/"))).toBe(false);
+    expect(preview.sprints.every((x) => x.teamId === "A")).toBe(true);
+    expect(s.wiql()).not.toContain("C Sprint 1");
   });
 });

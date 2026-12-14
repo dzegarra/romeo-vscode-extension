@@ -5,7 +5,7 @@ import { samePath } from "../sprints/paths";
 import { cadenceSlots } from "./slots";
 import { workingDaysBetween, type Day } from "./dates";
 import { shiftBy } from "./featureShift";
-import type { TeamSprint } from "./release";
+import { nestedRefusal, type NestedSelection, type TeamSprint } from "./release";
 import type { DropTarget, PlanItem } from "../../webview/plannerProtocol";
 
 export interface DropInput {
@@ -21,6 +21,8 @@ export interface DropInput {
   /** The lane's team settings; Monday to Friday and no days off when missing. */
   workingDays?: readonly string[];
   daysOff?: readonly DateRange[];
+  /** Teams with nested iterations: a drop in their lane is refused with the reason (050/FR-007). */
+  nested?: readonly NestedSelection[];
 }
 
 export interface DropResult extends DropTarget {
@@ -65,7 +67,7 @@ export function dropTarget(input: DropInput): DropResult {
   const refused = (reason: string): DropResult => ({ ...base, refused: reason });
   if (input.outside) return refused("Only the items of the plan can be moved.");
   if (item.lane !== lane) return refused("A card cannot change lane: it would change its area.");
-  if (!sprint) return refused("There is no sprint there.");
+  if (!sprint) return refused(nestedRefusal(input.nested, lane) ?? "There is no sprint there.");
   if (sprint.projected) return refused(`${sprint.name} is not created yet.`);
   if (item.iterationPath.trim() && samePath(sprint.path, item.iterationPath.trim())) {
     return refused(`It is already in ${sprint.name}.`);
@@ -85,6 +87,7 @@ export interface FeatureDropInput {
   feature: { lane: string };
   workingDays?: readonly string[];
   daysOff?: readonly DateRange[];
+  nested?: readonly NestedSelection[];
 }
 
 export interface FeatureDropResult extends DropResult {
@@ -113,7 +116,7 @@ export function featureDropTarget(input: FeatureDropInput): FeatureDropResult {
   if (input.feature.lane !== lane) {
     return refused("A card cannot change lane: it would change its area.");
   }
-  if (!sprint) return refused("There is no sprint there.");
+  if (!sprint) return refused(nestedRefusal(input.nested, lane) ?? "There is no sprint there.");
   if (sprint.projected) return refused(`${sprint.name} is not created yet.`);
   const by = shiftBy(input.sprints, lane, input.grabDay, input.day);
   if (by === undefined) return refused("There is no sprint there.");

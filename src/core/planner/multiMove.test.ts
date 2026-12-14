@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkGroupDrop, type GroupItem } from "./multiMove";
-import type { TeamSprint } from "./release";
+import { nestedReason, type TeamSprint } from "./release";
 
 const D = 20759; // 2026-11-02, a Monday
 const sp = (team: string, name: string, start: number, end: number, extra = {}): TeamSprint => ({
@@ -28,6 +28,15 @@ const items = new Map([
   item(4, "Web", "P\\W2"),
 ]);
 const drop = (ids: number[], day: number, s = sprints) => checkGroupDrop(ids, items, s, day);
+
+describe("checkGroupDrop on a nested team (050/FR-007)", () => {
+  it("refuses with the reason of the team", () => {
+    const nested = [{ team: "Apps", outer: "P\\R", inner: "P\\R\\S" }];
+    const r = checkGroupDrop([1], items, [], D, nested);
+    expect(r.refusal).toBe(`#1: ${nestedReason(nested[0]!)}`);
+    expect(checkGroupDrop([1], items, [], D).refusal).toBe("#1: There is no sprint of Apps there.");
+  });
+});
 
 describe("checkGroupDrop", () => {
   it("sends each item to its own team's sprint of the day", () => {

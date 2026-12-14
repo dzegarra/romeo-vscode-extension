@@ -18,6 +18,7 @@ import {
   ONE_CADENCE,
   TODAY,
   TWO_CADENCES,
+  withNested,
 } from "./fixtures.ts";
 
 // The planner page in a real browser (032 T020): each state, and what it posts.
@@ -39,6 +40,14 @@ afterEach(async () => {
   await act(async () => root?.unmount());
   host?.remove();
 });
+
+const NESTED = [{ team: "Team B", outer: "Project\\R3", inner: "Project\\R3\\Sprint 127" }];
+const withNested = (messages: PlannerHostMessage[]): PlannerHostMessage[] =>
+  messages.map((m) =>
+    m.type === "model"
+      ? { ...m, model: { ...m.model, plan: { ...m.model.plan, nested: NESTED } } }
+      : m,
+  );
 
 const text = () => host?.textContent ?? "";
 const click = async (el: Element | null | undefined) => {
@@ -73,6 +82,20 @@ describe("planner page (032 T020)", () => {
     await mount(h, NOT_READ);
     expect(host?.querySelector('[data-lane="Team E"]')).not.toBeNull();
     expect(text()).toContain("Team E was not read: its backlog could not be loaded.");
+  });
+
+  it("shows the nested-selection error with the team, both paths and the fix (050)", async () => {
+    const h = installHarness();
+    await mount(h, withNested(ONE_CADENCE));
+    const alert = host?.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain("Nested iterations in Team B");
+    expect(alert?.textContent).toContain("Project\\R3");
+    expect(alert?.textContent).toContain("Sprint 127");
+    expect(alert?.textContent).toContain(
+      "Project settings \u2192 Team configuration \u2192 Iterations",
+    );
+    await click(button("Fold"));
+    expect(host?.querySelector('[role="alert"]')?.textContent).not.toContain("Keep one level");
   });
 
   it("unfolds a group to show its cards", async () => {

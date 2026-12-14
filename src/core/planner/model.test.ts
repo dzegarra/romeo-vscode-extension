@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { parseDay } from "./dates";
 import { layoutTeams } from "./layout";
 import { buildPlannerModel, toLayoutLanes } from "./model";
-import { plannerFixture } from "./plannerFixture";
+import { RELEASE_NODE, UX_TEAM, plannerFixture, releaseNodeFixture } from "./plannerFixture";
+import { buildCadences } from "./cadences";
+import { dropTarget } from "./drop";
+import { sprintsInRelease } from "./release";
 import type { Release } from "./release";
 
 const d = (iso: string): number => parseDay(iso) as number;
@@ -191,5 +194,57 @@ describe("unique sprint labels (046/FR-004)", () => {
     const m = model("scrum", "My Scrum project");
     const lane = m.lanes[0];
     expect(lane?.sprints.every((s) => s.label === s.name)).toBe(true);
+  });
+});
+
+const pbi = (id: number, area: string, iteration: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  rev: 1,
+  fields: {
+    "System.Title": `PBI ${id}`,
+    "System.WorkItemType": "Product Backlog Item",
+    "System.State": "New",
+    "System.AreaPath": `My Scrum project\\${area}`,
+    "System.IterationPath": iteration,
+    ...extra,
+  },
+});
+
+describe("a team that selected the release node (050)", () => {
+  const input = releaseNodeFixture();
+  const withItems = buildPlannerModel({
+    ...input,
+    items: [pbi(9001, "UX", RELEASE_NODE), pbi(9002, "Team B", RELEASE_NODE)],
+    scopeIds: [9001, 9002],
+  });
+  const range = { start: d("2026-11-09"), end: d("2027-02-05") };
+  it("places the UX item on the node's sprint; another team's item on it stays in no sprint", () => {
+    const ux = withItems.items.find((i) => i.id === 9001);
+    expect([ux?.from, ux?.to]).toEqual([range.start, range.end + 1]);
+    expect(ux?.badges).toEqual([]);
+    const other = withItems.items.find((i) => i.id === 9002);
+    expect(other?.from).toBeUndefined();
+    expect(withItems.stats.noSprint).toBe(1);
+  });
+  it("the UX lane has one sprint, the node's", () => {
+    const lane = laneOf(withItems, UX_TEAM);
+    expect(lane.sprints.map((s) => s.name)).toEqual(["Release 1"]);
+  });
+  it("a cadence row of one sprint for the UX team", () => {
+    const sprints = input.teams.flatMap((t) => sprintsInRelease(input.release, t.sprints));
+    const row = buildCadences(sprints, [UX_TEAM], range.end).find((c) => c.teams.includes(UX_TEAM));
+    expect(row?.sprints.filter((s) => !s.projected || s.members.length > 0)).toHaveLength(1);
+    expect(row?.sprints[0]?.members.map((m) => m.path)).toEqual([RELEASE_NODE]);
+  });
+  it("a drop on the UX lane lands in the node's sprint", () => {
+    const sprints = input.teams.flatMap((t) => sprintsInRelease(input.release, t.sprints));
+    const r = dropTarget({
+      lane: UX_TEAM,
+      sprints,
+      day: d("2026-12-01"),
+      item: { lane: UX_TEAM, iterationPath: "My Scrum project\\Release 1\\C Sprint 1" },
+    });
+    expect(r.refused).toBeUndefined();
+    expect(r.sprint?.path).toBe(RELEASE_NODE);
   });
 });

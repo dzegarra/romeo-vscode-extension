@@ -133,4 +133,20 @@ describe("planAssign", () => {
     const plan = planAssign({ items: [read(10, { assignee: undefined })], to: "bo@x" });
     expect(plan.steps[0]!.revert).toEqual([{ op: "remove", path: `/fields/${ASSIGNEE_FIELD}` }]);
   });
+  it("gives no iteration move when the target is the item's own path (the release node)", () => {
+    const node = "My Scrum project\\Release 1";
+    const plan = planAssign({
+      items: [read(10, { iterationPath: node })],
+      to: "bo@x",
+      toName: "Bo",
+      nameOf: () => "Ann",
+      sprint: { path: node.toLowerCase(), name: "Release 1" },
+      capacity: [{ sprint: node, meter: meterOf([], 6, ""), estimate: 3 }],
+    });
+    const step = plan.steps[0]!;
+    expect(step.request.ops).toHaveLength(2);
+    expect(step.revert).toHaveLength(1);
+    expect(step.lines).toBeUndefined();
+    expect(plan.dialog.lines.map((l) => l.text)).toEqual(["Ann → Bo", "0/6 → 3/6"]);
+  });
 });

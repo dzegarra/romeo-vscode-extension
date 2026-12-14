@@ -10,6 +10,14 @@ The planner is locked at first. Turn on **Edit plan** to change anything. It loc
 
 Other settings: `romeo-azdo.planner.release` picks the release it opens (default: the release of the current sprint of the first team). `romeo-azdo.planner.hideTitlePrefixes` hides prefixes such as `[Platform UI]` on cards; hover cards keep the whole title. `romeo-azdo.planner.refreshOnReturn` checks for changes when you come back to the planner. Select the label of an Epic to choose its colour, kept in `romeo-azdo.planner.epicColours`. All are listed in [Settings](settings.md#release-planner).
 
+## A team that works on the release node
+
+When a team selects the release node itself as its iteration (for example `MVP R3`), the planner shows that node as one sprint of the team, with its items and capacity. Items of other teams parked on that node stay in "No sprint".
+
+## A team with nested iterations
+
+When a team selects a node and one of its children (for example `MVP R3` and `MVP R3\Sprint 127`), the planner reports an error naming the team and both paths. That team has no sprints or bars, drops on its lane are refused, and the hours/days conversion skips it. Other teams are not affected. To fix it, change the team's iterations in Azure Boards (Project settings, Team configuration, Iterations) so it keeps only one of the two, then refresh.
+
 ## Move a PBI or Bug
 
 Drag a card along its lane. The sprint under the pointer is highlighted in the lane and in its header row. A dialog lists what will be written: the card and its Proposed Tasks move, started work stays. **Changes** lists every move, and **Undo** puts it back.

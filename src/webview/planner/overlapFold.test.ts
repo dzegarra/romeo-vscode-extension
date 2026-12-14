@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isOverlapFolded, overlapKey } from "./overlapFold";
+import { isOverlapFolded, nestedKey, overlapKey } from "./overlapFold";
 
 const ov = (kept: string) => ({
   team: "T",
@@ -20,5 +20,13 @@ describe("overlap fold", () => {
     expect(isOverlapFolded(key, [ov("A")])).toBe(true);
     expect(isOverlapFolded(key, [ov("C")])).toBe(false);
     expect(isOverlapFolded(undefined, [ov("A")])).toBe(false);
+  });
+});
+
+describe("nested fold key", () => {
+  it("changes with the pair", () => {
+    const a = [{ team: "T", outer: "P\\A", inner: "P\\A\\S" }];
+    expect(nestedKey(a)).toBe(nestedKey([...a]));
+    expect(nestedKey(a)).not.toBe(nestedKey([{ ...a[0]!, inner: "P\\A\\S2" }]));
   });
 });

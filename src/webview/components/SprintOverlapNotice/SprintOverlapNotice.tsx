@@ -1,6 +1,13 @@
 import { Fragment, type ReactNode } from "react";
 import type { SprintOverlap } from "../../../core/planner/cadences.ts";
-import { formatDayRange, isShortOverlap, overlapTitle } from "../../../core/planner/overlapText.ts";
+import {
+  formatDayRange,
+  isShortNested,
+  isShortOverlap,
+  nestedTitle,
+  overlapTitle,
+} from "../../../core/planner/overlapText.ts";
+import type { NestedSelection } from "../../../core/planner/release.ts";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
@@ -11,10 +18,18 @@ import s from "./SprintOverlapNotice.module.css";
 const fmt = (from: number, to: number): string => formatDayRange(from, to).replace(/ /g, "\u00a0");
 
 export interface SprintOverlapNoticeProps {
-  overlaps: readonly SprintOverlap[];
-  folded: boolean;
-  onToggle: () => void;
+  overlaps?: readonly SprintOverlap[];
+  folded?: boolean;
+  onToggle?: () => void;
+  /** Teams with a nested selection (050): an error notice above the overlap one. */
+  nested?: readonly NestedSelection[];
+  nestedFolded?: boolean;
+  onNestedToggle?: () => void;
 }
+
+const NO_OVERLAPS: readonly SprintOverlap[] = [];
+const NO_NESTED: readonly NestedSelection[] = [];
+const noop = () => {};
 
 /** A path that wraps after each backslash. */
 function Path({ path }: { path: string }) {
@@ -93,23 +108,150 @@ const Items = ({ overlaps }: { overlaps: readonly SprintOverlap[] }) =>
     isShortOverlap(o) ? <Sentence key={i} o={o} /> : <Listed key={i} o={o} />,
   );
 
-/** Planner warning: a team's iterations overlap, so some are trimmed or hidden (046). Information only. */
-export function SprintOverlapNotice({ overlaps, folded, onToggle }: SprintOverlapNoticeProps) {
+function NestedItem({ n, team }: { n: NestedSelection; team: boolean }) {
+  if (!isShortNested(n))
+    return (
+      <div className={s.item}>
+        <span className={s.kind}>Both selected, one inside the other</span>
+        <ul className={s.tree}>
+          <li>
+            <Path path={n.outer} />
+          </li>
+          <li className={s.inner}>
+            <Path path={n.inner} />
+          </li>
+        </ul>
+      </div>
+    );
+  return (
+    <p className={s.item}>
+      {team ? (
+        <>
+          Both <Path path={n.outer} /> and <Path path={n.inner} /> are selected.
+        </>
+      ) : (
+        <>
+          {n.team} has both <Path path={n.outer} /> and <Path path={n.inner} /> selected.
+        </>
+      )}
+    </p>
+  );
+}
+
+function Head({
+  icon,
+  title,
+  folded,
+  onToggle,
+}: {
+  icon: "alert-triangle" | "circle-x";
+  title: string;
+  folded: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div className={s.head}>
+      <span className={s.icon}>
+        <Glyph name={icon} size={14} />
+      </span>
+      <span className={s.title}>{title}</span>
+      <Button
+        variant="icon"
+        icon={folded ? "chevron-down" : "chevron-up"}
+        label={folded ? "Unfold" : "Fold"}
+        onClick={onToggle}
+      />
+    </div>
+  );
+}
+
+/** The error: a team's selected iterations nest, so it has no sprints (050). */
+function NestedError({
+  nested,
+  folded,
+  onToggle,
+}: {
+  nested: readonly NestedSelection[];
+  folded: boolean;
+  onToggle: () => void;
+}) {
+  const teams = [...new Set(nested.map((n) => n.team))];
+  const many = teams.length > 1;
+  return (
+    <div className={cx(s.ov, s.err, folded && s.folded)} role="alert">
+      <Head icon="circle-x" title={nestedTitle(nested)} folded={folded} onToggle={onToggle} />
+      {folded ? null : (
+        <div className={s.body}>
+          {many
+            ? teams.map((team) => (
+                <div key={team} className={s.team}>
+                  <div className={s.teamHead}>
+                    <TeamBadge name={team} size="sm" />
+                    {team}
+                  </div>
+                  {nested
+                    .filter((n) => n.team === team)
+                    .map((n) => (
+                      <NestedItem key={n.outer} n={n} team />
+                    ))}
+                </div>
+              ))
+            : nested.map((n) => <NestedItem key={n.outer} n={n} team={false} />)}
+          <p className={s.item}>
+            {many
+              ? "Their sprints and capacity are hidden, and their changes are blocked."
+              : "Its sprints and capacity are hidden, and its changes are blocked."}
+          </p>
+          <p className={s.fix}>
+            Keep one level in{" "}
+            <span className={s.nav}>Project settings → Team configuration → Iterations</span>, then
+            refresh.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Planner notices: an error when a team's iterations nest (050), a warning when they overlap (046). Only fold. */
+export function SprintOverlapNotice({
+  overlaps = NO_OVERLAPS,
+  folded = false,
+  onToggle = noop,
+  nested = NO_NESTED,
+  nestedFolded = false,
+  onNestedToggle = noop,
+}: SprintOverlapNoticeProps) {
+  return (
+    <div className={s.stack}>
+      {nested.length > 0 ? (
+        <NestedError nested={nested} folded={nestedFolded} onToggle={onNestedToggle} />
+      ) : null}
+      {overlaps.length > 0 ? (
+        <Overlaps overlaps={overlaps} folded={folded} onToggle={onToggle} />
+      ) : null}
+    </div>
+  );
+}
+
+function Overlaps({
+  overlaps,
+  folded,
+  onToggle,
+}: {
+  overlaps: readonly SprintOverlap[];
+  folded: boolean;
+  onToggle: () => void;
+}) {
   const teams = [...new Set(overlaps.map((o) => o.team))];
   return (
     <div className={cx(s.ov, folded && s.folded)} role="status">
-      <div className={s.head}>
-        <span className={s.icon}>
-          <Glyph name="alert-triangle" size={14} />
-        </span>
-        <span className={s.title}>{overlapTitle(overlaps)}</span>
-        <Button
-          variant="icon"
-          icon={folded ? "chevron-down" : "chevron-up"}
-          label={folded ? "Unfold" : "Fold"}
-          onClick={onToggle}
-        />
-      </div>
+      <Head
+        icon="alert-triangle"
+        title={overlapTitle(overlaps)}
+        folded={folded}
+        onToggle={onToggle}
+      />
       {folded ? null : (
         <div className={s.body}>
           {teams.length > 1 ? (

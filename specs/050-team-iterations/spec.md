@@ -112,6 +112,6 @@ A team selects both `MVP R3` and `MVP R3\Sprint 127`. Romeo cannot tell which on
 
 ## Assumptions
 
-- **Not verified yet (V)**: that a team can select a node that holds other teams' sprints, that a parent node can carry dates and be listed by the team iterations read, that its Capacity tab reads and writes like a sprint's (API-TEAM-19, -21, -23), and that one team can select a node and its child. To check on the test organization before the plan relies on them (plan's first task).
+- **Verified (V, API-TEAM-24, 2026-12-14)**: that a team can select a node that holds other teams' sprints, that a parent node can carry dates and be listed by the team iterations read, that its Capacity tab reads and writes like a sprint's (API-TEAM-19, -21, -23), and that one team can select a node and its child.
 - The team's backlog iteration is at or above the node it selects (Azure DevOps requires it, API-TEAM-3).
 - No setting: the behaviour follows the teams' selections in Azure DevOps.

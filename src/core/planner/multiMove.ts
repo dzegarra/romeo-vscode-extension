@@ -3,7 +3,7 @@
 import { samePath } from "../sprints/paths";
 import type { Day } from "./dates";
 import { slotAtDay } from "./drop";
-import type { TeamSprint } from "./release";
+import { nestedRefusal, type NestedSelection, type TeamSprint } from "./release";
 
 export interface GroupItem {
   id: number;
@@ -34,6 +34,7 @@ export function checkGroupDrop(
   items: ReadonlyMap<number, GroupItem>,
   sprints: readonly TeamSprint[],
   day: Day,
+  nested?: readonly NestedSelection[],
 ): GroupDrop {
   const drop: GroupDrop = { moves: [], stays: [] };
   const refuse = (id: number, reason: string): GroupDrop => ({
@@ -48,7 +49,11 @@ export function checkGroupDrop(
       sprints.filter((s) => s.team === item.lane),
       day,
     )?.sprint;
-    if (!sprint) return refuse(id, `There is no sprint of ${item.lane} there.`);
+    if (!sprint)
+      return refuse(
+        id,
+        nestedRefusal(nested, item.lane) ?? `There is no sprint of ${item.lane} there.`,
+      );
     if (item.iterationPath.trim() && samePath(sprint.path, item.iterationPath.trim())) {
       drop.stays.push(item);
       continue;

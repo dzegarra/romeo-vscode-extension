@@ -16,7 +16,7 @@ import { dropTarget, featureDropTarget, sprintAtDay } from "../../core/planner/d
 import { checkGroupDrop, type GroupItem } from "../../core/planner/multiMove.ts";
 import { groupOf } from "../../core/planner/picks.ts";
 import { cadenceSlots } from "../../core/planner/slots.ts";
-import type { TeamSprint } from "../../core/planner/release.ts";
+import type { NestedSelection, TeamSprint } from "../../core/planner/release.ts";
 import type { DragGhostBox, DropView } from "../components/DragLayer/DragLayer.tsx";
 import type { PlanItem } from "../plannerProtocol.ts";
 
@@ -110,6 +110,8 @@ export interface DropQuery {
   sprintsOf: (lane: string) => readonly CadenceSprint[];
   releaseStart: Day;
   pxPerWeek: number;
+  /** Teams with nested iterations (050/FR-007). */
+  nested?: readonly NestedSelection[];
   /** Picked cards dragged together (033 FR-010): their ids, the dragged one first, and each one's lane and sprint. */
   group?: { ids: readonly number[]; itemOf: (id: number) => DropQuery["item"] | undefined };
 }
@@ -225,6 +227,7 @@ function groupSprintView(query: DropQuery, base: DropView, day: Day): DropView {
     items,
     names.flatMap((name) => teamSprints(name, query.sprintsOf(name))),
     day,
+    query.nested,
   );
   const refused = check.refusal !== undefined;
   const lanes = names.map((name) => {
@@ -234,6 +237,7 @@ function groupSprintView(query: DropQuery, base: DropView, day: Day): DropView {
       sprints: teamSprints(name, sprints),
       day,
       item: { lane: name, iterationPath: "" },
+      ...(query.nested ? { nested: query.nested } : {}),
     });
     const gap = target.highlight
       ? undefined
@@ -282,6 +286,7 @@ export function dropViewAt(
           sprints: teamSprints(name, sprints),
           day,
           item: { lane: query.item.lane, iterationPath: lastName(query.item.iterationPath) },
+          ...(query.nested ? { nested: query.nested } : {}),
         })
       : featureDropTarget({
           lane: name,
@@ -289,6 +294,7 @@ export function dropViewAt(
           grabDay: query.grabDay,
           day,
           feature: { lane: query.item.lane ?? "" },
+          ...(query.nested ? { nested: query.nested } : {}),
         });
   const gap = result.highlight
     ? undefined
@@ -315,6 +321,7 @@ export interface PlannerDragOptions {
   sprintsOf: DropQuery["sprintsOf"];
   releaseStart: Day;
   pxPerWeek: number;
+  nested?: DropQuery["nested"];
   /** The cards picked with Shift + click. */
   picked?: ReadonlySet<number>;
   /** Whether a picked card can move with the dragged one (a requirement or a bug of a lane). */
@@ -420,6 +427,7 @@ export function usePlannerDrag(
             sprintsOf: o.sprintsOf,
             releaseStart: o.releaseStart,
             pxPerWeek: o.pxPerWeek,
+            ...(o.nested ? { nested: o.nested } : {}),
           },
           pointer,
         );

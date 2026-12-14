@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import { parseDay } from "./dates";
 import {
   defaultRelease,
+  nestedSelections,
   releaseNodes,
   releaseRange,
   sprintsInRelease,
   toIterationTree,
   toTeamSprints,
   type IterationNode,
+  type Release,
   type TeamSprint,
 } from "./release";
 
@@ -76,9 +78,21 @@ describe("toTeamSprints", () => {
 });
 
 describe("sprintsInRelease", () => {
-  it("node: any depth, not the node itself", () => {
+  it("node: any depth", () => {
     const got = sprintsInRelease({ kind: "node", path: "p\\r1" }, sprints);
     expect(got.map((s) => s.name)).toEqual(["S1", "S2", "B1"]);
+  });
+  it("node: a team's own sprint on the node is in the release (050/FR-002); the menu keeps strictly below", () => {
+    const own = [...sprints, sp("UX", "P\\R1", "2026-01-05", "2026-01-30")];
+    expect(sprintsInRelease({ kind: "node", path: "p\\r1" }, own).map((s) => s.team)).toEqual([
+      "A",
+      "A",
+      "B",
+      "UX",
+    ]);
+    expect(
+      releaseNodes(tree, [sp("UX", "P\\R1", "2026-01-05", "2026-01-30")]).map((n) => n.path),
+    ).toEqual(["P"]);
   });
   it("range: overlapping", () => {
     const got = sprintsInRelease(
@@ -143,5 +157,34 @@ describe("defaultRelease", () => {
   it("nothing to pick", () => {
     expect(defaultRelease({ ...base, firstTeam: "Z", today: d("2026-01-06") })).toBeUndefined();
     expect(defaultRelease({ tree: [], sprints: [], today: 0 })).toBeUndefined();
+  });
+});
+
+describe("nestedSelections", () => {
+  const a = sp("T", "P\\MVP R3", "2026-01-05", "2026-03-27");
+  const b = sp("T", "P\\MVP R3\\Sprint 127", "2026-01-05", "2026-01-16");
+
+  it("reports the node and a child of it", () => {
+    expect(nestedSelections("T", [a, b])).toEqual([
+      { team: "T", outer: "P\\MVP R3", inner: "P\\MVP R3\\Sprint 127" },
+    ]);
+  });
+
+  it("ignores siblings, another team's sprints and a prefix that is not a path boundary", () => {
+    const sib = sp("T", "P\\MVP R3\\Sprint 128", "2026-01-19", "2026-01-30");
+    const pre = sp("T", "P\\MVP R30", "2026-02-02", "2026-02-13");
+    expect(nestedSelections("T", [b, sib, pre])).toEqual([]);
+    expect(nestedSelections("U", [a, b])).toEqual([]);
+  });
+
+  it("does not see a nesting outside the sprints it is given (Story 3 scenario 3)", () => {
+    const r2 = sp("T", "P\\R2", "2026-06-01", "2026-06-12");
+    const r2s = sp("T", "P\\R2\\S1", "2026-06-01", "2026-06-12");
+    const release: Release = { kind: "node", path: "P\\MVP R3" };
+    const all = [a, b, r2, r2s];
+    expect(nestedSelections("T", sprintsInRelease(release, all))).toHaveLength(1);
+    expect(nestedSelections("T", sprintsInRelease({ kind: "node", path: "P\\R1" }, all))).toEqual(
+      [],
+    );
   });
 });

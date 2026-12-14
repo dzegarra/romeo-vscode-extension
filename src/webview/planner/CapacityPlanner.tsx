@@ -27,10 +27,12 @@ import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
 import { useCapacityDrag } from "./useCapacityDrag.ts";
 import { useSharedCapacity } from "./useSharedCapacity.ts";
 import { outsideTip } from "./releaseOutside.ts";
-import { useOverlapFold } from "./overlapFold.ts";
+import { useNestedFold, useOverlapFold } from "./overlapFold.ts";
 import type { SprintOverlap } from "../../core/planner/cadences.ts";
+import type { NestedSelection } from "../../core/planner/release.ts";
 
 const NO_OVERLAPS: readonly SprintOverlap[] = [];
+const NO_NESTED: readonly NestedSelection[] = [];
 import { usePlannerWrite } from "./usePlannerWrite.ts";
 
 const send = (m: PlannerMessage): void => vsCodeApi().postMessage(m);
@@ -186,6 +188,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const [overlapFolded, toggleOverlap, unfoldOverlap] = useOverlapFold(
     plan?.overlaps ?? NO_OVERLAPS,
   );
+  const [nestedFolded, toggleNested, unfoldNested] = useNestedFold(plan?.nested ?? NO_NESTED);
   const board = useMemo(
     () =>
       plan
@@ -354,6 +357,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             upToDate={message !== undefined && !loading && !capacityBusy}
             onRefresh={() => {
               unfoldOverlap();
+              unfoldNested();
               send({ type: "refresh" });
             }}
             onGrouping={setGrouping}
@@ -365,12 +369,15 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             }}
             onLock={write.setLocked}
           />
-          {plan?.overlaps?.length ? (
+          {plan?.overlaps?.length || plan?.nested?.length ? (
             <div className="pl-notice">
               <SprintOverlapNotice
-                overlaps={plan.overlaps}
+                overlaps={plan.overlaps ?? NO_OVERLAPS}
                 folded={overlapFolded}
                 onToggle={toggleOverlap}
+                nested={plan.nested ?? NO_NESTED}
+                nestedFolded={nestedFolded}
+                onNestedToggle={toggleNested}
               />
             </div>
           ) : null}

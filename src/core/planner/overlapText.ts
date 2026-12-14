@@ -1,6 +1,7 @@
 // The words of the sprint overlap notice (046): day ranges and the title. Pure (constitution I).
 import type { Day } from "./dates";
 import type { SprintOverlap } from "./cadences";
+import type { NestedSelection } from "./release";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const EN_DASH = "–";
@@ -34,3 +35,15 @@ export const SENTENCE_MAX = 40;
 
 export const isShortOverlap = (o: SprintOverlap): boolean =>
   [o.kept, ...o.others].every((p) => p.length <= SENTENCE_MAX);
+
+/** The title of the nested-selection error (050): the team when one, else the count of teams. */
+export function nestedTitle(nested: readonly NestedSelection[]): string {
+  const teams = [...new Set(nested.map((n) => n.team))];
+  const [first] = teams;
+  if (teams.length === 1 && first !== undefined) return `Nested iterations in ${first}`;
+  return `Nested iterations in ${String(teams.length)} teams`;
+}
+
+/** A nested pair reads as a sentence when neither path is longer than `SENTENCE_MAX`. */
+export const isShortNested = (n: NestedSelection): boolean =>
+  n.outer.length <= SENTENCE_MAX && n.inner.length <= SENTENCE_MAX;

@@ -1,6 +1,7 @@
 // Giving a PBI or Bug to a person (035/FR-015): where a drop is allowed, the label while dragging, the lines of the
 // dialog and the planned writes. Only in PBI estimates. Pure; the host runs the steps (constitution III).
 import type { MoveLine } from "../move";
+import { samePath } from "../../sprints/paths";
 import {
   pathName,
   restoreField,
@@ -139,7 +140,7 @@ export function planAssign(input: AssignInput): AssignPlan {
   const steps: WriteStep[] = [];
   const lines: MoveLine[] = [];
   for (const item of items) {
-    const move = sprint !== undefined && sprint.path !== item.iterationPath;
+    const move = sprint !== undefined && !samePath(sprint.path, item.iterationPath);
     const same = (item.assignee ?? "").toLowerCase() === (to ?? "").toLowerCase();
     if (same && !move) continue;
     const ops = [

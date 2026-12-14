@@ -7,7 +7,7 @@ import "./page.css";
 import { installHarness } from "../testing/harness.ts";
 import type { PlannerHostMessage } from "../plannerProtocol.ts";
 import { CAPACITY_BY_TEAM_ESTIMATES } from "./capacityFixtures.ts";
-import { TODAY, planModelOf } from "./fixtures.ts";
+import { TODAY, planModelOf, withNested } from "./fixtures.ts";
 import { CapacityPlanner } from "./CapacityPlanner.tsx";
 
 // The Capacity planner's estimate editor (035/FR-016): a click on the estimate while editing, Enter, Esc.
@@ -16,7 +16,7 @@ MotionGlobalConfig.skipAnimations = true;
 let root: Root | undefined;
 let host: HTMLDivElement | undefined;
 
-async function mount(unlocked: boolean) {
+async function mount(unlocked: boolean, nested = false) {
   const h = installHarness();
   host = document.createElement("div");
   host.style.width = "900px";
@@ -25,7 +25,7 @@ async function mount(unlocked: boolean) {
   root = createRoot(host);
   await act(async () => root!.render(<CapacityPlanner today={TODAY} />));
   const messages: PlannerHostMessage[] = [
-    ...CAPACITY_BY_TEAM_ESTIMATES,
+    ...(nested ? withNested(CAPACITY_BY_TEAM_ESTIMATES) : CAPACITY_BY_TEAM_ESTIMATES),
     { type: "lockState", locked: !unlocked },
   ];
   for (const m of messages) await act(async () => h.send(m));
@@ -205,5 +205,13 @@ describe("Capacity planner header rows", () => {
     const box = card.getBoundingClientRect();
     for (const el of card.querySelectorAll<HTMLElement>("span"))
       expect(el.getBoundingClientRect().right).toBeLessThanOrEqual(box.right + 0.5);
+  });
+
+  it("shows the nested-selection error above the board (050)", async () => {
+    await mount(true, true);
+    const alert = host!.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain("Nested iterations in Team B");
+    expect(alert?.textContent).toContain("Sprint 127");
+    expect(alert?.textContent).toContain("Keep one level in");
   });
 });

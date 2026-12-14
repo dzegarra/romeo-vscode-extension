@@ -198,7 +198,9 @@ async function run(
 
   const people = new Set(preview.diffs.map((d) => d.personId)).size;
   const sprints = new Set(preview.diffs.map((d) => `${d.teamId}/${d.sprintId}`)).size;
-  const unread = preview.unread.length ? ` Not read: ${preview.unread.join(", ")}.` : "";
+  const unread =
+    (preview.unread.length ? ` Not read: ${preview.unread.join(", ")}.` : "") +
+    (preview.skipped.length ? ` Skipped: ${preview.skipped.join(" ")}` : "");
   if (preview.diffs.length === 0 && preview.tasks.length === 0) {
     void vscode.window.showInformationMessage(
       `Nothing to convert in the current and future sprints.${unread}`,

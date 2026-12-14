@@ -72,13 +72,44 @@ function findNode(nodes: readonly IterationNode[], path: string): IterationNode 
   return undefined;
 }
 
-/** The sprints that are in the release: under the node at any depth, or overlapping the range. */
+/** The sprints that are in the release: at or under the node at any depth (the node's own sprint included), or overlapping the range. */
 export function sprintsInRelease(release: Release, sprints: readonly TeamSprint[]): TeamSprint[] {
   return release.kind === "node"
-    ? sprints.filter(
-        (s) => pathIsUnder(s.path, release.path, true) && !samePath(s.path, release.path),
-      )
+    ? sprints.filter((s) => pathIsUnder(s.path, release.path, true))
     : sprints.filter((s) => s.start <= release.end && s.end >= release.start);
+}
+
+/** A team whose selected iterations nest (FR-005); `outer` holds `inner`. */
+export interface NestedSelection {
+  team: string;
+  /** Full path. */
+  outer: string;
+  /** Full path; the first one found under `outer`. */
+  inner: string;
+}
+
+/** Why a nested team takes no drop (FR-007). */
+export const nestedReason = (n: NestedSelection): string =>
+  `${n.team} selects ${n.outer} and ${n.inner}, which is under it: fix it in Project settings \u2192 Team configuration \u2192 Iterations.`;
+
+/** The reason a lane takes no drop, when its team is nested. */
+export const nestedRefusal = (
+  nested: readonly NestedSelection[] | undefined,
+  lane: string,
+): string | undefined => {
+  const n = nested?.find((x) => x.team === lane);
+  return n ? nestedReason(n) : undefined;
+};
+
+/** The nested pairs among one team's sprints: one entry per outer path, with its first inner path. */
+export function nestedSelections(team: string, sprints: readonly TeamSprint[]): NestedSelection[] {
+  const paths = [
+    ...new Map(sprints.filter((s) => s.team === team).map((s) => [s.path.toLowerCase(), s.path])),
+  ].map(([, path]) => path);
+  return paths.flatMap((outer) => {
+    const inner = paths.find((p) => !samePath(p, outer) && pathIsUnder(p, outer, true));
+    return inner === undefined ? [] : [{ team, outer, inner }];
+  });
 }
 
 /**

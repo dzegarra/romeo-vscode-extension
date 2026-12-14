@@ -55,10 +55,12 @@ import {
   type LinkEndInfo,
 } from "../components/index.ts";
 import type { Box } from "../../core/planner/routes.ts";
-import { useOverlapFold } from "./overlapFold.ts";
+import { useNestedFold, useOverlapFold } from "./overlapFold.ts";
 import type { SprintOverlap } from "../../core/planner/cadences.ts";
+import type { NestedSelection } from "../../core/planner/release.ts";
 
 const NO_OVERLAPS: readonly SprintOverlap[] = [];
+const NO_NESTED: readonly NestedSelection[] = [];
 import type { KindOffer, LinkKind } from "../../core/planner/linkEdits.ts";
 import { POPOVER_WIDTH } from "../components/Popover/Popover.tsx";
 import { placePopover } from "../popover/popoverPlacement.ts";
@@ -492,6 +494,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
     sprintsOf: (lane) => board?.laneModels[lane]?.sprints ?? [],
     releaseStart: board?.start ?? 0,
     pxPerWeek,
+    ...(plan?.nested ? { nested: plan.nested } : {}),
     picked: picks.picked,
     movable: (id) => {
       const item = board?.byId.get(id);
@@ -739,6 +742,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const [overlapFolded, toggleOverlap, unfoldOverlap] = useOverlapFold(
     plan?.overlaps ?? NO_OVERLAPS,
   );
+  const [nestedFolded, toggleNested, unfoldNested] = useNestedFold(plan?.nested ?? NO_NESTED);
 
   return (
     <TeamPaletteProvider palette={message?.teamPalette}>
@@ -762,6 +766,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             {...(error ? { error } : {})}
             onRefresh={() => {
               unfoldOverlap();
+              unfoldNested();
               send({ type: "refresh" });
             }}
             onCapacityPlanner={() => send({ type: "openCapacityPlanner" })}
@@ -784,12 +789,15 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
               />
             }
           />
-          {plan?.overlaps?.length ? (
+          {plan?.overlaps?.length || plan?.nested?.length ? (
             <div className="pl-notice">
               <SprintOverlapNotice
-                overlaps={plan.overlaps}
+                overlaps={plan.overlaps ?? NO_OVERLAPS}
                 folded={overlapFolded}
                 onToggle={toggleOverlap}
+                nested={plan.nested ?? NO_NESTED}
+                nestedFolded={nestedFolded}
+                onNestedToggle={toggleNested}
               />
             </div>
           ) : null}

@@ -4,6 +4,7 @@ import { queryIds } from "../azdo/endpoints/wiql";
 import type { Gateway } from "../azdo/gateway";
 import { failGroup, newGroup, withLine } from "../core/planner/changes";
 import type { CapacityDiff } from "../core/planner/people/memberEdits";
+import { nestedReason, nestedSelections, type TeamSprint } from "../core/planner/release";
 import { peopleOf } from "../core/planner/people/participation";
 import { personKey, tasksQuery } from "../core/planner/people/reads";
 import {
@@ -60,6 +61,8 @@ export interface ConvertPreview {
   names: Record<string, string>;
   /** Sprints and teams that could not be read ("Team · Sprint" or "Team (work items)"). */
   unread: string[];
+  /** Teams left out of every read because they select a sprint and one under it (050/FR-007), with the reason. */
+  skipped: string[];
 }
 
 export interface ConvertResult {
@@ -104,10 +107,25 @@ export class CapacityUnitConverter {
     const pages: ConvertPage[] = [];
     const names: Record<string, string> = {};
     const unread: string[] = [];
+    const skipped: string[] = [];
     const jobs: Promise<void>[] = [];
     const taskReads: { id: number; rev: number; title?: string; remaining?: number }[] = [];
     for (const t of input.teams) {
       const open = t.sprints.filter((s) => s.timeFrame === "current" || s.timeFrame === "future");
+      const nested = nestedSelections(
+        t.name,
+        open.map((s): TeamSprint => ({
+          team: t.name,
+          path: s.path,
+          name: s.name,
+          start: 0,
+          end: 0,
+        })),
+      )[0];
+      if (nested) {
+        skipped.push(nestedReason(nested));
+        continue;
+      }
       for (const s of open) {
         sprints.push({ teamId: t.id, teamName: t.name, sprintId: s.id, sprintName: s.name });
         jobs.push(
@@ -178,6 +196,7 @@ export class CapacityUnitConverter {
       ...(input.tasks.remainingField ? { remainingField: input.tasks.remainingField } : {}),
       names,
       unread,
+      skipped,
     };
   }
 

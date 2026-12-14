@@ -9,7 +9,8 @@ import { processModelOf, teamBacklogOf } from "../../../test/support/processFixt
 import type { ProjectSlug } from "../../../test/fixtures";
 import { buildLevels, type LevelChoice } from "./levels";
 import type { PlannerInput, PlannerTeam } from "./model";
-import { toIterationTree, toTeamSprints, type Release } from "./release";
+import { toIterationTree, toTeamSprints, type IterationNode, type Release } from "./release";
+import { parseDay } from "./dates";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 const read = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
@@ -51,5 +52,52 @@ export function plannerFixture(
     release,
     items,
     scopeIds: items.map((w) => w.id),
+  };
+}
+
+/** Paths of the 050 fixture (a release node that teams select as their own iteration). */
+export const RELEASE_NODE = "My Scrum project\\Release 1";
+export const NESTED_CHILD = "My Scrum project\\Release 1\\C Sprint 1";
+export const UX_TEAM = "User Experience Team";
+export const NESTED_TEAM = "Nested Team";
+
+/**
+ * The scrum fixture with the release node of 050: `Release 1` is dated, the UX team selected it as its only
+ * iteration (area `UX`), Teams B and C keep their own sprints under it, and the nested team selected the node
+ * and its child `C Sprint 1` (area `Nested`). Plain data: the story tests add their items.
+ */
+export function releaseNodeFixture(): PlannerInput {
+  const base = plannerFixture("scrum", { kind: "node", path: RELEASE_NODE });
+  const dated = (n: IterationNode): IterationNode =>
+    n.path === RELEASE_NODE
+      ? { ...n, start: parseDay("2026-11-09"), end: parseDay("2027-02-05"), children: n.children }
+      : { ...n, children: n.children.map(dated) };
+  const own = (team: string, area: string, paths: [string, string][]): PlannerTeam => ({
+    name: team,
+    field: "System.AreaPath",
+    areas: [{ value: `My Scrum project\\${area}`, includeChildren: true }],
+    defaultValue: `My Scrum project\\${area}`,
+    sprints: toTeamSprints(
+      team,
+      paths.map(([path, name], i) => ({
+        id: `${area}-${i}`,
+        name,
+        path,
+        start: i === 0 ? "2026-11-09" : "2026-11-16",
+        finish: i === 0 ? "2027-02-05" : "2026-12-04",
+      })),
+    ),
+  });
+  return {
+    ...base,
+    tree: base.tree.map(dated),
+    teams: [
+      ...base.teams,
+      own(UX_TEAM, "UX", [[RELEASE_NODE, "Release 1"]]),
+      own(NESTED_TEAM, "Nested", [
+        [RELEASE_NODE, "Release 1"],
+        [NESTED_CHILD, "C Sprint 1"],
+      ]),
+    ],
   };
 }

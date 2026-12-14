@@ -40,6 +40,8 @@ export interface PlannerInput {
   items: readonly WorkItem[];
   /** The ids the query found, in backlog order. */
   scopeIds: readonly number[];
+  /** Teams with nested selected iterations: their items get no span (050/FR-006). */
+  nestedTeams?: ReadonlySet<string>;
   epicColours?: Overrides;
 }
 
@@ -83,6 +85,7 @@ export function buildPlannerModel(input: PlannerInput): PlannerModel {
     release: input.release,
     tree: input.tree,
     sprints: allSprints,
+    ...(input.nestedTeams ? { nestedTeams: input.nestedTeams } : {}),
   };
   const plain = input.items.flatMap((w) => toPlannerItem(w, ctx) ?? []);
   const byId = new Map(plain.map((i) => [i.id, i]));

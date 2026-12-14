@@ -74,6 +74,8 @@ import {
   defaultRelease,
   releaseNodes,
   sprintsInRelease,
+  nestedSelections,
+  type NestedSelection,
   toIterationTree,
   toTeamSprints,
   withSprintLabels,
@@ -205,6 +207,8 @@ interface Built {
   release: Release;
   releases: ReleaseNode[];
   sprints: TeamSprint[];
+  /** Teams with nested selections, left without sprints (050/FR-005). */
+  nested: NestedSelection[];
   items: WorkItem[];
   scope: number[];
   typeFieldTypes: TypeFieldTypes;
@@ -810,7 +814,7 @@ export class PlannerStore {
       }),
     );
     const teamsLoaded = loaded.flatMap((l) => (l ? [l] : []));
-    const teams: PlannerTeam[] = teamsLoaded.map(({ ref, loaded: l }) => ({
+    const teamsRead: PlannerTeam[] = teamsLoaded.map(({ ref, loaded: l }) => ({
       name: ref.name,
       field: l.team.teamField,
       areas: l.team.areas,
@@ -837,18 +841,36 @@ export class PlannerStore {
       iterationTree(gateway, c.org, c.project),
     );
     const tree = [toIterationTree(root as Parameters<typeof toIterationTree>[0])];
-    const sprints: TeamSprint[] = teams.flatMap((t) => [...t.sprints]);
-    const releases = releaseNodes(tree, sprints);
+    const readSprints: TeamSprint[] = teamsRead.flatMap((t) => [...t.sprints]);
+    const releases = releaseNodes(tree, readSprints);
     const release =
       this.chosenRelease ??
       defaultRelease({
         setting: settings.release,
         tree,
-        sprints,
-        ...(teams[0] ? { firstTeam: teams[0].name } : {}),
+        sprints: readSprints,
+        ...(teamsRead[0] ? { firstTeam: teamsRead[0].name } : {}),
         today,
       });
     if (!backlog || !release) return { unread };
+
+    // A team that selected an iteration and one under it (050/FR-005) is given no sprints, before the
+    // model, the capacity base and the cadences are built: its writes are refused for want of a sprint.
+    const velocityWindow = (() => {
+      const { conversion } = readCapacitySettings(this.deps.capacity?.(), `${c.org}/${c.project}`);
+      return conversion.kind === "velocity" ? conversion.sprints : 0;
+    })();
+    const nested = teamsRead.flatMap((t) =>
+      nestedSelections(t.name, [
+        ...sprintsInRelease(release, t.sprints),
+        ...(velocityWindow > 0 ? lastPastSprints(t.sprints, today, velocityWindow) : []),
+      ]),
+    );
+    const nestedTeams = new Set(nested.map((n) => n.team));
+    const teams: PlannerTeam[] = teamsRead.map((t) =>
+      nestedTeams.has(t.name) ? { ...t, sprints: [] } : t,
+    );
+    const sprints: TeamSprint[] = teams.flatMap((t) => [...t.sprints]);
 
     const levels = buildLevels(backlog, this.options.levels);
     const types = [levels.requirement, levels.card, levels.group].flatMap((l) => l?.types ?? []);
@@ -910,6 +932,7 @@ export class PlannerStore {
       release,
       releases,
       sprints,
+      nested,
       items,
       scope: wiql.ids,
       typeFieldTypes,
@@ -1460,6 +1483,7 @@ export class PlannerStore {
       release: b.release,
       items: b.items,
       scopeIds: b.scope,
+      nestedTeams: new Set(b.nested.map((n) => n.team)),
       epicColours: settings.epicColours,
     });
     const inRelease = sprintsInRelease(b.release, b.sprints);
@@ -1490,6 +1514,7 @@ export class PlannerStore {
         levels: b.levels,
         cadences,
         overlaps,
+        nested: b.nested,
         model,
       }),
       dateFields: settings.dateFields,
