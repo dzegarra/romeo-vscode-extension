@@ -16,4 +16,5 @@
 - Commits: one short subject line (under ~80 characters), a few body lines at most. Tick tasks in the same commit as the work; don't commit only to tick.
 - Tick tasks with a lowercase `[x]`, never `[X]` (even where speckit says `[X]`): oxfmt rewrites it and `npm run check` fails.
 - Keep the constitution and specs short.
+- Specs describe what is implemented now, not history (git keeps that). When a spec changes an earlier spec's behaviour, the implement commit that changes the code also edits the earlier spec in place: delete or rewrite the requirements that no longer hold, add no "replaced by" notes. Delete the spec of a feature that is fully gone, with the links to it. Cite requirement ids (045/FR-014), not whole specs.
 - For a small change, edit plan.md or tasks.md directly instead of regenerating them.
