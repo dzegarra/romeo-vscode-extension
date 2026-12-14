@@ -22,7 +22,7 @@ import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
 import { TeamPaletteProvider } from "../teamPalette.tsx";
 import { createPageStore } from "../pageStore.ts";
 import { renderCapacityCard } from "./capacityCard.tsx";
-import { buildCapacityBoard, knownPeople, PEOPLE_LABELS } from "./capacityBoard.ts";
+import { buildCapacityBoard, PEOPLE_LABELS } from "./capacityBoard.ts";
 import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
 import { useCapacityDrag } from "./useCapacityDrag.ts";
 import { useSharedCapacity } from "./useSharedCapacity.ts";
@@ -84,9 +84,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const [capacityBusy, setCapacityBusy] = useState(false);
   // Shared people whose capacities differ from the split (045/FR-014), and Apply… clicked in the header meanwhile.
   const [applyAfter, setApplyAfter] = useState(false);
-  // The people filter: the keys left out, as saved in the project's settings (shown at once when ticked).
-  const [hidden, setHidden] = useState<readonly string[]>([]);
-  const [peopleOpen, setPeopleOpen] = useState(false);
   const today = fixedToday ?? dayOfDate(new Date());
   const write = usePlannerWrite(send);
   const { onHost } = write;
@@ -172,14 +169,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     send({ type: "capacityNeeded", visible: true });
   }, []);
 
-  const savedHidden = capacity?.settings?.hiddenPeople;
-  useEffect(() => setHidden(savedHidden ?? []), [savedHidden]);
-  const hiddenSet = useMemo(() => new Set(hidden), [hidden]);
-  const saveHidden = (next: string[]): void => {
-    setHidden(next);
-    send({ type: "hiddenPeople", people: next });
-  };
-
   const grouping = message?.options?.grouping ?? "team";
   const setGrouping = (value: "team" | "person" | "members"): void => {
     setMembers(value === "members");
@@ -204,7 +193,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             plan,
             ...(capacity ? { capacity } : {}),
             grouping,
-            hiddenPeople: hiddenSet,
             today,
             open,
             unassignedOpen,
@@ -214,7 +202,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             onJoin,
           })
         : undefined,
-    [plan, capacity, grouping, hiddenSet, today, open, unassignedOpen, membership, onJoin],
+    [plan, capacity, grouping, today, open, unassignedOpen, membership, onJoin],
   );
   // Dropping a card on a person's lane or a pool, or on its own lane (035/FR-015).
   const nameOf = useCallback(
@@ -224,17 +212,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
       key,
     [capacity, plan],
   );
-  // The Whole team control: every person the board knows, ticked = shown; the count is the people shown.
-  const peoplePicker = useMemo(() => {
-    const list = plan ? knownPeople(plan, capacity) : [];
-    const people = list.map((p) => ({
-      id: p.key,
-      name: p.name,
-      ...(p.signIn ? { uniqueName: p.signIn } : {}),
-      chosen: !hiddenSet.has(p.key),
-    }));
-    return { count: people.filter((p) => p.chosen).length, teams: [], people };
-  }, [plan, capacity, hiddenSet]);
   const pbiMode = capacity?.mode === "pbiEstimates";
   const editingPlan = !write.locked;
   const idle = editingPlan && write.dialog === null && write.progress === undefined;
@@ -247,13 +224,13 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     itemOf: (id) => {
       const item = plan?.items.find((i) => i.id === id);
       if (!item || item.lane === undefined) return undefined;
-      const skill = capacity?.skills?.[String(id)];
+      const activity = capacity?.itemActivities?.[String(id)];
       return {
         title: item.title,
         team: item.lane,
         sprint: item.iterationPath.split("\\").pop() ?? item.iterationPath,
         ...(item.assignee ? { assignee: item.assignee.key } : {}),
-        ...(skill ? { skill } : {}),
+        ...(activity ? { activity } : {}),
       };
     },
     onAssign: (id, person, sprint) => {
@@ -338,7 +315,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             {...(members
               ? {
                   members: {
-                    unplanned: shared.model?.unplanned ?? 0,
                     edited: shared.edited,
                     changes: shared.changes,
                     onApply: shared.apply,
@@ -367,18 +343,13 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             {...(board?.modeLabel ? { modeLabel: board.modeLabel } : {})}
             {...(board?.summary ? { summary: board.summary } : {})}
             onGuide={() => send({ type: "openGuide", anchor: "how-capacity-is-counted" })}
-            {...(board ? { unassigned: board.unassigned, withoutSkill: board.withoutSkill } : {})}
+            {...(board
+              ? { unassigned: board.unassigned, withoutActivity: board.withoutActivity }
+              : {})}
             unmatchedRules={
               board?.modeLabel && capacity?.mode === "pbiEstimates" ? (capacity.unmatched ?? 0) : 0
             }
             noVelocity={board?.noVelocity ?? []}
-            people={peoplePicker}
-            peopleOpen={peopleOpen}
-            onPeopleOpen={setPeopleOpen}
-            onTogglePerson={(p) =>
-              saveHidden(p.chosen ? [...hidden, p.id] : hidden.filter((k) => k !== p.id))
-            }
-            onShowEveryone={() => saveHidden([])}
             loading={loading || capacityBusy}
             upToDate={message !== undefined && !loading && !capacityBusy}
             onRefresh={() => {
@@ -418,6 +389,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               bars={shared.bars}
               onRetry={shared.retry}
               onLeave={shared.leave}
+              onJoin={shared.join}
               // T023, T024: days off are edited on the person's row; nothing is written before Apply.
               onAddDaysOff={shared.addDaysOff}
               onChangeDaysOff={shared.changeDaysOff}

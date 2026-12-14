@@ -50,14 +50,56 @@ describe("buildSharedModel", () => {
     expect(m.cadences.map((c) => c.teams)).toEqual([["Team A"], ["Team B"]]);
   });
 
-  it("counts the people with holes and names the sprints (FR-020)", () => {
-    const m = model();
-    expect(m.unplanned).toBe(3);
-    expect(person(m, "u3").holes.map((h) => h.text)).toEqual([
-      "no hours · Iteration 15, Sprint 45",
-    ]);
-    expect(person(m, "u4").holes.map((h) => h.text)).toEqual(["no hours planned in R3"]);
-    expect(person(m, "you").holes).toEqual([]);
+  it("names a sprint two synced teams share by what their names have in common, as the Sprint timeline does", () => {
+    const a = SHARED_DATA.sprints.filter((x) => x.teamId === "a");
+    const b = a.map((x) => ({ ...x, teamId: "b", teamName: "Team B", name: `Web ${x.name}` }));
+    const m = buildSharedModel({
+      data: { ...SHARED_DATA, sprints: [...a, ...b] },
+      today: SHARED_TODAY,
+      releaseEnd: SHARED_RELEASE_END,
+    });
+    expect(m.cadences).toHaveLength(1);
+    expect(m.cadences[0]?.sprints[0]?.label).toBe("Sprint 42");
+    expect(m.cadences[0]?.sprints[0]?.names).toEqual(["Sprint 42", "Web Sprint 42"]);
+    const c = a.map((x) => ({ ...x, teamId: "b", teamName: "Team B", name: `Apps ${x.name}` }));
+    const n = buildSharedModel({
+      data: { ...SHARED_DATA, sprints: [...a.map((x) => ({ ...x, name: `Web ${x.name}` })), ...c] },
+      today: SHARED_TODAY,
+      releaseEnd: SHARED_RELEASE_END,
+    });
+    expect(n.cadences[0]?.sprints[0]?.label).toBe("Sprint 42");
+  });
+
+  it("offers capacity on a sprint the person does not take part in: it joins that sprint (FR-018)", () => {
+    const lane = person(model(), "u3").lanes.find((l) => l.teamId === "a");
+    // Sprint 45 is read without User 3: Add capacity… joins it; Sprint 46 has no read at all.
+    expect(lane?.bars.find((b) => b.sprintId === "45")).toMatchObject({
+      empty: true,
+      joins: true,
+      title: "Sprint 45 · not taking part",
+    });
+    expect(lane?.bars.find((b) => b.sprintId === "46")).toMatchObject({ empty: true });
+    expect(lane?.bars.find((b) => b.sprintId === "46")?.joins).toBeUndefined();
+  });
+
+  it("the team lane names the team's days off, not the sprints the person skips", () => {
+    const m = buildSharedModel({
+      data: {
+        ...SHARED_DATA,
+        teamDaysOff: [
+          { teamId: "a", sprintId: "43", days: [{ start: "2026-12-24", end: "2026-12-26" }] },
+          { teamId: "a", sprintId: "44", days: [{ start: "2027-01-04", end: "2027-01-04" }] },
+        ],
+      },
+      today: SHARED_TODAY,
+      releaseEnd: SHARED_RELEASE_END,
+      activities: SHARED_ACTIVITIES,
+    });
+    const lanes = person(m, "u3").lanes;
+    expect(lanes.find((l) => l.teamId === "a")?.part?.teamOff).toBe(
+      "Team days off: Dec 24 – 26, Jan 4",
+    );
+    expect(lanes.find((l) => l.teamId === "b")?.part?.teamOff).toBe("Team days off: None");
   });
 
   it("draws a bar per working day with hours, stacked by activity, with the day's card (FR-001)", () => {
@@ -101,6 +143,32 @@ describe("buildSharedModel", () => {
     expect(person(m, "u3").days.some((b) => b.day === d("2026-12-19"))).toBe(false);
     // The counts of days over and under ignore them.
     expect(person(m, "you").under).toBe(person(model(), "you").under);
+  });
+
+  it("a team day off in every sprint the person takes part in is a day off, not a hole", () => {
+    const data = withHours(
+      withHours(SHARED_DATA, "u3", "a", "42", { Development: 0 }),
+      "u3",
+      "b",
+      "13",
+      { Development: 0 },
+    );
+    const days = [{ start: "2026-12-16", end: "2026-12-16" }];
+    const m = buildSharedModel({
+      data: {
+        ...data,
+        teamDaysOff: [
+          { teamId: "a", sprintId: "42", days },
+          { teamId: "b", sprintId: "13", days },
+        ],
+      },
+      today: SHARED_TODAY,
+      releaseEnd: SHARED_RELEASE_END,
+      releaseName: "R3",
+      names: SHARED_NAMES,
+      activities: SHARED_ACTIVITIES,
+    });
+    expect(person(m, "u3").days.find((b) => b.day === d("2026-12-16"))?.off).toBe(true);
   });
 
   it("counts the days over and under the target (FR-002)", () => {
@@ -148,7 +216,7 @@ describe("buildSharedModel", () => {
       past: false,
       end: d("2026-12-19"),
     });
-    // Sprint 46 has no read capacity: "Add hours…".
+    // Sprint 46 has no read capacity: "Add capacity…".
     expect(a?.bars[4]).toMatchObject({ empty: true, total: 0 });
   });
 

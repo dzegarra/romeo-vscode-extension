@@ -66,6 +66,10 @@
 - [x] T015 [P] Update `docs/guide/people-and-capacity.md` and `docs/guide/settings.md`: time unit, estimate names, per-project daily target, removed global setting (FR-010).
 - [x] T016 Run the Checks of plan.md; `npm run check` once, then format with `npx oxfmt` on the changed files.
 
+## Phase 7: User Story 5 - Convert the values (added on `capacity-planner-fixes`)
+
+- [x] T017 [US5] Command `romeo-azdo.convertCapacityUnit` (FR-011): `src/core/planner/people/unitConversion.ts`, `src/store/capacityUnitConvert.ts`, `src/commands/convertCapacity.ts`, wiring in `src/extension.ts`, guide section "Switching between hours and days", with tests.
+
 ---
 
 ## Dependencies & Execution Order

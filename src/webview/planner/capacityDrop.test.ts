@@ -5,9 +5,9 @@ const cells = [
   { col: 0, sprint: "Sprint 6" },
   { col: 1, sprint: "Sprint 7" },
 ];
-const bo: DropLane = { team: "A", kind: "person", person: "bo", skills: ["BE"], cells };
-const pool: DropLane = { team: "A", kind: "pool", skills: [], skill: "BE", cells };
-const item: DropItem = { team: "A", sprint: "Sprint 6", assignee: "ann", skill: "BE" };
+const bo: DropLane = { team: "A", kind: "person", person: "bo", activities: ["BE"], cells };
+const pool: DropLane = { team: "A", kind: "pool", activities: [], activity: "BE", cells };
+const item: DropItem = { team: "A", sprint: "Sprint 6", assignee: "ann", activity: "BE" };
 const name = (p: string): string => (p === "bo" ? "Bo" : p);
 
 describe("dropOutcome (035/FR-015)", () => {
@@ -19,24 +19,26 @@ describe("dropOutcome (035/FR-015)", () => {
       sprint: "Sprint 7",
     });
   });
-  it("unassigns on a pool of its skill, refuses another skill", () => {
+  it("unassigns on a pool of its activity, refuses another activity", () => {
     expect(dropOutcome("pbiEstimates", item, pool, 0)).toMatchObject({
       kind: "assign",
       label: "Unassign · Sprint 6",
     });
-    expect(dropOutcome("pbiEstimates", item, { ...pool, skill: "FE" }, 0)).toEqual({
+    expect(dropOutcome("pbiEstimates", item, { ...pool, activity: "FE" }, 0)).toEqual({
       kind: "refused",
       label: "Only FE items.",
     });
   });
-  it("refuses another team, a person without the skill, and anything outside PBI estimates", () => {
+  it("refuses another team, a person without the activity, and anything outside PBI estimates", () => {
     expect(dropOutcome("pbiEstimates", item, { ...bo, team: "B" }, 0)).toMatchObject({
       kind: "refused",
       label: "Another team.",
     });
-    expect(dropOutcome("pbiEstimates", item, { ...bo, skills: ["FE"] }, 0, name)).toMatchObject({
-      kind: "refused",
-    });
+    expect(dropOutcome("pbiEstimates", item, { ...bo, activities: ["FE"] }, 0, name)).toMatchObject(
+      {
+        kind: "refused",
+      },
+    );
     expect(dropOutcome("taskHours", item, bo, 0)).toMatchObject({ kind: "refused" });
     expect(dropOutcome(undefined, item, bo, 0)).toMatchObject({ kind: "refused" });
   });

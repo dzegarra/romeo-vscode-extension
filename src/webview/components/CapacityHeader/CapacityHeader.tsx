@@ -1,10 +1,5 @@
-import type {
-  PeoplePicker as PeoplePickerModel,
-  PickerPerson,
-} from "../../../core/timeline/types.ts";
 import { Button } from "../Button/Button.tsx";
 import { EditLockButton } from "../EditLockButton/EditLockButton.tsx";
-import { PeoplePicker } from "../PeoplePicker/PeoplePicker.tsx";
 import { RefreshButton } from "../RefreshButton/RefreshButton.tsx";
 import { cx } from "../cx.ts";
 import s from "./CapacityHeader.module.css";
@@ -25,21 +20,12 @@ export interface CapacityHeaderProps {
   assignedOutside?: number;
   /** Its native tooltip: what it means and the ids of the items, one per line. */
   assignedOutsideTip?: string;
-  /** Items no skill rule gave a skill (By team, estimates). */
-  withoutSkill?: number;
-  /** Skill rules that match no item: quiet, not a warning. */
+  /** Items no activity rule gave an activity (By team, estimates). */
+  withoutActivity?: number;
+  /** Activity rules that match no item: quiet, not a warning. */
   unmatchedRules?: number;
   /** Teams whose velocity has no value yet. */
   noVelocity?: readonly string[];
-  /**
-   * The people filter (the Whole team control): `count` is the people shown, a person is `chosen` when shown. Drawn when
-   * given; ticks save at once through `onTogglePerson`, `onShowEveryone` shows everyone again.
-   */
-  people?: PeoplePickerModel;
-  peopleOpen?: boolean;
-  onPeopleOpen?: (open: boolean) => void;
-  onTogglePerson?: (person: PickerPerson) => void;
-  onShowEveryone?: () => void;
   /** A load is running (the plan or the capacity): Refresh turns. */
   loading?: boolean;
   /** Everything is the host's latest: "Up to date" is written next to Refresh. */
@@ -60,11 +46,10 @@ export interface CapacityHeaderProps {
    */
   pendingApply?: { onApply: () => void };
   /**
-   * The Members capacity view (045): `unplanned` people with days with no hours, `edited` when the screen holds edits
+   * The Members capacity view (045): `edited` when the screen holds edits
    * (Discard edits is drawn), Save changes sends them; `changes` counts them (0: Save changes is disabled). The view shows these instead of the board's own warnings.
    */
   members?: {
-    unplanned: number;
     edited: boolean;
     changes: number;
     onApply: () => void;
@@ -79,7 +64,7 @@ const SWITCH: readonly { value: CapacityGrouping; text: string }[] = [
 ];
 
 /**
- * The header of the Capacity planner: its title, the By team | By person switch, the people filter, the warnings the
+ * The header of the Capacity planner: its title, the By team | By person switch, the warnings the
  * board cannot show on its own, the lock, Refresh, how capacity is counted and the Capacity settings button. Off: a prompt to choose how the project counts capacity.
  */
 export function CapacityHeader({
@@ -88,16 +73,11 @@ export function CapacityHeader({
   summary,
   onGuide,
   unassigned = 0,
-  withoutSkill = 0,
+  withoutActivity = 0,
   assignedOutside = 0,
   assignedOutsideTip,
   unmatchedRules = 0,
   noVelocity = [],
-  people,
-  peopleOpen = false,
-  onPeopleOpen,
-  onTogglePerson,
-  onShowEveryone,
   loading = false,
   upToDate = false,
   onRefresh,
@@ -129,37 +109,15 @@ export function CapacityHeader({
             </button>
           ))}
         </span>
-        {people && !shared && (
-          <PeoplePicker
-            picker={people}
-            open={peopleOpen}
-            onOpenChange={onPeopleOpen}
-            onTogglePerson={onTogglePerson}
-            onClear={onShowEveryone}
-            clearLabel="Show everyone"
-            clearDisabled={people.people.every((p) => p.chosen)}
-            emptyText="Nobody to choose: no person has capacity or an item in this release."
-          />
-        )}
         <span className={s.fill} />
-        {shared && members.unplanned > 0 && (
-          <span
-            className={s.warn}
-            role="status"
-            title={`${members.unplanned} ${members.unplanned === 1 ? "person" : "people"} with unplanned days`}
-          >
-            ⚠ {members.unplanned} {members.unplanned === 1 ? "person" : "people"} with unplanned
-            days
-          </span>
-        )}
         {!shared && !off && grouping === "person" && unassigned > 0 && (
           <span className={s.warn} role="status">
             ⚠ {unassigned} unassigned · at the bottom
           </span>
         )}
-        {!shared && !off && grouping === "team" && withoutSkill > 0 && (
+        {!shared && !off && grouping === "team" && withoutActivity > 0 && (
           <span className={s.warn} role="status">
-            ⚠ {withoutSkill} without skill
+            ⚠ {withoutActivity} without activity
           </span>
         )}
         {!off && assignedOutside > 0 && (
@@ -176,7 +134,8 @@ export function CapacityHeader({
         )}
         {!shared && !off && unmatchedRules > 0 && (
           <span className={s.quiet}>
-            {unmatchedRules} skill {unmatchedRules === 1 ? "rule matches" : "rules match"} nothing
+            {unmatchedRules} activity {unmatchedRules === 1 ? "rule matches" : "rules match"}{" "}
+            nothing
           </span>
         )}
         {!shared && !off && noVelocity.length > 0 && (
@@ -207,6 +166,25 @@ export function CapacityHeader({
           </span>
         )}
         {onRefresh && <RefreshButton busy={loading} onRefresh={onRefresh} />}
+        {/* Every view keeps the Capacity settings button; Members capacity's Save changes stays last. */}
+        {off ? (
+          !shared && (
+            <button type="button" className={s.link} onClick={onSettings}>
+              Choose how this project counts capacity…
+            </button>
+          )
+        ) : (
+          <>
+            <span className={s.mode}>{modeLabel}</span>
+            <Button
+              variant="icon"
+              icon="sliders"
+              label="Capacity settings"
+              expanded={settingsOpen}
+              onClick={onSettings}
+            />
+          </>
+        )}
         {shared && (
           <span className={s.actions}>
             {members.edited && (
@@ -219,22 +197,6 @@ export function CapacityHeader({
               {members.changes > 0 ? `Save changes (${String(members.changes)})` : "Save changes"}
             </Button>
           </span>
-        )}
-        {shared ? null : off ? (
-          <button type="button" className={s.link} onClick={onSettings}>
-            Choose how this project counts capacity…
-          </button>
-        ) : (
-          <>
-            <span className={s.mode}>{modeLabel}</span>
-            <Button
-              variant="icon"
-              icon="sliders"
-              label="Capacity settings"
-              expanded={settingsOpen}
-              onClick={onSettings}
-            />
-          </>
         )}
       </div>
       {summary && !shared && !off && (

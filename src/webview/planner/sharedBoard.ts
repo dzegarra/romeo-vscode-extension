@@ -1,9 +1,10 @@
-// The Members capacity view's model (045/FR-001–FR-005, FR-020): the host's `sharedData`, the typed hours and the
-// lead's days off turned into rows: a header of day bars per person, one lane of team sprint bars per team, holes
-// and days off. No logic of its own: it puts the pure functions of `core/planner/people/` side by side (the day
+// The Members capacity view's model (045/FR-001–FR-005): the host's `sharedData`, the typed hours and the
+// lead's days off turned into rows: a header of day bars per person, one lane of team sprint bars per team, and
+// days off. No logic of its own: it puts the pure functions of `core/planner/people/` side by side (the day
 // totals are `memberEdits.totalsOf`). Positions are days, an end is exclusive.
 import type { Cadence, CadenceSprint } from "../../core/planner/cadences.ts";
 import { dayToIso, parseDay, weekdayOf, type Day } from "../../core/planner/dates.ts";
+import { mergedLabel } from "../../core/timeline/sprintMerge.ts";
 import {
   NO_MEMBERSHIP_EDITS,
   participantsWithEdits,
@@ -24,7 +25,6 @@ import {
   type SharedEdits as HoursEdits,
   sprintKey,
   totalsOf,
-  unplannedDays,
   withEditedHours,
   workingDayList,
 } from "../../core/planner/people/memberEdits.ts";
@@ -37,7 +37,6 @@ import type {
   DayBar,
   DaysOffBeyondRow,
   DaysOffRow,
-  Hole,
   OffBand,
   PersonRow,
   Segment,
@@ -46,7 +45,6 @@ import type {
   TeamLane,
   TeamPart,
 } from "../components/SharedCapacity/model.ts";
-import { sprintRunsText } from "../components/SharedCapacity/model.ts";
 import { unitsOf } from "../../core/planner/people/units.ts";
 import type { ApplyPreview, SharedData, SharedEdits } from "../plannerProtocol.ts";
 import type {
@@ -85,6 +83,8 @@ const segmentsOf = (h: Readonly<Hours>, order: (key: string) => number): Segment
 function cadencesOf(sprints: SharedData["sprints"]): Cadence[] {
   const teams = [...new Set(sprints.map((s) => s.teamId))];
   const rows = new Map<string, Cadence>();
+  // Each sprint's names across the teams of its row, merged as the Sprint timeline does (022).
+  const names = new Map<string, string[][]>();
   for (const id of teams) {
     const mine = sprints.filter((s) => s.teamId === id).sort((a, b) => a.start - b.start);
     const key = mine.map((s) => `${dayToIso(s.start)}..${dayToIso(s.end)}`).join(",");
@@ -92,8 +92,13 @@ function cadencesOf(sprints: SharedData["sprints"]): Cadence[] {
     const row = rows.get(key);
     if (row) {
       row.teams.push(name);
+      mine.forEach((s, i) => names.get(key)?.[i]?.push(s.name));
       continue;
     }
+    names.set(
+      key,
+      mine.map((s) => [s.name]),
+    );
     const list: CadenceSprint[] = mine.map((s) => ({
       start: s.start,
       end: s.end,
@@ -102,6 +107,14 @@ function cadencesOf(sprints: SharedData["sprints"]): Cadence[] {
       ...(s.leftOut === "projected" ? { projected: true as const } : {}),
     }));
     rows.set(key, { key, teams: [name], sprints: list });
+  }
+  for (const [key, row] of rows) {
+    row.sprints.forEach((sprint, i) => {
+      const all = names.get(key)?.[i] ?? [];
+      if (new Set(all).size < 2) return;
+      sprint.label = mergedLabel(all);
+      sprint.names = all;
+    });
   }
   return [...rows.values()];
 }
@@ -134,7 +147,6 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
     releaseEnd: input.releaseEnd,
     releaseName,
     people: [],
-    unplanned: 0,
     repeatModifier: data.repeatModifier,
     dailyTarget: data.dailyTarget,
     ...(data.units ? { units: data.units } : {}),
@@ -174,7 +186,6 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
       all: teamOrder.filter((t) => taking.includes(t) || member.includes(t)),
     };
   };
-  const memberTeams = Object.fromEntries(personIds.map((id) => [id, teamsOfPerson(id).all]));
   const edited = withEditedHours(caps, input.hoursEdits);
   const totals = totalsOf({
     capacities: edited,
@@ -183,23 +194,7 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
     ...wd,
     ...(input.daysOff ? { daysOff: input.daysOff } : {}),
   });
-  const unplanned = unplannedDays({
-    capacities: caps,
-    memberTeams,
-    from,
-    to: until,
-    ...(input.hoursEdits ? { hoursEdits: input.hoursEdits } : {}),
-    ...(input.daysOff ? { daysOffEdits: input.daysOff } : {}),
-    ...wd,
-  });
   const days = workingDayList(from, until, workingDays);
-  const isWorking = (d: Day): boolean => workingDayList(d, d, workingDays).length > 0;
-  /** The day after a period's last one, over the weekend to the next working day (the blocks are continuous). */
-  const endOf = (iso: string): Day => {
-    let d = (parseDay(iso) ?? from) + 1;
-    while (d <= to && !isWorking(d)) d++;
-    return Math.min(d, to + 1);
-  };
   // The process's activities in order take the colours in that order; others in use follow; "" is grey.
   const listed = [...new Set((input.activities ?? []).filter((k) => k !== ""))];
   const inUse = new Set<string>();
@@ -213,6 +208,28 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
     ...(inUse.has("") ? [{ key: "", label: "Unassigned" }] : []),
   ];
   const nameOf = (id: string): string => input.names?.[id] ?? id;
+  // The lane label of each team: its days off from the first day shown, as the managers plan around them.
+  const teamOffText = new Map(
+    teamOrder.map((team) => {
+      const ranges = mergeRanges(
+        data.teamDaysOff
+          .filter(
+            (t) =>
+              t.teamId === team &&
+              visible.some((s) => s.teamId === team && s.sprintId === t.sprintId),
+          )
+          .flatMap((t) => t.days),
+      ).filter((r) => r.end >= dayToIso(from));
+      const text = ranges
+        .map((r) => {
+          const a = parseDay(r.start) ?? from;
+          const b = parseDay(r.end) ?? a;
+          return a === b ? monthDay(a) : rangeText(a, b);
+        })
+        .join(", ");
+      return [team, `Team days off: ${text || "None"}`] as const;
+    }),
+  );
   const target = data.dailyTarget;
   const isEdited = (personId: string, c: { teamId: string; sprintId: string }): boolean =>
     input.hoursEdits?.[personId]?.[sprintKey(c)] !== undefined;
@@ -231,17 +248,22 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
       const total = byDay[iso];
       if (!total || sum(total.hours) === 0) {
         // No hours: still a card (day off, or nothing declared) where the person takes part in a team sprint.
-        const takes = edited.some(
+        const taking = edited.filter(
           (c) => c.start <= day && day <= c.end && takesPartIn(c.people, id),
         );
-        if (takes)
+        // Off: the person's day off, or a team day off in every team sprint they take part in.
+        const off =
+          offIso.has(iso) ||
+          (taking.length > 0 &&
+            taking.every((c) => expandRanges(c.teamDaysOff ?? []).includes(iso)));
+        if (taking.length > 0)
           dayBars.push({
             day,
             label: `${WEEKDAYS[weekdayOf(day)] ?? ""} ${monthDay(day)}`,
             segments: [],
             total: 0,
             card: { activities: [], teams: [] },
-            ...(offIso.has(iso) ? { off: true } : {}),
+            ...(off ? { off: true } : {}),
           });
         continue;
       }
@@ -254,7 +276,12 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
         );
         if (!cap) continue;
         if (expandRanges(cap.teamDaysOff ?? []).includes(iso)) {
-          teams.push({ team: teamName(team), hours: 0, edited: false, teamOff: true });
+          teams.push({
+            team: teamName(team),
+            hours: 0,
+            edited: false,
+            teamOff: true,
+          });
           continue;
         }
         const mine: Hours = {};
@@ -277,7 +304,10 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
         teams.push({ team: teamName(team), hours: sum(mine), edited: changed });
       }
       const card: DayCardData = {
-        activities: segments.map((g) => ({ ...g, edited: editedActivities.has(g.key) })),
+        activities: segments.map((g) => ({
+          ...g,
+          edited: editedActivities.has(g.key),
+        })),
         teams,
       };
       dayBars.push({
@@ -290,21 +320,6 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
     }
     const over = dayBars.filter((b) => b.total > target).length;
     const under = dayBars.filter((b) => b.total > 0 && b.total < target).length;
-
-    const holes: Hole[] = (unplanned.byPerson[id] ?? []).map((r) => {
-      const start = parseDay(r.start) ?? from;
-      const nothing = dayBars.length === 0 && r.start === dayToIso(days[0] ?? from);
-      const names = r.sprintIds
-        .map((sid) => sprints.find((s) => s.sprintId === sid)?.name ?? sid)
-        .filter((n, i, all2) => all2.indexOf(n) === i);
-      return {
-        start,
-        end: endOf(r.end),
-        text: nothing
-          ? `no ${time.long} planned in ${releaseName}`
-          : `no ${time.long} · ${names.join(", ")}`,
-      };
-    });
 
     // A typed list is written to every team the person takes part in: nothing is one team only then.
     const warnings = typedOff ? [] : oneTeamWarnings(caps, id);
@@ -384,7 +399,7 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
         }))
       : [];
 
-    // One lane per team: a bar per team sprint the person takes part in (FR-003).
+    // One lane per team: a bar per team sprint the person takes part in (FR-003), and an "Add" one where they don't.
     const lanes: TeamLane[] = all.map((team) => {
       const mine = visible.filter((s) => s.teamId === team).sort((a, b) => a.start - b.start);
       const bars: SprintBar[] = [];
@@ -392,7 +407,7 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
         const cap = edited.find((c) => c.teamId === team && c.sprintId === s.sprintId);
         const taking = cap !== undefined && takesPartIn(cap.people, id);
         const past = s.end < today;
-        if (!cap && !past)
+        if (!taking && !past)
           bars.push({
             teamId: team,
             sprintId: s.sprintId,
@@ -404,7 +419,8 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
             edited: false,
             past,
             empty: true,
-            title: `${s.name} · no ${time.long}`,
+            ...(cap ? { joins: true } : {}),
+            title: cap ? `${s.name} · not taking part` : `${s.name} · no ${time.long}`,
           });
         if (cap && taking) {
           const segments = segmentsOf(cap.people[id]?.activities ?? {}, order);
@@ -430,18 +446,11 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
           (c) => c.teamId === team && c.sprintId === s.sprintId && takesPartIn(c.people, id),
         );
       });
-      const runs: number[][] = [];
-      inIt.forEach((yes, i) => {
-        if (yes) return;
-        const last = runs.at(-1);
-        if (last && last.at(-1) === i - 1) last.push(i);
-        else runs.push([i]);
-      });
-      const names = mine.map((s) => s.name);
+      const teamOff = teamOffText.get(team);
       const part: TeamPart = {
         teamId: team,
         team: teamName(team),
-        ...(runs.length > 0 ? { notIn: `not in ${sprintRunsText(names, runs)}` } : {}),
+        ...(teamOff ? { teamOff } : {}),
         taking: mine.filter((_, i) => inIt[i]).map((s) => ({ sprintId: s.sprintId, name: s.name })),
       };
       return { teamId: team, team: teamName(team), bars, part };
@@ -454,7 +463,6 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
       over,
       under,
       days: dayBars,
-      holes,
       off,
       daysOff,
       daysOffEdited: typedOff !== undefined,
@@ -467,7 +475,6 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
     ...empty,
     cadences: cadencesOf(visible),
     people,
-    unplanned: unplanned.count,
     repeatModifier: data.repeatModifier,
     activities,
     ...(workingDays ? { workingDays } : {}),
@@ -543,8 +550,11 @@ export function changeCountOf(data: SharedData, edits: SharedEdits, today: Day):
       },
     ];
   });
-  return capacityDiff({ sprints, edits: { hours: edits.hours, daysOff: edits.daysOff }, today })
-    .length;
+  return capacityDiff({
+    sprints,
+    edits: { hours: edits.hours, daysOff: edits.daysOff },
+    today,
+  }).length;
 }
 
 /**
@@ -645,7 +655,11 @@ export function sortedPreview(preview: ApplyPreview, sprints: SharedData["sprint
       .map((d, i) => ({ d, i }))
       .sort((a, b) => start(a.d) - start(b.d) || a.i - b.i)
       .map(({ d }) => d);
-  return { ...preview, diffs: sort(preview.diffs), leftOut: sort(preview.leftOut) };
+  return {
+    ...preview,
+    diffs: sort(preview.diffs),
+    leftOut: sort(preview.leftOut),
+  };
 }
 
 /** The names the Apply dialog shows for the ids of the diffs, from the data the page has. */
@@ -719,7 +733,13 @@ export function targetNotesOf(input: {
       ["under", totals.filter((t) => t > 0 && t < target).length],
     ] as const)
       if (days > 0)
-        notes.push({ personId: d.personId, teamId: d.teamId, sprintId: d.sprintId, days, kind });
+        notes.push({
+          personId: d.personId,
+          teamId: d.teamId,
+          sprintId: d.sprintId,
+          days,
+          kind,
+        });
   }
   return notes;
 }

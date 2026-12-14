@@ -52,7 +52,7 @@ export function Section(props: {
   title: string;
   children: ReactNode;
   note?: ReactNode;
-  /** Two result columns (a skill bar's people). */
+  /** Two result columns (an activity bar's people). */
   wide?: boolean;
 }) {
   return (
@@ -165,7 +165,7 @@ export function WorkSection(props: {
   /** The meter has a capacity to read against (not past, not "not entered"). */
   hasCapacity: boolean;
   past?: boolean;
-  /** Say "N left" under the capacity (a person), not for a skill bar. */
+  /** Say "N left" under the capacity (a person), not for an activity bar. */
   showLeft?: boolean;
   /** Over in these activities (a person under the per-activity rule). */
   overIn?: readonly string[];
@@ -218,5 +218,5 @@ export function WorkSection(props: {
   );
 }
 
-/** The people columns of a skill card: the one the bar counts is bright, the other muted. */
+/** The people columns of an activity card: the one the bar counts is bright, the other muted. */
 export const cxBright = (bright: boolean): string => (bright ? (s.bright ?? "") : (s.dim ?? ""));

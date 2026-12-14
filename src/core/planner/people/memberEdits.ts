@@ -6,7 +6,7 @@ import { DEFAULT_WORKING_DAYS, dayToIso, weekdayOf, type Day } from "../dates";
 import type { DayRange } from "../../team/daysOff";
 import { expandRanges } from "../../team/daysOff";
 import { takesPartIn, type JoinEdit, type LeaveEdit, type SprintPeople } from "./participation";
-import { daysOffInSprint, mergedDaysOff } from "./sharedDaysOff";
+import { daysOffInSprint } from "./sharedDaysOff";
 
 /** A Team Sprint capacity as read: the team's sprint dates (end inclusive) and who has an entry. */
 export interface TeamSprintRead {
@@ -369,82 +369,4 @@ export function capacityDiff(input: {
     }
   }
   return out;
-}
-
-// ---- Unplanned days (FR-020)
-
-/** A run of working days with no hours for a person, and the sprint(s) (by id, in date order) it falls in. */
-export interface UnplannedRange extends DayRange {
-  sprintIds: string[];
-}
-
-export interface UnplannedDays {
-  /** Only people with at least one hole. */
-  byPerson: Record<string, UnplannedRange[]>;
-  /** The people with holes, for the header. */
-  count: number;
-}
-
-/**
- * Unplanned days (FR-020): from `from` to `to`, the working days on which a member of a planner team has no
- * hours in any team sprint, read or edited (`hoursEdits`). The person's days off (`daysOffEdits` replace the ones
- * read) and the team days off are not holes and do not break a range. Consecutive holes form a range, named by
- * the sprints of the person's teams that cover it.
- */
-export function unplannedDays(input: {
-  capacities: readonly EditSprint[];
-  /** Planner team ids by person. */
-  memberTeams: Readonly<Record<string, readonly string[]>>;
-  from: Day;
-  to: Day;
-  hoursEdits?: SharedEdits["hours"];
-  daysOffEdits?: Readonly<Record<string, readonly DayRange[]>>;
-  workingDays?: readonly string[];
-}): UnplannedDays {
-  const { from, to } = input;
-  const capacities = withEditedHours(input.capacities, input.hoursEdits);
-  const days = workingDayList(from, to, input.workingDays);
-  const totals = totalsOf({
-    capacities,
-    from,
-    to,
-    ...(input.workingDays ? { workingDays: input.workingDays } : {}),
-    ...(input.daysOffEdits ? { daysOff: input.daysOffEdits } : {}),
-  });
-  const byPerson: Record<string, UnplannedRange[]> = {};
-  for (const [personId, teams] of Object.entries(input.memberTeams)) {
-    const mine = capacities.filter(
-      (c) => teams.includes(c.teamId) || takesPartIn(c.people, personId),
-    );
-    const planned = (iso: string): boolean =>
-      Object.values(totals[personId]?.byDay[iso]?.hours ?? {}).some((h) => h > 0);
-    const off = new Set(
-      expandRanges(input.daysOffEdits?.[personId] ?? mergedDaysOff(mine, personId)),
-    );
-    const ranges: UnplannedRange[] = [];
-    let open: UnplannedRange | undefined;
-    for (const day of days) {
-      const iso = dayToIso(day);
-      const covering = mine
-        .filter((c) => c.start <= day && day <= c.end)
-        .sort((x, y) => x.start - y.start || x.end - y.end);
-      const teamOff =
-        covering.length > 0 &&
-        covering.every((c) => expandRanges(c.teamDaysOff ?? []).includes(iso));
-      if (off.has(iso) || teamOff) continue;
-      if (planned(iso)) {
-        open = undefined;
-        continue;
-      }
-      if (!open) {
-        open = { start: iso, end: iso, sprintIds: [] };
-        ranges.push(open);
-      }
-      open.end = iso;
-      for (const c of covering)
-        if (!open.sprintIds.includes(c.sprintId)) open.sprintIds.push(c.sprintId);
-    }
-    if (ranges.length > 0) byPerson[personId] = ranges;
-  }
-  return { byPerson, count: Object.keys(byPerson).length };
 }

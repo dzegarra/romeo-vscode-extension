@@ -169,7 +169,7 @@ export const CapacityByTeamTaskHours: Story = {
   args: { messages: CAPACITY_BY_TEAM_TASK_HOURS, width: 740, height: 760, view: "capacity" },
 };
 
-/** User Story estimates, By team: skill groups with their thick bars, the pool lane last, "N without skill". */
+/** User Story estimates, By team: activity groups with their thick bars, the pool lane last, "N without activity". */
 export const CapacityByTeamEstimates: Story = {
   args: { messages: CAPACITY_BY_TEAM_ESTIMATES, width: 740, height: 906, view: "capacity" },
 };
@@ -190,7 +190,7 @@ const MEMBERS = CAPACITY_BY_TEAM_TASK_HOURS.map((m) =>
 ) as PlannerHostMessage[];
 const SHARED: PlannerHostMessage = { type: "sharedData", ...SHARED_DATA };
 
-/** Members capacity: sprint rulers, hours with proposals for several people, holes, days off. */
+/** Members capacity: sprint rulers, hours with proposals for several people, days off. */
 export const MembersOverview: Story = {
   args: {
     messages: [...MEMBERS, SHARED],

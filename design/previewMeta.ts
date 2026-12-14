@@ -30,7 +30,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   SharedCapacity: { group: "Layout", height: 900, width: 960 },
   CapacitySettings: { group: "Controls", height: 700, width: 600 },
   LoadMeter: { group: "Controls", height: 200, width: 600 },
-  SkillBar: { group: "Controls", height: 200, width: 600 },
+  ActivityBar: { group: "Controls", height: 200, width: 600 },
   EstimateCard: { group: "Controls", height: 200, width: 300 },
   EditLockButton: { group: "Controls", height: 160, width: 300 },
   PeopleBoard: { group: "Layout", height: 520, width: 800 },

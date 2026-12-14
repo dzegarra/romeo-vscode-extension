@@ -16,7 +16,7 @@ afterEach(() => {
 
 const value: ProjectCapacity = {
   conversion: { kind: "velocity", sprints: 3 },
-  skillRules: [],
+  activityRules: [],
 };
 
 function render(props: Partial<CapacitySettingsProps> = {}) {
@@ -55,7 +55,7 @@ describe("CapacitySettings", () => {
     render({ onSave });
     await userEvent.click(host!.querySelectorAll<HTMLInputElement>("input[type=radio]")[2]!);
     await userEvent.click(host!.querySelectorAll<HTMLInputElement>("input[type=radio]")[6]!);
-    expect(host!.textContent).toContain("→ 7.5 pts");
+    expect(host!.textContent).toContain("= 7.5 pts");
     expect(host!.textContent).not.toMatch(/ideal|focus/i);
     expect(button("Save").disabled).toBe(false);
     await userEvent.click(button("Save"));
@@ -74,13 +74,13 @@ describe("CapacitySettings", () => {
       value: {
         mode: "pbiEstimates",
         conversion: { kind: "ratio", unitsPerDay: 1, focus: 0.7, hoursPerDay: 8 },
-        skillRules: [],
+        activityRules: [],
       },
     });
     const share = host!.querySelector<HTMLInputElement>('input[aria-label^="Share of the day"]')!;
     expect(share.value).toBe("70");
-    expect(host!.textContent).toContain("→ 7.5 days");
-    expect(host!.textContent).toContain("→ 5.3 pts");
+    expect(host!.textContent).toContain("someone available 6 h a day in a 10-day sprint:");
+    expect(host!.textContent).toContain("60 h ÷ 8 h = 7.5 days × 1 pts × 70 % = 5.3 pts");
     await userEvent.fill(share, "120");
     expect(host!.textContent).toContain("The share of the day goes from 1 to 100 %.");
     expect(button("Save").disabled).toBe(true);
@@ -145,11 +145,12 @@ describe("CapacitySettings", () => {
         mode: "pbiEstimates",
         timeUnit: "days",
         conversion: { kind: "ratio", unitsPerDay: 1, focus: 0.7, hoursPerDay: 0 },
-        skillRules: [],
+        activityRules: [],
       },
     });
     expect(host!.querySelector('input[aria-label="Hours in a working day"]')).toBeNull();
-    expect(host!.textContent).toContain("0.75 d/day × 10 days = 7.5 d");
+    expect(host!.textContent).toContain("someone available 0.75 d a day in a 10-day sprint:");
+    expect(host!.textContent).toContain("7.5 d × 1 pts × 70 % = 5.3 pts");
     expect(host!.textContent).not.toMatch(/must be above 0/);
     const target = host!.querySelector<HTMLInputElement>('input[placeholder="1"]')!;
     await userEvent.fill(target, "-2");
@@ -170,16 +171,16 @@ describe("CapacitySettings", () => {
     expect(host!.querySelector("[role=alert]")?.textContent).toContain("Locked.");
   });
 
-  it("adds, reorders and removes skill rules and saves them in order", async () => {
+  it("adds, reorders and removes activity rules and saves them in order", async () => {
     const onSave = vi.fn();
-    const onNeedSkillValues = vi.fn();
+    const onNeedRuleValues = vi.fn();
     render({
       onSave,
-      onNeedSkillValues,
+      onNeedRuleValues,
       requirementPlural: "User Stories",
       activities: ["Development", "Design"],
       unmatched: 4,
-      value: { ...value, mode: "pbiEstimates", skillRules: [{ source: "tag", value: "a" }] },
+      value: { ...value, mode: "pbiEstimates", activityRules: [{ source: "tag", value: "a" }] },
     });
     expect(host!.textContent).toContain("4 User Stories and Bugs");
     await userEvent.click(button("+ Add rule"));
@@ -192,11 +193,11 @@ describe("CapacitySettings", () => {
     );
     await userEvent.click(host!.querySelector('button[aria-label="Move rule 2 up"]')!);
     await userEvent.click(button("Pick…"));
-    expect(onNeedSkillValues).toHaveBeenCalledWith("tag", undefined);
+    expect(onNeedRuleValues).toHaveBeenCalledWith("tag", undefined);
     await userEvent.keyboard("{Escape}");
     await userEvent.click(host!.querySelector('button[aria-label="Remove rule 2"]')!);
     await userEvent.click(button("Save"));
-    expect(onSave.mock.calls[0]![0].skillRules).toEqual([
+    expect(onSave.mock.calls[0]![0].activityRules).toEqual([
       { source: "tag", value: "b", activity: "Design" },
     ]);
   });

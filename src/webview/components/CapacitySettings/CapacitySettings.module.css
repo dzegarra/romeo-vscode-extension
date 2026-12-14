@@ -192,6 +192,15 @@
 .example span {
   white-space: nowrap;
 }
+.example .calc {
+  display: block;
+  white-space: normal;
+}
+.example b {
+  display: inline;
+  font: inherit;
+  color: var(--fg);
+}
 .example em {
   font-style: normal;
   font-weight: 500;

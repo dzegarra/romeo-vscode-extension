@@ -146,9 +146,13 @@ export function useSharedCapacity(input: {
   const release = releaseOf(plan);
   const releaseEnd = release?.end;
   const releaseName = release?.name;
+  // The planner's names first; the host's (team members, capacity reads) for the people it has none for.
   const names = useMemo(
-    () => Object.fromEntries((capacity?.people ?? []).map((p) => [p.key, p.name])),
-    [capacity?.people],
+    () => ({
+      ...data?.names,
+      ...Object.fromEntries((capacity?.people ?? []).map((p) => [p.key, p.name])),
+    }),
+    [capacity?.people, data?.names],
   );
   const photos = useMemo(
     () =>

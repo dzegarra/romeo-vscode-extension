@@ -1,4 +1,4 @@
-import type { SkillBreakdown } from "../../../core/planner/people/breakdown.ts";
+import type { ActivityBreakdown } from "../../../core/planner/people/breakdown.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { activityColor } from "../SharedCapacity/activityColor.ts";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
@@ -14,29 +14,29 @@ import {
   hours,
 } from "./parts.tsx";
 
-/** The card of a skill bar: the people with hours in the skill, both columns, the one the bar counts bright. */
-export function SkillCard({
-  skill: k,
+/** The card of an activity bar: the people with hours in the activity, both columns, the one the bar counts bright. */
+export function ActivityCard({
+  activity: k,
   meter,
   mode,
   sprintName,
   activities = [],
   velocitySprints,
   units: labels = DEFAULT_UNITS,
-}: CapacityBreakdownCardProps & { skill: SkillBreakdown }) {
+}: CapacityBreakdownCardProps & { activity: ActivityBreakdown }) {
   const long = labels.time.long;
   const taskHours = mode === "taskHours";
   const perActivity = k.rule === "perActivity";
-  const counted = perActivity ? "skill" : "all";
+  const counted = perActivity ? "activity" : "all";
   const hasCapacity = !meter.past && meter.capacity > 0;
   return (
     <div className={s.card} role="status" data-testid="capacity-breakdown-card">
       <div className={s.header}>
         <span
           className={s.swatch}
-          style={{ background: activityColor(activities.indexOf(k.skill)) }}
+          style={{ background: activityColor(activities.indexOf(k.activity)) }}
         />
-        <b className={s.name}>{k.skill}</b>
+        <b className={s.name}>{k.activity}</b>
         <span className={s.team}>
           <TeamBadge name={k.team} size="sm" />
           <span className={s.name}>{k.team}</span>
@@ -45,11 +45,11 @@ export function SkillCard({
       <div className={s.sub}>{sprintName}</div>
       <MeterBlock meter={meter} noCapacity={false} />
       <Section
-        title={`People with ${k.skill} ${long}`}
+        title={`People with ${k.activity} ${long}`}
         wide
         note={
           perActivity
-            ? `Each activity's ${long} are its limit. The bar counts ${k.skill} ${long}.`
+            ? `Each activity's ${long} are its limit. The bar counts ${k.activity} ${long}.`
             : `The total is the limit; activity ${long} are a guide. The bar counts their total ${long}.`
         }
       >
@@ -60,14 +60,14 @@ export function SkillCard({
               <Avatar name={p.person} size="sm" card={false} />
               {p.person}
             </span>
-            <b className={cxBright(counted === "skill")}>{hours(p.skillHours, labels)}</b>
+            <b className={cxBright(counted === "activity")}>{hours(p.activityHours, labels)}</b>
             <b className={cxBright(counted === "all")}>{hours(p.totalHours, labels)}</b>
           </p>
         ))}
         <p className={`${s.row} ${s.result}`}>
           <i />
           <span>Bar is against</span>
-          <b className={cxBright(counted === "skill")}>{hours(k.skillHours, labels)}</b>
+          <b className={cxBright(counted === "activity")}>{hours(k.activityHours, labels)}</b>
           <b className={cxBright(counted === "all")}>{hours(k.peopleHours, labels)}</b>
         </p>
       </Section>

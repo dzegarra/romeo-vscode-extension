@@ -142,7 +142,7 @@ export class ProcessStore {
   }
 
   /**
-   * The allowed values of a task type's skill field (the Activity role, API-PROCX-27), once per project and
+   * The allowed values of a task type's activity field (the Activity role, API-PROCX-27), once per project and
    * kept with the process. `[]` when the field has no list (CMMI's Activity answers `[]`).
    */
   activityValues(p: ProjectRef, type: string, field: string): Promise<string[]> {

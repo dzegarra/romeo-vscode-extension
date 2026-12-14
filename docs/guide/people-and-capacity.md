@@ -45,14 +45,14 @@ Just before each write Romeo reads that capacity again. If someone changed the p
 
 A person's hours per activity are a guide by default. Set `romeo-azdo.planner.activityCapacity`:
 
-- `total` (default): only a person's total hours count. Their meter, free room and the "no capacity" mark on a card use the total, and a skill's bar in By team is its load against the total hours of the people with hours in it, never red.
-- `perActivity`: each activity's hours are a limit. A person over in one activity is marked over, and skill bars and free room use the activity's hours.
+- `total` (default): only a person's total hours count. Their meter, free room and the "no capacity" mark on a card use the total, and an activity's bar in By team is its load against the total hours of the people with hours in it, never red.
+- `perActivity`: each activity's hours are a limit. A person over in one activity is marked over, and activity bars and free room use the activity's hours.
 
-Activities still decide a person's skill lanes and who matches first in Assign to….
+Activities still decide a person's activity lanes and who matches first in Assign to….
 
 ## How capacity is counted
 
-Hover a person's meter, a skill bar or a piece in By person to see the numbers behind it. This is the order Romeo follows.
+Hover a person's meter, an activity bar or a piece in By person to see the numbers behind it. This is the order Romeo follows.
 
 ### Working days and activities
 
@@ -85,10 +85,25 @@ Three things are set per project in the Capacity settings:
 
 The daily target is per project too: 8 hours, or 1 day, unless you change it.
 
+### Switching between hours and days
+
+The time unit only changes the labels: the values stay as Azure DevOps holds them. To move a team from hours to days (or back), run **Romeo: Convert team capacity between hours and days** from the Command Palette. It asks:
+
+1. The direction: hours to days, or days to hours.
+2. The working hours per day (the daily target when the project counts in hours, else 8).
+3. The teams: the followed teams, all ticked.
+
+It then reads the current and future sprints of those teams and converts, rounded to the nearest step of the new unit (0.5 h or 0.1 d, so 2.4 h becomes 2.5 h):
+
+- each person's capacity per day on every activity, in each sprint's Capacity tab (days off are kept);
+- the Remaining Work of the Tasks in those sprints, when it is not empty.
+
+One dialog confirms the whole change; **Show details** lists every value before and after. When every write goes through, the project's time unit (and its daily target) switch to the new unit. When some fail, the time unit stays and the problems are listed: undo the written ones in the planner's **Changes** before running it again, or they would be converted twice. The Changes log records the conversion only while the planner has a release loaded.
+
 ### The hover cards
 
 - A person's **meter** shows the steps above for that person, team and sprint.
-- A **skill bar** shows the people and hours behind the skill's capacity.
+- An **activity bar** shows the people and hours behind the activity's capacity.
 - A piece in **By person** shows the parts it is made of, one for each team sprint it covers.
 
 The line under the planner's title repeats the main settings in one line, for example "PBI estimates · velocity share (last 3 sprints) · days off counted · activity hours are a guide".

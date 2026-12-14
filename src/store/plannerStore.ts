@@ -30,13 +30,13 @@ import {
   nextSprintStart,
   personKey,
 } from "../core/planner/people/reads";
-import { skillOf, unmatchedCount, type SkillItem } from "../core/planner/people/skills";
+import { activityOf, unmatchedCount, type ActivityItem } from "../core/planner/people/activities";
 import { hash } from "../core/team/attempt";
 import {
   readCapacitySettings,
   type ProjectCapacity,
-  type SkillRule,
-  type SkillRuleSource,
+  type ActivityRule,
+  type ActivityRuleSource,
 } from "../core/planner/people/settings";
 import { classify } from "../core/process/stateCategory";
 import type { Sprint } from "../core/sprints/model";
@@ -196,7 +196,7 @@ interface Built {
   levels: PlannerLevels;
   teams: PlannerTeam[];
   effortField?: string;
-  /** The Task fields of the backlog's roles (035): Remaining Work and the skill field. */
+  /** The Task fields of the backlog's roles (035): Remaining Work and the activity field. */
   remainingField?: string;
   activityField?: string;
   /** The planner teams' ids, working days and sprints as read, for the Capacity pages (035). */
@@ -366,9 +366,9 @@ export class PlannerStore {
   /** Capacity reads (035): used only while People or the drawer is shown and a mode is set. */
   private readonly people: CapacityStore;
   private capacityShown = false;
-  /** The skill rule fields the last plan read asked for (035/FR-011). */
-  private readSkillFields: string[] = [];
-  /** Fields the draft skill rules read that the plan read lacked (`unmatchedFor`), by item; kept until the next read. */
+  /** The activity rule fields the last plan read asked for (035/FR-011). */
+  private readActivityFields: string[] = [];
+  /** Fields the draft activity rules read that the plan read lacked (`unmatchedFor`), by item; kept until the next read. */
   private draftFields = new Map<number, Record<string, unknown>>();
   private draftFieldNames = new Set<string>();
   private capacityGeneration = 0;
@@ -479,7 +479,11 @@ export class PlannerStore {
   rebuildCapacity(): void {
     const c = this.deps.connection();
     // A rule now reads a field the last plan read lacked: read the plan again, as Refresh does.
-    if (c && this.built && this.skillRuleFields(c).some((f) => !this.readSkillFields.includes(f))) {
+    if (
+      c &&
+      this.built &&
+      this.activityRuleFields(c).some((f) => !this.readActivityFields.includes(f))
+    ) {
       void this.refresh();
       return;
     }
@@ -863,17 +867,17 @@ export class PlannerStore {
       ? await queryIds(gateway, c.org, c.project, planQuery, { timePrecision: true })
       : { ids: [] as number[], asOf: undefined };
 
-    const skillFields = this.skillRuleFields(c);
+    const activityFields = this.activityRuleFields(c);
     const fields = [
       ...new Set([
         ...ITEM_FIELDS,
         ...teams.map((t) => t.field),
         ...(backlog.fieldRoles.effort ? [backlog.fieldRoles.effort] : []),
         ...dateFieldNames(settings.dateFields),
-        ...skillFields,
+        ...activityFields,
       ]),
     ];
-    this.readSkillFields = skillFields;
+    this.readActivityFields = activityFields;
     this.draftFields = new Map();
     this.draftFieldNames = new Set();
     this.readChildren = new Map(); // the items are read again: the move reads the children the plan lacks
@@ -946,8 +950,8 @@ export class PlannerStore {
     return item ? { ...(item.signIn ? { signIn: item.signIn } : {}), name: item.name } : undefined;
   }
 
-  /** The requirements and bugs of the release as the skill rules see them (FR-011). */
-  private skillItems(b: Built): { id: number; item: SkillItem }[] {
+  /** The requirements and bugs of the release as the activity rules see them (FR-011). */
+  private activityItems(b: Built): { id: number; item: ActivityItem }[] {
     const raw = new Map(b.items.map((w) => [w.id, w.fields]));
     return (this.current.plan?.model.items ?? [])
       .filter((i) => (i.level === "requirement" || i.level === "bug") && !i.outside)
@@ -969,10 +973,10 @@ export class PlannerStore {
   }
 
   /**
-   * How many requirements and bugs of the release the skill rules being edited give no skill (035/FR-011): the
+   * How many requirements and bugs of the release the activity rules being edited give no activity (035/FR-011): the
    * dialog's count before Save. A field the plan read lacked is read once for them. None: no plan or no Activities.
    */
-  async unmatchedFor(rules: readonly SkillRule[]): Promise<number | undefined> {
+  async unmatchedFor(rules: readonly ActivityRule[]): Promise<number | undefined> {
     const c = this.deps.connection();
     const b = this.built;
     const activities = this.capacityData?.activities;
@@ -984,27 +988,27 @@ export class PlannerStore {
           : []),
         ...rules.flatMap((r) => (r.source === "field" && r.field ? [r.field] : [])),
       ]),
-    ].filter((f) => !this.readSkillFields.includes(f) && !this.draftFieldNames.has(f));
-    const ids = this.skillItems(b).map((s) => s.id);
+    ].filter((f) => !this.readActivityFields.includes(f) && !this.draftFieldNames.has(f));
+    const ids = this.activityItems(b).map((s) => s.id);
     if (wanted.length && ids.length) {
       for (const w of await this.rows(c.org, ids, { fields: wanted }, false))
         this.draftFields.set(w.id, { ...this.draftFields.get(w.id), ...w.fields });
       for (const f of wanted) this.draftFieldNames.add(f);
     }
     return unmatchedCount(
-      this.skillItems(b).map((s) => s.item),
+      this.activityItems(b).map((s) => s.item),
       rules,
       activities,
     );
   }
 
   /**
-   * The known values for a skill rule of one source (035/FR-020), read only when the dialog asks (a rule of that
+   * The known values for an activity rule of one source (035/FR-020), read only when the dialog asks (a rule of that
    * source is being edited). Tag: the project's tags (API-WI-13); tag prefix: the prefixes before a `:`; area: the
    * area paths (API-TEAM-22); field: the picklist fields of the requirement types, then one field's values
    * (API-PROCX-26); title: the starts of the loaded titles, as patterns. Throws when a read fails.
    */
-  async skillValues(source: SkillRuleSource, field?: string): Promise<string[]> {
+  async ruleValues(source: ActivityRuleSource, field?: string): Promise<string[]> {
     const c = this.deps.connection();
     if (!c) return [];
     const { gateway } = this.deps;
@@ -1074,11 +1078,11 @@ export class PlannerStore {
     return undefined;
   }
 
-  /** The fields the skill rules read (035/FR-011): none unless a capacity mode is set and a rule uses them. */
-  private skillRuleFields(c: Connection): string[] {
+  /** The fields the activity rules read (035/FR-011): none unless a capacity mode is set and a rule uses them. */
+  private activityRuleFields(c: Connection): string[] {
     const cfg = readCapacitySettings(this.deps.capacity?.(), `${c.org}/${c.project}`);
     if (!cfg.mode) return [];
-    const rules = cfg.skillRules;
+    const rules = cfg.activityRules;
     return [
       ...(rules.some((r) => r.source === "tag" || r.source === "tagPrefix") ? ["System.Tags"] : []),
       ...rules.flatMap((r) => (r.source === "field" && r.field ? [r.field] : [])),
@@ -1311,20 +1315,20 @@ export class PlannerStore {
         );
       }
     }
-    // The skill of each requirement and bug (FR-011): the first rule that names an allowed Activity.
-    const skills: Record<string, string> = {};
+    // The activity of each requirement and bug (FR-011): the first rule that names an allowed Activity.
+    const itemActivities: Record<string, string> = {};
     let unmatched = 0;
-    for (const { id, item } of this.skillItems(b)) {
-      const skill = skillOf(item, cfg.skillRules, activities);
-      if (skill === undefined) unmatched++;
-      else skills[String(id)] = skill;
+    for (const { id, item } of this.activityItems(b)) {
+      const activity = activityOf(item, cfg.activityRules, activities);
+      if (activity === undefined) unmatched++;
+      else itemActivities[String(id)] = activity;
     }
     await this.numericFieldsOf(c); // the estimate field's display name, for the unit default
     const data: CapacityData = {
       ...(mode ? { mode } : {}),
       conversion: inTimeUnit(cfg.conversion, cfg.timeUnit),
       units: unitsOf(cfg, this.nameOfField(c, estimateField)),
-      skills,
+      itemActivities,
       unmatched,
       availability,
       loads,

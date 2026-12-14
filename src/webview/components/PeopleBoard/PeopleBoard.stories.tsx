@@ -55,7 +55,7 @@ const item = (id: number, title: string, who?: string): PlanItemModel => ({
   hue: "var(--team-0)",
   tone: "committed",
   badges: [],
-  skill: "FE",
+  activity: "FE",
   effort: "3d",
   ...(who ? { who } : {}),
 });
@@ -95,7 +95,7 @@ const pool: PeopleLaneModel = {
 };
 
 const group = (lanes: PeopleLaneModel[], extra: Partial<PeopleGroupModel> = {}) =>
-  ({ key: "g", name: "FRONTEND", sub: "people with the FE skill", lanes, ...extra }) as const;
+  ({ key: "g", name: "FRONTEND", sub: "people with the FE activity", lanes, ...extra }) as const;
 
 const rows = (open: boolean) => [
   person(
@@ -146,10 +146,10 @@ export const Everyone: Story = {
       group(rows(false)),
       {
         key: "none",
-        name: "NO SKILL · 2",
-        sub: "not registered in the team's skills",
+        name: "NO ACTIVITY · 2",
+        sub: "not registered in the team's activities",
         warn: true,
-        action: { text: "Set skills…", onClick: () => undefined },
+        action: { text: "Set activities…", onClick: () => undefined },
         lanes: [
           person("u4", "User 4", [cell(0, undefined, [])]),
           person("u5", "User 5", [cell(1, undefined, [])]),

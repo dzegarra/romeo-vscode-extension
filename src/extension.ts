@@ -40,6 +40,8 @@ import { TeamStore, type LoadedTeam } from "./store/teamStore";
 import type { Team } from "./core/sprints/model";
 import type { TeamBacklogModel } from "./core/process/model";
 import { registerTeamCommands } from "./commands/teams";
+import { registerConvertCapacityCommand } from "./commands/convertCapacity";
+import { CapacityUnitConverter } from "./store/capacityUnitConvert";
 import { registerConnectionCommands } from "./commands/connection";
 import { readWorkItems, type BatchItem } from "./azdo/batch";
 import type { WorkItem } from "./core/myWork/model";
@@ -133,7 +135,6 @@ import {
   openPlannerItem,
   pickPlannerRelease,
   saveCapacitySettings,
-  saveHiddenPeople,
   saveEpicColour,
 } from "./views/plannerPanelHost";
 import { registerCapacityPlannerCommand, registerPlannerCommand } from "./commands/planner";
@@ -1983,18 +1984,43 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     // The members of the planner teams, for the people with no capacity entry yet (045/FR-004).
     members: async (k, ids) => {
-      const out: Record<string, string[]> = {};
+      const members: Record<string, string[]> = {};
+      const names: Record<string, string> = {};
       await Promise.all(
         ids.map(async (id) => {
           const list = await teams.teamMembers(k, { id, name: id });
-          out[id] = list.flatMap(({ identity }) => {
+          members[id] = list.flatMap(({ identity }) => {
             const key = personKey(identity);
+            if (key && identity.displayName) names[key] = identity.displayName;
             return key ? [key] : [];
           });
         }),
       );
-      return out;
+      return { members, names };
     },
+  });
+  // Convert team capacity between hours and days (048/FR-011): writes through the Shared capacity writer.
+  registerConvertCapacityCommand(context, {
+    connection,
+    teams,
+    processes,
+    converter: new CapacityUnitConverter(
+      gateway,
+      plannerStore.capacityStore,
+      new CapacityWriter(gateway, plannerStore.capacityStore),
+    ),
+    record: (group) => plannerWriter.record(group),
+    afterWrite: () => {
+      plannerStore.capacityStore.clear();
+      plannerStore.rebuildCapacity();
+      void plannerStore.load();
+    },
+    saveSettings: saveCapacitySettings,
+    openChanges: () => {
+      plannerPanel.open();
+      plannerPanel.send({ type: "showChanges" });
+    },
+    canUndo: () => plannerStore.state.plan !== undefined,
   });
   const plannerFeatures = plannerFeatureHandler({
     store: plannerStore,
@@ -2026,10 +2052,6 @@ export function activate(context: vscode.ExtensionContext): void {
     saveCapacity: (value) => {
       const c = connection.ready?.connection;
       return c ? saveCapacitySettings(`${c.org}/${c.project}`, value) : undefined;
-    },
-    saveHiddenPeople: (people) => {
-      const c = connection.ready?.connection;
-      return c ? saveHiddenPeople(`${c.org}/${c.project}`, people) : undefined;
     },
   });
   // The Release planner and the Capacity planner (035) are two panels of one store and one writer, each with its own
@@ -2147,13 +2169,13 @@ export function activate(context: vscode.ExtensionContext): void {
     item: (id) => {
       const it = plannerStore.state.plan?.snapshot.items.find((i) => i.id === id);
       if (!it?.lane) return undefined;
-      const skill = plannerStore.capacity?.skills?.[String(id)];
+      const activity = plannerStore.capacity?.itemActivities?.[String(id)];
       const estimate =
         it.effort ?? plannerStore.capacity?.loads.find((l) => l.item.id === id)?.item.amount;
       return {
         team: it.lane,
         sprint: it.iterationPath,
-        ...(skill ? { skill } : {}),
+        ...(activity ? { activity } : {}),
         ...(estimate === undefined ? {} : { estimate }),
       };
     },

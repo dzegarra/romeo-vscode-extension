@@ -45,7 +45,7 @@ const build = (
     ...(hoursEdits ? { hoursEdits } : {}),
   });
 
-/** User 2's Team B lane says it has no part in two sprints. */
+/** User 2's Team B lane names the team's days off. */
 const withPart = (model: ReturnType<typeof build>): ReturnType<typeof build> => ({
   ...model,
   people: model.people.map((p) =>
@@ -59,7 +59,7 @@ const withPart = (model: ReturnType<typeof build>): ReturnType<typeof build> => 
                   part: {
                     teamId: "b",
                     team: "Team B",
-                    notIn: "not in Iteration 14–15",
+                    teamOff: "Team days off: Dec 24 – 26, Jan 4",
                     taking: [{ sprintId: "13", name: "Iteration 13" }],
                   },
                 }
@@ -155,7 +155,7 @@ const DAYS_UNITS = unitsOf({
   timeUnit: "days",
   dailyTarget: 1,
   conversion: { kind: "ratio", unitsPerDay: 1, focus: 1, hoursPerDay: 8 },
-  skillRules: [],
+  activityRules: [],
 });
 const DAYS_DATA: SharedData = {
   ...REPEAT_DATA,
@@ -198,14 +198,41 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Day bars stacked by activity against the dashed target: under (amber gap: User 3), over and cut (User 5), holes (User 3, User 4), days off (You). */
+/** Day bars stacked by activity against the dashed target: under (amber gap: User 3), over and cut (User 5), days off (You). */
 export const Overview: Story = { args: { model: build() } };
 
 /** Over the target (a red top, User 5 Jan 4 – 15) and cut above 1.5 x the target (red break, the total above, User 5 Jan 18 – 29). */
 export const OverAndCut: Story = { args: { model: build({}, SHARED_BUSY) } };
 
-/** A person opened: one lane per team, each team sprint a bar split by activity; the last sprint has no hours ("Add hours…"). */
+/** A person opened: one lane per team, each team sprint a bar split by activity; a sprint with no capacity or not taken part in shows "Add capacity…". */
 export const LanesOpen: Story = { args: { model: build(), initialOpen: ["u2", "you"] } };
+
+/** User 3 skips Team A's Sprint 45: only a quiet "Add capacity…" link there (saving joins that sprint only). */
+const ADD_BARS: BarEdits = {
+  step: () => {},
+  remove: () => {},
+  drag: () => 0,
+  set: () => {},
+  preview: () => ({ targets: [], skipped: [] }),
+};
+export const AddCapacityLink: Story = {
+  args: { model: build(), initialOpen: ["u3"], bars: ADD_BARS },
+  parameters: { frame: 300, scrollTo: '[title="Sprint 45 · not taking part"]' },
+};
+/** The same link focused: link colour, underline and the focus ring. */
+export const AddCapacityLinkFocused: Story = {
+  ...AddCapacityLink,
+  play: ({ canvasElement }) => {
+    const find = (): void => {
+      const link = canvasElement.querySelector<HTMLElement>(
+        '[title="Sprint 45 · not taking part"] [role="button"]',
+      );
+      if (link) link.focus({ preventScroll: true });
+      else requestAnimationFrame(find);
+    };
+    find();
+  },
+};
 
 /** The current sprint is past in part: Sprint 42 of Team A and Iteration 13 of Team B ended before today. */
 export const PastLocked: Story = {

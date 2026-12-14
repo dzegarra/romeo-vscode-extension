@@ -81,11 +81,6 @@
 .pastKey {
   background: color-mix(in oklab, var(--page-bg), var(--activity-3) 40%);
 }
-.holeKey {
-  background: var(--warning-soft);
-  outline: 1px dashed var(--warning);
-  outline-offset: -1px;
-}
 .offKey,
 .off {
   background: repeating-linear-gradient(
@@ -145,7 +140,7 @@
   bottom: 0;
   left: var(--label-width);
   width: var(--days-width);
-  /* Under the hole banners (3), over the bars */
+  /* Over the bars */
   z-index: 2;
   pointer-events: none;
 }
@@ -264,7 +259,7 @@
   gap: 3px;
   color: var(--fg-muted);
 }
-/* Days off, holes, what a team sprint gets */
+/* Days off, what a team sprint gets */
 .off {
   position: absolute;
   top: 0;
@@ -320,12 +315,6 @@
 .wi:focus-visible {
   box-shadow: 0 0 0 1px var(--warning);
   outline: none;
-}
-.holeText {
-  min-width: 0;
-  margin-left: var(--space-1);
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .hd {
   position: absolute;
@@ -438,12 +427,12 @@
 }
 
 /* "not in Iteration 14–15" after the team badge, on the same line, cut first; the full text is the row's title (045/FR-018). */
-.notIn {
+.teamOff {
   flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   color: var(--fg-muted);
-  font: 400 var(--text-caption-size) / 15px var(--font-sans);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   text-overflow: ellipsis;
 }
 
@@ -815,43 +804,33 @@
   width: 10px;
   height: 10px;
 }
-.noHours {
+/* A sprint with no capacity: only a quiet link, not taking part is normal. The bar keeps the page background, so the week lines stay hidden under it as under a filled bar. */
+.noHours,
+.sb.noHours:hover {
   align-items: center;
   padding: 0 var(--space-2);
-  background: var(--warning-soft);
-  outline: 1px dashed var(--warning);
-  outline-offset: -1px;
-  color: var(--warning-fg);
+  box-shadow: none;
 }
 .add {
+  min-width: 0;
+  margin: 0 -2px;
+  padding: 0 2px;
   overflow: hidden;
-  font: 500 10.5px / 14px var(--font-sans);
+  border-radius: 2px;
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: pointer;
+  outline: none;
 }
-
-/* Holes in the header (FR-020) */
-.hole {
-  position: absolute;
-  top: 6px;
-  bottom: 6px;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  padding: 0 var(--space-2);
-  overflow: hidden;
-  border-radius: 3px;
-  background: var(--warning-soft);
-  outline: 1px dashed var(--warning);
-  outline-offset: -1px;
-  color: var(--warning-fg);
-  font: 500 11px / 14px var(--font-sans);
-  white-space: nowrap;
+.add:hover,
+.add:focus-visible {
+  color: var(--link);
+  text-decoration: underline;
 }
-.holeGlyph {
-  justify-content: center;
-  padding: 0;
+.add:focus-visible {
+  box-shadow: 0 0 0 var(--ring-width) var(--ring);
 }
 
 /* Exact hours: a small button on a hovered bar, and the card (FR-008) */
@@ -889,12 +868,22 @@
 .sb:focus-within .exactBtn {
   display: flex;
 }
+/* Each bar is its own stacking layer: lift the one showing its button over the next bar in the lane */
+.sb:hover,
+.sb:focus-within {
+  z-index: 4;
+}
 .exactBtn:focus-visible {
   outline: none;
   box-shadow: 0 0 0 var(--ring-width) var(--ring);
 }
 .exact {
   border-radius: var(--radius-md);
+}
+/* Opened above its lane where it would pass the bottom of the view */
+.popAbove {
+  top: auto;
+  bottom: calc(100% + 4px);
 }
 .exactHead {
   display: flex;

@@ -4,14 +4,14 @@ import {
   DEFAULT_VELOCITY_SPRINTS,
   type CapacityMode,
   type ProjectCapacity,
-  type SkillRule,
-  type SkillRuleSource,
+  type ActivityRule,
+  type ActivityRuleSource,
   type TimeUnit,
 } from "../../../core/planner/people/settings.ts";
 import { defaultEstimateUnit } from "../../../core/planner/people/units.ts";
 import { ratioSteps } from "../../../core/planner/people/conversion.ts";
 import { Button } from "../Button/Button.tsx";
-import { ruleProblem, SkillRules, type SkillValuesState } from "./SkillRules.tsx";
+import { ruleProblem, ActivityRules, type RuleValuesState } from "./ActivityRules.tsx";
 import s from "./CapacitySettings.module.css";
 
 export const CAPACITY_DOCS_URL =
@@ -48,16 +48,16 @@ export interface CapacitySettingsProps {
   refusal?: string;
   /** The save is running. */
   saving?: boolean;
-  /** The allowed Activity values of the skill rules. */
+  /** The allowed Activity values of the activity rules. */
   activities?: readonly string[];
-  /** How many requirements and bugs no rule gives a skill (035/FR-020). */
+  /** How many requirements and bugs no rule gives an activity (035/FR-020). */
   unmatched?: number;
-  /** What the host answered to `skillValues`, by source (and field); none: not asked. */
-  skillValues?: (source: SkillRuleSource, field?: string) => SkillValuesState | undefined;
+  /** What the host answered to `ruleValues`, by source (and field); none: not asked. */
+  ruleValues?: (source: ActivityRuleSource, field?: string) => RuleValuesState | undefined;
   /** A rule of this source is being edited: ask the host for its values. */
-  onNeedSkillValues?: (source: SkillRuleSource, field?: string) => void;
-  /** The skill rules changed (the complete ones, not saved): the host counts again how many match no rule. */
-  onRulesChange?: (rules: SkillRule[]) => void;
+  onNeedRuleValues?: (source: ActivityRuleSource, field?: string) => void;
+  /** The activity rules changed (the complete ones, not saved): the host counts again how many match no rule. */
+  onRulesChange?: (rules: ActivityRule[]) => void;
   onSave?: (value: ProjectCapacity) => void;
   onCancel?: () => void;
   /** A section of our guide (people-and-capacity.md), by anchor. */
@@ -76,7 +76,7 @@ function initial(value: ProjectCapacity) {
     unitsPerDay: String(c.kind === "ratio" ? c.unitsPerDay : DEFAULT_RATIO.unitsPerDay),
     focus: percentOf(c.kind === "ratio" ? c.focus : DEFAULT_RATIO.focus),
     hoursPerDay: String(c.kind === "ratio" ? c.hoursPerDay : DEFAULT_RATIO.hoursPerDay),
-    rules: value.skillRules as SkillRule[],
+    rules: value.activityRules as ActivityRule[],
     timeUnit: (value.timeUnit ?? "hours") as TimeUnit,
     target: value.dailyTarget === undefined ? "" : String(value.dailyTarget),
     plural: value.estimateUnit?.plural ?? "",
@@ -126,8 +126,8 @@ export function CapacitySettings({
   saving,
   activities = [],
   unmatched,
-  skillValues,
-  onNeedSkillValues,
+  ruleValues,
+  onNeedRuleValues,
   onRulesChange,
   onSave,
   onCancel,
@@ -197,7 +197,7 @@ export function CapacitySettings({
           }
         : {}),
       conversion,
-      skillRules: d.rules,
+      activityRules: d.rules,
     });
   };
 
@@ -242,13 +242,13 @@ export function CapacitySettings({
         Capacity
       </h3>
       <div className={s.sub}>
-        How the Capacity planner counts capacity in {project}: meters, skills and warnings.
+        How the Capacity planner counts capacity in {project}: meters, activities and warnings.
       </div>
 
       <fieldset className={s.section}>
         <legend className={s.group}>Count capacity as</legend>
         <div className={s.choices}>
-          {choice(undefined, "Off", "No meters, skills or warnings: lanes and cards only.")}
+          {choice(undefined, "Off", "No meters, activities or warnings: lanes and cards only.")}
           {choice(
             "taskHours",
             "Task hours",
@@ -340,7 +340,7 @@ export function CapacitySettings({
         <div className={s.section}>
           <div className={s.group}>Task hours</div>
           <div className={s.muted}>
-            Skills come from the Activity of each Task: no rules needed.
+            Activities come from the Activity of each Task: no rules needed.
           </div>
         </div>
       )}
@@ -517,16 +517,34 @@ export function CapacitySettings({
                     </span>
                     {steps ? (
                       <span className={s.example}>
-                        For example,{" "}
-                        <span>
-                          {days ? "0.75 d/day × 10 days = 7.5 d" : "6 h/day × 10 days = 60 h"}
-                        </span>{" "}
-                        {!days && <span>→ {trim(steps.days)} days </span>}
-                        <span>
-                          →{" "}
-                          <em>
-                            {steps.unitsRounded} {short}
-                          </em>
+                        For example, someone available {days ? "0.75 d" : "6 h"} a day in a 10-day
+                        sprint:
+                        <span className={s.calc}>
+                          {days ? (
+                            <span>7.5 d</span>
+                          ) : (
+                            <>
+                              <span>
+                                60 h ÷ <b>{String(num(d.hoursPerDay))} h</b>
+                              </span>{" "}
+                              <span>= {trim(steps.days)} days</span>
+                            </>
+                          )}{" "}
+                          <span>
+                            ×{" "}
+                            <b>
+                              {String(num(d.unitsPerDay))} {short}
+                            </b>
+                          </span>{" "}
+                          <span>
+                            × <b>{String(num(d.focus))} %</b>
+                          </span>{" "}
+                          <span>
+                            ={" "}
+                            <em>
+                              {steps.unitsRounded} {short}
+                            </em>
+                          </span>
                         </span>
                       </span>
                     ) : (
@@ -543,7 +561,7 @@ export function CapacitySettings({
       )}
 
       {d.mode === "pbiEstimates" && (
-        <SkillRules
+        <ActivityRules
           rules={d.rules}
           onChange={(rules) => {
             set({ rules });
@@ -552,8 +570,8 @@ export function CapacitySettings({
           requirementPlural={requirementPlural}
           activities={activities}
           {...(unmatched === undefined ? {} : { unmatched })}
-          {...(skillValues ? { valuesOf: skillValues } : {})}
-          {...(onNeedSkillValues ? { onNeedValues: onNeedSkillValues } : {})}
+          {...(ruleValues ? { valuesOf: ruleValues } : {})}
+          {...(onNeedRuleValues ? { onNeedValues: onNeedRuleValues } : {})}
         />
       )}
 

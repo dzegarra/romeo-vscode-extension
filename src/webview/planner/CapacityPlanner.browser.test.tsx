@@ -155,7 +155,7 @@ describe("Capacity planner card motion", () => {
 });
 
 describe("Capacity planner header rows", () => {
-  it("team rows are taller and tinted, skill rows in capitals; both stay under the axis while the lanes scroll", async () => {
+  it("team rows are taller and tinted, activity rows in capitals; both stay under the axis while the lanes scroll", async () => {
     await mount(false);
     host!.style.height = "320px";
     const board = host!.querySelector<HTMLElement>(".pl-capacity-board")!;
@@ -163,42 +163,44 @@ describe("Capacity planner header rows", () => {
       (el) => getComputedStyle(el).position === "sticky" && el.style.top !== "",
     );
     expect(rails.length).toBeGreaterThan(1);
-    const [team, skill] = rails;
+    const [team, activity] = rails;
     expect(team!.getBoundingClientRect().height).toBe(40);
-    expect(skill!.getBoundingClientRect().height).toBe(32);
+    expect(activity!.getBoundingClientRect().height).toBe(32);
     expect(getComputedStyle(team!).backgroundColor).not.toBe(
-      getComputedStyle(skill!).backgroundColor,
+      getComputedStyle(activity!).backgroundColor,
     );
     const name = (rail: HTMLElement) =>
       [...rail.querySelectorAll<HTMLElement>("span")].find((el) => el.textContent !== "")!;
-    expect(getComputedStyle(name(skill!)).textTransform).toBe("uppercase");
+    expect(getComputedStyle(name(activity!)).textTransform).toBe("uppercase");
     expect(getComputedStyle(name(team!)).textTransform).toBe("none");
     const axisH = parseFloat(team!.style.top);
-    expect(parseFloat(skill!.style.top)).toBe(axisH + 40);
+    expect(parseFloat(activity!.style.top)).toBe(axisH + 40);
     expect(board.scrollHeight).toBeGreaterThan(board.clientHeight);
     await act(async () => {
       board.scrollTop = 120;
     });
     const top = board.getBoundingClientRect().top;
     expect(team!.getBoundingClientRect().top).toBeCloseTo(top + axisH, 0);
-    expect(skill!.getBoundingClientRect().top).toBeCloseTo(top + axisH + 40, 0);
+    expect(activity!.getBoundingClientRect().top).toBeCloseTo(top + axisH + 40, 0);
   });
 
-  it("cards show no avatar (the lane is the person's), and the skill carries its name as a tooltip", async () => {
+  it("cards show no avatar (the lane is the person's), and the activity carries its name as a tooltip", async () => {
     const h = await mount(false);
     const capacity = CAPACITY_BY_TEAM_ESTIMATES.find((m) => m.type === "capacity")!;
     if (capacity.type !== "capacity") throw new Error("fixture");
     const first = host!.querySelector<HTMLElement>("[data-card-id]")!.dataset["cardId"]!;
     const long = "Development and integration testing";
-    await act(async () => h.send({ ...capacity, skills: { ...capacity.skills, [first]: long } }));
+    await act(async () =>
+      h.send({ ...capacity, itemActivities: { ...capacity.itemActivities, [first]: long } }),
+    );
     const cards = host!.querySelectorAll<HTMLElement>("[data-card-id]");
     expect(cards.length).toBeGreaterThan(0);
     for (const card of cards)
       expect(card.querySelector('[role="img"]:not([aria-label^="No capacity"])')).toBeNull();
     const card = host!.querySelector<HTMLElement>(`[data-card-id='${first}']`)!;
-    const skill = card.querySelector<HTMLElement>(`span[title='${long}']`);
-    expect(skill?.textContent).toBe(long);
-    expect(getComputedStyle(skill!).textOverflow).toBe("ellipsis");
+    const activity = card.querySelector<HTMLElement>(`span[title='${long}']`);
+    expect(activity?.textContent).toBe(long);
+    expect(getComputedStyle(activity!).textOverflow).toBe("ellipsis");
     // Cut inside the card: the effort after it stays within the card's box
     const box = card.getBoundingClientRect();
     for (const el of card.querySelectorAll<HTMLElement>("span"))

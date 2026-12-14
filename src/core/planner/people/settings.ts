@@ -7,11 +7,11 @@ export type Conversion =
   | { kind: "velocity"; sprints: number }
   | { kind: "ratio"; unitsPerDay: number; focus: number; hoursPerDay: number };
 
-export type SkillRuleSource = "tag" | "tagPrefix" | "area" | "field" | "title";
+export type ActivityRuleSource = "tag" | "tagPrefix" | "area" | "field" | "title";
 
-/** One project-wide rule, in order: where a skill comes from and which Activity it names. */
-export interface SkillRule {
-  source: SkillRuleSource;
+/** One project-wide rule, in order: where an activity comes from and which Activity it names. */
+export interface ActivityRule {
+  source: ActivityRuleSource;
   /** The field reference, for `source: "field"`. */
   field?: string;
   /** A tag, prefix, area path, field value or pattern. */
@@ -34,9 +34,7 @@ export interface ProjectCapacity {
   /** Override of the Effort role's field (PBI estimates). */
   estimateField?: string;
   conversion: Conversion;
-  skillRules: SkillRule[];
-  /** Person keys (as the capacity people and assignee keys) the managers left out of the board; none when empty. */
-  hiddenPeople?: string[];
+  activityRules: ActivityRule[];
   /** None: hours. */
   timeUnit?: TimeUnit;
   /** None: the default of the estimate field (`units.ts`). */
@@ -76,9 +74,9 @@ export function cleanConversion(raw: unknown): Conversion {
   return { kind: "velocity", sprints: Math.max(1, Math.floor(sprints)) };
 }
 
-const SOURCES: readonly SkillRuleSource[] = ["tag", "tagPrefix", "area", "field", "title"];
+const SOURCES: readonly ActivityRuleSource[] = ["tag", "tagPrefix", "area", "field", "title"];
 
-export function cleanSkillRule(raw: unknown): SkillRule | undefined {
+export function cleanActivityRule(raw: unknown): ActivityRule | undefined {
   if (!isObject(raw)) return undefined;
   const source = SOURCES.find((x) => x === raw.source);
   const value = text(raw.value);
@@ -101,21 +99,6 @@ export function cleanSkillRule(raw: unknown): SkillRule | undefined {
   };
 }
 
-const MAX_HIDDEN = 500;
-const MAX_KEY = 256;
-
-/** The hidden people: text keys, trimmed, once each, in order; anything else is dropped. */
-export function cleanHiddenPeople(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  const out: string[] = [];
-  for (const v of raw) {
-    const key = text(v);
-    if (key && key.length <= MAX_KEY && !out.includes(key)) out.push(key);
-    if (out.length >= MAX_HIDDEN) break;
-  }
-  return out;
-}
-
 const MAX_PLURAL = 20;
 const MAX_SHORT = 6;
 
@@ -132,11 +115,10 @@ export function cleanEstimateUnit(raw: unknown): EstimateUnit | undefined {
 export function readCapacitySettings(raw: unknown, projectKey: string): ProjectCapacity {
   const entry = isObject(raw) && isObject(raw[projectKey]) ? raw[projectKey] : {};
   const mode = entry.mode === "taskHours" || entry.mode === "pbiEstimates" ? entry.mode : undefined;
-  const skillRules = Array.isArray(entry.skillRules)
-    ? entry.skillRules.map(cleanSkillRule).filter((r): r is SkillRule => r !== undefined)
+  const activityRules = Array.isArray(entry.activityRules)
+    ? entry.activityRules.map(cleanActivityRule).filter((r): r is ActivityRule => r !== undefined)
     : [];
   const estimateField = text(entry.estimateField);
-  const hiddenPeople = cleanHiddenPeople(entry.hiddenPeople);
   const timeUnit = entry.timeUnit === "days" ? "days" : undefined;
   const estimateUnit = cleanEstimateUnit(entry.estimateUnit);
   const dailyTarget = positive(entry.dailyTarget, 0) || undefined;
@@ -144,8 +126,7 @@ export function readCapacitySettings(raw: unknown, projectKey: string): ProjectC
     ...(mode ? { mode } : {}),
     ...(estimateField ? { estimateField } : {}),
     conversion: cleanConversion(entry.conversion),
-    skillRules,
-    ...(hiddenPeople.length ? { hiddenPeople } : {}),
+    activityRules,
     ...(timeUnit ? { timeUnit } : {}),
     ...(estimateUnit ? { estimateUnit } : {}),
     ...(dailyTarget ? { dailyTarget } : {}),

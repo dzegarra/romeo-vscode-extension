@@ -1,6 +1,6 @@
 // The People layout of the Capacity planner (035/FR-001–FR-003): which sections, groups and lanes there are and which
 // cards each cell holds, by team or by person; plus the person's aggregate pieces (FR-013). Pure, no geometry (the
-// webview places them). Skills come in as inputs (skills.ts); no activity, tag or state name here (I).
+// webview places them). Activities come in as inputs (activities.ts); no activity, tag or state name here (I).
 import type { DayRange } from "../../team/daysOff";
 import type { Classified } from "../../process/model";
 import type { Day } from "../dates";
@@ -17,8 +17,8 @@ export interface PeopleCard {
   sprint: string;
   /** Person key; none: unassigned. */
   assignee?: string;
-  /** The skill (an activity) from skills.ts; none: no rule gave one. */
-  skill?: string;
+  /** The activity (an activity) from activities.ts; none: no rule gave one. */
+  activity?: string;
 }
 
 export interface PeoplePerson {
@@ -27,7 +27,7 @@ export interface PeoplePerson {
   /** The planner teams the person is in. */
   teams: readonly string[];
   /** Per team: the activities with hours above 0 in some sprint (a subset of `PeopleInput.activities`). */
-  skills: Readonly<Record<string, readonly string[]>>;
+  activities: Readonly<Record<string, readonly string[]>>;
 }
 
 export type CapacityMode = "taskHours" | "pbiEstimates";
@@ -60,16 +60,16 @@ export interface PeopleLane {
   /** Person key. */
   person?: string;
   name?: string;
-  /** Pool: its skill, none for "No skill". */
-  skill?: string;
-  /** Person: their skills in this team, in activity order. */
-  skills: string[];
+  /** Pool: its activity, none for "No activity". */
+  activity?: string;
+  /** Person: their activities in this team, in activity order. */
+  activities: string[];
   cells: PeopleCell[];
 }
 
 export interface PeopleGroup {
-  /** None: "No skill", or the one plain group when capacity is Off. */
-  skill?: string;
+  /** None: "No activity", or the one plain group when capacity is Off. */
+  activity?: string;
   lanes: PeopleLane[];
 }
 
@@ -95,8 +95,8 @@ export interface UnassignedSection {
 interface Counts {
   /** Unassigned cards. */
   unassignedCount: number;
-  /** Unassigned cards no rule gave a skill (By team, PBI estimates); else 0. */
-  noSkillCount: number;
+  /** Unassigned cards no rule gave an activity (By team, PBI estimates); else 0. */
+  noActivityCount: number;
 }
 
 export interface TeamLayout extends Counts {
@@ -148,7 +148,7 @@ function peopleOf(input: PeopleInput): PeoplePerson[] {
   const out = [...input.people];
   for (const c of input.cards) {
     if (c.assignee !== undefined && !known.has(c.assignee)) {
-      const p: PeoplePerson = { key: c.assignee, name: c.assignee, teams: [], skills: {} };
+      const p: PeoplePerson = { key: c.assignee, name: c.assignee, teams: [], activities: {} };
       known.set(p.key, p);
       out.push(p);
     }
@@ -164,23 +164,23 @@ const teamsOfPerson = (input: PeopleInput, p: PeoplePerson): string[] => {
   return input.teams.filter((t) => p.teams.includes(t) || withCards.has(t));
 };
 
-/** Skills of a person in a team, in the order of the Activity values; unknown ones are not skills. */
-const skillsIn = (input: PeopleInput, p: PeoplePerson, team: string): string[] =>
-  input.activities.filter((a) => (p.skills[team] ?? []).includes(a));
+/** Activities of a person in a team, in the order of the Activity values; unknown ones are not activities. */
+const activitiesIn = (input: PeopleInput, p: PeoplePerson, team: string): string[] =>
+  input.activities.filter((a) => (p.activities[team] ?? []).includes(a));
 
 const counts = (input: PeopleInput): Counts => {
   const free = input.cards.filter((c) => c.assignee === undefined);
   const known = new Set(input.activities);
   return {
     unassignedCount: free.length,
-    noSkillCount:
+    noActivityCount:
       input.mode === "pbiEstimates"
-        ? free.filter((c) => c.skill === undefined || !known.has(c.skill)).length
+        ? free.filter((c) => c.activity === undefined || !known.has(c.activity)).length
         : 0,
   };
 };
 
-/** FR-001, By team: team › skill group › person lanes (a person in each of their skills), then the pool lane of each skill (PBI estimates only). */
+/** FR-001, By team: team › activity group › person lanes (a person in each of their activities), then the pool lane of each activity (PBI estimates only). */
 export function layoutByTeam(input: PeopleInput): TeamLayout {
   const people = peopleOf(input);
   const known = new Set(input.activities);
@@ -189,70 +189,72 @@ export function layoutByTeam(input: PeopleInput): TeamLayout {
     const lanes = people
       .filter((p) => teamsOfPerson(input, p).includes(team))
       .sort(byName)
-      .map((p) => ({ p, skills: skillsIn(input, p, team) }));
+      .map((p) => ({ p, activities: activitiesIn(input, p, team) }));
     const laneOf = (
       p: PeoplePerson,
-      skills: string[],
-      group?: { skill: string | undefined },
+      activities: string[],
+      group?: { activity: string | undefined },
     ): PeopleLane => {
       const own = teamCards.filter((c) => c.assignee === p.key);
-      // A person with several skills has a lane in each: there the cards of that skill; the others (no skill, or
-      // one they don't have) in the lane of their first skill.
+      // A person with several activities has a lane in each: there the cards of that activity; the others (no activity, or
+      // one they don't have) in the lane of their first activity.
       const mine =
-        group && skills.length > 1
+        group && activities.length > 1
           ? own.filter((c) =>
-              c.skill !== undefined && skills.includes(c.skill)
-                ? c.skill === group.skill
-                : group.skill === skills[0],
+              c.activity !== undefined && activities.includes(c.activity)
+                ? c.activity === group.activity
+                : group.activity === activities[0],
             )
           : own;
       return {
         key:
-          group && skills.length > 1
-            ? `person|${team}|${p.key}|${group.skill ?? ""}`
+          group && activities.length > 1
+            ? `person|${team}|${p.key}|${group.activity ?? ""}`
             : `person|${team}|${p.key}`,
         kind: "person",
         team,
         person: p.key,
         name: p.name,
-        skills,
+        activities,
         cells: cellsOf(input, team, mine),
       };
     };
     if (input.mode === undefined) {
       return {
         team,
-        groups: lanes.length ? [{ lanes: lanes.map((l) => laneOf(l.p, l.skills)) }] : [],
+        groups: lanes.length ? [{ lanes: lanes.map((l) => laneOf(l.p, l.activities)) }] : [],
       };
     }
     const pools = input.mode === "pbiEstimates";
     const free = teamCards.filter((c) => c.assignee === undefined);
-    const poolOf = (skill: string | undefined): PeopleLane | undefined => {
+    const poolOf = (activity: string | undefined): PeopleLane | undefined => {
       const cards = free.filter((c) =>
-        skill === undefined ? c.skill === undefined || !known.has(c.skill) : c.skill === skill,
+        activity === undefined
+          ? c.activity === undefined || !known.has(c.activity)
+          : c.activity === activity,
       );
       return pools && cards.length
         ? {
-            key: `pool|${team}|${skill ?? ""}`,
+            key: `pool|${team}|${activity ?? ""}`,
             kind: "pool",
             team,
-            ...(skill === undefined ? {} : { skill }),
-            skills: [],
+            ...(activity === undefined ? {} : { activity }),
+            activities: [],
             cells: cellsOf(input, team, cards),
           }
         : undefined;
     };
     const groups: PeopleGroup[] = [];
-    for (const skill of [...input.activities, undefined]) {
+    for (const activity of [...input.activities, undefined]) {
       const members = lanes.filter((l) =>
-        skill === undefined ? l.skills.length === 0 : l.skills.includes(skill),
+        activity === undefined ? l.activities.length === 0 : l.activities.includes(activity),
       );
-      const pool = poolOf(skill);
+      const pool = poolOf(activity);
       const all = [
-        ...members.map((l) => laneOf(l.p, l.skills, { skill })),
+        ...members.map((l) => laneOf(l.p, l.activities, { activity })),
         ...(pool ? [pool] : []),
       ];
-      if (all.length) groups.push({ ...(skill === undefined ? {} : { skill }), lanes: all });
+      if (all.length) groups.push({ ...(activity === undefined ? {} : { activity }), lanes: all });
     }
     return { team, groups };
   });
@@ -272,7 +274,7 @@ export function layoutByPerson(input: PeopleInput): PersonLayout {
         team,
         person: p.key,
         name: p.name,
-        skills: skillsIn(input, p, team),
+        activities: activitiesIn(input, p, team),
         cells: cellsOf(
           input,
           team,
@@ -293,7 +295,7 @@ export function layoutByPerson(input: PeopleInput): PersonLayout {
             key: `unassigned|${team}`,
             kind: "unassigned",
             team,
-            skills: [],
+            activities: [],
             cells: cellsOf(
               input,
               team,
@@ -307,7 +309,7 @@ export function layoutByPerson(input: PeopleInput): PersonLayout {
     sections,
     ...(unassigned ? { unassigned } : {}),
     ...counts(input),
-    noSkillCount: 0,
+    noActivityCount: 0,
   };
 }
 

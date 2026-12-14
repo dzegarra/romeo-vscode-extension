@@ -6,6 +6,7 @@ import { mineCards } from "../../core/sidebar/prs.ts";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
+import "../fonts.ts";
 import "../tokens.css";
 import { blankMenuContext } from "../../core/menu/target.ts";
 import "./page.css";

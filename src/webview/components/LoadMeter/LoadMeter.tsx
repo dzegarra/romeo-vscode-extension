@@ -26,7 +26,7 @@ export interface LoadMeterModel {
   unit?: string;
   /** Marked over by another rule than the total (a person over in one activity). */
   over?: boolean;
-  /** Nobody has hours for this work (a skill bar against 0): the empty track is outlined and the bar red. */
+  /** Nobody has hours for this work (an activity bar against 0): the empty track is outlined and the bar red. */
   noRoom?: boolean;
   /** A guide, not a limit (045/FR-022): never drawn over, whatever the load. */
   neverOver?: boolean;

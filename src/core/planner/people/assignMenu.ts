@@ -69,7 +69,7 @@ export interface RankedPerson {
 export function rankedPeople(
   people: readonly TeamPerson[],
   data: CandidateCapacity,
-  item: { team: string; sprint: string; skill?: string; estimate?: number },
+  item: { team: string; sprint: string; activity?: string; estimate?: number },
 ): RankedPerson[] {
   const rows = people.map((p) => {
     const key = personKey({ ...(p.id ? { id: p.id } : {}), uniqueName: p.signIn }) ?? p.signIn;
@@ -84,7 +84,7 @@ export function rankedPeople(
     const person: CandidatePerson = {
       person: `${p.team}\u0000${p.signIn}`,
       team: p.team,
-      skills: avail ? activitiesOf(avail) : [],
+      activities: avail ? activitiesOf(avail) : [],
       ...(capacity === undefined ? {} : { capacity: capacity.value }),
       items: mine,
     };
@@ -95,7 +95,7 @@ export function rankedPeople(
     rows.map((r) => r.person),
     {
       team: item.team,
-      ...(item.skill === undefined ? {} : { skill: item.skill }),
+      ...(item.activity === undefined ? {} : { activity: item.activity }),
       ...(item.estimate === undefined ? {} : { estimate: item.estimate }),
     },
   ).map((candidate) => {
@@ -104,10 +104,10 @@ export function rankedPeople(
   });
 }
 
-/** The description of a row of the pick list: team, skill match and free room ("+3" is the estimate it would add). */
-export function candidateDescription(c: Candidate, skill?: string): string {
+/** The description of a row of the pick list: team, activity match and free room ("+3" is the estimate it would add). */
+export function candidateDescription(c: Candidate, activity?: string): string {
   const parts = [c.team];
-  if (skill !== undefined) parts.push(c.skillMatch ? skill : `no ${skill} capacity`);
+  if (activity !== undefined) parts.push(c.activityMatch ? activity : `no ${activity} capacity`);
   parts.push(
     c.free === undefined ? "no capacity" : `${String(c.free)} free${c.over ? ", over" : ""}`,
   );

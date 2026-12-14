@@ -90,7 +90,7 @@ export interface ActivityNeed {
   missing: number;
 }
 
-/** Task hours, per activity: what the Tasks need against the hours of the team. Skill bars and the drawer's rows. */
+/** Task hours, per activity: what the Tasks need against the hours of the team. Activity bars and the drawer's rows. */
 export function activityNeeds(
   tasks: readonly LoadItem[],
   hoursByActivity: Readonly<Record<string, number>>,

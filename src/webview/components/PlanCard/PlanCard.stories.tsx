@@ -39,7 +39,7 @@ const item: PlanItemModel = {
   hue: "var(--team-0)",
   tone: "committed",
   badges: [],
-  skill: "FE",
+  activity: "FE",
   effort: "3d",
   who: "User 2",
 };

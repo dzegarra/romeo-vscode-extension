@@ -62,6 +62,7 @@ docs/guide/people-and-capacity.md, docs/guide/settings.md
 - Daily target per project, `planner.dailyTarget` removed, no migration (clarification). The value stored is in the project's time unit; a time-unit switch leaves a typed target as typed (US4).
 - Members view step and minimum come from the time unit (0.5 / 0.1); a drag still snaps to the step; the readout text takes the step and label.
 - Name limits 20 / 6 characters, cut on clean (FR-009).
+- US5 (added later): the conversion command writes capacity through `CapacityWriter.confirm` (fresh test, Undo) and Remaining Work by PATCH with `test /rev` as `estimate` Change lines, so `planUndo` restores them; two groups, because a group with capacity lines is undone by the capacity writer only. No webview: quick picks, a modal and a read-only Markdown preview.
 
 ## Data
 

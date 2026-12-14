@@ -1,30 +1,32 @@
-// The skill of a person and of an item (035/FR-011–FR-014). A person's skills are the Activities they have hours
-// for; an item's skill comes from the ordered project rules, the first match wins. No activity, tag, state or
+// The activity of a person and of an item (035/FR-011–FR-014). A person's activities are the Activities they have hours
+// for; an item's activity comes from the ordered project rules, the first match wins. No activity, tag, state or
 // process name is known here (constitution I). Pure.
 import { pathIsUnder } from "../../sprints/paths";
 import type { Availability } from "./availability";
-import type { SkillRule } from "./settings";
+import type { ActivityRule } from "./settings";
 
-export interface SkillItem {
+export interface ActivityItem {
   tags: readonly string[];
   areaPath?: string;
   title: string;
   fields: Readonly<Record<string, unknown>>;
 }
 
-export interface PersonSkills {
+export interface PersonActivities {
   teams: Set<string>;
   /** Team name to the activities with hours > 0 in it. */
-  skills: Record<string, Set<string>>;
+  activities: Record<string, Set<string>>;
 }
 
 /** Per person: their teams and, in each, the activities they have hours for (an unnamed activity is not one). */
-export function peopleSkills(availability: readonly Availability[]): Map<string, PersonSkills> {
-  const members = new Map<string, PersonSkills>();
+export function peopleActivities(
+  availability: readonly Availability[],
+): Map<string, PersonActivities> {
+  const members = new Map<string, PersonActivities>();
   for (const a of availability) {
-    const m = members.get(a.person) ?? { teams: new Set<string>(), skills: {} };
+    const m = members.get(a.person) ?? { teams: new Set<string>(), activities: {} };
     m.teams.add(a.team);
-    const set = (m.skills[a.team] ??= new Set<string>());
+    const set = (m.activities[a.team] ??= new Set<string>());
     for (const [act, hours] of Object.entries(a.hours)) if (act !== "" && hours > 0) set.add(act);
     members.set(a.person, m);
   }
@@ -34,7 +36,7 @@ export function peopleSkills(availability: readonly Availability[]): Map<string,
 const lower = (s: string): string => s.trim().toLowerCase();
 
 /** The raw value a rule reads from an item and the name it gives, or undefined when it does not match. */
-function named(item: SkillItem, rule: SkillRule): string | undefined {
+function named(item: ActivityItem, rule: ActivityRule): string | undefined {
   const value = rule.value;
   switch (rule.source) {
     case "tag": {
@@ -78,12 +80,12 @@ const allowed = (name: string, activities: readonly string[]): string | undefine
 };
 
 /**
- * The skill of an item: the first rule that matches and resolves to an allowed Activity wins (case ignored);
- * a rule that names an unknown activity gives no skill.
+ * The activity of an item: the first rule that matches and resolves to an allowed Activity wins (case ignored);
+ * a rule that names an unknown activity gives no activity.
  */
-export function skillOf(
-  item: SkillItem,
-  rules: readonly SkillRule[],
+export function activityOf(
+  item: ActivityItem,
+  rules: readonly ActivityRule[],
   activities: readonly string[],
 ): string | undefined {
   for (const rule of rules) {
@@ -93,9 +95,9 @@ export function skillOf(
   return undefined;
 }
 
-/** How many items no rule gives a skill. */
+/** How many items no rule gives an activity. */
 export const unmatchedCount = (
-  items: readonly SkillItem[],
-  rules: readonly SkillRule[],
+  items: readonly ActivityItem[],
+  rules: readonly ActivityRule[],
   activities: readonly string[],
-): number => items.filter((i) => skillOf(i, rules, activities) === undefined).length;
+): number => items.filter((i) => activityOf(i, rules, activities) === undefined).length;

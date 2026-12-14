@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { CapacityBreakdown, SkillBreakdown } from "../../../core/planner/people/breakdown.ts";
+import type {
+  CapacityBreakdown,
+  ActivityBreakdown,
+} from "../../../core/planner/people/breakdown.ts";
 import type { LoadMeterModel } from "../LoadMeter/LoadMeter.tsx";
 import type { CapacityUnits } from "../../../core/planner/people/units.ts";
 import { PopoverCard } from "../Popover/Popover.tsx";
@@ -289,47 +292,47 @@ export const NotEstimated: Story = {
   },
 };
 
-const skill: SkillBreakdown = {
-  skill: "Development",
+const activity: ActivityBreakdown = {
+  activity: "Development",
   team: "Team Atlas",
   sprint: "Project\\Sprint 12",
   rule: "perActivity",
   people: [
-    { person: "You", skillHours: 24, totalHours: 32 },
-    { person: "User 2", skillHours: 30, totalHours: 36 },
-    { person: "User 3", skillHours: 12, totalHours: 40 },
+    { person: "You", activityHours: 24, totalHours: 32 },
+    { person: "User 2", activityHours: 30, totalHours: 36 },
+    { person: "User 3", activityHours: 12, totalHours: 40 },
   ],
   hours: 66,
-  skillHours: 66,
+  activityHours: 66,
   peopleHours: 108,
   work: { done: 0, inProgress: 18, notStarted: 50, notEstimated: 0 },
 };
 
-/** The skill bar under the per-activity rule: the skill's hours (left) are the bright column. */
-export const SkillBarPerActivity: Story = {
+/** The activity bar under the per-activity rule: the activity's hours (left) are the bright column. */
+export const ActivityBarPerActivity: Story = {
   args: {
     sprintName: "Sprint 12",
-    skill,
+    activity,
     meter: { planned: 68, inProgress: 18, capacity: 66, unit: "h" },
   },
 };
 
 /** The total rule: the bar counts their total hours (right, bright) and is a guide, never red. */
-export const SkillBarEstimatesTotal: Story = {
+export const ActivityBarEstimatesTotal: Story = {
   args: {
     mode: "pbiEstimates",
     sprintName: "Sprint 13",
     velocitySprints: 3,
-    skill: {
-      ...skill,
-      skill: "Testing",
+    activity: {
+      ...activity,
+      activity: "Testing",
       rule: "total",
       people: [
-        { person: "You", skillHours: 8, totalHours: 48 },
-        { person: "User 2", skillHours: 16, totalHours: 40 },
+        { person: "You", activityHours: 8, totalHours: 48 },
+        { person: "User 2", activityHours: 16, totalHours: 40 },
       ],
       hours: 88,
-      skillHours: 24,
+      activityHours: 24,
       peopleHours: 88,
       units: 13.8,
       unitSteps: { kind: "velocity", velocity: 30, teamHours: 192, value: 13.8, exact: 13.75 },

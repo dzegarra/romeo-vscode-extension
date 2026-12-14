@@ -104,6 +104,7 @@ The Capacity settings screen gains the time unit (both modes), the estimate unit
 - **FR-008**: The Capacity settings screen MUST show the time unit, the daily target and, in PBI estimates, the two name fields, with the defaults as placeholders (US4). `[UI:variant]` of `CapacitySettings`.
 - **FR-009**: A hand-edited value MUST be cleaned like the other capacity settings: an unknown time unit reads as hours, a non-positive target as its default, names trimmed and cut to 20 / 6 characters, an empty one as its default.
 - **FR-010**: The user guide (`docs/guide/people-and-capacity.md`, `docs/guide/settings.md`) and the setting descriptions MUST explain the time unit, the estimate names and the daily target.
+- **FR-011**: A command MUST convert, for the picked followed teams' current and future sprints (`timeFrame`), every taking-part person's capacity per day on each activity (the unassigned one too; days off kept) and each non-empty, non-zero Remaining Work of their Tasks (Task types, Removed left out, the team's area values; each Task once), by ÷ or × the working hours per day, rounded to the nearest step of the new unit (0.5 h, 0.1 d; FR-007). Capacity goes through the Shared capacity writer (fresh test, 045/FR-013); Tasks by PATCH with `test /rev`. Two Changes groups (capacity, Remaining Work), recorded while a release is loaded. Only a run with no problem and no unread sprint switches the time unit and converts the daily target.
 
 ### Key Entities
 

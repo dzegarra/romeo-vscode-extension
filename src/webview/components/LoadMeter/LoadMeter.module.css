@@ -101,7 +101,7 @@
   font-style: italic;
 }
 
-/* Work against 0 hours (a skill bar): a red bar with a red outline drawn over it, so the edge shows */
+/* Work against 0 hours (an activity bar): a red bar with a red outline drawn over it, so the edge shows */
 .zero .track {
   background: transparent;
 }

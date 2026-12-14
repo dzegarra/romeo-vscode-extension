@@ -423,16 +423,14 @@ export interface PlannerFeatureDeps {
     PlannerStore,
     "state" | "chooseRelease" | "setOptions" | "refresh" | "setCapacityNeeded"
   > &
-    Partial<Pick<PlannerStore, "checkCapacity" | "skillValues" | "unmatchedFor">>;
+    Partial<Pick<PlannerStore, "checkCapacity" | "ruleValues" | "unmatchedFor">>;
   /** Writes `romeo-azdo.planner.capacity` for the current project (not an Azure DevOps write: no lock). */
   saveCapacity?: (value: ProjectCapacity) => PromiseLike<void> | void;
-  /** Writes `hiddenPeople` of the current project's entry (the Capacity planner's people filter); no lock. */
-  saveHiddenPeople?: (people: string[]) => PromiseLike<void> | void;
   /** The Release planner's button: opens the Capacity planner (035). */
   openCapacityPlanner?: () => void;
   /** The Apply dialog's "Open Changes": shows the Release planner with its Changes log. */
   openChanges?: () => void;
-  /** The No skill group's action: opens the team's Capacity page of the sprint (iteration path or name) in the browser. */
+  /** The No activity group's action: opens the team's Capacity page of the sprint (iteration path or name) in the browser. */
   openCapacityPage?: (team: string, sprint: string) => void;
   /** A link to a section of the people-and-capacity guide, by anchor (047). */
   openGuide?: (anchor: string) => void;
@@ -520,18 +518,18 @@ export function plannerFeatureHandler(
       case "openGuide":
         deps.openGuide?.(m.anchor);
         return;
-      case "skillValues": {
+      case "ruleValues": {
         try {
-          const values = (await store.skillValues?.(m.source, m.field)) ?? [];
+          const values = (await store.ruleValues?.(m.source, m.field)) ?? [];
           deps.post?.({
-            type: "skillValues",
+            type: "ruleValues",
             source: m.source,
             ...(m.field ? { field: m.field } : {}),
             values,
           });
         } catch (e) {
           deps.post?.({
-            type: "skillValues",
+            type: "ruleValues",
             source: m.source,
             ...(m.field ? { field: m.field } : {}),
             error: e instanceof Error ? e.message : "The values could not be read.",
@@ -539,7 +537,7 @@ export function plannerFeatureHandler(
         }
         return;
       }
-      case "skillUnmatched": {
+      case "activityUnmatched": {
         let unmatched: number | undefined;
         try {
           unmatched = await store.unmatchedFor?.(m.rules);
@@ -547,15 +545,12 @@ export function plannerFeatureHandler(
           unmatched = undefined;
         }
         deps.post?.({
-          type: "skillUnmatched",
+          type: "activityUnmatched",
           seq: m.seq,
           ...(unmatched === undefined ? {} : { unmatched }),
         });
         return;
       }
-      case "hiddenPeople":
-        await deps.saveHiddenPeople?.(m.people);
-        return;
       case "capacitySettings": {
         const reason = await store.checkCapacity?.(m.value);
         if (reason) {

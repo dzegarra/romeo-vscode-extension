@@ -16,6 +16,7 @@ function setup(
   extra: {
     after?: SharedBase["sprints"];
     members?: Record<string, string[]>;
+    names?: Record<string, string>;
     noPlan?: boolean;
   } = {},
 ) {
@@ -37,7 +38,7 @@ function setup(
     return {
       body: {
         teamMembers: Object.entries(state).map(([id, activities]) => ({
-          teamMember: { id },
+          teamMember: { id, displayName: `${id} (read)` },
           activities,
           daysOff: [],
         })),
@@ -82,7 +83,9 @@ function setup(
     post: (m) => posted.push(m),
     settings: () => settings,
     afterWrite: () => written.push("cleared"),
-    ...(extra.members ? { members: () => Promise.resolve(extra.members!) } : {}),
+    ...(extra.members
+      ? { members: () => Promise.resolve({ members: extra.members!, names: extra.names ?? {} }) }
+      : {}),
   });
   return { shared, posted, groups, patched, state, written, settings };
 }
@@ -124,6 +127,7 @@ describe("SharedCapacity (045)", () => {
   it("sharedData carries the members and the sprint after the release", async () => {
     const t = setup({
       members: { A: ["ana", "bo"] },
+      names: { bo: "Bo Diaz" },
       after: [
         {
           teamId: "A",
@@ -140,6 +144,8 @@ describe("SharedCapacity (045)", () => {
     await t.shared.data();
     const m = t.posted[0];
     expect(m?.type === "sharedData" && m.members).toEqual({ A: ["ana", "bo"] });
+    // A member with no entry gets the team member's name; one with an entry, the read's.
+    expect(m?.type === "sharedData" && m.names).toEqual({ bo: "Bo Diaz", ana: "ana (read)" });
     expect(m?.type === "sharedData" && m.sprints.map((s) => s.name)).toEqual([
       "Sprint 1",
       "Sprint 2",

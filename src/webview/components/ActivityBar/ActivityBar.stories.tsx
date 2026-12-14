@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs, width } from "../storyFrames.tsx";
-import { SkillBar } from "./SkillBar.tsx";
+import { ActivityBar } from "./ActivityBar.tsx";
 
 const meta = {
-  title: "Layout/SkillBar",
-  component: SkillBar,
+  title: "Layout/ActivityBar",
+  component: ActivityBar,
   decorators: [width(180)],
   args: {
     model: { activity: "Development", done: 16, inProgress: 20, notStarted: 16, hours: 84 },
@@ -14,7 +14,7 @@ const meta = {
     docs: { description: { component: componentDocs(readme) } },
     boardsUI: { layout: "column" },
   },
-} satisfies Meta<typeof SkillBar>;
+} satisfies Meta<typeof ActivityBar>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 

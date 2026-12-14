@@ -4,18 +4,6 @@ import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { CapacityHeader } from "./CapacityHeader.tsx";
 
-const PEOPLE = ["Ana Ruiz", "Ben Okoye", "Carla Mena", "Dev Patel", "Eli Cohen"].map((name, i) => ({
-  id: `p${String(i)}`,
-  name,
-  uniqueName: `${name.split(" ")[0]?.toLowerCase() ?? ""}@example.com`,
-}));
-/** The people filter: the first `hidden` people are left out. */
-const filter = (hidden: number) => ({
-  count: PEOPLE.length - hidden,
-  teams: [],
-  people: PEOPLE.map((p, i) => ({ ...p, chosen: i >= hidden })),
-});
-
 const meta = {
   title: "Layout/CapacityHeader",
   component: CapacityHeader,
@@ -37,11 +25,11 @@ type Story = StoryObj<typeof meta>;
 export const ByTeamTaskHours: Story = {
   args: { grouping: "team", modeLabel: "Task hours" },
 };
-export const ByTeamWithoutSkill: Story = {
+export const ByTeamWithoutActivity: Story = {
   args: {
     grouping: "team",
     modeLabel: `${T.Pbi.name} estimates`,
-    withoutSkill: 4,
+    withoutActivity: 4,
     unmatchedRules: 1,
   },
 };
@@ -118,38 +106,11 @@ export const Editing: Story = {
   args: { grouping: "team", modeLabel: "Task hours", lock: { locked: false, minutesLeft: 9 } },
 };
 
-/** The people filter with everyone shown (the count is the people shown). */
-export const PeopleFilter: Story = {
-  args: {
-    grouping: "team",
-    modeLabel: "Task hours",
-    people: filter(0),
-    onRefresh: () => undefined,
-  },
-};
-/** Two people left out: the picker is open, "Show everyone" is on. */
-export const PeopleFilterOpen: Story = {
-  args: {
-    grouping: "person",
-    modeLabel: "Task hours",
-    people: filter(2),
-    peopleOpen: true,
-    onRefresh: () => undefined,
-  },
-  decorators: [
-    (Story) => (
-      <div style={{ minHeight: 420 }}>
-        <Story />
-      </div>
-    ),
-  ],
-};
 /** A load (the plan or the capacity) is running: Refresh turns. */
 export const RefreshLoading: Story = {
   args: {
     grouping: "team",
     modeLabel: "Task hours",
-    people: filter(1),
     loading: true,
     onRefresh: () => undefined,
   },
@@ -159,32 +120,31 @@ export const UpToDate: Story = {
   args: {
     grouping: "team",
     modeLabel: "Task hours",
-    people: filter(1),
     upToDate: true,
     onRefresh: () => undefined,
   },
 };
 
-/** Members capacity (045): the unplanned-days count, Discard edits once there are edits, and Apply… */
-export const MembersUnplanned: Story = {
+/** Members capacity (045): Discard edits once there are edits, and Apply… */
+export const Members: Story = {
   args: {
     grouping: "members",
     modeLabel: "Task hours",
-    members: { unplanned: 2, edited: false, changes: 0, onApply: () => {}, onDiscard: () => {} },
+    members: { edited: false, changes: 0, onApply: () => {}, onDiscard: () => {} },
   },
 };
 export const MembersEdited: Story = {
   args: {
     grouping: "members",
     modeLabel: "Task hours",
-    members: { unplanned: 0, edited: true, changes: 12, onApply: () => {}, onDiscard: () => {} },
+    members: { edited: true, changes: 12, onApply: () => {}, onDiscard: () => {} },
   },
 };
 /** Capacity Off: the split is equal, and the view still applies. */
 export const MembersCapacityOff: Story = {
   args: {
     grouping: "members",
-    members: { unplanned: 0, edited: false, changes: 0, onApply: () => {}, onDiscard: () => {} },
+    members: { edited: false, changes: 0, onApply: () => {}, onDiscard: () => {} },
   },
 };
 
@@ -196,13 +156,13 @@ export const UnappliedEdits: Story = {
 export const UnappliedEditsOff: Story = {
   args: { grouping: "team", pendingApply: { onApply: () => {} } },
 };
-/** Members capacity: people with unplanned days, items assigned outside, Apply… (045/FR-019, FR-020). */
+/** Members capacity: items assigned outside, Apply… (045/FR-019). */
 export const MembersWarnings: Story = {
   args: {
     grouping: "members",
     modeLabel: "Task hours",
     assignedOutside: 3,
-    members: { unplanned: 2, edited: true, changes: 12, onApply: () => {}, onDiscard: () => {} },
+    members: { edited: true, changes: 12, onApply: () => {}, onDiscard: () => {} },
   },
 };
 

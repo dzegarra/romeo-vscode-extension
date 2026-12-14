@@ -17,22 +17,17 @@ const of = (messages: PlannerHostMessage[]) => {
   const { type: _t, ...data } = capacity;
   return { plan: planModelOf(messages).plan, capacity: data as CapacityData };
 };
-const build = (
-  messages: PlannerHostMessage[],
-  grouping: "team" | "person" = "team",
-  hiddenPeople?: ReadonlySet<string>,
-) =>
+const build = (messages: PlannerHostMessage[], grouping: "team" | "person" = "team") =>
   buildCapacityBoard({
     ...of(messages),
     grouping,
-    ...(hiddenPeople ? { hiddenPeople } : {}),
     today: TODAY,
     open: new Set(),
     unassignedOpen: false,
   });
 
 describe("capacity board (035/FR-001–FR-004)", () => {
-  it("By team, estimates: skill groups with a thick bar, pool lane, no-skill count, level name in the mode", () => {
+  it("By team, estimates: activity groups with a thick bar, pool lane, no-activity count, level name in the mode", () => {
     const board = build(CAPACITY_BY_TEAM_ESTIMATES);
     expect(board.modeLabel).toBe(`${T.Pbi.name} estimates`);
     expect(board.unit).toBe("units");
@@ -42,7 +37,7 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     expect(names).toContain("Development");
     const dev = board.groups.find((g) => g.name === "Development");
     expect(dev?.meters?.length).toBeGreaterThan(0);
-    expect(board.withoutSkill).toBeGreaterThan(0);
+    expect(board.withoutActivity).toBeGreaterThan(0);
     expect(board.groups.some((g) => g.lanes.some((l) => l.pool))).toBe(true);
   });
 
@@ -60,7 +55,7 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     const named = unitsOf({
       estimateUnit: { plural: "story points", short: "pts" },
       conversion: { kind: "velocity", sprints: 3 },
-      skillRules: [],
+      activityRules: [],
     });
     expect(withUnits(est.capacity, named).unit).toBe("pts");
     const days = of(CAPACITY_BY_TEAM_TASK_HOURS);
@@ -71,7 +66,7 @@ describe("capacity board (035/FR-001–FR-004)", () => {
         units: unitsOf({
           timeUnit: "days",
           conversion: { kind: "velocity", sprints: 3 },
-          skillRules: [],
+          activityRules: [],
         }),
       },
       grouping: "team",
@@ -180,27 +175,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     expect(board.axisRows[0]?.columns[0]?.label).toBe("Merged 0");
   });
 
-  it("hidden people leave the board, unless an item of the release is theirs", () => {
-    const lanes = (b: ReturnType<typeof build>) =>
-      b.groups.flatMap((g) => g.lanes).filter((l) => l.key.startsWith("person|"));
-    const all = lanes(build(CAPACITY_BY_TEAM_TASK_HOURS, "team"));
-    expect(all.length).toBeGreaterThan(1);
-    const personOf = (l: { key: string }) => l.key.split("|")[2] ?? "";
-    const keys = new Set(all.map(personOf));
-    const { plan, capacity } = of(CAPACITY_BY_TEAM_TASK_HOURS);
-    const owners = new Set([
-      ...plan.items.flatMap((i) => (i.assignee ? [i.assignee.key] : [])),
-      ...(capacity?.loads ?? []).flatMap((l) => (l.item.assignee ? [l.item.assignee] : [])),
-    ]);
-    const idle = [...keys].filter((k) => !owners.has(k));
-    const busy = [...keys].filter((k) => owners.has(k));
-    expect(idle.length).toBeGreaterThan(0);
-    const hidden = lanes(build(CAPACITY_BY_TEAM_TASK_HOURS, "team", new Set([...idle, ...busy])));
-    const left = new Set(hidden.map(personOf));
-    for (const k of idle) expect(left.has(k)).toBe(false);
-    for (const k of busy) expect(left.has(k)).toBe(true);
-  });
-
   it("the Unassigned lanes and the pool lanes carry their cards, and the counts agree", () => {
     const person = build(CAPACITY_BY_PERSON, "person");
     const un = person.groups.find((g) => g.name === "Unassigned");
@@ -211,14 +185,14 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     expect(new Set(cols).size).toBe(cols.length / (un?.lanes.length ?? 1)); // one col per cell of a lane
 
     const team = build(CAPACITY_BY_TEAM_ESTIMATES);
-    const pool = team.groups.find((g) => g.name === "No skill");
+    const pool = team.groups.find((g) => g.name === "No activity");
     const pooled = pool?.lanes.flatMap((l) => l.cells.flatMap((c) => c.items.map((i) => i.id)));
     expect(pooled?.sort((a, b) => a - b)).toEqual([1219]);
     expect(pool?.sub).toBe("1 unassigned");
   });
 
-  describe("PBI estimates: skill groups, pools and the no-capacity warning (035/FR-010, FR-013, FR-014)", () => {
-    const skilled = (
+  describe("PBI estimates: activity groups, pools and the no-capacity warning (035/FR-010, FR-013, FR-014)", () => {
+    const withActivity = (
       perActivity = true,
       u2NoHours = false,
       u3Hours: Record<string, number> = { Design: 16 },
@@ -238,7 +212,7 @@ describe("capacity board (035/FR-001–FR-004)", () => {
           ...(perActivity ? { activityCapacity: "perActivity" as const } : {}),
           activities: ["Design", "Development"],
           // The tag rule UI -> Design gave 1211 and 1219 their activity; the others are Development.
-          skills: {
+          itemActivities: {
             "1204": "Development",
             "1207": "Development",
             "1211": "Design",
@@ -259,20 +233,21 @@ describe("capacity board (035/FR-001–FR-004)", () => {
         unassignedOpen: false,
       });
     };
-    const cards = (board: ReturnType<typeof skilled>) =>
+    const cards = (board: ReturnType<typeof withActivity>) =>
       board.groups.flatMap((g) => g.lanes.flatMap((l) => l.cells.flatMap((c) => c.items)));
 
     it("warns when the assignee has no hours in the item's activity", () => {
-      const board = skilled();
+      const board = withActivity();
       const byId = new Map(cards(board).map((i) => [i.id, i]));
       expect(byId.get(1211)?.noCapacity).toBe("Design"); // User 2 has only Development hours
       expect(byId.get(1204)?.noCapacity).toBeUndefined();
-      expect(byId.get(1204)?.skill).toBe("Development");
+      expect(byId.get(1204)?.activity).toBe("Development");
     });
 
     it("total (FR-022): no-capacity only when the assignee has no hours at all in the sprint", () => {
       const noCap = (perActivity: boolean, noHours = false) =>
-        new Map(cards(skilled(perActivity, noHours)).map((i) => [i.id, i])).get(1211)?.noCapacity;
+        new Map(cards(withActivity(perActivity, noHours)).map((i) => [i.id, i])).get(1211)
+          ?.noCapacity;
       expect(noCap(false)).toBeUndefined(); // User 2 has Development hours: a guide
       expect(noCap(false, true)).toBe("Design");
       expect(noCap(true)).toBe("Design");
@@ -280,16 +255,16 @@ describe("capacity board (035/FR-001–FR-004)", () => {
 
     it("total (FR-022): the pool's free room counts a person's whole capacity less their whole load", () => {
       const room = (perActivity: boolean) =>
-        skilled(perActivity, false, { Design: 16, Development: 24 })
+        withActivity(perActivity, false, { Design: 16, Development: 24 })
           .groups.find((g) => g.key === "Team A|Design")
           ?.lanes.find((l) => l.pool)?.label.lines?.[0]?.text;
       expect(room(false)).toMatch(/free room of \d/);
       expect(room(false)).not.toBe(room(true));
     });
 
-    it("total (FR-022): a skill's bar is never red, against the people's total hours", () => {
+    it("total (FR-022): an activity's bar is never red, against the people's total hours", () => {
       const bars = (perActivity: boolean) =>
-        skilled(perActivity).groups.find((g) => g.key === "Team A|Design")?.meters ?? [];
+        withActivity(perActivity).groups.find((g) => g.key === "Team A|Design")?.meters ?? [];
       const loaded = (perActivity: boolean) => bars(perActivity).find((m) => m.meter.planned === 3);
       // Design: 16h of User 3 at 8h/day, 1 unit/day: 3 units against 2 is over per activity only.
       expect(loaded(true)?.meter.neverOver).toBeUndefined();
@@ -297,8 +272,8 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       expect(loaded(false)?.meter.tip).not.toMatch(/short/);
     });
 
-    it("an unassigned item sits in its skill's pool, with the free room in the label", () => {
-      const board = skilled();
+    it("an unassigned item sits in its activity's pool, with the free room in the label", () => {
+      const board = withActivity();
       const design = board.groups.find((g) => g.key === "Team A|Design");
       const pool = design?.lanes.find((l) => l.pool);
       expect(pool?.cells.flatMap((c) => c.items.map((i) => i.id))).toEqual([1219]);
@@ -306,8 +281,8 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       expect(pool?.label.lines?.[0]?.text).toMatch(/^Unassigned · free room of \d/);
     });
 
-    it("a skill's bar sets its items against the converted hours", () => {
-      const design = skilled().groups.find((g) => g.key === "Team A|Design");
+    it("an activity's bar sets its items against the converted hours", () => {
+      const design = withActivity().groups.find((g) => g.key === "Team A|Design");
       // 16h at 8h a day, 1 unit a day: Sprint 43 has 1219 (3) against 2.
       const bar = design?.meters?.find((m) => m.meter.planned === 3);
       expect(bar?.meter.capacity).toBe(2);
@@ -315,12 +290,12 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       expect(bar?.meter.noRoom).toBe(false);
     });
 
-    it("the No skill group has the Capacity page action", () => {
+    it("the No activity group has the Capacity page action", () => {
       const calls: [string, string][] = [];
       const data = of(CAPACITY_BY_TEAM_ESTIMATES);
       const board = buildCapacityBoard({
         plan: data.plan,
-        // User 2 has no hours in any activity: they land in No skill.
+        // User 2 has no hours in any activity: they land in No activity.
         capacity: {
           ...data.capacity,
           availability: data.capacity.availability.map((a) =>
@@ -333,7 +308,7 @@ describe("capacity board (035/FR-001–FR-004)", () => {
         unassignedOpen: false,
         onOpenCapacityPage: (team, sprint) => calls.push([team, sprint]),
       });
-      const group = board.groups.find((g) => g.name === "No skill");
+      const group = board.groups.find((g) => g.name === "No activity");
       expect(group?.action?.text).toBe("Open Capacity page");
       group?.action?.onClick();
       expect(calls).toHaveLength(1);
@@ -341,7 +316,7 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     });
   });
 
-  describe("Task hours: skill bars and the current sprint (035/FR-006, FR-007, FR-013)", () => {
+  describe("Task hours: activity bars and the current sprint (035/FR-006, FR-007, FR-013)", () => {
     const hours = (extra: CapacityData["loads"] = [], perActivity = false) => {
       const data = of(CAPACITY_BY_TEAM_TASK_HOURS);
       return buildCapacityBoard({
