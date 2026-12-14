@@ -111,7 +111,7 @@ export function ChangeLogPanel({
             {group.state === "partly" && <span className={s.partial}>partly applied</span>}
             {group.lines.map((line) => (
               <div key={line.id} className={s.line}>
-                <span className={s.id}>#{line.id}</span>
+                {line.id > 0 && <span className={s.id}>#{line.id}</span>}
                 <span>
                   <span className={s.field}>{line.field}:</span> {line.old} → {line.new}
                 </span>

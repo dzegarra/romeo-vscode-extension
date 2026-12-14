@@ -6,7 +6,6 @@ import type { Cadence, CadenceSprint } from "../../core/planner/cadences.ts";
 import { dayToIso, parseDay, weekdayOf, type Day } from "../../core/planner/dates.ts";
 import { mergedLabel } from "../../core/timeline/sprintMerge.ts";
 import {
-  NO_MEMBERSHIP_EDITS,
   participantsWithEdits,
   takesPartIn,
   type MembershipEdits,
@@ -18,8 +17,6 @@ import {
   oneTeamWarnings,
 } from "../../core/planner/people/sharedDaysOff.ts";
 import {
-  capacityDiff,
-  type CapacityDiff,
   type EditSprint,
   type Hours,
   type SharedEdits as HoursEdits,
@@ -46,11 +43,7 @@ import type {
   TeamPart,
 } from "../components/SharedCapacity/model.ts";
 import { unitsOf } from "../../core/planner/people/units.ts";
-import type { ApplyPreview, SharedData, SharedEdits } from "../plannerProtocol.ts";
-import type {
-  CapacityApplyLabels,
-  TargetNote,
-} from "../components/CapacityApplyDialog/CapacityApplyDialog.tsx";
+import type { SharedData } from "../plannerProtocol.ts";
 
 export interface SharedBoardInput {
   data: SharedData;
@@ -362,6 +355,7 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
         ...(status ? { status } : {}),
         ...(warn || beyond.length > 0 ? { warning: true } : {}),
         ...(problem ? { problem } : {}),
+        ...(warn && beyond.length === 0 ? { copyable: true } : {}),
         cuts,
         title:
           beyond.length > 0
@@ -482,82 +476,6 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
 }
 
 /**
- * What `applyShared` sends (045/FR-011): each person's periods after proposals and edits, and the whole list of days
- * off of each person whose list was edited (T012). The join and leave edits (T017) are not edited in the screen yet.
- */
-export function applyEditsOf(
-  model: SharedModel,
-  daysOff: Readonly<Record<string, readonly DayRange[]>> = {},
-  membership: MembershipEdits = NO_MEMBERSHIP_EDITS,
-  hours: SharedEdits["hours"] = {},
-): SharedEdits {
-  return {
-    hours: Object.fromEntries(
-      Object.entries(hours).map(([id, bySprint]) => [
-        id,
-        Object.fromEntries(Object.entries(bySprint).map(([k, h]) => [k, { ...h }])),
-      ]),
-    ),
-    daysOff: Object.fromEntries(
-      Object.entries(daysOff).map(([id, list]) => [id, list.map((r) => ({ ...r }))]),
-    ),
-    join: [...membership.join],
-    leave: [...membership.leave],
-  };
-}
-
-/**
- * How many capacities Save would change: the count of the Save dialog (FR-013), worked out from the data held, as
- * the host does from its fresh reads (`CapacityWriter.preview`). Team sprints that cannot be written are not counted.
- */
-export function changeCountOf(data: SharedData, edits: SharedEdits, today: Day): number {
-  const membership = edits.join.length + edits.leave.length > 0;
-  const order = (teamId: string): string[] =>
-    data.sprints.filter((s) => s.teamId === teamId).map((s) => s.sprintId);
-  const sprints: EditSprint[] = data.sprints.flatMap((s): EditSprint[] => {
-    if (s.leftOut) return [];
-    const cap = data.capacities.find((c) => c.teamId === s.teamId && c.sprintId === s.sprintId);
-    if (!cap) return [];
-    const off = data.teamDaysOff.find((d) => d.teamId === s.teamId && d.sprintId === s.sprintId);
-    const base: EditSprint = {
-      teamId: s.teamId,
-      sprintId: s.sprintId,
-      start: s.start,
-      end: s.end,
-      people: cap.people,
-      workingDays: s.workingDays,
-      ...(off ? { teamDaysOff: off.days } : {}),
-    };
-    if (!membership || s.end < today) return [base];
-    const read = cap.people;
-    const taking = participantsWithEdits({
-      read,
-      edits: { join: edits.join, leave: edits.leave },
-      teamId: s.teamId,
-      sprintId: s.sprintId,
-      teamSprintIds: order(s.teamId),
-    });
-    return [
-      {
-        ...base,
-        people: Object.fromEntries(
-          taking.map((id) => [id, read[id] ?? { activities: { "": 0 }, daysOff: [] }]),
-        ),
-        joined: taking.filter((id) => !takesPartIn(read, id)),
-        left: Object.fromEntries(
-          Object.entries(read).filter(([id]) => takesPartIn(read, id) && !taking.includes(id)),
-        ),
-      },
-    ];
-  });
-  return capacityDiff({
-    sprints,
-    edits: { hours: edits.hours, daysOff: edits.daysOff },
-    today,
-  }).length;
-}
-
-/**
  * The data with the join and leave edits on top (FR-018), so the screen shows them before Apply: a joined person
  * has an entry at 0 h, a person who leaves has none. Sprints are taken in date order per team.
  */
@@ -644,134 +562,4 @@ export function checkDaysOff(
         `${rangeText(parseDay(x.range.start) ?? a, parseDay(x.range.end) ?? b)} is after ${teamName(x.teamId)}'s last sprint: not written`,
     ),
   };
-}
-
-/** The preview with its diffs (and left-out ones) in sprint date order, then team and person (stable). */
-export function sortedPreview(preview: ApplyPreview, sprints: SharedData["sprints"]): ApplyPreview {
-  const start = (d: CapacityDiff): number =>
-    sprints.find((s) => s.teamId === d.teamId && s.sprintId === d.sprintId)?.start ?? 0;
-  const sort = (list: CapacityDiff[]): CapacityDiff[] =>
-    list
-      .map((d, i) => ({ d, i }))
-      .sort((a, b) => start(a.d) - start(b.d) || a.i - b.i)
-      .map(({ d }) => d);
-  return {
-    ...preview,
-    diffs: sort(preview.diffs),
-    leftOut: sort(preview.leftOut),
-  };
-}
-
-/** The names the Apply dialog shows for the ids of the diffs, from the data the page has. */
-export function applyLabelsOf(
-  sprints: SharedData["sprints"],
-  names: Readonly<Record<string, string>>,
-  activities: CapacityApplyLabels["activities"] = [],
-  /** Person key → their photo key (the graph descriptor), when Azure DevOps gave one. */
-  photos: Readonly<Record<string, string>> = {},
-): CapacityApplyLabels {
-  const find = (t: string, id: string) => sprints.find((s) => s.teamId === t && s.sprintId === id);
-  return {
-    team: (t) => sprints.find((s) => s.teamId === t)?.teamName ?? t,
-    sprint: (t, id) => find(t, id)?.name ?? id,
-    dates: (t, id) => {
-      const s = find(t, id);
-      return s ? rangeText(s.start, s.end) : undefined;
-    },
-    person: (p) => names[p] ?? p,
-    photo: (p) => photos[p],
-    activities,
-  };
-}
-
-/**
- * Days of each person in a team sprint of the preview that the edited totals leave over or under the daily target
- * (FR-013): a note for the dialog, never a block. Past days are left out (they are not edited); a day with no
- * hours is not "under" (it is a hole). `data` is the data with the membership edits on top.
- */
-export function targetNotesOf(input: {
-  data: SharedData;
-  today: Day;
-  diffs: readonly CapacityDiff[];
-  hoursEdits?: HoursEdits["hours"];
-  daysOff?: Readonly<Record<string, readonly DayRange[]>>;
-}): TargetNote[] {
-  const { data, today } = input;
-  const sprints: EditSprint[] = data.capacities.map((c) => {
-    const info = data.sprints.find((s) => s.teamId === c.teamId && s.sprintId === c.sprintId);
-    const off = data.teamDaysOff.find((d) => d.teamId === c.teamId && d.sprintId === c.sprintId);
-    return {
-      ...c,
-      ...(off ? { teamDaysOff: off.days } : {}),
-      ...(info?.workingDays ? { workingDays: info.workingDays } : {}),
-    };
-  });
-  const edited = withEditedHours(sprints, input.hoursEdits);
-  const notes: TargetNote[] = [];
-  for (const d of input.diffs) {
-    if (d.leftOut || d.remove) continue;
-    const sprint = sprints.find((s) => s.teamId === d.teamId && s.sprintId === d.sprintId);
-    if (!sprint || sprint.end < today) continue;
-    const from = Math.max(sprint.start, today);
-    const byDay =
-      totalsOf({
-        capacities: edited,
-        from,
-        to: sprint.end,
-        ...(sprint.workingDays ? { workingDays: sprint.workingDays } : {}),
-        ...(input.daysOff ? { daysOff: input.daysOff } : {}),
-      })[d.personId]?.byDay ?? {};
-    const totals = Object.entries(byDay)
-      .filter(([iso]) => {
-        const day = parseDay(iso);
-        return day !== undefined && day >= from && day <= sprint.end;
-      })
-      .map(([, t]) => sum(t.hours));
-    const target = data.dailyTarget;
-    for (const [kind, days] of [
-      ["over", totals.filter((t) => t > target).length],
-      ["under", totals.filter((t) => t > 0 && t < target).length],
-    ] as const)
-      if (days > 0)
-        notes.push({
-          personId: d.personId,
-          teamId: d.teamId,
-          sprintId: d.sprintId,
-          days,
-          kind,
-        });
-  }
-  return notes;
-}
-
-type HeldEdits = {
-  hours: HoursEdits["hours"];
-  daysOff: Record<string, DayRange[]>;
-};
-
-/**
- * What stays held after Apply: only the edits of a conflict (a person's hours in that sprint, and their days
- * off), so Keep (mine) can write them next time; everything written is let go.
- */
-export function heldAfterApply(held: HeldEdits, conflicts: readonly CapacityDiff[]): HeldEdits {
-  const hours: HoursEdits["hours"] = {};
-  const daysOff: Record<string, DayRange[]> = {};
-  for (const c of conflicts) {
-    const key = sprintKey(c);
-    const typed = held.hours[c.personId]?.[key];
-    if (typed) hours[c.personId] = { ...hours[c.personId], [key]: typed };
-    const off = held.daysOff[c.personId];
-    if (off) daysOff[c.personId] = off;
-  }
-  return { hours, daysOff };
-}
-
-/** Take (theirs): the person's typed hours in that sprint and their typed days off go; Azure DevOps' stay. */
-export function withoutConflict(held: HeldEdits, diff: CapacityDiff): HeldEdits {
-  const { [sprintKey(diff)]: _gone, ...rest } = held.hours[diff.personId] ?? {};
-  const hours = { ...held.hours };
-  if (Object.keys(rest).length > 0) hours[diff.personId] = rest;
-  else delete hours[diff.personId];
-  const { [diff.personId]: _off, ...daysOff } = held.daysOff;
-  return { hours, daysOff };
 }

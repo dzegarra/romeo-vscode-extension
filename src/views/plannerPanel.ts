@@ -430,8 +430,6 @@ export interface PlannerFeatureDeps {
   saveCapacity?: (value: ProjectCapacity) => PromiseLike<void> | void;
   /** The Release planner's button: opens the Capacity planner (035). */
   openCapacityPlanner?: () => void;
-  /** The Apply dialog's "Open Changes": shows the Release planner with its Changes log. */
-  openChanges?: () => void;
   /** The No activity group's action: opens the team's Capacity page of the sprint (iteration path or name) in the browser. */
   openCapacityPage?: (team: string, sprint: string) => void;
   /** A link to a section of the people-and-capacity guide, by anchor (047). */
@@ -512,9 +510,6 @@ export function plannerFeatureHandler(
         return;
       case "openCapacityPlanner":
         deps.openCapacityPlanner?.();
-        return;
-      case "openChanges":
-        deps.openChanges?.();
         return;
       case "openCapacityPage":
         deps.openCapacityPage?.(m.team, m.sprint);

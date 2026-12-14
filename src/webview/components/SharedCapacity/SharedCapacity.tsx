@@ -49,6 +49,7 @@ import {
   type SprintBar,
 } from "./model.ts";
 import {
+  isClick,
   NO_WHEEL,
   repeatHeld,
   stepsFromPx,
@@ -120,6 +121,12 @@ const barKey = (b: BarAddress): string => `${b.personId}/${b.teamId}/${b.sprintI
 export interface SharedCapacityProps {
   /** Edits on the bars (T031); without it the bars are read-only. */
   bars?: BarEdits;
+  /** The plan is locked (no Edit plan): bars take no edit, Add capacity…, Days off… and Copy are disabled (051/FR-013). */
+  readOnly?: boolean;
+  /** The write state of a bar (`person|teamId|sprintId`) or a person's days off (`person|daysOff`); none: written (051/FR-012). */
+  writeStates?: Readonly<Record<string, WriteState>>;
+  /** Retry on the "not saved" mark's card: writes the edits that were not saved again. */
+  onRetryWrite?: () => void;
   /** `ready` draws `model`; the other states are the screen's own (reading, nobody to plan, error). */
   state?: "ready" | "reading" | "empty" | "error";
   model?: SharedModel;
@@ -150,6 +157,108 @@ export interface SharedCapacityProps {
   initialExact?: BarAddress;
   /** The repeat shown at first (stories): the key is held over this activity on this day. */
   initialAim?: { bar: BarAddress; activities: string[]; day: Day; sign?: 1 | -1 };
+}
+
+/** The state of a write that is not done: a quiet mark, an error with its reason, or the value changed meanwhile. */
+export interface WriteState {
+  state: "writing" | "notSaved" | "conflict";
+  message?: string;
+}
+
+/** What a disabled control says while the plan is locked (051/FR-013). */
+export const LOCKED_TEXT = "Click Edit plan to change capacity";
+
+/** The key of a bar's write state, as the page keeps it (`writeKey`). */
+const writeKeyOf = (b: BarAddress): string => `${b.personId}|${b.teamId}|${b.sprintId}`;
+
+/**
+ * The mark of a write that is not done (051/FR-012), 14 px: writing is a quiet turning ring; not saved is red, its
+ * hover or focus card tells why and offers Retry; changed in Azure DevOps meanwhile is amber with a tooltip.
+ */
+function WriteMark({
+  write,
+  onRetry,
+  locked,
+  side = "right",
+}: {
+  write: WriteState;
+  onRetry?: (() => void) | undefined;
+  locked?: boolean | undefined;
+  side?: "left" | "right";
+}) {
+  const [open, setOpen] = useState(false);
+  const wrap = cx(s.mkWrap, side === "left" && s.mkAt);
+  const swallow = {
+    "data-mark": "",
+    onClick: (e: { stopPropagation: () => void }) => e.stopPropagation(),
+  };
+  if (write.state === "writing")
+    return (
+      <b className={wrap} {...swallow}>
+        <b className={cx(s.mk, s.spin)} role="img" aria-label="Writing">
+          <Glyph name="refresh" />
+        </b>
+      </b>
+    );
+  if (write.state === "conflict") {
+    const text = write.message ?? "Changed in Azure DevOps meanwhile";
+    return (
+      <b className={wrap} {...swallow}>
+        <Hint text={text}>
+          <button type="button" className={cx(s.mk, s.mkConflict)} aria-label={text}>
+            !
+          </button>
+        </Hint>
+      </b>
+    );
+  }
+  return (
+    <b
+      className={wrap}
+      {...swallow}
+      onPointerEnter={() => setOpen(true)}
+      onPointerLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) {
+          e.stopPropagation();
+          setOpen(false);
+        }
+      }}
+    >
+      <button
+        type="button"
+        className={cx(s.mk, s.mkErr)}
+        aria-label="Not saved"
+        aria-expanded={open}
+      >
+        !
+      </button>
+      {open && (
+        <span
+          className={cx(s.pop, s.mkCard, side === "left" && s.mkCardL)}
+          role="dialog"
+          aria-label="Not saved"
+        >
+          <span className={s.popTitle}>Not saved</span>
+          <span className={s.mkErrText} role="alert">
+            {write.message ?? "The edit was not written."}
+          </span>
+          <span className={s.sub}>
+            {locked ? "Click Edit plan, then Retry." : "It is kept here. Refresh drops it."}
+          </span>
+          <span className={s.actions}>
+            <Button variant="mini" icon="refresh" disabled={locked === true} onClick={onRetry}>
+              Retry
+            </Button>
+          </span>
+        </span>
+      )}
+    </b>
+  );
 }
 
 export interface DaysOffRange {
@@ -276,6 +385,9 @@ function SprintBarView({
   mark,
   aim,
   onExact,
+  locked,
+  write,
+  onRetry,
 }: {
   bar: SprintBar;
   personId: string;
@@ -290,18 +402,25 @@ function SprintBarView({
   /** The pointer is over this bar: what a repeat would reach is shown from here. */
   aim: (aim: RepeatAim | undefined) => void;
   onExact: (bar: BarAddress) => void;
+  /** The plan is locked: the bar keeps its colour and takes no edit (051/FR-013). */
+  locked: boolean;
+  /** The bar's write is running, not saved or in conflict (051/FR-012). */
+  write: WriteState | undefined;
+  onRetry: (() => void) | undefined;
 }) {
   const time = useContext(TimeUnit);
   const width = x(bar.end) - x(bar.start) - 4;
   const address = { "data-person": personId, "data-team": bar.teamId, "data-sprint": bar.sprintId };
   const id = { personId, teamId: bar.teamId, sprintId: bar.sprintId };
-  const writable = edit !== undefined && !bar.past && !bar.empty;
+  const writable = edit !== undefined && !bar.past && !bar.empty && !locked;
   const [picked, setPicked] = useState<string | undefined>();
   const current = bar.segments.find((g) => g.key === picked) ?? bar.segments[0];
   const pxPerHour = bar.total > 0 ? (width - bar.segments.length + 1) / bar.total : 0;
   const drag = useRef<{ x: number; applied: number; day: Day } | undefined>(undefined);
   /** The last day the pointer was over on this bar: where the keys repeat. */
   const lastDay = useRef<Day>(bar.start);
+  /** Where the press on the bar started: a click that moved 3 px or more is a drag and opens nothing (051/FR-018). */
+  const down = useRef<{ x: number; y: number } | undefined>(undefined);
   const onBarKey = (e: KeyboardEvent<HTMLElement>): void => {
     const own = (k: RepeatKey): boolean => repeatKey === k;
     if (
@@ -313,7 +432,10 @@ function SprintBarView({
     )
       return;
     const at = bar.segments.indexOf(current);
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    if (e.key === "Enter") {
+      if (e.target !== e.currentTarget) return;
+      onExact(id);
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       const next = bar.segments[at + (e.key === "ArrowLeft" ? -1 : 1)];
       if (next) setPicked(next.key);
     } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
@@ -331,9 +453,21 @@ function SprintBarView({
       title={mark?.kind === "skipped" ? `Skipped: ${skipText(mark.reason)}` : bar.title}
       data-bar=""
       data-writable={writable ? "" : undefined}
+      data-write={write?.state}
       data-repeat={mark?.kind}
       tabIndex={writable ? 0 : undefined}
       onKeyDown={onBarKey}
+      onPointerDown={(e) => {
+        down.current = e.button === 0 ? { x: e.clientX, y: e.clientY } : undefined;
+      }}
+      onClick={(e) => {
+        const pressed = down.current;
+        down.current = undefined;
+        if (!writable || e.defaultPrevented) return;
+        // A handle, the write mark and its card have their own press.
+        if ((e.target as Element).closest("[data-boundary],[data-mark]")) return;
+        if (isClick(pressed, { x: e.clientX, y: e.clientY })) onExact(id);
+      }}
       onPointerMove={(e) => {
         const lane = e.currentTarget.parentElement;
         if (lane) lastDay.current = dayAt(lane, e.clientX);
@@ -347,12 +481,26 @@ function SprintBarView({
       )}
       {bar.empty
         ? edit?.set &&
-          !bar.past && (
+          !bar.past &&
+          (locked ? (
             <span
               className={s.add}
               role="button"
               tabIndex={0}
-              onClick={() => onExact(id)}
+              aria-disabled="true"
+              title={LOCKED_TEXT}
+            >
+              Add capacity…
+            </span>
+          ) : (
+            <span
+              className={s.add}
+              role="button"
+              tabIndex={0}
+              onClick={(e) => {
+                e.stopPropagation();
+                onExact(id);
+              }}
               onKeyDown={(e) => {
                 if (e.key !== "Enter" && e.key !== " ") return;
                 e.preventDefault();
@@ -362,7 +510,7 @@ function SprintBarView({
             >
               Add capacity…
             </span>
-          )
+          ))
         : bar.segments.map((g, i) => {
             const info = infoOf(activities, g.key);
             const segW = ((width - bar.segments.length + 1) * g.hours) / bar.total;
@@ -380,7 +528,9 @@ function SprintBarView({
                   title={
                     writable
                       ? `${info.label} ${hText(g.hours)} ${time.short}/day · scroll to change`
-                      : `${info.label} ${hText(g.hours)}`
+                      : locked && !bar.past && !bar.empty
+                        ? `${info.label} ${hText(g.hours)} ${time.short}/day · ${LOCKED_TEXT}`
+                        : `${info.label} ${hText(g.hours)}`
                   }
                   data-activity={g.key}
                   data-picked={writable && current?.key === g.key ? "" : undefined}
@@ -461,17 +611,7 @@ function SprintBarView({
               </span>
             );
           })}
-      {edit?.set && !bar.past && !bar.empty && (
-        <button
-          type="button"
-          className={s.exactBtn}
-          aria-label={`Exact ${time.long} of ${bar.name}`}
-          title={`Exact ${time.long}…`}
-          onClick={() => onExact(id)}
-        >
-          <Glyph name="sliders" />
-        </button>
-      )}
+      {write && <WriteMark write={write} onRetry={onRetry} locked={locked} />}
     </span>
   );
 }
@@ -652,6 +792,9 @@ interface BandDrag {
  */
 function SharedCapacityBoard({
   bars,
+  readOnly = false,
+  writeStates,
+  onRetryWrite,
   state = "ready",
   model,
   error,
@@ -1124,18 +1267,34 @@ function SharedCapacityBoard({
                         </span>
                       </button>
                       <span className={s.teams}>
-                        <Button
-                          variant="icon"
-                          label="Days off…"
-                          expanded={calendar === person.id}
-                          onClick={() =>
-                            setCalendar(calendar === person.id ? undefined : person.id)
-                          }
-                        >
-                          <span className={s.beach} aria-hidden="true">
-                            🏖️
-                          </span>
-                        </Button>
+                        {readOnly ? (
+                          <Hint text={LOCKED_TEXT}>
+                            <span
+                              className={s.lockedWrap}
+                              tabIndex={0}
+                              aria-label="Days off…, locked"
+                            >
+                              <Button variant="icon" label="Days off…" disabled>
+                                <span className={s.beach} aria-hidden="true">
+                                  🏖️
+                                </span>
+                              </Button>
+                            </span>
+                          </Hint>
+                        ) : (
+                          <Button
+                            variant="icon"
+                            label="Days off…"
+                            expanded={calendar === person.id}
+                            onClick={() =>
+                              setCalendar(calendar === person.id ? undefined : person.id)
+                            }
+                          >
+                            <span className={s.beach} aria-hidden="true">
+                              🏖️
+                            </span>
+                          </Button>
+                        )}
                         <Button
                           variant="icon"
                           icon={isOpen ? "chevron-down" : "chevron-right"}
@@ -1179,6 +1338,12 @@ function SharedCapacityBoard({
                         <OffBandView
                           key={`${String(o.start)}${o.status ?? ""}`}
                           band={o}
+                          locked={readOnly}
+                          {...(writeStates?.[`${person.id}|daysOff`] &&
+                          o === (person.off.find((b) => b.warning || b.status) ?? person.off[0])
+                            ? { write: writeStates[`${person.id}|daysOff`] as WriteState }
+                            : {})}
+                          onRetry={onRetryWrite}
                           x={x}
                           selected={band?.personId === person.id && band.index === o.index}
                           dragging={bandDrag !== undefined}
@@ -1232,6 +1397,11 @@ function SharedCapacityBoard({
                               x(person.off.find((o) => o.index === band.index)?.start ?? 0),
                               330,
                             )}
+                            locked={readOnly}
+                            onCopy={(range) => {
+                              onChangeDaysOff?.(person.id, band.index, range);
+                              setBand(undefined);
+                            }}
                             onCancel={() => setBand(undefined)}
                             onSave={(range) => {
                               onChangeDaysOff?.(person.id, band.index, range);
@@ -1301,6 +1471,17 @@ function SharedCapacityBoard({
                               )}
                               aim={setAim}
                               onExact={setExact}
+                              locked={readOnly}
+                              write={
+                                writeStates?.[
+                                  writeKeyOf({
+                                    personId: person.id,
+                                    teamId: b.teamId,
+                                    sprintId: b.sprintId,
+                                  })
+                                ]
+                              }
+                              onRetry={onRetryWrite}
                             />
                           ))}
                           {view &&
@@ -1392,8 +1573,15 @@ function OffBandView({
   dragging,
   onSelect,
   onEdge,
+  locked = false,
+  write,
+  onRetry,
 }: {
   band: OffBand;
+  /** Locked: the band reads as it is and cannot be selected (051/FR-013). */
+  locked?: boolean;
+  write?: WriteState;
+  onRetry?: (() => void) | undefined;
   x: (d: Day) => number;
   selected: boolean;
   dragging: boolean;
@@ -1401,7 +1589,7 @@ function OffBandView({
   onEdge: (e: PointerEvent<HTMLElement>, start: boolean) => void;
 }) {
   const style = { left: x(band.start), width: x(band.end) - x(band.start) };
-  const editable = band.index !== undefined;
+  const editable = band.index !== undefined && !locked;
   const body = (
     <span
       data-keep
@@ -1429,12 +1617,16 @@ function OffBandView({
           }
         : { role: "img", "aria-label": `Days off ${band.title}`, tabIndex: 0 })}
     >
-      {band.warning && (
-        <Hint text={band.title}>
-          <i className={s.wi} role="img" aria-label={`Problem: ${band.title}`} tabIndex={0}>
-            {"⚠"}
-          </i>
-        </Hint>
+      {write ? (
+        <WriteMark write={write} onRetry={onRetry} locked={locked} side="left" />
+      ) : (
+        band.warning && (
+          <Hint text={locked ? `${band.title} · ${LOCKED_TEXT}` : band.title}>
+            <i className={s.wi} role="img" aria-label={`Problem: ${band.title}`} tabIndex={0}>
+              {"⚠"}
+            </i>
+          </Hint>
+        )
       )}
       {selected && (
         <>
@@ -1465,10 +1657,15 @@ function OffEditor({
   onCancel,
   onSave,
   onRemove,
+  onCopy,
+  locked = false,
 }: {
   person: PersonRow;
   band: OffBand;
   left: number;
+  /** Copy to the other teams: writes the person's merged ranges (045/FR-011, 051/FR-009). */
+  onCopy: (range: { start: string; end: string }) => void;
+  locked?: boolean;
   onCancel: () => void;
   onSave: (range: { start: string; end: string }) => void;
   onRemove: () => void;
@@ -1523,7 +1720,22 @@ function OffEditor({
           {"⚠"} {band.problem}
         </div>
       )}
-      {band.cuts && <div className={s.sub}>On Save: {band.cuts}. Nothing is written before.</div>}
+      {band.copyable && (
+        <div className={s.actions}>
+          <Hint text={locked ? LOCKED_TEXT : "Writes this range to the person's other teams"}>
+            <span className={locked ? s.lockedWrap : undefined} tabIndex={locked ? 0 : undefined}>
+              <Button
+                variant="secondary"
+                disabled={locked || bad}
+                onClick={() => onCopy({ start: band.from, end: band.to })}
+              >
+                Copy to the other teams
+              </Button>
+            </span>
+          </Hint>
+        </div>
+      )}
+      {band.cuts && <div className={s.sub}>On Save: {band.cuts}.</div>}
       <div className={s.actions}>
         <span className={s.removeBtn}>
           <Button variant="ghost" icon="trash" onClick={onRemove}>

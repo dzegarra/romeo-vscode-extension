@@ -1,5 +1,4 @@
 import type {
-  CapacityDiff,
   CapacityPerson,
   SharedEdits as CoreSharedEdits,
   TeamSprintRead,
@@ -281,24 +280,6 @@ export type SharedData = {
   repeatModifier: "ctrl" | "alt" | "shift";
 };
 
-/** The preview of Apply: what would be written, what is left out, how many are up to date. */
-export type ApplyPreview = {
-  diffs: CapacityDiff[];
-  leftOut: CapacityDiff[];
-  upToDate: number;
-  /** Typed days-off parts beyond a team's last sprint: not written, named (FR-010). */
-  daysOffBeyond?: { personId: string; teamId: string; range: { start: string; end: string } }[];
-};
-
-/** The result of a confirmed Apply. */
-export type ApplyResult = {
-  written: CapacityDiff[];
-  conflicts: CapacityDiff[];
-  failed: { diff: CapacityDiff; message: string }[];
-  /** Refused for lack of team write permission. */
-  forbidden: CapacityDiff[];
-};
-
 /** The plan the page draws (037: the page channel's `model`, whole). */
 export interface PlannerModel {
   /** The one team palette: the team badges of the axes and lanes read it. */
@@ -351,11 +332,6 @@ export type PlannerHostMessage =
   | { type: "activityUnmatched"; seq: number; unmatched?: number }
   /** The answer to `sharedNeeded` (045). */
   | ({ type: "sharedData" } & SharedData)
-  /** The answer to `applyShared`: the preview to confirm; `error` when it could not be built. */
-  | ({ type: "applyPreview" } & ApplyPreview)
-  /** One diff of `confirmApply` is settled (written or not): the dialog ticks its line. */
-  | { type: "applyProgress"; teamId: string; sprintId: string; personId: string }
-  | ({ type: "applyResult" } & ApplyResult)
   /**
    * The answer to `writeShared` (051/FR-010, FR-011): per key `person|teamId|sprintId` what was written, what
    * changed in Azure DevOps meanwhile (the values read) and what failed; `capacities` are the touched ones as held.
@@ -410,13 +386,8 @@ export type PlannerMessage =
   | { type: "capacityNeeded"; visible: boolean }
   /** The Shared capacity screen is open (045): the host sends `sharedData`. */
   | { type: "sharedNeeded" }
-  /** Apply (045/FR-011): the host reads fresh and answers `applyPreview`; nothing is written. */
-  | { type: "applyShared"; edits: SharedEdits }
   /** A write of the screen (051/FR-010): lock-gated; answered with `sharedWritten`. `base` is what the screen held. */
   | { type: "writeShared"; seq: number; edits: SharedEdits; base: SharedBase }
-  /** The preview was confirmed / cancelled. Not a plan write: no lock (these are not work item writes). */
-  | { type: "confirmApply" }
-  | { type: "cancelApply" }
   /** The capacity dialog saves the settings of the project (035/FR-005); the host answers `capacitySettingsResult`. */
   | { type: "capacitySettings"; value: ProjectCapacity }
   /** An activity rule of this source is being edited: the host reads its known values (035/FR-020); `field` for a Field rule. */
@@ -425,8 +396,6 @@ export type PlannerMessage =
   | { type: "activityUnmatched"; seq: number; rules: ActivityRule[] }
   /** The Release planner's button: the host opens the Capacity planner beside it (035). */
   | { type: "openCapacityPlanner" }
-  /** The Apply dialog's "Open Changes": the host shows the Release planner with its Changes log open. */
-  | { type: "openChanges" }
   /** The No activity group's action: the host opens the team's Capacity page of the sprint (iteration path or name) in the browser. */
   | { type: "openCapacityPage"; team: string; sprint: string }
   /** A link to a section of our guide (people-and-capacity.md), by anchor; the host opens it. */
@@ -617,8 +586,6 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
         : undefined;
     case "openCapacityPlanner":
       return { type: "openCapacityPlanner" };
-    case "openChanges":
-      return { type: "openChanges" };
     case "openCapacityPage":
       return isKey(o["team"]) &&
         typeof o["sprint"] === "string" &&
@@ -659,10 +626,6 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
     }
     case "sharedNeeded":
       return { type: "sharedNeeded" };
-    case "applyShared": {
-      const edits = readSharedEdits(o["edits"]);
-      return typeof edits === "string" ? undefined : { type: "applyShared", edits };
-    }
     case "writeShared": {
       const edits = readSharedEdits(o["edits"]);
       const base = readSharedBase(o["base"]);
@@ -670,10 +633,6 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
         ? { type: "writeShared", seq: o["seq"], edits, base }
         : undefined;
     }
-    case "confirmApply":
-      return { type: "confirmApply" };
-    case "cancelApply":
-      return { type: "cancelApply" };
     case "undo":
       return isKey(o["group"]) ? { type: "undo", group: o["group"] } : undefined;
     case "setEpicColour": {
@@ -701,19 +660,16 @@ const isSeq = (v: unknown): v is number =>
   typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
 
 /**
- * Why the page's `applyShared` or `writeShared` was refused, or undefined when it is not one or it is fine. The
+ * Why the page's `writeShared` was refused, or undefined when it is not one or it is fine. The
  * panel answers with it, so the page does not wait for an answer that never comes.
  */
 export function applySharedProblem(raw: unknown): string | undefined {
-  if (!isRecord(raw) || (raw["type"] !== "applyShared" && raw["type"] !== "writeShared"))
-    return undefined;
+  if (!isRecord(raw) || raw["type"] !== "writeShared") return undefined;
   const edits = readSharedEdits(raw["edits"]);
   if (typeof edits === "string") return edits;
-  if (raw["type"] === "writeShared") {
-    if (!isSeq(raw["seq"])) return "the write has no number";
-    const base = readSharedBase(raw["base"]);
-    if (typeof base === "string") return base;
-  }
+  if (!isSeq(raw["seq"])) return "the write has no number";
+  const base = readSharedBase(raw["base"]);
+  if (typeof base === "string") return base;
   return undefined;
 }
 
@@ -752,7 +708,7 @@ function readSharedBase(v: unknown): SharedBase | string {
   return out;
 }
 
-/** The edits of `applyShared`, checked; a string says what is wrong (the page is not trusted). */
+/** The edits of `writeShared`, checked; a string says what is wrong (the page is not trusted). */
 function readSharedEdits(v: unknown): SharedEdits | string {
   if (!isRecord(v) || !isRecord(v["hours"]) || !isRecord(v["daysOff"]))
     return "the edits are malformed";

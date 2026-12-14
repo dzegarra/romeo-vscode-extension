@@ -299,12 +299,7 @@ describe("Shared capacity messages (045)", () => {
   };
   it("accepts well-formed messages", () => {
     expect(parsePlannerMessage({ type: "sharedNeeded" })).toEqual({ type: "sharedNeeded" });
-    expect(parsePlannerMessage({ type: "applyShared", edits })).toEqual({
-      type: "applyShared",
-      edits,
-    });
-    expect(parsePlannerMessage({ type: "confirmApply" })).toEqual({ type: "confirmApply" });
-    expect(parsePlannerMessage({ type: "cancelApply" })).toEqual({ type: "cancelApply" });
+    expect(parsePlannerMessage({ type: "confirmApply" })).toBeUndefined();
   });
   it("validates writeShared: seq, edits and base", () => {
     const base = { ana: { "A/s1": { activities: { Dev: 2 }, daysOff: [] } } };
@@ -339,24 +334,30 @@ describe("Shared capacity messages (045)", () => {
     );
   });
   it("refuses edits of the wrong shape", () => {
-    expect(parsePlannerMessage({ type: "applyShared", edits: { hours: 1 } })).toBeUndefined();
+    expect(
+      parsePlannerMessage({ type: "writeShared", seq: 1, edits: { hours: 1 }, base: {} }),
+    ).toBeUndefined();
     const bad = { ...edits, daysOff: { ana: [{ start: "x", end: "y" }] } };
-    expect(parsePlannerMessage({ type: "applyShared", edits: bad })).toBeUndefined();
+    expect(
+      parsePlannerMessage({ type: "writeShared", seq: 1, edits: bad, base: {} }),
+    ).toBeUndefined();
   });
-  it("says why an applyShared was refused, so the panel can answer it", () => {
-    expect(applySharedProblem({ type: "applyShared", edits })).toBeUndefined();
+  it("says why a writeShared was refused, so the panel can answer it", () => {
+    expect(applySharedProblem({ type: "writeShared", seq: 1, edits, base: {} })).toBeUndefined();
     expect(applySharedProblem({ type: "confirmApply" })).toBeUndefined();
     // A total across teams may pass 24 h a day (10 h in each of three teams).
     const acrossTeams = {
       ...edits,
       hours: { ana: { "A/s1": { Dev: 30 } } },
     };
-    expect(applySharedProblem({ type: "applyShared", edits: acrossTeams })).toBeUndefined();
+    expect(
+      applySharedProblem({ type: "writeShared", seq: 1, base: {}, edits: acrossTeams }),
+    ).toBeUndefined();
     const tooMany = {
       ...edits,
       hours: { ana: { "A/s1": { Dev: 1001 } } },
     };
-    expect(applySharedProblem({ type: "applyShared", edits: tooMany })).toBe(
+    expect(applySharedProblem({ type: "writeShared", seq: 1, base: {}, edits: tooMany })).toBe(
       'ana: 1001 h of "Dev" a day in A/s1 (0 to 1000 h)',
     );
     // NaN reaches the host as null (the message is JSON).
@@ -366,7 +367,7 @@ describe("Shared capacity messages (045)", () => {
         hours: { ana: { "A/s1": { Dev: NaN } } },
       }),
     );
-    expect(applySharedProblem({ type: "applyShared", edits: nan })).toBe(
+    expect(applySharedProblem({ type: "writeShared", seq: 1, base: {}, edits: nan })).toBe(
       'ana: null h of "Dev" a day in A/s1 (0 to 1000 h)',
     );
   });

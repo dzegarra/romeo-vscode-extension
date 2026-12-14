@@ -2029,10 +2029,6 @@ export function activate(context: vscode.ExtensionContext): void {
       capacityPanel.send(m);
     },
     openCapacityPlanner: () => capacityPanel.open(),
-    openChanges: () => {
-      plannerPanel.open();
-      plannerPanel.send({ type: "showChanges" });
-    },
     openCapacityPage: (team, sprint) => {
       const c = connection.ready?.connection;
       if (c) void vscode.env.openExternal(vscode.Uri.parse(capacityPageUrl(c, team, sprint)));

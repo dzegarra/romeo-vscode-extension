@@ -91,6 +91,8 @@ export interface OffBand {
   index?: number;
   status?: "edited" | "removed";
   warning?: boolean;
+  /** The warning is "off only in some teams": Copy to the other teams fixes it (045/FR-011). */
+  copyable?: boolean;
   /** "Off only in Team A. Apply adds it to Team B." or "Feb 15 is after Team A's last sprint (Sprint 46): not written." */
   problem?: string;
   /** "Team A Sprint 44, Team B Iteration 15": what Apply cuts it into. */

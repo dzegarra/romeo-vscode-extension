@@ -292,12 +292,7 @@ export { MoveDialog, type MoveDialogLine, type MoveDialogProps } from "./MoveDia
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog/ConfirmDialog.tsx";
 export { SyncBar, SyncList, type SyncBarProps } from "./SyncBar/SyncBar.tsx";
 export { SyncDialog, type SyncDialogProps } from "./SyncDialog/SyncDialog.tsx";
-export {
-  CapacityApplyDialog,
-  type CapacityApplyDialogProps,
-  type CapacityApplyLabels,
-  type CapacityApplyState,
-} from "./CapacityApplyDialog/CapacityApplyDialog.tsx";
+export { CapacityFooter, type CapacityFooterProps } from "./CapacityFooter/CapacityFooter.tsx";
 export {
   ChangeLogPanel,
   type ChangeLogPanelProps,

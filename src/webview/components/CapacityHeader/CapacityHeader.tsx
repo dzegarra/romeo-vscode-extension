@@ -8,24 +8,12 @@ export type CapacityGrouping = "team" | "person" | "members";
 
 export interface CapacityHeaderProps {
   grouping: CapacityGrouping;
-  /** How capacity is counted, in words (with the process's own level name for estimates); none: Off. */
-  modeLabel?: string;
-  /** Unassigned items (By person: "at the bottom"). */
-  unassigned?: number;
+  /** Capacity is Off: the header offers "Choose how this project counts capacity…" and no settings button. */
+  off?: boolean;
   /** How capacity is counted, one quiet line under the header (047/FR-009), with its Guide link; none: Off. */
   summary?: string;
   /** "Guide": opens People and capacity · How capacity is counted. */
   onGuide?: () => void;
-  /** Items assigned to a person who takes no part in their team sprint (045/FR-019): "3 items assigned outside". */
-  assignedOutside?: number;
-  /** Its native tooltip: what it means and the ids of the items, one per line. */
-  assignedOutsideTip?: string;
-  /** Items no activity rule gave an activity (By team, estimates). */
-  withoutActivity?: number;
-  /** Activity rules that match no item: quiet, not a warning. */
-  unmatchedRules?: number;
-  /** Teams whose velocity has no value yet. */
-  noVelocity?: readonly string[];
   /** A load is running (the plan or the capacity): Refresh turns. */
   loading?: boolean;
   /** Everything is the host's latest: "Up to date" is written next to Refresh. */
@@ -37,24 +25,14 @@ export interface CapacityHeaderProps {
   onSettings?: () => void;
   /** The Capacity settings dialog is open: the button is pressed. */
   settingsOpen?: boolean;
-  /** The edit lock (assign and estimate write to Azure DevOps): shown when given. */
+  /** The edit lock (capacity edits, assign and estimate write to Azure DevOps): shown when given. */
   lock?: { locked: boolean; minutesLeft?: number };
   onLock?: (locked: boolean) => void;
-  /**
-   * Capacity edits wait to be saved (045): "Unsaved capacity edits · Save…" in By team and By person, when capacity
-   * is not Off; Save… opens the Members capacity view and its preview.
-   */
-  pendingApply?: { onApply: () => void };
-  /**
-   * The Members capacity view (045): `edited` when the screen holds edits
-   * (Discard edits is drawn), Save changes sends them; `changes` counts them (0: Save changes is disabled). The view shows these instead of the board's own warnings.
-   */
-  members?: {
-    edited: boolean;
-    changes: number;
-    onApply: () => void;
-    onDiscard: () => void;
-  };
+  /** Groups in the planner's change log (035/FR-014): the Changes button shows once there is one. */
+  changes?: number;
+  /** The Changes panel is open: the button is pressed. */
+  logOpen?: boolean;
+  onLog?: () => void;
 }
 
 const SWITCH: readonly { value: CapacityGrouping; text: string }[] = [
@@ -64,20 +42,14 @@ const SWITCH: readonly { value: CapacityGrouping; text: string }[] = [
 ];
 
 /**
- * The header of the Capacity planner: its title, the By team | By person switch, the warnings the
- * board cannot show on its own, the lock, Refresh, how capacity is counted and the Capacity settings button. Off: a prompt to choose how the project counts capacity.
+ * The header of the Capacity planner: the By team | By person | Members capacity switch, Changes, the lock, Refresh and
+ * the Capacity settings button. Warnings and notes live in the footer (035/FR-017).
  */
 export function CapacityHeader({
   grouping,
-  modeLabel,
+  off = false,
   summary,
   onGuide,
-  unassigned = 0,
-  withoutActivity = 0,
-  assignedOutside = 0,
-  assignedOutsideTip,
-  unmatchedRules = 0,
-  noVelocity = [],
   loading = false,
   upToDate = false,
   onRefresh,
@@ -86,15 +58,13 @@ export function CapacityHeader({
   settingsOpen = false,
   lock,
   onLock,
-  members,
-  pendingApply,
+  changes = 0,
+  logOpen = false,
+  onLog,
 }: CapacityHeaderProps) {
-  const off = modeLabel === undefined;
-  const shared = grouping === "members" && members !== undefined;
   return (
     <>
-      <div className={cx(s.root, shared && s.wrap)} role="toolbar" aria-label="Capacity planner">
-        <span className={s.title}>Capacity planner</span>
+      <div className={s.root} role="toolbar" aria-label="Capacity planner">
         <span className={s.group} role="radiogroup" aria-label="Group by">
           {SWITCH.map((o) => (
             <button
@@ -110,50 +80,19 @@ export function CapacityHeader({
           ))}
         </span>
         <span className={s.fill} />
-        {!shared && !off && grouping === "person" && unassigned > 0 && (
-          <span className={s.warn} role="status">
-            ⚠ {unassigned} unassigned · at the bottom
-          </span>
-        )}
-        {!shared && !off && grouping === "team" && withoutActivity > 0 && (
-          <span className={s.warn} role="status">
-            ⚠ {withoutActivity} without activity
-          </span>
-        )}
-        {!off && assignedOutside > 0 && (
-          <span
-            className={s.warn}
-            role="status"
-            title={
-              assignedOutsideTip ??
-              `${assignedOutside} ${assignedOutside === 1 ? "item" : "items"} assigned outside`
-            }
+        {changes > 0 && (
+          <button
+            type="button"
+            className={cx(s.tool, logOpen && s.toolOn)}
+            aria-pressed={logOpen}
+            title="What the planner wrote to Azure DevOps, with Undo"
+            onClick={onLog}
           >
-            ⚠ {assignedOutside} {assignedOutside === 1 ? "item" : "items"} assigned outside
-          </span>
+            Changes
+            <span className={s.count}>{changes}</span>
+          </button>
         )}
-        {!shared && !off && unmatchedRules > 0 && (
-          <span className={s.quiet}>
-            {unmatchedRules} activity {unmatchedRules === 1 ? "rule matches" : "rules match"}{" "}
-            nothing
-          </span>
-        )}
-        {!shared && !off && noVelocity.length > 0 && (
-          <span className={s.quiet} title={`No velocity yet: ${noVelocity.join(", ")}`}>
-            No velocity yet
-          </span>
-        )}
-        {!shared && !off && pendingApply && (
-          <>
-            <span className={s.warn} role="status" title="Unsaved capacity edits">
-              Unsaved capacity edits ·
-            </span>
-            <Button variant="link" onClick={pendingApply.onApply}>
-              Save…
-            </Button>
-          </>
-        )}
-        {lock && !shared && (
+        {lock && (
           <EditLockButton
             locked={lock.locked}
             {...(lock.minutesLeft === undefined ? {} : { minutesLeft: lock.minutesLeft })}
@@ -166,40 +105,21 @@ export function CapacityHeader({
           </span>
         )}
         {onRefresh && <RefreshButton busy={loading} onRefresh={onRefresh} />}
-        {/* Every view keeps the Capacity settings button; Members capacity's Save changes stays last. */}
         {off ? (
-          !shared && (
-            <button type="button" className={s.link} onClick={onSettings}>
-              Choose how this project counts capacity…
-            </button>
-          )
+          <button type="button" className={s.link} onClick={onSettings}>
+            Choose how this project counts capacity…
+          </button>
         ) : (
-          <>
-            <span className={s.mode}>{modeLabel}</span>
-            <Button
-              variant="icon"
-              icon="sliders"
-              label="Capacity settings"
-              expanded={settingsOpen}
-              onClick={onSettings}
-            />
-          </>
-        )}
-        {shared && (
-          <span className={s.actions}>
-            {members.edited && (
-              <Button variant="ghost" onClick={members.onDiscard}>
-                Discard edits
-              </Button>
-            )}
-            {off && <span className={s.quiet}>Capacity is Off</span>}
-            <Button variant="primary" disabled={members.changes === 0} onClick={members.onApply}>
-              {members.changes > 0 ? `Save changes (${String(members.changes)})` : "Save changes"}
-            </Button>
-          </span>
+          <Button
+            variant="icon"
+            icon="sliders"
+            label="Capacity settings"
+            expanded={settingsOpen}
+            onClick={onSettings}
+          />
         )}
       </div>
-      {summary && !shared && !off && (
+      {summary && !off && grouping !== "members" && (
         <p className={s.summary} title={summary}>
           <span className={s.text}>
             <span className={s.lead}>How capacity is counted:</span> {summary}

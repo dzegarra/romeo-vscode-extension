@@ -626,3 +626,99 @@ export const DaysProject: Story = {
   parameters: { frame: 600, scrollTo: "[data-repeat]" },
   render: (args) => <EditableBars {...args} data={DAYS_DATA} />,
 };
+
+/** Finds `selector` once drawn, then runs `act` on it (stories that start from a gesture). */
+const whenDrawn =
+  (selector: string, act: (el: HTMLElement) => void) =>
+  ({ canvasElement }: { canvasElement: HTMLElement }): void => {
+    const find = (): void => {
+      const el = canvasElement.querySelector<HTMLElement>(selector);
+      if (el) act(el);
+      else requestAnimationFrame(find);
+    };
+    find();
+  };
+
+const LOCK_OPEN = ["u2", "u3"];
+
+/** No Edit plan (051/FR-013): bars keep their colour and take no edit; "Add capacity…" and Days off… are disabled with "Click Edit plan to change capacity". */
+export const Locked: Story = {
+  args: { model: build(), initialOpen: LOCK_OPEN, bars: ADD_BARS, readOnly: true },
+  parameters: { frame: 700 },
+};
+
+/** A bar's write runs (051/FR-012): the accent ring stays, a quiet turning mark at its right end. */
+export const Writing: Story = {
+  args: {
+    model: build({}, SHARED_DATA, { u2: { "a/44": { Development: 3.5, Analysis: 1 } } }),
+    initialOpen: ["u2"],
+    bars: ADD_BARS,
+    writeStates: { "u2|a|44": { state: "writing" } },
+  },
+  parameters: { frame: 700 },
+};
+
+const NOT_SAVED = {
+  model: build({}, SHARED_DATA, { u2: { "a/44": { Development: 3.5, Analysis: 1 } } }),
+  initialOpen: ["u2"],
+  bars: ADD_BARS,
+  writeStates: {
+    "u2|a|44": { state: "notSaved", message: "Azure DevOps answered 503 (Service Unavailable)." },
+  },
+} satisfies SharedCapacityProps;
+
+/** Not saved: a red ring and mark; the mark's card (hover or focus, here focused) gives the reason and Retry. */
+export const NotSaved: Story = {
+  args: NOT_SAVED,
+  parameters: { frame: 700 },
+  play: whenDrawn('button[aria-label="Not saved"]', (el) => el.focus({ preventScroll: true })),
+};
+
+/** Not saved while the plan is locked: Retry is disabled, "Click Edit plan, then Retry." */
+export const NotSavedLocked: Story = {
+  args: { ...NOT_SAVED, readOnly: true },
+  parameters: NotSaved.parameters ?? {},
+  play: NotSaved.play as NonNullable<Story["play"]>,
+};
+
+/** The value changed in Azure DevOps meanwhile: the bar takes the value read, an amber mark says so (hover or focus, here focused). */
+export const Conflict: Story = {
+  args: {
+    model: build(),
+    initialOpen: ["u2"],
+    bars: ADD_BARS,
+    writeStates: {
+      "u2|a|44": {
+        state: "conflict",
+        message:
+          "Changed in Azure DevOps meanwhile: Development is 3 there. Your 3.5 was not written.",
+      },
+    },
+  },
+  parameters: { frame: 700 },
+  play: whenDrawn('button[aria-label^="Changed in Azure DevOps"]', (el) =>
+    el.focus({ preventScroll: true }),
+  ),
+};
+
+/** A day off in one team only: the band's editor says so and offers "Copy to the other teams" (writes the merged ranges at once). */
+export const WarningWithCopy: Story = {
+  args: {
+    model: build(),
+    bars: ADD_BARS,
+    initialBand: { personId: "you", index: 1 },
+    onChangeDaysOff: () => {},
+  },
+  parameters: { frame: 700 },
+};
+
+/** A click on a bar (no drag) opens its exact-hours card; the hover button is gone. */
+export const CardFromClick: Story = {
+  args: { initialOpen: ["u2"] },
+  parameters: { frame: 700, scrollTo: '[role="dialog"]' },
+  render: (args) => <EditableBars {...args} />,
+  play: whenDrawn(
+    '[data-bar][data-person="u2"][data-team="a"][data-sprint="44"] [data-activity]',
+    (el) => el.click(),
+  ),
+};

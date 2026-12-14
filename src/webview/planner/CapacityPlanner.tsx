@@ -7,8 +7,9 @@ import { todayLeft } from "../../core/planner/scrollToday.ts";
 import { SHARED_PX_PER_WEEK } from "../components/SharedCapacity/SharedCapacity.tsx";
 import { PEOPLE_PX_PER_WEEK } from "../components/PeopleBoard/PeopleBoard.tsx";
 import {
-  CapacityApplyDialog,
+  CapacityFooter,
   CapacityHeader,
+  ChangeLogPanel,
   EstimateCard,
   MoveDialog,
   PeopleBoard,
@@ -16,10 +17,8 @@ import {
   type HoverTarget,
   SharedCapacity,
   SprintOverlapNotice,
-  TimelineFooter,
   ViewState,
 } from "../components/index.ts";
-import { ConfirmDialog } from "../components/ConfirmDialog/ConfirmDialog.tsx";
 import { DragGhost } from "../components/DragLayer/DragLayer.tsx";
 import type { PlannerHostMessage, PlannerMessage, PlannerModel } from "../plannerProtocol.ts";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
@@ -86,12 +85,10 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   // The third value of the view switch (045): the Members capacity view; By team and By person are the host's `grouping`.
   const [members, setMembers] = useState(saved.members === true);
   const [settings, setSettings] = useState(false);
-  // Discard edits asks first.
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  // The Changes panel (035/FR-014): the planner's change log of the release.
+  const [logOpen, setLogOpen] = useState(false);
   // The capacity read runs (the host says so); the footer and Refresh show it.
   const [capacityBusy, setCapacityBusy] = useState(false);
-  // Shared people whose capacities differ from the split (045/FR-014), and Apply… clicked in the header meanwhile.
-  const [applyAfter, setApplyAfter] = useState(false);
   const today = fixedToday ?? dayOfDate(new Date());
   const write = usePlannerWrite(send);
   const { onHost } = write;
@@ -123,16 +120,10 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     capacity,
     today,
     error,
+    locked: write.locked,
   });
   const onShared = shared.onHost;
   const { membership, join: onJoin } = shared;
-  const { apply: applyShared } = shared;
-  useEffect(() => {
-    if (applyAfter && members && shared.state === "ready") {
-      setApplyAfter(false);
-      applyShared();
-    }
-  }, [applyAfter, members, shared.state, applyShared]);
   useHostMessages(
     useCallback(
       (data: unknown) => {
@@ -385,50 +376,71 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
       return next;
     });
 
+  // The footer (035/FR-017): progress at the left; warnings, quiet notes, errors and unsaved edits at the right.
+  const off = !board?.modeLabel;
+  const progress =
+    write.text ||
+    (marked.size > 0 && !write.dialog
+      ? "Checking the move…"
+      : shared.writing
+        ? "Writing capacity…"
+        : capacityBusy
+          ? "Reading capacity…"
+          : loading
+            ? (message?.footer ?? "")
+            : "");
+  const warnings: { text: string; title?: string }[] = [];
+  const notes: { text: string; title?: string }[] = [];
+  if (board && !off) {
+    if (!members && grouping === "person" && board.unassigned > 0)
+      warnings.push({ text: `${board.unassigned} unassigned · at the bottom` });
+    if (!members && grouping === "team" && board.withoutActivity > 0)
+      warnings.push({ text: `${board.withoutActivity} without activity` });
+    if (capacity?.assignedOutside) {
+      const n = capacity.assignedOutside;
+      warnings.push({
+        text: `${n} ${n === 1 ? "item" : "items"} assigned outside`,
+        title: outsideTip(capacity),
+      });
+    }
+    const unmatched = capacity?.mode === "pbiEstimates" ? (capacity.unmatched ?? 0) : 0;
+    if (!members && unmatched > 0)
+      notes.push({
+        text: `${unmatched} activity ${unmatched === 1 ? "rule matches" : "rules match"} nothing`,
+      });
+    if (!members && board.noVelocity.length > 0)
+      notes.push({
+        text: "No velocity yet",
+        title: `No velocity yet: ${board.noVelocity.join(", ")}`,
+      });
+  }
+  // "n capacity edits not saved": the click scrolls to the first bar (or days-off row) whose write failed.
+  const showUnsaved = (): void => {
+    const key = Object.entries(shared.writeStates).find(([, w]) => w.state === "notSaved")?.[0];
+    if (!key || !area.current) return;
+    const parts = key.split("|");
+    const [person, team, sprint] = parts;
+    const sel =
+      parts.length === 3
+        ? `[data-bar][data-person="${CSS.escape(person ?? "")}"][data-team="${CSS.escape(team ?? "")}"][data-sprint="${CSS.escape(sprint ?? "")}"]`
+        : `[data-person="${CSS.escape(person ?? "")}"]`;
+    area.current
+      .querySelector(sel)
+      ?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  };
+
   return (
     <TeamPaletteProvider palette={message?.teamPalette}>
       <div className="pl-screen">
         <div className="pl-head">
           <CapacityHeader
             grouping={members ? "members" : grouping}
-            {...(members
-              ? {
-                  members: {
-                    edited: shared.edited,
-                    changes: shared.changes,
-                    onApply: shared.apply,
-                    onDiscard: () => setConfirmDiscard(true),
-                  },
-                }
-              : {})}
-            {...(shared.edited
-              ? {
-                  pendingApply: {
-                    // Pending edits (an Add from a sprint's people popup) also need Apply.
-                    // Opens the Members capacity view and its Apply preview once its data is in.
-                    onApply: () => {
-                      setApplyAfter(true);
-                      setGrouping("members");
-                    },
-                  },
-                }
-              : {})}
-            {...(capacity?.assignedOutside
-              ? {
-                  assignedOutside: capacity.assignedOutside,
-                  assignedOutsideTip: outsideTip(capacity),
-                }
-              : {})}
-            {...(board?.modeLabel ? { modeLabel: board.modeLabel } : {})}
+            off={!board?.modeLabel}
             {...(board?.summary ? { summary: board.summary } : {})}
             onGuide={() => send({ type: "openGuide", anchor: "how-capacity-is-counted" })}
-            {...(board
-              ? { unassigned: board.unassigned, withoutActivity: board.withoutActivity }
-              : {})}
-            unmatchedRules={
-              board?.modeLabel && capacity?.mode === "pbiEstimates" ? (capacity.unmatched ?? 0) : 0
-            }
-            noVelocity={board?.noVelocity ?? []}
+            changes={write.groups.length}
+            logOpen={logOpen}
+            onLog={() => setLogOpen((o) => !o)}
             loading={loading || capacityBusy}
             upToDate={message !== undefined && !loading && !capacityBusy}
             onRefresh={() => {
@@ -442,7 +454,11 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               locked: write.locked,
               ...(write.minutesLeft === undefined ? {} : { minutesLeft: write.minutesLeft }),
             }}
-            onLock={write.setLocked}
+            onLock={(locked) => {
+              // An edit that waits is written before the lock closes (Edge Cases).
+              if (locked) shared.flush();
+              write.setLocked(locked);
+            }}
           />
           {plan?.overlaps?.length ? (
             <div className="pl-notice">
@@ -466,6 +482,9 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               {...(shared.model ? { model: shared.model } : {})}
               {...(error ? { error } : {})}
               bars={shared.bars}
+              readOnly={write.locked}
+              writeStates={shared.writeStates}
+              onRetryWrite={shared.retryWrite}
               onRetry={shared.retry}
               onLeave={shared.leave}
               onJoin={shared.join}
@@ -541,37 +560,34 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             {error}
           </div>
         )}
-        <TimelineFooter
-          footer={{
-            loading:
-              write.text ||
-              (marked.size > 0 && !write.dialog
-                ? "Checking the move…"
-                : capacityBusy
-                  ? "Reading capacity…"
-                  : (message?.footer ?? "")),
-            asleep: [],
-          }}
-          // No work items here: nothing can be asleep.
-          asleepAfterDays={0}
+        <CapacityFooter
+          progress={progress}
           busy={
             loading ||
             capacityBusy ||
+            shared.writing ||
             write.progress !== undefined ||
             (marked.size > 0 && !write.dialog)
           }
+          warnings={warnings}
+          notes={notes}
+          {...(shared.writeError !== undefined
+            ? { error: shared.writeError, onRetry: shared.retryWrite }
+            : {})}
+          unsaved={shared.unsaved}
+          onShowUnsaved={showUnsaved}
         />
-        {confirmDiscard && (
-          <ConfirmDialog
-            title="Discard unsaved changes?"
-            text="Your edits to hours, days off and team members are dropped. Nothing was saved to Azure DevOps."
-            confirmLabel="Discard edits"
-            onConfirm={() => {
-              shared.discard();
-              setConfirmDiscard(false);
-            }}
-            onCancel={() => setConfirmDiscard(false)}
-          />
+        {logOpen && (
+          <div className="pl-log">
+            <ChangeLogPanel
+              subtitle={`${String(write.groups.length)} ${write.groups.length === 1 ? "change" : "changes"}`}
+              groups={write.groups}
+              locked={write.locked}
+              busy={write.progress !== undefined}
+              onUndo={write.undo}
+              onClose={() => setLogOpen(false)}
+            />
+          </div>
         )}
         {write.dialog && (
           <MoveDialog
@@ -580,19 +596,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             dontAsk={false}
             onConfirm={write.confirm}
             onCancel={write.cancel}
-          />
-        )}
-        {members && shared.dialog && (
-          <CapacityApplyDialog
-            state={shared.dialog.state}
-            labels={shared.dialog.labels}
-            targetNotes={shared.dialog.targetNotes}
-            onResolveConflict={shared.resolveConflict}
-            onConfirm={shared.confirm}
-            onCancel={shared.cancel}
-            onRetry={shared.apply}
-            // The planner's Changes log is in the Release planner: the host opens it beside this page.
-            onOpenChanges={() => send({ type: "openChanges" })}
           />
         )}
         {settings && (

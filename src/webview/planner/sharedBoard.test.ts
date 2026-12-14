@@ -1,19 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { parseDay, type Day } from "../../core/planner/dates.ts";
-import type { CapacityDiff } from "../../core/planner/people/memberEdits.ts";
 import {
   addDaysOff,
   changeDaysOff,
-  applyEditsOf,
-  applyLabelsOf,
   buildSharedModel,
-  changeCountOf,
   checkDaysOff,
-  heldAfterApply,
-  targetNotesOf,
-  withoutConflict,
   removeDaysOff,
-  sortedPreview,
   withMembership,
 } from "./sharedBoard.ts";
 import {
@@ -268,49 +260,6 @@ describe("buildSharedModel", () => {
   });
 });
 
-describe("Apply dialog helpers", () => {
-  const sprints = [
-    {
-      teamId: "A",
-      teamName: "Team A",
-      sprintId: "s2",
-      name: "Sprint 2",
-      start: 20 as Day,
-      end: 30 as Day,
-      workingDays: [],
-    },
-    {
-      teamId: "A",
-      teamName: "Team A",
-      sprintId: "s1",
-      name: "Sprint 1",
-      start: 5 as Day,
-      end: 15 as Day,
-      workingDays: [],
-    },
-  ];
-  const diff = (sprintId: string): CapacityDiff =>
-    ({
-      teamId: "A",
-      sprintId,
-      personId: "ana",
-      old: { activities: {}, daysOff: [] },
-      new: { activities: {}, daysOff: [] },
-    }) as unknown as CapacityDiff;
-
-  it("sorts the diffs by sprint date and names the ids", () => {
-    const p = sortedPreview({ diffs: [diff("s2"), diff("s1")], leftOut: [], upToDate: 0 }, sprints);
-    expect(p.diffs.map((d) => d.sprintId)).toEqual(["s1", "s2"]);
-    const l = applyLabelsOf(sprints, { ana: "Ana" });
-    expect([l.team("A"), l.sprint("A", "s1"), l.person("ana"), l.person("zed")]).toEqual([
-      "Team A",
-      "Sprint 1",
-      "Ana",
-      "zed",
-    ]);
-  });
-});
-
 describe("days off (T012)", () => {
   const withOff = (daysOff: Record<string, { start: string; end: string }[]>) =>
     buildSharedModel({
@@ -388,17 +337,6 @@ describe("days off (T012)", () => {
     expect(removeDaysOff([b], 0)).toEqual([]);
   });
 
-  it("sends the whole list of each edited person", () => {
-    const m = model();
-    expect(applyEditsOf(m).daysOff).toEqual({});
-    expect(
-      applyEditsOf(m, { you: [], u2: [{ start: "2027-01-04", end: "2027-01-05" }] }).daysOff,
-    ).toEqual({
-      you: [],
-      u2: [{ start: "2027-01-04", end: "2027-01-05" }],
-    });
-  });
-
   it("checks typed dates: end before start, parts beyond a team's last sprint", () => {
     expect(checkDaysOff(SHARED_DATA, "you", { start: "2027-01-06", end: "2026-12-22" }).error).toBe(
       "The end is before the start",
@@ -429,95 +367,5 @@ describe("join and leave (FR-018)", () => {
     expect(at("42")["u2"]).toBeDefined();
     expect(at("43")["u2"]).toBeUndefined();
     expect(at("44")["u2"]).toBeUndefined();
-  });
-  it("applyEditsOf carries the edits to the host", () => {
-    const join = { personId: "new", onlyThis: false, ...edit };
-    const leave = { personId: "u2", ...edit };
-    const edits = applyEditsOf(model(), {}, { join: [join], leave: [leave] });
-    expect(edits.join).toEqual([join]);
-    expect(edits.leave).toEqual([leave]);
-  });
-});
-
-describe("Apply notes and conflicts", () => {
-  const diff = (personId: string, sprintId: string, teamId = "a"): CapacityDiff =>
-    ({
-      teamId,
-      sprintId,
-      personId,
-      old: { activities: {}, daysOff: [] },
-      new: { activities: {}, daysOff: [] },
-    }) as unknown as CapacityDiff;
-
-  it("notes the days over and under the daily target, per person and team sprint", () => {
-    const notes = targetNotesOf({
-      data: SHARED_DATA,
-      today: SHARED_TODAY,
-      diffs: [diff("u5", "44"), diff("u3", "44")],
-      hoursEdits: { u5: { "a/44": { Development: 9 } } },
-    });
-    const u5 = notes.find((n) => n.personId === "u5");
-    expect(u5?.kind).toBe("over");
-    expect(u5?.days).toBeGreaterThan(0);
-    // User 3 is on 4 h + 2 h of team B on the same days: under the 8 h target.
-    expect(notes.find((n) => n.personId === "u3")?.kind).toBe("under");
-  });
-
-  it("gives no note for a left out diff, a past sprint or a day on target", () => {
-    const left = { ...diff("u5", "44"), leftOut: "projected" } as CapacityDiff;
-    expect(
-      targetNotesOf({
-        data: SHARED_DATA,
-        today: SHARED_TODAY,
-        diffs: [left],
-        hoursEdits: { u5: { "a/44": { Development: 9 } } },
-      }),
-    ).toEqual([]);
-    expect(
-      targetNotesOf({
-        data: SHARED_DATA,
-        today: d("2030-01-01"),
-        diffs: [diff("u5", "44")],
-      }),
-    ).toEqual([]);
-    const even = targetNotesOf({
-      data: SHARED_DATA,
-      today: SHARED_TODAY,
-      diffs: [diff("u5", "44")],
-      hoursEdits: { u5: { "a/44": { Development: 8 } } },
-    });
-    expect(even.filter((n) => n.kind === "over")).toEqual([]);
-  });
-
-  it("holds only the edits of a conflict after Apply, and Take lets that one go", () => {
-    const held = {
-      hours: {
-        ana: { "a/1": { Dev: 4 }, "a/2": { Dev: 5 } },
-        bo: { "a/1": { Dev: 6 } },
-      },
-      daysOff: { ana: [{ start: "2027-01-04", end: "2027-01-05" }], bo: [] },
-    };
-    const kept = heldAfterApply(held, [diff("ana", "1")]);
-    expect(kept.hours).toEqual({ ana: { "a/1": { Dev: 4 } } });
-    expect(Object.keys(kept.daysOff)).toEqual(["ana"]);
-    const taken = withoutConflict(kept, diff("ana", "1"));
-    expect(taken).toEqual({ hours: {}, daysOff: {} });
-    expect(withoutConflict(held, diff("ana", "1")).hours.ana).toEqual({ "a/2": { Dev: 5 } });
-  });
-});
-
-describe("changeCountOf", () => {
-  const none = { hours: {}, daysOff: {}, join: [], leave: [] };
-  it("counts each team sprint capacity whose values change, as the Save dialog does", () => {
-    // A day off only some of a person's teams have is copied to the others on Save: a change with no edit.
-    const base = changeCountOf(SHARED_DATA, none, SHARED_TODAY);
-    expect(base).toBe(1);
-    const typed = (dev: number) => ({
-      ...none,
-      hours: { you: { "a/45": { Development: dev } } },
-    });
-    expect(changeCountOf(SHARED_DATA, typed(5), SHARED_TODAY)).toBe(base + 1);
-    // Typed back to the value read: nothing more to save.
-    expect(changeCountOf(SHARED_DATA, typed(6), SHARED_TODAY)).toBe(base);
   });
 });

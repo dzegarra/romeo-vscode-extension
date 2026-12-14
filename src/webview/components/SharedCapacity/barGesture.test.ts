@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { GESTURE_PAUSE, NO_WHEEL, stepsFromPx, wheelEvent, type WheelInput } from "./barGesture.ts";
+import {
+  CLICK_SLOP,
+  GESTURE_PAUSE,
+  isClick,
+  NO_WHEEL,
+  stepsFromPx,
+  wheelEvent,
+  type WheelInput,
+} from "./barGesture.ts";
 
 const ev = (over: Partial<WheelInput> = {}): WheelInput => ({
   at: 1000,
@@ -84,5 +92,25 @@ describe("stepsFromPx", () => {
     expect(stepsFromPx(4, 20)).toBe(0);
     expect(stepsFromPx(-21, 20)).toBe(-2);
     expect(stepsFromPx(5, 0)).toBe(0);
+  });
+});
+
+describe("isClick (051/FR-018)", () => {
+  const down = { x: 100, y: 20 };
+  it("a press that stays put or moves under 3 px is a click", () => {
+    expect(isClick(down, down)).toBe(true);
+    expect(isClick(down, { x: 102, y: 20 })).toBe(true);
+    expect(isClick(down, { x: 101, y: 22 })).toBe(true);
+  });
+  it("3 px or more, in any direction, is a drag", () => {
+    expect(CLICK_SLOP).toBe(3);
+    expect(isClick(down, { x: 103, y: 20 })).toBe(false);
+    expect(isClick(down, { x: 97, y: 20 })).toBe(false);
+    expect(isClick(down, { x: 100, y: 23 })).toBe(false);
+    expect(isClick(down, { x: 102, y: 22 })).toBe(true);
+    expect(isClick(down, { x: 103, y: 23 })).toBe(false);
+  });
+  it("with no recorded press it is a click (a keyboard or scripted click)", () => {
+    expect(isClick(undefined, down)).toBe(true);
   });
 });

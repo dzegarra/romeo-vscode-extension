@@ -692,7 +692,7 @@
   display: flex;
   gap: 1px;
   box-sizing: border-box;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: var(--page-bg);
 }
 .cell {
@@ -713,14 +713,14 @@
   font-style: normal;
   white-space: nowrap;
 }
-.cell:first-child .part {
-  border-radius: 3px 0 0 3px;
+.cell:first-of-type .part {
+  border-radius: var(--radius-xs) 0 0 var(--radius-xs);
 }
-.cell:last-child .part {
-  border-radius: 0 3px 3px 0;
+.cell:last-of-type .part {
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
 }
-.cell:only-child .part {
-  border-radius: 3px;
+.cell:only-of-type .part {
+  border-radius: var(--radius-xs);
 }
 /* A boundary between two activities: a 2 px line on the boundary, a grip on bar hover or focus (FR-006); only where both sides have 8 px */
 .cutAt {
@@ -770,6 +770,9 @@
 }
 .sb:hover {
   box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--page-bg), var(--fg) 60%);
+}
+.sb[data-writable] {
+  cursor: pointer;
 }
 .sb[data-writable]:focus-visible {
   outline: 1.5px solid var(--accent);
@@ -833,49 +836,11 @@
   box-shadow: 0 0 0 var(--ring-width) var(--ring);
 }
 
-/* Exact hours: a small button on a hovered bar, and the card (FR-008) */
-.exactBtn {
-  position: absolute;
-  /* As tall as the bar and level with it */
-  top: 0;
-  bottom: 0;
-  left: calc(100% + 3px);
-  z-index: 4;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  padding: 0;
-  margin: 0;
-  border: 0;
-  box-shadow: var(--shadow-pop);
-  border-radius: var(--radius-sm);
-  background: var(--raised-hover);
-  color: var(--fg);
-  cursor: pointer;
-}
-/* Keeps the hover from dropping while the pointer crosses the 3 px between bar and button */
-.exactBtn::before {
-  content: "";
-  position: absolute;
-  inset: 0 100% 0 -4px;
-}
-.exactBtn svg {
-  width: 13px;
-  height: 13px;
-}
-.sb:hover .exactBtn,
-.sb:focus-within .exactBtn {
-  display: flex;
-}
-/* Each bar is its own stacking layer: lift the one showing its button over the next bar in the lane */
+/* Exact hours: a click on a writable bar opens the card (FR-008) */
+/* Each bar is its own stacking layer: lift the hovered one over the next bar in the lane */
 .sb:hover,
 .sb:focus-within {
   z-index: 4;
-}
-.exactBtn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 var(--ring-width) var(--ring);
 }
 .exact {
   border-radius: var(--radius-md);
@@ -1107,4 +1072,109 @@
   to {
     background-position: 8.485px 0;
   }
+}
+
+/* A disabled "Add capacity…" (no Edit plan): in place, quiet, focusable, with the tooltip (051/FR-013) */
+.add[aria-disabled="true"] {
+  color: var(--fg-subtle);
+  cursor: default;
+}
+.add[aria-disabled="true"]:hover,
+.add[aria-disabled="true"]:focus-visible {
+  color: var(--fg-subtle);
+  text-decoration: none;
+}
+.lockedWrap {
+  display: inline-flex;
+  border-radius: var(--radius-sm);
+  opacity: 0.5;
+  outline: none;
+}
+.lockedWrap:focus-visible {
+  box-shadow: 0 0 0 var(--ring-width) var(--ring);
+}
+
+/* The write state of a bar or a days-off band (051/FR-012): a 14 px mark, as the past bar's lock but at the right end */
+.mkWrap {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  z-index: 5;
+  display: flex;
+  margin-top: -7px;
+}
+.mk {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--signals-line);
+  height: var(--signals-line);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--page-bg);
+  color: var(--fg-muted);
+  font: 700 var(--text-caption-size) / 1 var(--font-sans);
+}
+button.mk {
+  cursor: pointer;
+}
+.mk svg {
+  width: var(--text-caption-size);
+  height: var(--text-caption-size);
+}
+.mkErr {
+  background: var(--danger);
+  color: var(--page-bg);
+}
+.mkConflict {
+  box-shadow: inset 0 0 0 1.5px var(--warning);
+  color: var(--warning-fg);
+}
+.mk:focus-visible,
+.mk[aria-expanded="true"] {
+  outline: 1.5px solid var(--fg);
+  outline-offset: 1px;
+}
+.spin svg {
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spin svg {
+    animation: mkSpin 1s linear infinite;
+  }
+}
+@keyframes mkSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.sb[data-write="notSaved"],
+.sb[data-write="notSaved"]:hover {
+  box-shadow: 0 0 0 1.5px var(--danger);
+}
+/* The mark sits in room of its own: the label centres in the rest of the bar */
+.sb[data-write] {
+  padding-right: calc(var(--signals-line) + var(--space-1));
+}
+.sb[data-write="notSaved"]::after {
+  display: none;
+}
+.mkCard {
+  top: calc(100% + 6px);
+  right: -3px;
+  width: 236px;
+}
+.mkErrText {
+  color: var(--danger);
+}
+.mkAt {
+  position: absolute;
+  top: 3px;
+  left: 2px;
+  z-index: 3;
+}
+.mkCardL {
+  right: auto;
+  left: -2px;
 }

@@ -5,7 +5,6 @@ import {
   takesPartIn,
   withJoin,
   withLeave,
-  withoutJoin,
   type JoinEdit,
   type LeaveEdit,
   type MembershipEdits,
@@ -13,7 +12,7 @@ import {
 import {
   dragActivities,
   dragSteps,
-  type CapacityDiff,
+  type CapacityPerson,
   removeActivity,
   repeatTargets,
   sameHours,
@@ -38,27 +37,23 @@ import type {
   PlanSnapshot,
   SharedData,
 } from "../plannerProtocol.ts";
-import type {
-  CapacityApplyLabels,
-  CapacityApplyState,
-  ConflictChoice,
-  TargetNote,
-} from "../components/CapacityApplyDialog/CapacityApplyDialog.tsx";
+import type { SharedBase } from "../../core/planner/people/sharedWrite.ts";
 import {
-  applyEditsOf,
-  applyLabelsOf,
   addDaysOff,
-  changeCountOf,
   buildSharedModel,
   changeDaysOff,
   checkDaysOff,
-  heldAfterApply,
-  targetNotesOf,
   withMembership,
-  withoutConflict,
   removeDaysOff,
-  sortedPreview,
 } from "./sharedBoard.ts";
+import {
+  daysOffKey,
+  parseWriteKey,
+  WriteQueue,
+  writeKey,
+  type Batch,
+  type QueueItem,
+} from "./writeQueue.ts";
 
 type Send = (m: PlannerMessage) => void;
 
@@ -76,50 +71,94 @@ export function releaseOf(plan: PlanSnapshot | undefined): { end: Day; name: str
   };
 }
 
+/** The write state of a bar or a person's days off (FR-012): writing is a quiet mark, the others are errors. */
+export interface BarWrite {
+  state: "writing" | "notSaved" | "conflict";
+  /** Why: the host's reason for "not saved", or "Changed in Azure DevOps meanwhile". */
+  message?: string;
+}
+
 export interface SharedCapacityState {
   /** `reading` until the host's `sharedData` arrives; `error` when the read failed. */
   state: "reading" | "ready" | "empty" | "error";
   model: SharedModel | undefined;
-  /** The lead's edits are held (Discard edits is shown). */
-  edited: boolean;
-  /** How many capacities Save would change (the Save dialog recounts against fresh reads). */
-  changes: number;
-  /** Add a range to a person's days off (their whole list is then held until Apply). */
+  /** Add a range to a person's days off (written after a pause, FR-010). */
   addDaysOff: (personId: string, range: DayRange) => void;
   /** Replaces the range at `index` of the person's list (an end dragged, new dates typed). */
   changeDaysOff: (personId: string, index: number, range: DayRange) => void;
   removeDaysOff: (personId: string, index: number) => void;
   /** What the adding row says about typed dates: end before start, parts beyond a team's last sprint. */
   checkDaysOff: (personId: string, range: DayRange) => { error?: string; beyond: string[] };
-  /** The hours typed on the bars (FR-006, FR-007) are held until Apply. */
+  /** The hours typed on the bars (FR-006, FR-007): shown at once, written 1.5 s after the last step. */
   bars: BarEdits;
-  /** The join and leave edits held until Apply (FR-018). */
+  /** The join and leave edits sent and not yet answered (the people popups show them meanwhile). */
   membership: MembershipEdits;
-  /** Adds a person to a team's sprint only, or from that sprint on (a 0 h entry, then the split gives their share). */
+  /** Adds a person to a team's sprint only, or from that sprint on (written at once). */
   join: (edit: JoinEdit) => void;
-  /** Takes back a join. */
-  undoJoin: (edit: JoinEdit) => void;
-  /** The person's entries go off the pages from that sprint on, or in that sprint only (Remove user). */
+  /** The person's entries go off the pages from that sprint on, or in that sprint only (written at once). */
   leave: (edit: LeaveEdit) => void;
-  discard: () => void;
-  /** Apply…: asks the host for the preview (`applyShared`); the Apply dialog answers it. */
-  apply: () => void;
-  /** The Apply dialog: undefined while it is closed. */
-  dialog:
-    | { state: CapacityApplyState; labels: CapacityApplyLabels; targetNotes: TargetNote[] }
-    | undefined;
-  /** A conflict of the result: Take drops the edit for that person and sprint, Keep holds it for the next Apply. */
-  resolveConflict: (diff: CapacityDiff, choice: ConflictChoice) => void;
-  confirm: () => void;
-  cancel: () => void;
+  /**
+   * Write states by key: a bar `person|teamId|sprintId` (`writeKey`), a person's days off `person|daysOff`
+   * (`daysOffKey`). A key with no state is written or untouched.
+   */
+  writeStates: Readonly<Record<string, BarWrite>>;
+  /** A write waits for its pause or runs ("Writing capacity…"). */
+  writing: boolean;
+  /** How many edits are "not saved" (the footer's count). */
+  unsaved: number;
+  /** The host's reason of the last failed write, for the footer; undefined when none is pending. */
+  writeError: string | undefined;
+  /** Writes the "not saved" edits again (needs Edit plan). */
+  retryWrite: () => void;
+  /** Writes every waiting edit now: the lock click, a view switch (the hook does the page's own events). */
+  flush: () => void;
   retry: () => void;
-  /** The host's `sharedData`: true when taken. */
+  /** The host's `sharedData` and `sharedWritten`: true when taken. */
   onHost: (m: PlannerHostMessage) => boolean;
 }
 
+/** The people's values in a sprint that the screen held when the edits were made (what the host compares). */
+function baseOf(data: SharedData | undefined, items: readonly QueueItem[]): SharedBase {
+  const base: SharedBase = {};
+  const add = (personId: string, c: SharedData["capacities"][number]): void => {
+    const entry = c.people[personId];
+    if (entry) base[personId] = { ...base[personId], [sprintKey(c)]: entry };
+  };
+  for (const item of items) {
+    if (item.kind === "hours") {
+      const c = data?.capacities.find(
+        (x) => x.teamId === item.teamId && x.sprintId === item.sprintId,
+      );
+      if (c) add(item.personId, c);
+    } else if (item.kind === "daysOff") {
+      for (const c of data?.capacities ?? []) add(item.personId, c);
+    }
+  }
+  return base;
+}
+
+/** The messages' edits of a batch. */
+function editsOf(items: readonly QueueItem[]): SharedEdits {
+  const edits: SharedEdits = { hours: {}, daysOff: {}, join: [], leave: [] };
+  for (const item of items) {
+    if (item.kind === "hours")
+      edits.hours[item.personId] = {
+        ...edits.hours[item.personId],
+        [`${item.teamId}/${item.sprintId}`]: { ...item.hours },
+      };
+    else if (item.kind === "daysOff")
+      edits.daysOff[item.personId] = item.ranges.map((r) => ({ ...r }));
+    else if (item.kind === "join") edits.join.push(item.edit);
+    else edits.leave.push(item.edit);
+  }
+  return edits;
+}
+
 /**
- * The Members capacity view's state (045): asks the host for `sharedData` while the view is shown, keeps the
- * period edits in the page (nothing is written), builds the model and sends `applyShared` on Apply…
+ * The Members capacity view's state (045, 051): asks the host for `sharedData` while the view is shown, shows each
+ * edit at once and writes it through the write queue (`writeShared`, FR-009–FR-012): hours and days off after a
+ * pause, join and leave at once. The host's `sharedWritten` updates what the screen holds (the base of the next
+ * edit), marks conflicts and failures.
  */
 export function useSharedCapacity(input: {
   active: boolean;
@@ -129,19 +168,100 @@ export function useSharedCapacity(input: {
   today: Day;
   /** A host error shown by the page, while no data has come. */
   error: string | undefined;
+  /** The planner lock is closed: nothing is written (a waiting edit is "not saved"). */
+  locked?: boolean;
 }): SharedCapacityState {
-  const { active, send, plan, capacity, today, error } = input;
+  const { active, send, plan, capacity, today, error, locked = false } = input;
   const [data, setData] = useState<SharedData | undefined>();
   const [daysOff, setDaysOff] = useState<Record<string, DayRange[]>>({});
+  const heldOff = useRef(daysOff);
   const [hours, setHours] = useState<SharedEdits["hours"]>({});
   // The same edits, current at once: several pointer or wheel events may come before the page draws again.
   const heldHours = useRef(hours);
   const [membership, setMembership] = useState<MembershipEdits>(NO_MEMBERSHIP_EDITS);
-  const [applying, setApplying] = useState<CapacityApplyState | undefined>();
+  const [marks, setMarks] = useState<Record<string, BarWrite>>({});
+  const [busyKeys, setBusyKeys] = useState<ReadonlySet<string>>(new Set());
+  const [writeError, setWriteError] = useState<string | undefined>();
+  const latest = useRef({ data, locked, send });
+  latest.current = { data, locked, send };
+  /** The edits that were not saved, by key, for Retry. */
+  const unsavedItems = useRef(new Map<string, QueueItem>());
+  /** The key of each join and leave edit (they have no key of their own). */
+  const editKeys = useRef(new Map<object, string>());
+  const editCount = useRef(0);
+
+  const markUnsaved = useCallback(
+    (pairs: readonly (readonly [string, QueueItem])[], message: string) => {
+      for (const [key, item] of pairs) unsavedItems.current.set(key, item);
+      setMarks((cur) => ({
+        ...cur,
+        ...Object.fromEntries(pairs.map(([k]) => [k, { state: "notSaved" as const, message }])),
+      }));
+      setWriteError(message);
+    },
+    [],
+  );
+
+  const queue = useRef<WriteQueue | undefined>(undefined);
+  if (!queue.current) {
+    queue.current = new WriteQueue((batch: Batch) => {
+      const { data: held, locked: closed, send: out } = latest.current;
+      if (closed) {
+        // The host refuses a write while locked and does not answer: say it here.
+        queue.current?.settle(batch.seq);
+        markUnsaved(
+          batch.keys.map((k, i) => [k, batch.items[i] as QueueItem] as const),
+          "Not saved: the plan is locked (Edit plan, then Retry)",
+        );
+        syncBusy();
+        return;
+      }
+      out({
+        type: "writeShared",
+        seq: batch.seq,
+        edits: editsOf(batch.items),
+        base: baseOf(held, batch.items),
+      });
+      syncBusy();
+    });
+  }
+  const q = queue.current;
+  function syncBusy(): void {
+    setBusyKeys(q.keys());
+  }
 
   useEffect(() => {
     if (active) send({ type: "sharedNeeded" });
   }, [active, send]);
+
+  // A pause is not waited out when the view goes, the page hides or the planner closes (FR-010).
+  useEffect(() => {
+    if (!active) return;
+    const flush = (): void => {
+      q.flush();
+      syncBusy();
+    };
+    const hidden = (): void => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", hidden);
+      flush();
+    };
+  }, [active, q]);
+  useEffect(() => () => q.dispose(), [q]);
+
+  // The lock closed with edits waiting: they are not written (Edge Cases); Retry after Edit plan.
+  useEffect(() => {
+    if (!locked) return;
+    const waiting = q.takePending();
+    if (waiting.length === 0) return;
+    markUnsaved(waiting, "Not saved: the plan was locked (Edit plan, then Retry)");
+    syncBusy();
+  }, [locked, q, markUnsaved]);
 
   const release = releaseOf(plan);
   const releaseEnd = release?.end;
@@ -153,13 +273,6 @@ export function useSharedCapacity(input: {
       ...Object.fromEntries((capacity?.people ?? []).map((p) => [p.key, p.name])),
     }),
     [capacity?.people, data?.names],
-  );
-  const photos = useMemo(
-    () =>
-      Object.fromEntries(
-        (capacity?.people ?? []).flatMap((p) => (p.photo ? [[p.key, p.photo] as const] : [])),
-      ),
-    [capacity?.people],
   );
   const shown = useMemo(
     () => (data ? withMembership(data, membership) : undefined),
@@ -187,6 +300,18 @@ export function useSharedCapacity(input: {
     heldHours.current = next;
     setHours(next);
   }, []);
+  const putOff = useCallback((next: Record<string, DayRange[]>): void => {
+    heldOff.current = next;
+    setDaysOff(next);
+  }, []);
+  const clearMark = useCallback((key: string): void => {
+    unsavedItems.current.delete(key);
+    setMarks((cur) => {
+      if (!(key in cur)) return cur;
+      const { [key]: _gone, ...rest } = cur;
+      return rest;
+    });
+  }, []);
   /** The person's activities in a sprint: typed, else as read. */
   const hoursOf = (bar: BarAddress): Hours | undefined => {
     const key = sprintKey(bar);
@@ -208,18 +333,33 @@ export function useSharedCapacity(input: {
     const { [bar.personId]: _person, ...others } = cur;
     putHours(Object.keys(rest).length > 0 ? { ...others, [bar.personId]: rest } : others);
   };
-  /** Holds the sprint's list; a list back to what was read is not an edit (no pending bar, nothing to save). */
+  /**
+   * Holds the sprint's list and queues its write; a list back to what was read is not an edit (nothing to write),
+   * unless a write of that bar is in flight: then the value read is written back after its result.
+   */
   const setBar = (bar: BarAddress, next: Hours): void => {
     const cur = heldHours.current;
     const key = sprintKey(bar);
-    if (sameHours(next, readOf(bar))) {
+    const wk = writeKey(bar.personId, bar.teamId, bar.sprintId);
+    clearMark(wk);
+    if (sameHours(next, readOf(bar)) && !q.inFlight(wk)) {
       dropBar(bar);
+      q.cancel(wk);
+      syncBusy();
       return;
     }
     putHours({
       ...cur,
       [bar.personId]: { ...cur[bar.personId], [key]: next },
     });
+    q.put(wk, {
+      kind: "hours",
+      personId: bar.personId,
+      teamId: bar.teamId,
+      sprintId: bar.sprintId,
+      hours: next,
+    });
+    syncBusy();
   };
   /** The person's team sprints with the hours the screen holds (typed, else read), for a repeat (FR-009). */
   const repeatSprints = (personId: string): RepeatSprint[] =>
@@ -286,73 +426,154 @@ export function useSharedCapacity(input: {
         );
       return taken;
     },
-    set: (bar, next) => setBar(bar, next),
+    // The exact-hours card's Done: written at once (FR-010).
+    set: (bar, next) => {
+      setBar(bar, next);
+      q.flush(writeKey(bar.personId, bar.teamId, bar.sprintId));
+      syncBusy();
+    },
     preview,
   };
+  /** The result of a write: what the screen holds is now what Azure DevOps holds (the base of the next edit). */
+  const written = useCallback(
+    (m: Extract<PlannerHostMessage, { type: "sharedWritten" }>, batch: Batch): void => {
+      const failedBy = new Map(m.failed.map((f) => [f.key, f.message]));
+      const nowBy = new Map(m.conflicts.map((c) => [c.key, c.now]));
+      setData((cur) => {
+        if (!cur) return cur;
+        const capacities = cur.capacities.map((c) => {
+          const fresh = m.capacities.find((x) => sprintKey(x) === sprintKey(c));
+          return fresh ?? c;
+        });
+        for (const [key, now] of nowBy) {
+          const k = parseWriteKey(key);
+          const i = capacities.findIndex(
+            (c) => c.teamId === k?.teamId && c.sprintId === k?.sprintId,
+          );
+          const c = capacities[i];
+          if (k && c)
+            capacities[i] = { ...c, people: { ...c.people, [k.personId]: now as CapacityPerson } };
+        }
+        return { ...cur, capacities };
+      });
+      const next: Record<string, BarWrite> = {};
+      const drop: string[] = [];
+      const anyFailed = m.failed.length > 0;
+      for (const [i, item] of batch.items.entries()) {
+        const key = batch.keys[i] as string;
+        if (item.kind === "hours") {
+          if (failedBy.has(key)) {
+            next[key] = { state: "notSaved", message: failedBy.get(key) as string };
+            unsavedItems.current.set(key, item);
+            continue;
+          }
+          const sk = `${item.teamId}/${item.sprintId}`;
+          const heldNow = heldHours.current[item.personId]?.[sk];
+          if (heldNow && sameHours(heldNow, item.hours))
+            dropBar({ personId: item.personId, teamId: item.teamId, sprintId: item.sprintId });
+          if (nowBy.has(key))
+            next[key] = { state: "conflict", message: "Changed in Azure DevOps meanwhile" };
+          else drop.push(key);
+        } else if (item.kind === "daysOff") {
+          const mine = (k: string): boolean => parseWriteKey(k)?.personId === item.personId;
+          const failed = m.failed.find((f) => mine(f.key));
+          if (failed) {
+            next[key] = { state: "notSaved", message: failed.message };
+            unsavedItems.current.set(key, item);
+            continue;
+          }
+          if (JSON.stringify(heldOff.current[item.personId]) === JSON.stringify(item.ranges)) {
+            const { [item.personId]: _off, ...rest } = heldOff.current;
+            putOff(rest);
+          }
+          for (const c of m.conflicts)
+            if (mine(c.key))
+              next[c.key] = { state: "conflict", message: "Changed in Azure DevOps meanwhile" };
+          drop.push(key);
+        } else {
+          // Join and leave: out of the held edits once Azure DevOps holds them; kept, with Retry, when not written.
+          if (anyFailed) {
+            next[key] = { state: "notSaved", message: m.failed[0]?.message ?? "Not saved" };
+            unsavedItems.current.set(key, item);
+            continue;
+          }
+          const edit = item.edit;
+          setMembership((cur) =>
+            item.kind === "join"
+              ? { ...cur, join: cur.join.filter((e) => e !== edit) }
+              : { ...cur, leave: cur.leave.filter((e) => e !== edit) },
+          );
+          drop.push(key);
+        }
+      }
+      for (const k of drop) unsavedItems.current.delete(k);
+      setMarks((cur) => {
+        const rest = { ...cur };
+        for (const k of drop) delete rest[k];
+        return { ...rest, ...next };
+      });
+      const message = m.failed[0]?.message;
+      setWriteError(message);
+      setBusyKeys(q.keys());
+    },
+    [q, putOff],
+  );
   const onHost = useCallback(
     (m: PlannerHostMessage): boolean => {
       switch (m.type) {
         case "sharedData": {
           const { type: _type, ...rest } = m;
           setData(rest);
-          return true;
-        }
-        case "applyPreview": {
-          const { type: _type, ...rest } = m;
-          // `diffs` holds the left-out ones too (listed under `leftOut`): the edits, count and progress are the rest.
-          const sorted = sortedPreview(rest, sprints ?? []);
-          setApplying({
-            kind: "preview",
-            ...sorted,
-            diffs: sorted.diffs.filter((d) => !d.leftOut),
-          });
-          return true;
-        }
-        case "applyProgress": {
-          const key = JSON.stringify([m.teamId, m.sprintId, m.personId]);
-          setApplying((cur) => {
-            if (cur?.kind !== "writing") return cur;
-            const line = cur.lines.find((l) => l.key === key && !l.done);
-            if (!line) return cur;
-            return {
-              ...cur,
-              done: cur.done + 1,
-              lines: cur.lines.map((l) => (l === line ? { ...l, done: true } : l)),
-            };
-          });
-          return true;
-        }
-        case "applyResult": {
-          const { type: _type, ...rest } = m;
-          // A clean Apply shows "All set" (the dialog closes by itself); the result screen shows what was not written.
-          const clean =
-            rest.conflicts.length === 0 && rest.failed.length === 0 && rest.forbidden.length === 0;
-          setApplying(
-            !clean
-              ? { kind: "result", ...rest }
-              : rest.written.length > 0
-                ? { kind: "saved", count: rest.written.length }
-                : undefined,
+          // A Refresh drops the edits that were not saved (FR-012); the ones waiting or in flight stay.
+          const live = q.keys();
+          const keep = (key: string): boolean => live.has(key);
+          putHours(
+            Object.fromEntries(
+              Object.entries(heldHours.current).flatMap(([p, bySprint]) => {
+                const kept = Object.entries(bySprint).filter(([sk]) =>
+                  keep(`${p}|${sk.replace("/", "|")}`),
+                );
+                return kept.length > 0 ? [[p, Object.fromEntries(kept)] as const] : [];
+              }),
+            ),
           );
-          // The held edits were written: the page reads the capacities again (the host forgot its held ones).
-          // A conflict keeps its edit until the lead chooses Take or Keep.
-          const kept = heldAfterApply({ hours: heldHours.current, daysOff }, rest.conflicts);
-          setDaysOff(kept.daysOff);
-          setMembership(NO_MEMBERSHIP_EDITS);
-          putHours(kept.hours);
-          send({ type: "sharedNeeded" });
+          putOff(
+            Object.fromEntries(
+              Object.entries(heldOff.current).filter(([p]) => keep(daysOffKey(p))),
+            ),
+          );
+          const dead = new Set(unsavedItems.current.keys());
+          setMembership((cur) => ({
+            join: cur.join.filter((e) => !dead.has(editKeys.current.get(e) ?? "")),
+            leave: cur.leave.filter((e) => !dead.has(editKeys.current.get(e) ?? "")),
+          }));
+          unsavedItems.current.clear();
+          setMarks({});
+          setWriteError(undefined);
           return true;
         }
-        case "error":
-          // An error while Apply reads or writes ends in the dialog; any other goes on to the page.
-          if (applying?.kind !== "reading" && applying?.kind !== "writing") return false;
-          setApplying({ kind: "error", message: m.message });
+        case "sharedWritten": {
+          const batch = q.settle(m.seq);
+          if (batch) written(m, batch);
           return true;
+        }
+        case "error": {
+          // An error while writes run ends them: they are not saved, with the host's reason.
+          const flying = q.settleAll();
+          if (flying.length === 0) return false;
+          for (const b of flying)
+            markUnsaved(
+              b.keys.map((k, i) => [k, b.items[i] as QueueItem] as const),
+              m.message,
+            );
+          syncBusy();
+          return true;
+        }
         default:
           return false;
       }
     },
-    [applying?.kind, send, sprints, putHours, daysOff],
+    [q, putHours, putOff, written, markUnsaved],
   );
   // A person's list starts from the days off read (merged across their teams), then each change is held whole.
   const listOf = useCallback(
@@ -364,31 +585,51 @@ export function useSharedCapacity(input: {
       [],
     [daysOff, model],
   );
+  /** Holds the person's whole list and queues its write. */
+  const setOff = (personId: string, list: DayRange[]): void => {
+    putOff({ ...heldOff.current, [personId]: list });
+    clearMark(daysOffKey(personId));
+    q.put(daysOffKey(personId), { kind: "daysOff", personId, ranges: list });
+    syncBusy();
+  };
   const addOff: SharedCapacityState["addDaysOff"] = (personId, range) =>
-    setDaysOff((cur) => ({ ...cur, [personId]: addDaysOff(listOf(personId), range) }));
+    setOff(personId, addDaysOff(listOf(personId), range));
   const changeOff: SharedCapacityState["changeDaysOff"] = (personId, index, range) =>
-    setDaysOff((cur) => ({ ...cur, [personId]: changeDaysOff(listOf(personId), index, range) }));
+    setOff(personId, changeDaysOff(listOf(personId), index, range));
   const removeOff: SharedCapacityState["removeDaysOff"] = (personId, index) =>
-    setDaysOff((cur) => ({ ...cur, [personId]: removeDaysOff(listOf(personId), index) }));
+    setOff(personId, removeDaysOff(listOf(personId), index));
   const checkOff: SharedCapacityState["checkDaysOff"] = (personId, range) =>
     data ? checkDaysOff(data, personId, range) : { beyond: [] };
 
-  const changes = useMemo(
-    () =>
-      data
-        ? changeCountOf(
-            data,
-            { hours, daysOff, join: [...membership.join], leave: [...membership.leave] },
-            today,
-          )
-        : 0,
-    [data, hours, daysOff, membership, today],
-  );
+  /** Join and leave are written at once; they stay in `membership` until the host answers. */
+  const sendEdit = (item: QueueItem & { kind: "join" | "leave" }): void => {
+    const key = `${item.kind}|${++editCount.current}`;
+    editKeys.current.set(item.edit, key);
+    q.put(key, item, true);
+    syncBusy();
+  };
 
-  const apply = (): void => {
-    if (!model) return;
-    setApplying({ kind: "reading" });
-    send({ type: "applyShared", edits: applyEditsOf(model, daysOff, membership, hours) });
+  const retryWrite = (): void => {
+    if (latest.current.locked) return;
+    const items = [...unsavedItems.current.entries()];
+    unsavedItems.current.clear();
+    setMarks({});
+    setWriteError(undefined);
+    for (const [key, item] of items) {
+      // The edit as the screen holds it now, when it was changed since.
+      const now: QueueItem =
+        item.kind === "hours"
+          ? {
+              ...item,
+              hours:
+                heldHours.current[item.personId]?.[`${item.teamId}/${item.sprintId}`] ?? item.hours,
+            }
+          : item.kind === "daysOff"
+            ? { ...item, ranges: heldOff.current[item.personId] ?? item.ranges }
+            : item;
+      q.put(key, now, true);
+    }
+    syncBusy();
   };
 
   const state: SharedCapacityState["state"] = !model
@@ -399,76 +640,42 @@ export function useSharedCapacity(input: {
       ? "empty"
       : "ready";
 
+  const writeStates: Record<string, BarWrite> = { ...marks };
+  for (const k of busyKeys)
+    if (!(k in writeStates) && !k.startsWith("join|") && !k.startsWith("leave|"))
+      writeStates[k] = { state: "writing" };
+
   return {
     state,
     model,
-    edited:
-      Object.keys(daysOff).length > 0 ||
-      Object.keys(hours).length > 0 ||
-      membership.join.length + membership.leave.length > 0,
-    changes,
     bars,
     membership,
-    join: (edit) => setMembership((cur) => withJoin(cur, edit)),
-    undoJoin: (edit) => setMembership((cur) => withoutJoin(cur, edit)),
+    join: (edit) => {
+      setMembership((cur) => withJoin(cur, edit));
+      sendEdit({ kind: "join", edit });
+    },
     leave: (edit) => {
       // Out of one sprint only: the hours typed there go too.
-      if (edit.onlyThis)
-        dropBar({ personId: edit.personId, teamId: edit.teamId, sprintId: edit.fromSprintId });
+      if (edit.onlyThis) {
+        const bar = { personId: edit.personId, teamId: edit.teamId, sprintId: edit.fromSprintId };
+        dropBar(bar);
+        q.cancel(writeKey(bar.personId, bar.teamId, bar.sprintId));
+      }
       setMembership((cur) => withLeave(cur, edit));
+      sendEdit({ kind: "leave", edit });
     },
     addDaysOff: addOff,
     changeDaysOff: changeOff,
     removeDaysOff: removeOff,
     checkDaysOff: checkOff,
-    discard: () => {
-      setDaysOff({});
-      setMembership(NO_MEMBERSHIP_EDITS);
-      putHours({});
-    },
-    apply,
-    dialog: applying
-      ? {
-          state: applying,
-          labels: applyLabelsOf(sprints ?? [], names, model?.activities, photos),
-          targetNotes:
-            applying.kind === "preview" && shown
-              ? targetNotesOf({
-                  data: shown,
-                  today,
-                  diffs: applying.diffs,
-                  hoursEdits: hours,
-                  daysOff,
-                })
-              : [],
-        }
-      : undefined,
-    resolveConflict: (diff, choice) => {
-      if (choice === "keep") return; // held already: the next Apply reads the value now in Azure DevOps as "old"
-      const next = withoutConflict({ hours: heldHours.current, daysOff }, diff);
-      putHours(next.hours);
-      setDaysOff(next.daysOff);
-      send({ type: "sharedNeeded" });
-    },
-    confirm: () => {
-      if (applying?.kind !== "preview") return;
-      const label = applyLabelsOf(sprints ?? [], names, undefined, photos);
-      setApplying({
-        kind: "writing",
-        done: 0,
-        total: applying.diffs.length,
-        lines: applying.diffs.map((d) => ({
-          label: `${label.team(d.teamId)} · ${label.sprint(d.teamId, d.sprintId)} · ${label.person(d.personId)}`,
-          done: false,
-          key: JSON.stringify([d.teamId, d.sprintId, d.personId]),
-        })),
-      });
-      send({ type: "confirmApply" });
-    },
-    cancel: () => {
-      if (applying?.kind === "preview" || applying?.kind === "reading")
-        send({ type: "cancelApply" });
-      setApplying(undefined);
+    writeStates,
+    writing: busyKeys.size > 0,
+    unsaved: Object.values(marks).filter((w) => w.state === "notSaved").length,
+    writeError,
+    retryWrite,
+    flush: () => {
+      q.flush();
+      syncBusy();
     },
     retry: () => send({ type: "sharedNeeded" }),
     onHost,
