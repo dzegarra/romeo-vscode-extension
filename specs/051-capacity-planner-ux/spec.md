@@ -1,0 +1,161 @@
+# Feature Specification: Capacity planner UX
+
+**Feature Branch**: `051-capacity-planner-ux`
+
+**Created**: 2026-12-14
+
+**Status**: Draft
+
+**Input**: User description: "Capacity Planner: fold Activity rows By team and people rows By person (remembered); green counts By person when planned work fits the capacity; teams in the first column By team, as in the Release planner; open scrolled to today, Members capacity too; Members capacity edits written at once, with a Changes button in the header to see and undo them."
+
+Builds on [035](../035-people-capacity/spec.md) (the Capacity planner, its views and meters), [045](../045-shared-capacity/spec.md) (Members capacity, its writes, Changes and Undo), [047](../047-capacity-breakdown/spec.md) and [048](../048-capacity-units/spec.md); and on [032](../032-release-planner/spec.md) (team lanes, scroll to today, Changes and Undo, 032/FR-014).
+
+## Clarifications
+
+### Session 2026-12-14
+
+- Q: Green counts: when? → A: planned work above 0 and at most the capacity.
+- Q: Green counts: which meters? → A: By person, the person's row and their team lanes (the meters that turn red today).
+- Q: When is an edit written? → A: after a short pause on the edited team sprint (one gesture, one write, one group in Changes).
+- Q: Do Members capacity edits need "Edit plan"? → A: yes, like card moves and estimates.
+- Q: Where does the sprint info of the team header row go (team sprint name, days left, people popup)? → A: the design round proposes it; the owner approves the board.
+
+## User Scenarios & Testing _(mandatory)_
+
+### User Story 1 - Fold activities By team (Priority: P1)
+
+A manager folds the activity groups they don't manage ("Design", "Documentation") so only the people of the others show. The folds are still there the next time they open the planner.
+
+**Why this priority**: a team with many activities fills the screen with people the manager does not plan for.
+
+**Independent Test**: By team, fold "Design" of Team A: its people and pool lanes hide, its header row and its bars stay. Close and reopen the planner (or restart VS Code): "Design" of Team A is still folded, "Design" of Team B is not.
+
+**Acceptance Scenarios**:
+
+1. **Given** a folded activity, **When** the manager clicks its header, **Then** it unfolds.
+2. **Given** a folded activity, **When** an item of it is reassigned elsewhere, **Then** its bars still count it right (folding hides rows, it changes no number).
+
+---
+
+### User Story 2 - Fold people By person (Priority: P1)
+
+A manager folds the people they don't manage; each folded person keeps one row with their total meters, their team lanes hide. Remembered like US1.
+
+**Why this priority**: same as US1, By person.
+
+**Independent Test**: By person, fold Juan: his team lanes hide, his row and its meters stay; reopen the planner: still folded. By team, Juan's lanes are unaffected.
+
+**Acceptance Scenarios**:
+
+1. **Given** Juan folded, **When** the manager drags a card, **Then** Juan's row is no drop target (his lanes are hidden); unfolding him shows them again.
+
+---
+
+### User Story 3 - Green when the work fits (Priority: P2)
+
+By person, a count that fits the capacity is green, so the manager sees at a glance who is planned right, not only who is over.
+
+**Why this priority**: today only the over state stands out; a right plan and an empty one look the same grey.
+
+**Independent Test**: By person, Ann 8/10 d is green, Juan 12/10 d red, Rosa 0/10 d grey, a past sprint's "13" unchanged.
+
+---
+
+### User Story 4 - Teams in the first column By team (Priority: P2)
+
+By team, each team is a cell in a first column spanning all its rows (activities, people, pools), as the Release planner shows its teams, instead of a header row across the board.
+
+**Why this priority**: the header rows cut the board into bands and take height; the Release planner already taught the managers the column.
+
+**Independent Test**: By team with two teams: Team A's cell spans its activity groups and lanes; scrolling down through Team A keeps its name visible; Team B starts with its own cell. The sprint info of the old header row (team sprint name, days left, people popup with Add) is still reachable, where the approved board puts it.
+
+---
+
+### User Story 5 - Open at today (Priority: P2)
+
+The planner opens scrolled so today is visible, as the Release planner does. Members capacity, the first time it is shown, is scrolled to today too.
+
+**Why this priority**: in a long release the manager scrolls to today every time they open it.
+
+**Independent Test**: a release of 6 months, today in month 4: open the Capacity planner: today's line is in view. Switch to Members capacity: today is in view. Scroll it, switch to By team and back: Members capacity is where it was left.
+
+---
+
+### User Story 6 - Members capacity written at once, with Changes (Priority: P1)
+
+The lead changes hours, days off and who takes part in Members capacity, and each change is written to Azure DevOps by itself, with no Apply. A **Changes** button in the header lists the latest writes; Undo puts a mistake back.
+
+**Why this priority**: the Apply step adds a preview and a confirmation to every small change, and edits get lost when the lead forgets to apply them.
+
+**Independent Test**: test org, Scrum, plan unlocked: wheel Juan's Development in Team A · Sprint 1 from 3 to 4 (2 notches): after the pause it is written once; Changes shows "Juan · Team A · Sprint 1: Development 3 → 4"; Undo writes 3 back and the bar shows 3. Lock the plan: the bars are read-only.
+
+**Acceptance Scenarios**:
+
+1. **Given** the value changed in Azure DevOps after the view read it, **When** the lead's edit is written, **Then** it is not written; the bar shows the value read and says so; Changes lists it as a conflict.
+2. **Given** a write fails, **Then** the bar keeps the edit marked "not saved" with Retry; the footer says why.
+3. **Given** an edit waiting for its pause, **When** the lead switches view or closes the planner, **Then** it is written at once.
+
+### Edge Cases
+
+- An activity or person that no longer exists: its remembered fold is ignored, never shown.
+- A folded activity with no lanes (an activity the tasks need and nobody has): it has nothing to fold, so no toggle.
+- Capacity Off (035/FR-004): no activity groups; the team cell spans its people.
+- Today before the release starts or after it ends: no scroll; the board opens at the start, as the Release planner does.
+- A meter with no capacity read (estimated, italic) or capacity 0: never green.
+- A repeated step (045/FR-009) over 3 sprints: one group in Changes with 3 lines.
+- The lead clicks the lock while an edit waits: it is written first. The lock times out while one waits: it is not written, the bar says "not saved" (FR-012), Retry after "Edit plan".
+
+## Requirements _(mandatory)_
+
+### Functional Requirements
+
+**Folding (US1, US2)**
+
+- **FR-001**: By team, each activity group's header row (the "No activity" group included) folds and unfolds with a click or Enter/Space on it. Folded: its person and pool lanes hide; the header row, its name, its counts and its bars stay.
+- **FR-002**: By person, each person's row folds and unfolds the same way. Folded: their team lanes hide; their row and its meters stay. The Unassigned section keeps its own Show/Hide (035).
+- **FR-003**: Folds are remembered per workspace on this computer, with the planner's other options such as the view switch (never in settings, 045 decision 3): By team, by team and activity; By person, by person. They survive closing the planner and restarting VS Code. Default: everything unfolded. Folding hides rows only: no number, meter or count changes, and no request.
+- **FR-004**: The existing "open row" (all cards of a lane, "Show less") and the corner's fold-all icon keep acting on cards only; they neither fold nor unfold groups.
+
+**Colour (US3)**
+
+- **FR-005**: By person, a meter's count of a person's row and of their team lanes is green (the design system's success token) when planned work is above 0 and at most the capacity. Red over capacity and grey with nothing planned are unchanged (035). Never green: a past sprint, no capacity read, a capacity of 0, a meter that is never over (`neverOver`). By team and Members capacity are unchanged.
+
+**Team column (US4)**
+
+- **FR-006**: By team, the team header row goes; each team is a cell of a first column, left of the lane labels, spanning every row of the team (activity groups, people, pools), as the Release planner's team lanes (032). It shows the team badge, the name and the people count; it sticks at the left while scrolling across and keeps the name visible while scrolling down through the team. The sprint info of the old header row (team sprint name, "N of M days left" on the current sprint, the people count and popup with Add, 045/FR-018) stays available where the approved board puts it.
+
+**Scroll (US5)**
+
+- **FR-007**: When the Capacity planner opens (By team or By person), the board scrolls once so today is visible, placed as the Release planner places it (centred in what the labels leave visible). Switching between By team and By person keeps the position (today's behaviour); a hidden tab shown again goes back where it was.
+- **FR-008**: The first time Members capacity is shown after the planner opens, it scrolls so today is visible; afterwards it keeps its own position across view switches.
+
+**Immediate writes (US6)** (owner, 2026-12-14; replaces 045's preview-and-confirm, decision 1)
+
+- **FR-009**: Every Members capacity edit is written without Apply: activity hours (drag, wheel, keys, exact-hours card, 045/FR-006–FR-009), days off (045/FR-012), Add to a sprint (this sprint only or from this sprint on) and Leave… (045/FR-018). A day off missing in some of a person's teams (045/FR-011) gets a **Copy to the other teams** action on its warning, written at once. The Apply and Discard buttons, the header's pending-Apply action and the Apply preview dialog go.
+- **FR-010**: **When**: an edit is written 1.5 s after the last step on the same Team Sprint capacity and person; the exact-hours card's edits when it closes with Done ("Undo my edits here" and Esc write nothing). A pending edit is written at once when the view switches, the planner closes or the page hides. The steps of one pause make one write.
+- **FR-011**: **How**: as 045/FR-014: per Team Sprint capacity and person, a fresh read, then one write with the full activity list and days off. If the person's values read differ from those the edit started from, it is not written (constitution III): the bar takes the value read and shows "Changed in Azure DevOps meanwhile". The Take/Keep choice goes.
+- **FR-012**: **States of an edited bar**: writing (a quiet mark), written (the mark goes), not saved (an error mark, its reason on hover, Retry; a Refresh drops the edit), conflict (FR-011). The footer shows "Writing capacity…" while a write runs.
+- **FR-013**: **Lock**: Members capacity edits need "Edit plan" (the planner lock, as card moves and estimates). Locked: every bar is read-only as a past bar is (045), Add, Leave…, days-off editing and Copy are disabled with "Click Edit plan to change capacity" on hover; the wheel scrolls the page.
+- **FR-014**: **Changes**: the Capacity planner header has the Release planner's **Changes** button (all three views), shown once the release has a group, opening `ChangeLogPanel` with the planner's change log of the release (capacity groups and the planner's other writes, 032/FR-014, kept 30 days). One write (FR-010) is one group, titled by the person, team and sprint, with its "old → new" lines; a repeated step (045/FR-009) or a days-off range crossing several sprints is one group. Undo works as 045/FR-015 (same conflict test, needs "Edit plan"); after it, the view shows the restored values without a full reload.
+
+**Components and requests**
+
+- **FR-015**: UI: `[UI:variant]` `PeopleBoard` (fold toggle on group and section headers, team column, FR-001, FR-002, FR-006), `LoadMeter` (green count, FR-005), `CapacityHeader` (Changes button, no Apply/Discard, FR-014), `SharedCapacity` (lock, bar write states, Copy action, FR-009–FR-013). Reused as is: `LaneLabel` (its `onToggle`/`folded`), `ChangeLogPanel`, `TeamBadge`. One canvas board per component changed; stories for: folded activity, folded person, green/red/grey counts, team column with a tall team, locked Members capacity, writing / not saved / conflict bars, Changes panel from the Capacity planner. Dark and light.
+- **FR-016**: **Requests** (constitution IV): folds, colours, team column and scroll cost none. Each write (FR-010) costs one fresh read of each Team Sprint capacity it touches (2 GETs: the capacities and the team days off, as 045's preview) and one write per person there, and no other read (the planner's capacity is updated from what was written): a wheel gesture of 6 notches on one bar = 2 + 1; a repeated step over 3 sprints = 6 + 3; a days-off range over 2 sprints of 2 teams = 8 + 4. Undo: the same per line. No new API fact: 045's are used (API-TEAM-19, API-TEAM-21).
+
+## Success Criteria _(mandatory)_
+
+### Measurable Outcomes
+
+- **SC-001**: A manager hides the activities or people they don't manage in one click each, and finds them hidden after restarting VS Code.
+- **SC-002**: By person, every person within capacity is green, every one over is red, every one with nothing planned is grey; no past or capacity-less meter is green.
+- **SC-003**: Opening the planner, and showing Members capacity the first time, puts today in view with no scroll by the user.
+- **SC-004**: A Members capacity edit is in Azure DevOps within 3 s of the lead's last step, with no other click; a wheel gesture of any length makes one write.
+- **SC-005**: No edit overwrites a value changed in Azure DevOps after it was read; every written edit is listed in Changes and can be undone.
+
+## Assumptions
+
+- Folds are kept in the extension's workspace storage, like the view switch; they are not shared with the team. A workspace usually holds one project; a key of another project is ignored (Edge Cases).
+- Folding is per view: By team folds do not fold anyone By person, and the reverse.
+- An edit is an explicit user action, and its readout says what it changes; with the revision test kept and Undo, constitution III holds without a preview.
+- The Release planner's Changes button and panel are reused unchanged; capacity groups were already written to the same log (045/FR-015).

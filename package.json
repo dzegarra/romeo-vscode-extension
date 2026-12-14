@@ -1876,7 +1876,7 @@
             "default": "total",
             "scope": "window",
             "order": 12,
-            "markdownDescription": "A person's hours per activity are a guide (`total`: only their total hours count) or a limit (`perActivity`)."
+            "markdownDescription": "A person's hours per activity in the Capacity planner are a guide (`total`: only their total hours are a limit) or a limit of their own (`perActivity`: a person over in one activity is over). It changes the meters, activity bars, free room and \"no capacity\" marks. See [Activity capacity](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/people-and-capacity.md#activity-capacity)."
           }
         }
       },

@@ -43,12 +43,27 @@ Just before each write Romeo reads that capacity again. If someone changed the p
 
 ## Activity capacity
 
-A person's hours per activity are a guide by default. Set `romeo-azdo.planner.activityCapacity`:
+The setting `romeo-azdo.planner.activityCapacity` decides what a person's hours per activity mean.
 
-- `total` (default): only a person's total hours count. Their meter, free room and the "no capacity" mark on a card use the total, and an activity's bar in By team is its load against the total hours of the people with hours in it, never red.
-- `perActivity`: each activity's hours are a limit. A person over in one activity is marked over, and activity bars and free room use the activity's hours.
+- `total` (default): the hours per activity are a guide. Only a person's total hours are a limit, because people are paid for their time, not per activity. Pick it when people move between activities as the work needs.
+- `perActivity`: each activity's hours are a limit of its own. Pick it when the split is fixed, for example when someone gives only 2 hours a day to testing.
 
-Activities still decide a person's activity lanes and who matches first in Assign to….
+Take Ana, with 4 hours a day of Development and 2 of Testing in a 10-day sprint: 40 h and 20 h, 60 h in all. She has 50 h of development tasks and 5 h of testing tasks.
+
+- With `total`, she has 55 h against 60 h: not over, 5 h of free room.
+- With `perActivity`, she is over in Development (50 h against 40 h), so her meter is marked over, even though her total fits.
+
+What each value changes:
+
+| Where                                            | `total`                                                                     | `perActivity`                                                                                   |
+| ------------------------------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| A person's meter                                 | Over only when their whole load passes their total hours.                   | Also over when they are over in any one activity (Task hours only); the tip names the activity. |
+| An activity's bar in By team                     | Its load against the total hours of the people with hours in it. Never red. | Its load against the hours given to that activity. Red when over.                               |
+| Free room in Unassigned                          | Each person's whole capacity less all their open work.                      | Each person's hours in that activity less their open work in it.                                |
+| The "no capacity" mark on a card (PBI estimates) | The assignee has no hours at all in the sprint.                             | The assignee has no hours in the item's activity.                                               |
+| The hover breakdown and the summary line         | "The total is the limit, activity hours are a guide."                       | "Each activity's hours are its limit", naming any activity that is over.                        |
+
+Both values keep the same activity lanes, and Assign to… lists first the people with hours in the item's activity. Nothing is written to Azure DevOps: the setting changes only how the planner counts, and the planner redraws as soon as you change it.
 
 ## How capacity is counted
 
