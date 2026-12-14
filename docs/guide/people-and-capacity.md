@@ -85,6 +85,21 @@ Three things are set per project in the Capacity settings:
 
 The daily target is per project too: 8 hours, or 1 day, unless you change it.
 
+### Switching between hours and days
+
+The time unit only changes the labels: the values stay as Azure DevOps holds them. To move a team from hours to days (or back), run **Romeo: Convert team capacity between hours and days** from the Command Palette. It asks:
+
+1. The direction: hours to days, or days to hours.
+2. The working hours per day (the daily target when the project counts in hours, else 8).
+3. The teams: the followed teams, all ticked.
+
+It then reads the current and future sprints of those teams and converts, rounded to two decimals:
+
+- each person's capacity per day on every activity, in each sprint's Capacity tab (days off are kept);
+- the Remaining Work of the Tasks in those sprints, when it is not empty.
+
+One dialog confirms the whole change; **Show details** lists every value before and after. When every write goes through, the project's time unit (and its daily target) switch to the new unit. When some fail, the time unit stays and the problems are listed: undo the written ones in the planner's **Changes** before running it again, or they would be converted twice. The Changes log records the conversion only while the planner has a release loaded.
+
 ### The hover cards
 
 - A person's **meter** shows the steps above for that person, team and sprint.

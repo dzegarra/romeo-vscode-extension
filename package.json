@@ -266,6 +266,11 @@
         "icon": "$(organization)"
       },
       {
+        "command": "romeo-azdo.convertCapacityUnit",
+        "title": "Convert team capacity between hours and days",
+        "category": "Romeo"
+      },
+      {
         "command": "romeo-azdo.showUsage",
         "title": "Show Azure DevOps usage",
         "category": "Romeo"
@@ -1844,7 +1849,7 @@
             "default": {},
             "scope": "window",
             "order": 8,
-            "markdownDescription": "The capacity settings of the planner, by project (`organization/project`): `mode` (`taskHours` or `pbiEstimates`; none: the capacity features are off), `estimateField`, `conversion`, `activityRules`, `timeUnit` (`hours` or `days`; none: hours), `estimateUnit` (`{ plural, short? }`: the name of the estimate; none: from the estimate field) and `dailyTarget` (per day a person is expected to be planned, in the time unit; none: 8 hours or 1 day). Written by the Capacity settings screen of the planner."
+            "markdownDescription": "The capacity settings of the planner, by project (`organization/project`): `mode` (`taskHours` or `pbiEstimates`; none: the capacity features are off), `estimateField`, `conversion`, `activityRules`, `timeUnit` (`hours` or `days`; none: hours; **Romeo: Convert team capacity between hours and days** converts the values in Azure DevOps and sets it), `estimateUnit` (`{ plural, short? }`: the name of the estimate; none: from the estimate field) and `dailyTarget` (per day a person is expected to be planned, in the time unit; none: 8 hours or 1 day). Written by the Capacity settings screen of the planner."
           },
           "romeo-azdo.planner.repeatModifier": {
             "type": "string",

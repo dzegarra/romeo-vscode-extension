@@ -40,6 +40,8 @@ import { TeamStore, type LoadedTeam } from "./store/teamStore";
 import type { Team } from "./core/sprints/model";
 import type { TeamBacklogModel } from "./core/process/model";
 import { registerTeamCommands } from "./commands/teams";
+import { registerConvertCapacityCommand } from "./commands/convertCapacity";
+import { CapacityUnitConverter } from "./store/capacityUnitConvert";
 import { registerConnectionCommands } from "./commands/connection";
 import { readWorkItems, type BatchItem } from "./azdo/batch";
 import type { WorkItem } from "./core/myWork/model";
@@ -1996,6 +1998,29 @@ export function activate(context: vscode.ExtensionContext): void {
       );
       return { members, names };
     },
+  });
+  // Convert team capacity between hours and days (048/FR-011): writes through the Shared capacity writer.
+  registerConvertCapacityCommand(context, {
+    connection,
+    teams,
+    processes,
+    converter: new CapacityUnitConverter(
+      gateway,
+      plannerStore.capacityStore,
+      new CapacityWriter(gateway, plannerStore.capacityStore),
+    ),
+    record: (group) => plannerWriter.record(group),
+    afterWrite: () => {
+      plannerStore.capacityStore.clear();
+      plannerStore.rebuildCapacity();
+      void plannerStore.load();
+    },
+    saveSettings: saveCapacitySettings,
+    openChanges: () => {
+      plannerPanel.open();
+      plannerPanel.send({ type: "showChanges" });
+    },
+    canUndo: () => plannerStore.state.plan !== undefined,
   });
   const plannerFeatures = plannerFeatureHandler({
     store: plannerStore,

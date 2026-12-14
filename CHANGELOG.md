@@ -2,6 +2,12 @@
 
 All notable changes to Romeo are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Added
+
+- **Romeo: Convert team capacity between hours and days**: converts each person's capacity per day on every activity, and the Remaining Work of the Tasks, in the picked teams' current and future sprints, then switches the project's time unit. One confirm, with a details list; Undo from the planner's Changes.
+
 ## 0.9.0 (pre-release) - 2026-12-13
 
 ### Added
