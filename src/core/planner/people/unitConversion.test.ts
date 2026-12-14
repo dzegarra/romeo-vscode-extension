@@ -13,11 +13,14 @@ import {
 const DAY_OFF = { start: "2026-12-14", end: "2026-12-15" };
 
 describe("convertValue", () => {
-  it("divides or multiplies by the hours per day, to 2 decimals", () => {
-    expect(convertValue(6, "toDays", 8)).toBe(0.75);
+  it("divides or multiplies by the hours per day, to the nearest step of the new unit", () => {
+    expect(convertValue(6, "toDays", 8)).toBe(0.8);
     expect(convertValue(0.75, "toHours", 8)).toBe(6);
     expect(convertValue(7.5, "toDays", 7.5)).toBe(1);
-    expect(convertValue(1, "toDays", 3)).toBe(0.33);
+    expect(convertValue(1, "toDays", 3)).toBe(0.3);
+    expect(convertValue(0.3, "toHours", 8)).toBe(2.5);
+    expect(convertValue(0.4, "toHours", 7)).toBe(3);
+    expect(convertValue(1.2, "toHours", 7.5)).toBe(9);
   });
 });
 
@@ -64,7 +67,7 @@ describe("conversionDiffs", () => {
         sprintId: "s",
         personId: "ana",
         old: { activities: { Dev: 6, "": 2 }, daysOff: [DAY_OFF] },
-        new: { activities: { Dev: 0.75, "": 0.25 }, daysOff: [DAY_OFF] },
+        new: { activities: { Dev: 0.8, "": 0.3 }, daysOff: [DAY_OFF] },
       },
     ]);
   });
@@ -134,7 +137,7 @@ describe("conversionDetails", () => {
           sprintId: "s",
           personId: "ana",
           old: { activities: { Dev: 6 }, daysOff: [] },
-          new: { activities: { Dev: 0.75 }, daysOff: [] },
+          new: { activities: { Dev: 0.8 }, daysOff: [] },
         },
       ],
       tasks: [{ id: 7, rev: 1, title: "a|b", from: 4, to: 0.5 }],
@@ -143,7 +146,7 @@ describe("conversionDetails", () => {
       person: () => "Ana",
       remainingField: "Microsoft.VSTS.Scheduling.RemainingWork",
     });
-    expect(md).toContain("| Team | Sprint 1 | Ana | Dev | 6 h | 0.75 d |");
+    expect(md).toContain("| Team | Sprint 1 | Ana | Dev | 6 h | 0.8 d |");
     expect(md).toContain("| 7 | a\\|b | 4 h | 0.5 d |");
   });
 

@@ -9,11 +9,17 @@ export type ConvertDirection = "toDays" | "toHours";
 /** The highest working hours per day the command takes. */
 export const MAX_HOURS_PER_DAY = 24;
 
-const round2 = (n: number): number => Math.round(n * 100) / 100;
+/** The step of each unit, as the Members view edits it (048/FR-007): 0.5 h, 0.1 d. */
+export const UNIT_STEP = { hours: 0.5, days: 0.1 } as const;
 
-/** One value in the other unit, rounded to 2 decimals. */
+/** `n` without the float noise of a division (0.75 / 0.1 = 7.4999…). */
+const clean = (n: number): number => Math.round(n * 1e6) / 1e6;
+
+/** One value in the other unit, rounded to the nearest step of that unit (2.4 h → 2.5 h, 0.75 d → 0.8 d). */
 export function convertValue(v: number, direction: ConvertDirection, hoursPerDay: number): number {
-  return round2(direction === "toDays" ? v / hoursPerDay : v * hoursPerDay);
+  const raw = direction === "toDays" ? v / hoursPerDay : v * hoursPerDay;
+  const step = direction === "toDays" ? UNIT_STEP.days : UNIT_STEP.hours;
+  return clean(Math.round(clean(raw / step)) * step);
 }
 
 /** The typed working hours per day, or undefined when it is not a number in (0, 24]. */

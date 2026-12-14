@@ -93,7 +93,7 @@ The time unit only changes the labels: the values stay as Azure DevOps holds the
 2. The working hours per day (the daily target when the project counts in hours, else 8).
 3. The teams: the followed teams, all ticked.
 
-It then reads the current and future sprints of those teams and converts, rounded to two decimals:
+It then reads the current and future sprints of those teams and converts, rounded to the nearest step of the new unit (0.5 h or 0.1 d, so 2.4 h becomes 2.5 h):
 
 - each person's capacity per day on every activity, in each sprint's Capacity tab (days off are kept);
 - the Remaining Work of the Tasks in those sprints, when it is not empty.

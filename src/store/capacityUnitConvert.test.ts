@@ -142,14 +142,14 @@ describe("CapacityUnitConverter", () => {
     expect(s.read.sort()).toEqual(["A/s1", "A/s2"]);
     expect(s.wiql()).toContain("'P\\S1', 'P\\S2'");
     expect(preview.diffs.map((d) => [d.sprintId, d.new.activities])).toEqual([
-      ["s1", { Dev: 0.75, "": 0.25 }],
+      ["s1", { Dev: 0.8, "": 0.3 }],
       ["s2", { Dev: 0.5 }],
     ]);
     expect(preview.tasks).toEqual([{ id: 10, rev: 3, title: "T10", from: 4, to: 0.5 }]);
 
     const r = await s.converter.apply({ scope: R, preview });
     expect(r.capacity.written).toHaveLength(2);
-    expect(s.pages["A/s1/ana"]?.activities).toEqual({ Dev: 0.75, "": 0.25 });
+    expect(s.pages["A/s1/ana"]?.activities).toEqual({ Dev: 0.8, "": 0.3 });
     expect(s.pages["A/s0/ana"]?.activities).toEqual({ Dev: 8 });
     expect(s.patchedTasks).toEqual([
       {
