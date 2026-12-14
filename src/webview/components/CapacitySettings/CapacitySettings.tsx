@@ -517,16 +517,34 @@ export function CapacitySettings({
                     </span>
                     {steps ? (
                       <span className={s.example}>
-                        For example,{" "}
-                        <span>
-                          {days ? "0.75 d/day × 10 days = 7.5 d" : "6 h/day × 10 days = 60 h"}
-                        </span>{" "}
-                        {!days && <span>→ {trim(steps.days)} days </span>}
-                        <span>
-                          →{" "}
-                          <em>
-                            {steps.unitsRounded} {short}
-                          </em>
+                        For example, someone available {days ? "0.75 d" : "6 h"} a day in a 10-day
+                        sprint:
+                        <span className={s.calc}>
+                          {days ? (
+                            <span>7.5 d</span>
+                          ) : (
+                            <>
+                              <span>
+                                60 h ÷ <b>{String(num(d.hoursPerDay))} h</b>
+                              </span>{" "}
+                              <span>= {trim(steps.days)} days</span>
+                            </>
+                          )}{" "}
+                          <span>
+                            ×{" "}
+                            <b>
+                              {String(num(d.unitsPerDay))} {short}
+                            </b>
+                          </span>{" "}
+                          <span>
+                            × <b>{String(num(d.focus))} %</b>
+                          </span>{" "}
+                          <span>
+                            ={" "}
+                            <em>
+                              {steps.unitsRounded} {short}
+                            </em>
+                          </span>
                         </span>
                       </span>
                     ) : (

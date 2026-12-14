@@ -55,7 +55,7 @@ describe("CapacitySettings", () => {
     render({ onSave });
     await userEvent.click(host!.querySelectorAll<HTMLInputElement>("input[type=radio]")[2]!);
     await userEvent.click(host!.querySelectorAll<HTMLInputElement>("input[type=radio]")[6]!);
-    expect(host!.textContent).toContain("→ 7.5 pts");
+    expect(host!.textContent).toContain("= 7.5 pts");
     expect(host!.textContent).not.toMatch(/ideal|focus/i);
     expect(button("Save").disabled).toBe(false);
     await userEvent.click(button("Save"));
@@ -79,8 +79,8 @@ describe("CapacitySettings", () => {
     });
     const share = host!.querySelector<HTMLInputElement>('input[aria-label^="Share of the day"]')!;
     expect(share.value).toBe("70");
-    expect(host!.textContent).toContain("→ 7.5 days");
-    expect(host!.textContent).toContain("→ 5.3 pts");
+    expect(host!.textContent).toContain("someone available 6 h a day in a 10-day sprint:");
+    expect(host!.textContent).toContain("60 h ÷ 8 h = 7.5 days × 1 pts × 70 % = 5.3 pts");
     await userEvent.fill(share, "120");
     expect(host!.textContent).toContain("The share of the day goes from 1 to 100 %.");
     expect(button("Save").disabled).toBe(true);
@@ -149,7 +149,8 @@ describe("CapacitySettings", () => {
       },
     });
     expect(host!.querySelector('input[aria-label="Hours in a working day"]')).toBeNull();
-    expect(host!.textContent).toContain("0.75 d/day × 10 days = 7.5 d");
+    expect(host!.textContent).toContain("someone available 0.75 d a day in a 10-day sprint:");
+    expect(host!.textContent).toContain("7.5 d × 1 pts × 70 % = 5.3 pts");
     expect(host!.textContent).not.toMatch(/must be above 0/);
     const target = host!.querySelector<HTMLInputElement>('input[placeholder="1"]')!;
     await userEvent.fill(target, "-2");
