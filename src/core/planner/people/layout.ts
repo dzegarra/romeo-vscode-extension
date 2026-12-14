@@ -424,7 +424,7 @@ export function personPieces(parts: readonly SprintMeter[]): MeterPiece[] {
         inProgress,
         notStarted,
         ...(capacity === undefined ? {} : { capacity: round1(capacity) }),
-        over: capacity !== undefined && inProgress + notStarted > round1(capacity),
+        over: capacity !== undefined && done + inProgress + notStarted > round1(capacity),
         notEstimated,
         unit: covering[0]!.meter.unit,
       },

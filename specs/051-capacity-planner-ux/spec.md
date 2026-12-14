@@ -14,7 +14,7 @@ Builds on 035/FR-001 (layout, views), 035/FR-004 (meter); 045/FR-003, FR-006–F
 
 ### Session 2026-12-14
 
-- Q: Green counts: when? → A: planned work above 0 and at most the capacity.
+- Q: Green counts: when? → A: the total (done included) below a capacity above 0, 0 included; orange at exactly the capacity; red over it, in every view (owner, design round).
 - Q: Green counts: which meters? → A: By person, the person's row and their team lanes (the meters that turn red today).
 - Q: When is an edit written? → A: after a short pause on the edited team sprint (one gesture, one write, one group in Changes).
 - Q: Do Members capacity edits need "Edit plan"? → A: yes, like card moves and estimates.
@@ -53,11 +53,11 @@ A manager folds the people they don't manage; each folded person keeps one row w
 
 ### User Story 3 - Green when the work fits (Priority: P2)
 
-By person, a count that fits the capacity is green, so the manager sees at a glance who is planned right, not only who is over.
+By person, a count below the capacity is green and one at the capacity orange, so the manager sees at a glance who has room (an empty plan included), who is full and who is over.
 
-**Why this priority**: today only the over state stands out; a right plan and an empty one look the same grey.
+**Why this priority**: today only the over state stands out; unused capacity and a full plan look the same grey.
 
-**Independent Test**: By person, Ann 8/10 d is green, Juan 12/10 d red, Rosa 0/10 d grey, a past sprint's "13" unchanged.
+**Independent Test**: By person, Ann 8/10 d is green, Rosa 0/10 d green, Eva 10/10 d orange, Juan 12/10 d red, Leo 0/0 d grey, a past sprint's "13" unchanged.
 
 ---
 
@@ -101,7 +101,7 @@ The lead changes hours, days off and who takes part in Members capacity, and eac
 - A folded activity with no lanes (an activity the tasks need and nobody has): it has nothing to fold, so no toggle.
 - Capacity Off (035/FR-004): no activity groups; the team cell spans its people.
 - Today before the release starts or after it ends: no scroll; the board opens at the start, as the Release planner does.
-- A meter with no capacity read (estimated, italic) or capacity 0: never green.
+- A meter with no capacity read (estimated, italic) or capacity 0: never green or orange.
 - A repeated step (045/FR-009) over 3 sprints: one group in Changes with 3 lines.
 - The lead clicks the lock while an edit waits: it is written first. The lock times out while one waits: it is not written, the bar says "not saved" (FR-012), Retry after "Edit plan".
 
@@ -118,7 +118,7 @@ The lead changes hours, days off and who takes part in Members capacity, and eac
 
 **Colour (US3)**
 
-- **FR-005**: By person, a meter's count of a person's row and of their team lanes is green (the design system's success token) when planned work is above 0 and at most the capacity. Red over capacity and grey with nothing planned are unchanged (035). Never green: a past sprint, no capacity read, a capacity of 0, a meter that is never over (`neverOver`). By team and Members capacity are unchanged.
+- **FR-005**: The count of a meter compares the total (done, in progress and not started) with the capacity, in every view: red when the total is over (035/FR-004). By person, the count of a person's row and of their team lanes is green (`--success`) when the capacity is above 0 and the total below it, 0 included, and orange (`--warning`) when the total equals it; grey at capacity 0. Never green or orange: a past sprint, no capacity read, no room, a meter that is never over (`neverOver`). Only the count changes colour, not the bar. By team and Members capacity get no green or orange.
 
 **Team column (US4)**
 
@@ -140,7 +140,7 @@ The lead changes hours, days off and who takes part in Members capacity, and eac
 
 **Components and requests**
 
-- **FR-015**: UI: `[UI:variant]` `PeopleBoard` (fold toggle on group and section headers, team column, FR-001, FR-002, FR-006), `LoadMeter` (green count, FR-005), `CapacityHeader` (Changes button, no Apply/Discard, FR-014), `SharedCapacity` (lock, bar write states, Copy action, FR-009–FR-013). Reused as is: `LaneLabel` (its `onToggle`/`folded`), `ChangeLogPanel`, `TeamBadge`. One canvas board per component changed; stories for: folded activity, folded person, green/red/grey counts, team column with a tall team, locked Members capacity, writing / not saved / conflict bars, Changes panel from the Capacity planner. Dark and light.
+- **FR-015**: UI: `[UI:variant]` `PeopleBoard` (fold toggle on group and section headers, team column, FR-001, FR-002, FR-006), `LoadMeter` (green and orange counts, FR-005), `CapacityHeader` (Changes button, no Apply/Discard, FR-014), `SharedCapacity` (lock, bar write states, Copy action, FR-009–FR-013). Reused as is: `LaneLabel` (its `onToggle`/`folded`), `ChangeLogPanel`, `TeamBadge`. One canvas board per component changed; stories for: folded activity, folded person, green/orange/red/grey counts, team column with a tall team, locked Members capacity, writing / not saved / conflict bars, Changes panel from the Capacity planner. Dark and light.
 - **FR-016**: **Requests** (constitution IV): folds, colours, team column and scroll cost none. Each write (FR-010) costs one fresh read of each Team Sprint capacity it touches (2 GETs: the capacities and the team days off, as 045's preview) and one write per person there, and no other read (the planner's capacity is updated from what was written): a wheel gesture of 6 notches on one bar = 2 + 1; a repeated step over 3 sprints = 6 + 3; a days-off range over 2 sprints of 2 teams = 8 + 4. Undo: the same per line. No new API fact: 045's are used (API-TEAM-19, API-TEAM-21).
 
 ## Success Criteria _(mandatory)_
@@ -148,7 +148,7 @@ The lead changes hours, days off and who takes part in Members capacity, and eac
 ### Measurable Outcomes
 
 - **SC-001**: A manager hides the activities or people they don't manage in one click each, and finds them hidden after restarting VS Code.
-- **SC-002**: By person, every person within capacity is green, every one over is red, every one with nothing planned is grey; no past or capacity-less meter is green.
+- **SC-002**: By person, every person within capacity is green, every one over is red, every one at capacity orange, every one with no capacity grey; no past or capacity-less meter is green or orange.
 - **SC-003**: Opening the planner, and showing Members capacity the first time, puts today in view with no scroll by the user.
 - **SC-004**: A Members capacity edit is in Azure DevOps within 3 s of the lead's last step, with no other click; a wheel gesture of any length makes one write.
 - **SC-005**: No edit overwrites a value changed in Azure DevOps after it was read; every written edit is listed in Changes and can be undone.

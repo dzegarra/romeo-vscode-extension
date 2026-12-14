@@ -6,6 +6,7 @@ import { workingDaysBetween, type Day } from "../../core/planner/dates.ts";
 import { unitsOfHours } from "../../core/planner/people/conversion.ts";
 import { unitsOf, type CapacityUnits } from "../../core/planner/people/units.ts";
 import { capacitySummary } from "../../core/planner/people/summary.ts";
+import { capacityTone } from "../../core/planner/people/capacityTone.ts";
 import { personMeter as personMeterOf } from "../../core/planner/people/personMeter.ts";
 import {
   daysOffIn,
@@ -226,6 +227,12 @@ const toModel = (m: Meter, extra: Partial<LoadMeterModel> = {}): LoadMeterModel 
 const asPast = (m: LoadMeterModel): LoadMeterModel => {
   const { tip: _tip, over: _over, sprintCapacity: _scale, daysOff: _off, ...rest } = m;
   return { ...rest, past: true };
+};
+
+/** By person: the colour of the count (051/FR-005). */
+const withTone = (m: LoadMeterModel): LoadMeterModel => {
+  const tone = capacityTone(m);
+  return tone ? { ...m, tone } : m;
 };
 
 /** The Capacity planner's board from the plan and the capacity reads. */
@@ -555,7 +562,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         ),
       };
     });
-  /** The free room of an activity in a sprint: each person with the activity once, their capacity there less their open load (FR-010). */
+  /** The free room of an activity in a sprint: each person with the activity once, their capacity there less their total load, done included (FR-010). */
   const freeRoom = (team: string, sprint: CadenceSprint, activity: string): number => {
     const seen = new Set<string>();
     let room = 0;
@@ -564,9 +571,12 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       if ((a.hours[activity] ?? 0) <= 0 || seen.has(a.person)) continue;
       seen.add(a.person);
       if (!perActivity) {
-        // `total`: their whole capacity there less all their open load, in any activity (FR-022).
+        // `total`: their whole capacity there less all their total load, in any activity (FR-022).
         const { meter } = sprintReads(a.person, team, sprint);
-        room += Math.max(0, (meter.capacity ?? 0) - meter.inProgress - meter.notStarted);
+        room += Math.max(
+          0,
+          (meter.capacity ?? 0) - meter.done - meter.inProgress - meter.notStarted,
+        );
         continue;
       }
       const cap = unitsIn(team, sprint, a.hours[activity] ?? 0) ?? 0;
@@ -575,7 +585,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         undefined,
         unit,
       );
-      room += Math.max(0, cap - mine.inProgress - mine.notStarted);
+      room += Math.max(0, cap - mine.done - mine.inProgress - mine.notStarted);
     }
     return round1(room);
   };
@@ -703,7 +713,10 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     return {
       key: lane.key,
       open: input.open.has(lane.key),
-      cells: cellsOf(lane, (s) => personMeter(person, lane.team, s)?.model),
+      cells: cellsOf(lane, (s) => {
+        const model = personMeter(person, lane.team, s)?.model;
+        return model && byPerson ? withTone(model) : model;
+      }),
       label: byPerson
         ? {
             name: lane.team,
@@ -1084,7 +1097,10 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     const meters = mode
       ? personPieces(parts).map((piece) => {
           const capacityKey = `piece|${section.person}|${String(piece.start)}`;
-          const shown = { ...pastOf({ end: piece.end }, toModel(piece.meter)), capacityKey };
+          const shown = withTone({
+            ...pastOf({ end: piece.end }, toModel(piece.meter)),
+            capacityKey,
+          });
           capacityTips.set(capacityKey, () => ({
             text: meterTip(shown),
             meter: shown,

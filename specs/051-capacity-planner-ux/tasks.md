@@ -55,9 +55,9 @@ No setup: the stack and the files exist (plan Structure Decision).
 
 **Independent Test**: spec US3.
 
-- [ ] T007 [US3] [UI:variant] Design `LoadMeter` `fits` tone on the canvas with `/ui-design` (board "LoadMeter · fits": fits, over, nothing planned, past, estimated, no room). Owner approves; record the board link here. Blocks T009.
-- [ ] T008 [P] [US3] `fitsCapacity(model)` (plan Decisions "Green rule") as a pure helper with unit tests (0, = capacity, over, past, estimated, capacity 0, `neverOver`); set `fits` on By person meters (person pieces and their team lanes) in src/webview/planner/capacityBoard.ts.
-- [ ] T009 [US3] [UI:variant] `fits` tone in src/webview/components/LoadMeter/ (`--success` count). Stories for every state of T007. Reference: T007's board. Self-check: ui-check
+- [x] T007 [US3] [UI:variant] Design `LoadMeter` `fits` tone on the canvas with `/ui-design` (board "LoadMeter · fits": fits, over, nothing planned, past, estimated, no room). Owner approves; record the board link here. Blocks T009. Approved 2026-12-14: folded into the board "Capacity planner · By person, Off, pieces" on the Capacity planner page, note "approved-051-loadmeter-tones" (https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL). Count on the total vs capacity: red over (every meter, By team too); By person only, green below (0 included), orange (`--warning`) equal; 0/0 grey; never for past, estimated, `neverOver`, no room.
+- [x] T008 [P] [US3] `capacityTone(model)` (plan Decisions "Green rule") as a pure helper with unit tests (0, below, = capacity, over with done, past, estimated, capacity 0, `neverOver`); set `tone` on By person meters (person pieces and their team lanes) in src/webview/planner/capacityBoard.ts.
+- [x] T009 [US3] [UI:variant] `fits`/`full` tones in src/webview/components/LoadMeter/ (`--success` / `--warning` count) and over on the total in every view; edit 035/FR-004 to match. Stories for every state of T007. Reference: T007's board. Self-check: ui-check
 
 **Checkpoint**: By person colours as SC-002.
 
@@ -82,8 +82,8 @@ No setup: the stack and the files exist (plan Structure Decision).
 
 **Independent Test**: spec US5.
 
-- [ ] T012 [P] [US5] `todayLeft({today, from, pxPerWeek, labelW, viewW})` in src/core/planner/scrollToday.ts with unit tests (today inside, before start, after end → no scroll).
-- [ ] T013 [US5] In src/webview/planner/CapacityPlanner.tsx: save `left.board` / `left.members` in `useVsCodeState`; on the first show of each apply `todayLeft` (board 90 px/week from `axisDates.start`, Members 80 px/week from `model.from`), afterwards the saved value (plan Decisions "Scroll").
+- [x] T012 [P] [US5] `todayLeft({today, from, pxPerWeek, labelW, viewW})` in src/core/planner/scrollToday.ts with unit tests (today inside, before start, after end → no scroll).
+- [x] T013 [US5] In src/webview/planner/CapacityPlanner.tsx: save `left.board` / `left.members` in `useVsCodeState`; on the first show of each apply `todayLeft` (board 90 px/week from `axisDates.start`, Members 80 px/week from `model.from`), afterwards the saved value (plan Decisions "Scroll").
 
 **Checkpoint**: SC-003.
 

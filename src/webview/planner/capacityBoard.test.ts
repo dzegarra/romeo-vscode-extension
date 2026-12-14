@@ -1,5 +1,6 @@
 import { unitsOf, type CapacityUnits } from "../../core/planner/people/units.ts";
 import { T } from "../../../design/data.ts";
+import { capacityTone } from "../../core/planner/people/capacityTone.ts";
 import { describe, expect, it } from "vitest";
 import type { CapacityData, PlannerHostMessage } from "../plannerProtocol.ts";
 import {
@@ -216,6 +217,26 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     expect(u2?.meters?.length).toBeGreaterThan(2); // split at the teams' sprint boundaries
     expect(board.groups.at(-1)?.name).toBe("Unassigned");
     expect(board.unassigned).toBe(2);
+  });
+
+  it("tone (051/FR-005): set on By person meters only, as the green rule says", () => {
+    const person = build(CAPACITY_BY_PERSON, "person");
+    const meters = [
+      ...person.groups.flatMap((g) => g.meters ?? []).map((m) => m.meter),
+      ...person.groups.flatMap((g) =>
+        g.lanes.flatMap((l) => l.cells.flatMap((c) => c.meter ?? [])),
+      ),
+    ];
+    expect(meters.length).toBeGreaterThan(0);
+    for (const m of meters) {
+      expect(m.tone).toBe(capacityTone(m));
+    }
+    const team = build(CAPACITY_BY_PERSON, "team");
+    const all = team.groups.flatMap((g) => [
+      ...(g.meters ?? []).map((m) => m.meter),
+      ...g.lanes.flatMap((l) => l.cells.flatMap((c) => c.meter ?? [])),
+    ]);
+    expect(all.some((m) => m.tone !== undefined)).toBe(false);
   });
 
   it("Off: no meters, bars or pools; a note while no people are known", () => {

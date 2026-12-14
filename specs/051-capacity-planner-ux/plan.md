@@ -58,19 +58,19 @@ src/
 
 **UI** (constitution VIII, IX): one canvas board per component, dark theme, 300 px; approved before the code.
 
-| Component / screen | Path    | Reference                                                                                                                        | States                                                                                     |
-| ------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| PeopleBoard        | variant | approved PeopleBoard + Release planner team lanes (`TeamsBoard`, `LaneLabel` toggle); board "Capacity planner · teams and folds" | folded/unfolded activity and person, tall team (sticky name), capacity Off, loading, empty |
-| LoadMeter          | variant | approved LoadMeter; `--success`; board "LoadMeter · fits"                                                                        | fits (green), over (red), nothing planned (grey), past, estimated, no room                 |
-| CapacityHeader     | variant | approved CapacityHeader + PlannerHeader's Changes button; board "Capacity header · Changes"                                      | no changes, n changes, panel open, locked                                                  |
-| SharedCapacity     | variant | approved Members capacity boards (045); board "Members capacity · live writes"                                                   | locked (read-only), writing, not saved + Retry, conflict, days-off warning with Copy       |
-| ChangeLogPanel     | reuse   | as is (032)                                                                                                                      | as is                                                                                      |
+| Component / screen | Path    | Reference                                                                                                                        | States                                                                                                                |
+| ------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| PeopleBoard        | variant | approved PeopleBoard + Release planner team lanes (`TeamsBoard`, `LaneLabel` toggle); board "Capacity planner · teams and folds" | folded/unfolded activity and person, tall team (sticky name), capacity Off, loading, empty                            |
+| LoadMeter          | variant | approved LoadMeter; `--success`; board "LoadMeter · fits"                                                                        | fits (green, 0 included), at capacity (orange), over on the total (red), no capacity (grey), past, estimated, no room |
+| CapacityHeader     | variant | approved CapacityHeader + PlannerHeader's Changes button; board "Capacity header · Changes"                                      | no changes, n changes, panel open, locked                                                                             |
+| SharedCapacity     | variant | approved Members capacity boards (045); board "Members capacity · live writes"                                                   | locked (read-only), writing, not saved + Retry, conflict, days-off warning with Copy                                  |
+| ChangeLogPanel     | reuse   | as is (032)                                                                                                                      | as is                                                                                                                 |
 
 ## Decisions
 
 - **Fold storage**: two lists in `PlannerOptions` (`foldedActivities`: `team|activity` keys, the board's group keys; `foldedPeople`: person keys), sent with `setOptions`, kept in workspace storage like `grouping`, at most 500 keys each; rejected `useVsCodeState` because it is lost when the panel closes.
 - **Fold vs open row**: `PeopleGroupModel` gets `folded` and `onToggle`; folded groups render their header only, their lanes are not built (no drop lanes, so FR-002's drop rule is free); the corner fold-all keeps `open` (cards) only.
-- **Green rule**: `fitsCapacity(model)` = `planned > 0 && capacity > 0 && planned <= capacity && !past && !estimated && !neverOver`; `capacityBoard` sets `fits: true` on By person meters only (person pieces and their team lanes), `LoadMeter` paints `--success` when `fits` and the rule holds.
+- **Green rule** (owner, design round): `capacityTone(model)` → `fits` | `full` | `over` | none, on the total (`planned + done`): over when total > capacity (every view, replaces 035's open-only over); By person only, `fits` when capacity > 0 and total < capacity (0 included), `full` when total = capacity; none for past, estimated, `neverOver`, capacity 0. `capacityBoard` sets `tone` on By person meters (person pieces and their team lanes); `LoadMeter` paints the count `--success` / `--warning`, the bar unchanged.
 - **Team column**: `PeopleBoard` gets a `teamColumn` mode: `section` groups become a sticky cell spanning their following groups (a CSS grid row span, sticky top inside it); the column width is a new `TEAM_COL_W` in `core/planner/geometry.ts`. Where the section's `starts` (sprint name, days left, people popup) go follows the approved board; until then they keep their data in the model.
 - **Scroll**: `todayLeft` centres today in the part of the scroller right of the labels; the page saves `left.board` and `left.members` in `useVsCodeState`; on first show of each the page applies `todayLeft` (board: 90 px/week from `axisDates.start`; members: `SharedCapacity`'s 80 px/week from `model.from`), afterwards the saved value. The two views share one scroller with different scales, so one saved value per view, not one for both. Today out of the range: no scroll.
 - **Write queue (page)**: `useSharedCapacity` keys pending edits by `person|teamId|sprintId` (hours), `person|daysOff`, and sends join/leave at once; a key's timer restarts on each step (1.5 s); the exact-hours card flushes on Done; view switch, `pagehide`, `visibilitychange` (hidden) and a click on the lock flush everything. A key with a write in flight queues its next edit until the result. Each message carries `base`: the values the screen held for every person × sprint it touches.
@@ -91,7 +91,7 @@ function baseConflicts(fresh: SprintPeople, base: SharedBase, sprintKey: string)
 // PlannerOptions (+)
 foldedActivities?: string[]; foldedPeople?: string[];
 // LoadMeterModel (+)
-fits?: boolean;
+tone?: "fits" | "full"; // By person only; over stays computed
 // PeopleGroupModel (+)
 folded?: boolean; onToggle?: () => void;
 ```

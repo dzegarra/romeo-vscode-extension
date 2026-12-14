@@ -96,6 +96,15 @@
   color: var(--fg-subtle);
 }
 
+/* By person (051/FR-005): after .empty, so 0/10d is green */
+.toneFits .text {
+  color: var(--success);
+}
+
+.toneFull .text {
+  color: var(--warning);
+}
+
 /* No capacity data: the days off are not known, so the number is an estimate */
 .estimated .text {
   font-style: italic;

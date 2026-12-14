@@ -32,9 +32,10 @@ describe("meterOf", () => {
     });
   });
 
-  it("over looks only at open work", () => {
+  it("over looks at the total, done included", () => {
     const done = item({ id: 1, category: "Completed", amount: 20 });
-    expect(meterOf([done], 10, "").over).toBe(false);
+    expect(meterOf([done], 10, "").over).toBe(true);
+    expect(meterOf([item({ id: 1, category: "Completed", amount: 10 })], 10, "").over).toBe(false);
     expect(meterOf([done, item({ id: 2, amount: 11 })], 10, "").over).toBe(true);
   });
 

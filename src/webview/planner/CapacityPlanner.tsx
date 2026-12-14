@@ -2,6 +2,10 @@ import { unitSuffix } from "../components/LoadMeter/LoadMeter.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
+import { LABEL_W, TEAM_COL_W } from "../../core/planner/geometry.ts";
+import { todayLeft } from "../../core/planner/scrollToday.ts";
+import { SHARED_PX_PER_WEEK } from "../components/SharedCapacity/SharedCapacity.tsx";
+import { PEOPLE_PX_PER_WEEK } from "../components/PeopleBoard/PeopleBoard.tsx";
 import {
   CapacityApplyDialog,
   CapacityHeader,
@@ -51,6 +55,8 @@ interface Saved {
   members?: boolean;
   /** The width of the people column of Members capacity (T025). */
   labelWidth?: number;
+  /** The scroll position of each view; they share one scroller with different scales (051/FR-007, FR-008). */
+  left?: { board?: number; members?: number };
 }
 
 export interface CapacityPlannerProps {
@@ -225,6 +231,58 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
         : undefined,
     [plan, capacity, grouping, today, open, folded, toggleFold, unassignedOpen, membership, onJoin],
   );
+  // Scroll (051/FR-007, FR-008): the first time each view is shown it opens on today; afterwards on its saved position.
+  const view = members ? "members" : "board";
+  const left = useRef<{ board?: number; members?: number }>({ ...saved.left });
+  const placed = useRef({ board: false, members: false });
+  const sharedFrom = shared.model?.from;
+  const viewReady = members ? sharedFrom !== undefined : board !== undefined;
+  const memberLabelW = saved.labelWidth ?? LABEL_W;
+  const boardLabelW = LABEL_W + (board?.teamColumn ? TEAM_COL_W : 0);
+  const boardDates = board?.axisDates;
+  useEffect(() => {
+    const el = scroller;
+    if (!el || !viewReady) return;
+    const keep = left.current[view];
+    if (keep !== undefined) el.scrollLeft = keep;
+    else if (!placed.current[view]) {
+      const at = members
+        ? todayLeft({
+            today,
+            from: sharedFrom ?? today,
+            to: shared.model?.to ?? today,
+            pxPerWeek: SHARED_PX_PER_WEEK,
+            labelW: memberLabelW,
+            viewW: el.clientWidth,
+          })
+        : todayLeft({
+            today,
+            from: boardDates?.start ?? today,
+            to: boardDates?.end ?? today,
+            pxPerWeek: PEOPLE_PX_PER_WEEK,
+            labelW: boardLabelW,
+            viewW: el.clientWidth,
+          });
+      el.scrollLeft = at ?? 0;
+      if (at !== undefined) left.current[view] = at;
+    } else el.scrollLeft = 0;
+    placed.current[view] = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const flush = () => setSaved({ left: { ...left.current } });
+    const onScroll = () => {
+      left.current[view] = el.scrollLeft;
+      clearTimeout(timer);
+      timer = setTimeout(flush, 200);
+    };
+    el.addEventListener("scroll", onScroll);
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      clearTimeout(timer);
+      flush();
+    };
+    // Only the first show of a view places it; later changes of the plan keep the position.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scroller, view, viewReady]);
   // Dropping a card on a person's lane or a pool, or on its own lane (035/FR-015).
   const nameOf = useCallback(
     (key: string): string =>
@@ -431,7 +489,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               {...(board.note ? { note: board.note } : {})}
               loading={loading && !plan}
               overText={(meter) =>
-                `${String(Math.round((meter.planned - meter.capacity) * 10) / 10)}${unitSuffix(board.unit)}`
+                `${String(Math.round((meter.planned + (meter.done ?? 0) - meter.capacity) * 10) / 10)}${unitSuffix(board.unit)}`
               }
               onToggleRow={toggleRow}
               onFoldAll={(mode) => setOpen(mode === "unfold" ? new Set(board.laneKeys) : new Set())}

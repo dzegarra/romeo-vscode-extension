@@ -28,10 +28,11 @@ const person = (
 ): CandidatePerson => ({ person: name, team, activities, capacity, items });
 
 describe("free room", () => {
-  it("is capacity minus the open load, never below 0", () => {
+  it("is capacity minus the total load, done included, never below 0", () => {
     expect(freeRoom(meterOf([item(3), item(2, "InProgress"), item(4, "Completed")], 8, ""))).toBe(
-      3,
+      0,
     );
+    expect(freeRoom(meterOf([item(3), item(2, "Completed")], 8, ""))).toBe(3);
     expect(freeRoom(meterOf([item(9)], 8, ""))).toBe(0);
   });
   it("is none without capacity", () => {

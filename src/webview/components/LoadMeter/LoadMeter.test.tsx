@@ -41,6 +41,27 @@ describe("LoadMeter", () => {
     expect(attr(out, "title")).toContain("1.5d over");
   });
 
+  it("paints the count by tone, red over wins, and never colours the bar", () => {
+    expect(attr(html({ planned: 2, capacity: 10, tone: "fits" }), "class")).toContain("toneFits");
+    expect(attr(html({ planned: 8, capacity: 8, tone: "full" }), "class")).toContain("toneFull");
+    const over = attr(html({ planned: 6, done: 3, capacity: 8, tone: "fits" }), "class");
+    expect(over).toContain("over");
+    expect(over).not.toContain("toneFits");
+    expect(attr(html({ planned: 2, capacity: 10 }), "class")).not.toContain("tone");
+  });
+
+  it("ignores tone for past, estimated, guide, no room and no capacity", () => {
+    for (const m of [
+      { planned: 2, capacity: 10, estimated: true },
+      { planned: 2, capacity: 10, neverOver: true },
+      { planned: 2, capacity: 10, noRoom: true },
+      { planned: 0, capacity: 0 },
+      { planned: 2, capacity: 0, past: true },
+    ])
+      expect(attr(html({ ...m, tone: "fits" }), "class")).not.toContain("toneFits");
+    expect(attr(html({ planned: 0, capacity: 10, tone: "fits" }), "class")).toContain("toneFits");
+  });
+
   it("fades when nothing is planned and flags an estimate", () => {
     const out = html({ planned: 0, capacity: 10, estimated: true });
     expect(attr(out, "class")).toContain("empty");
@@ -60,10 +81,11 @@ describe("LoadMeter", () => {
     expect(part(out, "fill")).toBe("left:60%;width:20%");
   });
 
-  it("shares the whole bar past capacity; only open days are over", () => {
+  it("shares the whole bar past capacity; the total, done included, is over", () => {
     const out = html({ planned: 4, done: 8, capacity: 10 });
     expect(out).toContain("12/10d");
-    expect(attr(out, "class")).not.toContain("over");
+    expect(attr(out, "class")).toContain("over");
+    expect(attr(out, "title")).toContain("2d over");
     expect(part(out, "done")).toBe("width:67%");
   });
 

@@ -61,6 +61,8 @@ import s from "./SharedCapacity.module.css";
 /** The header's height scale: 1.5 x the daily target is this many pixels (FR-002); the row is 60 px. */
 const H_CAP = 42;
 const PX_PER_WEEK = 80;
+/** For the page's scroll to today (051/FR-008). */
+export const SHARED_PX_PER_WEEK = PX_PER_WEEK;
 const DAY_W = PX_PER_WEEK / 7;
 /** The width of one character of a segment's label (10.5 px mono) and the segment's padding. */
 const CHAR_W = 6.3;

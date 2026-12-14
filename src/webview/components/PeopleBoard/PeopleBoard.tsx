@@ -268,7 +268,7 @@ function layoutBands(
 }
 
 const defaultOver = (meter: LoadMeterModel): string =>
-  `${String(Math.round((meter.planned - meter.capacity) * 10) / 10)}d`;
+  `${String(Math.round((meter.planned + (meter.done ?? 0) - meter.capacity) * 10) / 10)}d`;
 
 /**
  * A team with a team column (051/FR-006): its cell in the team colour (--t, also the tint of its rows), badge, name
@@ -604,7 +604,9 @@ export function PeopleBoard({
                 const hidden = more.get(cell.col) ?? 0;
                 const meterH = cell.meter ? METER_H + GAP : 0;
                 const over =
-                  cell.meter && !cell.meter.past && cell.meter.planned > cell.meter.capacity;
+                  cell.meter &&
+                  !cell.meter.past &&
+                  cell.meter.planned + (cell.meter.done ?? 0) > cell.meter.capacity;
                 return (
                   <div key={cell.col}>
                     <span
