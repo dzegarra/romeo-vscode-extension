@@ -1,8 +1,10 @@
 import type {
   CapacityDiff,
+  CapacityPerson,
   SharedEdits as CoreSharedEdits,
   TeamSprintRead,
 } from "../core/planner/people/memberEdits";
+import type { SharedBase, WriteKey } from "../core/planner/people/sharedWrite";
 import type {
   JoinEdit,
   LeaveEdit,
@@ -354,6 +356,18 @@ export type PlannerHostMessage =
   /** One diff of `confirmApply` is settled (written or not): the dialog ticks its line. */
   | { type: "applyProgress"; teamId: string; sprintId: string; personId: string }
   | ({ type: "applyResult" } & ApplyResult)
+  /**
+   * The answer to `writeShared` (051/FR-010, FR-011): per key `person|teamId|sprintId` what was written, what
+   * changed in Azure DevOps meanwhile (the values read) and what failed; `capacities` are the touched ones as held.
+   */
+  | {
+      type: "sharedWritten";
+      seq: number;
+      written: WriteKey[];
+      conflicts: { key: WriteKey; now: CapacityPerson }[];
+      failed: { key: WriteKey; message: string }[];
+      capacities: TeamSprintRead[];
+    }
   /** The Capacity planner asks to see the Changes log (045): the Release planner opens it. */
   | { type: "showChanges" }
   | { type: "error"; message: string };
@@ -398,6 +412,8 @@ export type PlannerMessage =
   | { type: "sharedNeeded" }
   /** Apply (045/FR-011): the host reads fresh and answers `applyPreview`; nothing is written. */
   | { type: "applyShared"; edits: SharedEdits }
+  /** A write of the screen (051/FR-010): lock-gated; answered with `sharedWritten`. `base` is what the screen held. */
+  | { type: "writeShared"; seq: number; edits: SharedEdits; base: SharedBase }
   /** The preview was confirmed / cancelled. Not a plan write: no lock (these are not work item writes). */
   | { type: "confirmApply" }
   | { type: "cancelApply" }
@@ -647,6 +663,13 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
       const edits = readSharedEdits(o["edits"]);
       return typeof edits === "string" ? undefined : { type: "applyShared", edits };
     }
+    case "writeShared": {
+      const edits = readSharedEdits(o["edits"]);
+      const base = readSharedBase(o["base"]);
+      return isSeq(o["seq"]) && typeof edits !== "string" && typeof base !== "string"
+        ? { type: "writeShared", seq: o["seq"], edits, base }
+        : undefined;
+    }
     case "confirmApply":
       return { type: "confirmApply" };
     case "cancelApply":
@@ -674,14 +697,59 @@ const isIsoDate = (v: unknown): v is string =>
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
+const isSeq = (v: unknown): v is number =>
+  typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
+
 /**
- * Why the page's `applyShared` was refused, or undefined when it is not one or it is fine. The panel answers
- * with it, so the Apply dialog does not wait for a preview that never comes.
+ * Why the page's `applyShared` or `writeShared` was refused, or undefined when it is not one or it is fine. The
+ * panel answers with it, so the page does not wait for an answer that never comes.
  */
 export function applySharedProblem(raw: unknown): string | undefined {
-  if (!isRecord(raw) || raw["type"] !== "applyShared") return undefined;
+  if (!isRecord(raw) || (raw["type"] !== "applyShared" && raw["type"] !== "writeShared"))
+    return undefined;
   const edits = readSharedEdits(raw["edits"]);
-  return typeof edits === "string" ? edits : undefined;
+  if (typeof edits === "string") return edits;
+  if (raw["type"] === "writeShared") {
+    if (!isSeq(raw["seq"])) return "the write has no number";
+    const base = readSharedBase(raw["base"]);
+    if (typeof base === "string") return base;
+  }
+  return undefined;
+}
+
+/** The `base` of `writeShared`, checked: person → "teamId/sprintId" → their entry. A string says what is wrong. */
+function readSharedBase(v: unknown): SharedBase | string {
+  if (!isRecord(v)) return "the base is malformed";
+  const out: SharedBase = {};
+  const persons = Object.entries(v);
+  if (persons.length > MAX_LIST)
+    return `the base has ${persons.length} people (at most ${MAX_LIST})`;
+  for (const [person, bySprint] of persons) {
+    if (!isRecord(bySprint)) return `${person}: the base is not a map of sprints`;
+    const sprints = Object.entries(bySprint);
+    if (sprints.length > MAX_LIST) return `${person}: ${sprints.length} sprints in the base`;
+    const sprintsOut: SharedBase[string] = {};
+    for (const [k, p] of sprints) {
+      if (!isRecord(p) || !isRecord(p["activities"]) || !Array.isArray(p["daysOff"]))
+        return `${person}: the base of ${k} is malformed`;
+      const activities: Record<string, number> = {};
+      for (const [a, h] of Object.entries(p["activities"])) {
+        if (typeof h !== "number" || !Number.isFinite(h) || h < 0 || h > MAX_PERIOD_HOURS)
+          return `${person}: ${String(h)} h of "${a}" in the base of ${k}`;
+        activities[a] = h;
+      }
+      if (p["daysOff"].length > MAX_LIST) return `${person}: too many days off in the base of ${k}`;
+      const daysOff: { start: string; end: string }[] = [];
+      for (const r of p["daysOff"]) {
+        if (!isRecord(r) || !isIsoDate(r["start"]) || !isIsoDate(r["end"]))
+          return `${person}: a days off range of the base has no dates`;
+        daysOff.push({ start: r["start"], end: r["end"] });
+      }
+      sprintsOut[k] = { activities, daysOff };
+    }
+    out[person] = sprintsOut;
+  }
+  return out;
 }
 
 /** The edits of `applyShared`, checked; a string says what is wrong (the page is not trusted). */

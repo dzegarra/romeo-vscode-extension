@@ -203,6 +203,17 @@ export class CapacityStore {
     return this.page(r as CapacityRequest, { id: teamId } as CapacityTeam, sprintId);
   }
 
+  /** Puts a page just written into the cache, no request (051/FR-016): the next `read` of it is free. */
+  hold(
+    r: Pick<CapacityRequest, "org" | "project">,
+    teamId: string,
+    sprintId: string,
+    page: PageRead,
+  ): void {
+    const key = `${`${r.org}/${r.project}`.toLowerCase()}/page/${teamId}/${sprintId}`;
+    this.held.set(key, { until: this.now() + HOUR_MS, value: Promise.resolve(page) });
+  }
+
   /** A held answer, or `load()`; a failure is not held. */
   private keep<T>(key: string, ttl: number, load: () => Promise<T>): Promise<T> {
     const e = this.held.get(key);

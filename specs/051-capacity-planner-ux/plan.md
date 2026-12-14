@@ -56,7 +56,7 @@ src/
 
 **Structure Decision**: the decisions that can be tested without a DOM (which sprints a write touches, the base test, today's scroll position, the green rule) are pure functions; the page and the host only wire them.
 
-**UI** (constitution VIII, IX): one canvas board per component, dark theme, 300 px; approved before the code.
+**UI** (constitution VIII, IX): one canvas board per component, dark theme, 700 px (a panel); approved before the code.
 
 | Component / screen | Path    | Reference                                                                                                                        | States                                                                                                                |
 | ------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |

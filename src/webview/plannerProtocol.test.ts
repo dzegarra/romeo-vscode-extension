@@ -306,6 +306,38 @@ describe("Shared capacity messages (045)", () => {
     expect(parsePlannerMessage({ type: "confirmApply" })).toEqual({ type: "confirmApply" });
     expect(parsePlannerMessage({ type: "cancelApply" })).toEqual({ type: "cancelApply" });
   });
+  it("validates writeShared: seq, edits and base", () => {
+    const base = { ana: { "A/s1": { activities: { Dev: 2 }, daysOff: [] } } };
+    expect(parsePlannerMessage({ type: "writeShared", seq: 1, edits, base })).toEqual({
+      type: "writeShared",
+      seq: 1,
+      edits,
+      base,
+    });
+    const refuse = (m: object) => parsePlannerMessage({ type: "writeShared", ...m });
+    expect(refuse({ edits, base })).toBeUndefined();
+    expect(refuse({ seq: -1, edits, base })).toBeUndefined();
+    expect(refuse({ seq: 1, edits: { hours: 1 }, base })).toBeUndefined();
+    expect(refuse({ seq: 1, edits })).toBeUndefined();
+    expect(
+      refuse({
+        seq: 1,
+        edits,
+        base: { ana: { "A/s1": { activities: { Dev: -1 }, daysOff: [] } } },
+      }),
+    ).toBeUndefined();
+    expect(
+      refuse({
+        seq: 1,
+        edits,
+        base: { ana: { "A/s1": { activities: {}, daysOff: [{ start: "x", end: "y" }] } } },
+      }),
+    ).toBeUndefined();
+    expect(applySharedProblem({ type: "writeShared", seq: 1, edits, base })).toBeUndefined();
+    expect(applySharedProblem({ type: "writeShared", seq: 1, edits, base: 3 })).toBe(
+      "the base is malformed",
+    );
+  });
   it("refuses edits of the wrong shape", () => {
     expect(parsePlannerMessage({ type: "applyShared", edits: { hours: 1 } })).toBeUndefined();
     const bad = { ...edits, daysOff: { ana: [{ start: "x", end: "y" }] } };

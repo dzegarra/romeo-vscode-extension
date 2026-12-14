@@ -1,9 +1,11 @@
 import { peopleOf } from "../core/planner/people/participation";
 import { personKey } from "../core/team/daysOff";
-import type { EditSprint } from "../core/planner/people/memberEdits";
 import type {
-  ApplyPreview,
-  ApplyResult,
+  CapacityPerson,
+  EditSprint,
+  TeamSprintRead,
+} from "../core/planner/people/memberEdits";
+import type {
   ChangeGroup,
   PlannerHostMessage,
   SharedData,
@@ -13,6 +15,7 @@ import type { SharedSettings } from "../core/planner/people/settings";
 import type { CapacityStore } from "./capacityStore";
 import type { CapacityWriter } from "./capacityWriter";
 import type { SharedBase } from "./plannerStore";
+import type { SharedBase as WriteBase } from "../core/planner/people/sharedWrite";
 
 // The host side of Shared capacity (045/FR-011–FR-013): the data of the screen, the Apply preview kept until it
 // is confirmed or cancelled, and the writes. Not tied to the plan lock: these are Team Sprint capacity writes, not
@@ -28,7 +31,7 @@ export interface SharedCapacityDeps {
   post: (message: PlannerHostMessage) => void;
   /** `planner.repeatModifier`, read now (FR-021). */
   settings: () => SharedSettings;
-  /** After a write: the held capacity reads are forgotten and the planner's capacity is read again. */
+  /** After a write or an Undo (the fresh pages are held): the planner's capacity is rebuilt from them, no request. */
   afterWrite?: () => void;
   /** The planner teams' members: team id → person keys (the people with no entry yet, FR-004, FR-020), and their names. */
   members?: (
@@ -37,10 +40,39 @@ export interface SharedCapacityDeps {
   ) => Promise<{ members: Record<string, string[]>; names: Record<string, string> }>;
 }
 
+/** The group's title (051/FR-014): the person, team and sprint of the write; fewer parts when it spans several. */
+function titleOf(
+  edits: SharedEdits,
+  base: SharedBase,
+  personName: (key: string) => string,
+): string {
+  const people = new Set([
+    ...Object.keys(edits.hours),
+    ...Object.keys(edits.daysOff),
+    ...edits.join.map((e) => e.personId),
+    ...edits.leave.map((e) => e.personId),
+  ]);
+  const keys = new Set(Object.values(edits.hours).flatMap((b) => Object.keys(b)));
+  const parts: string[] = [];
+  const [only] = [...people];
+  if (people.size === 1 && only) parts.push(personName(only));
+  else if (people.size > 1) parts.push(`${people.size} people`);
+  const found = [...keys].flatMap((k) => {
+    const [t, sp] = k.split("/");
+    const s = base.sprints.find((x) => x.teamId === t && x.sprintId === sp);
+    return s ? [s] : [];
+  });
+  const teams = [...new Set(found.map((s) => s.teamName))];
+  if (teams.length === 1 && teams[0]) parts.push(teams[0]);
+  const [first] = found;
+  if (found.length === 1 && first) parts.push(first.name);
+  else if (found.length > 1) parts.push(`${found.length} sprints`);
+  return parts.length > 0 ? `Capacity · ${parts.join(" · ")}` : "Capacity";
+}
+
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 export class SharedCapacity {
-  private pending: ApplyPreview | undefined;
   /** The screen asked for its data once: a settings change sends it again. */
   private requested = false;
 
@@ -105,15 +137,17 @@ export class SharedCapacity {
     return this.requested ? this.data() : Promise.resolve();
   }
 
-  /** `applyShared`: fresh reads and the diffs; nothing is written. The preview is kept for `confirm`. */
-  async preview(edits: SharedEdits): Promise<void> {
+  /**
+   * `writeShared` (051/FR-010, FR-011): one write. Fresh reads of the touched Team Sprint capacities, the people
+   * changed meanwhile are not written, the rest are; the pages go into the cache (`hold`), the planner's capacity
+   * is rebuilt from them (no reload), the group is recorded and `sharedWritten` answers.
+   */
+  async write(seq: number, edits: SharedEdits, held: WriteBase): Promise<void> {
     const base = this.deps.base();
-    // The Apply dialog waits for a preview or an error: it is told why there is none.
     if (!base) {
       this.deps.post({ type: "error", message: "Save could not start: the plan is not loaded." });
       return;
     }
-    this.pending = undefined;
     try {
       const byTeam = (teamId: string) =>
         base.sprints.filter((s) => s.teamId === teamId).map((s) => s.sprintId);
@@ -126,65 +160,47 @@ export class SharedCapacity {
         workingDays: s.workingDays,
         ...(s.leftOut ? { leftOut: s.leftOut } : {}),
       }));
-      const preview = await this.deps.writer.preview({
+      const teamName = (id: string) => base.sprints.find((s) => s.teamId === id)?.teamName ?? id;
+      const sprintName = (t: string, id: string) =>
+        base.sprints.find((s) => s.teamId === t && s.sprintId === id)?.name ?? id;
+      const r = await this.deps.writer.write({
         request: base.request,
         sprints,
-        edits: { hours: edits.hours, daysOff: edits.daysOff },
+        edits,
+        base: held,
         today: base.today,
-        // Join and leave change who takes part (FR-018) on top of the fresh read.
+        title: titleOf(edits, base, base.personName),
+        labels: { team: teamName, sprint: sprintName, person: base.personName },
         ...(edits.join.length + edits.leave.length > 0
-          ? {
-              membership: {
-                edits: { join: edits.join, leave: edits.leave },
-                sprintIds: byTeam,
-              },
-            }
+          ? { membership: { edits: { join: edits.join, leave: edits.leave }, sprintIds: byTeam } }
           : {}),
       });
-      this.pending = preview;
-      this.deps.post({ type: "applyPreview", ...preview });
-    } catch (e) {
-      this.deps.post({ type: "error", message: messageOf(e) });
-    }
-  }
-
-  cancel(): void {
-    this.pending = undefined;
-  }
-
-  /** `confirmApply`: writes the changed diffs, records the group and answers `applyResult`. */
-  async confirm(): Promise<void> {
-    const base = this.deps.base();
-    const preview = this.pending;
-    if (!base || !preview) return;
-    this.pending = undefined;
-    try {
-      const r = await this.deps.writer.confirm({
-        request: base.request,
-        diffs: preview.diffs,
-        labels: {
-          team: (id) => base.sprints.find((s) => s.teamId === id)?.teamName ?? id,
-          sprint: (t, id) =>
-            base.sprints.find((s) => s.teamId === t && s.sprintId === id)?.name ?? id,
-          person: base.personName,
-        },
-        onProgress: (d) =>
-          this.deps.post({
-            type: "applyProgress",
-            teamId: d.teamId,
-            sprintId: d.sprintId,
-            personId: d.personId,
-          }),
-      });
+      for (const p of r.pages) this.deps.store.hold(base.request, p.teamId, p.sprintId, p.page);
       if (r.group.lines.length > 0) await this.deps.record(r.group);
-      if (r.written.length > 0) this.deps.afterWrite?.();
-      const result: ApplyResult = {
-        written: r.written,
-        conflicts: r.conflicts,
-        failed: r.failed,
-        forbidden: r.leftOut,
-      };
-      this.deps.post({ type: "applyResult", ...result });
+      if (r.pages.length > 0) this.deps.afterWrite?.();
+      const written: string[] = [];
+      const conflicts: { key: string; now: CapacityPerson }[] = [];
+      const failed: { key: string; message: string }[] = [];
+      for (const [key, o] of Object.entries(r.results)) {
+        if (o.status === "written") written.push(key);
+        else if (o.status === "conflict") conflicts.push({ key, now: o.now });
+        else failed.push({ key, message: o.message });
+      }
+      const capacities: TeamSprintRead[] = r.pages.flatMap((p) => {
+        const s = base.sprints.find((x) => x.teamId === p.teamId && x.sprintId === p.sprintId);
+        return s
+          ? [
+              {
+                teamId: p.teamId,
+                sprintId: p.sprintId,
+                start: s.start,
+                end: s.end,
+                people: peopleOf(p.page.capacity),
+              },
+            ]
+          : [];
+      });
+      this.deps.post({ type: "sharedWritten", seq, written, conflicts, failed, capacities });
     } catch (e) {
       this.deps.post({ type: "error", message: messageOf(e) });
     }
@@ -203,6 +219,9 @@ export class SharedCapacity {
     try {
       const r = await this.deps.writer.undo(base.request, group);
       await this.deps.record(r.group);
+      // The view shows the restored values without a full reload (FR-014): the pages held, capacity rebuilt.
+      for (const p of r.pages) this.deps.store.hold(base.request, p.teamId, p.sprintId, p.page);
+      if (r.restored.length > 0) this.deps.afterWrite?.();
       if (r.group.error) this.deps.post({ type: "error", message: r.group.error });
     } catch (e) {
       this.deps.post({ type: "error", message: messageOf(e) });

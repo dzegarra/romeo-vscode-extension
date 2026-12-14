@@ -1978,10 +1978,8 @@ export function activate(context: vscode.ExtensionContext): void {
       capacityPanel.send(m);
     },
     settings: plannerSharedSettings,
-    afterWrite: () => {
-      plannerStore.capacityStore.clear();
-      plannerStore.rebuildCapacity();
-    },
+    // The written pages are held: the capacity is rebuilt from them, no reload (051/FR-016).
+    afterWrite: () => plannerStore.rebuildCapacity(),
     // The members of the planner teams, for the people with no capacity entry yet (045/FR-004).
     members: async (k, ids) => {
       const members: Record<string, string[]> = {};

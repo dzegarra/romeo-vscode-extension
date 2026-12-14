@@ -25,7 +25,7 @@ const option = (name, fallback) => {
 };
 const build = args.includes("--build");
 const themes = option("themes", ["dark", "light"]);
-const widths = option("widths", ["300"]); // the sidebar's default width; screens: 260,300,340
+const widths = option("widths", ["300"]); // the sidebar's width; panels (timeline, planner, details): 700
 const dprs = option("dpr", undefined); // absent: 2, the file name without a suffix
 const ids = args.filter((a) => a !== "--build");
 
