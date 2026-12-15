@@ -172,7 +172,9 @@ export type PlannerOption =
   | { name: "grouping"; value: "team" | "person" }
   /** Folded groups and people of the Capacity planner (051). */
   | { name: "foldedActivities"; value: string[] }
-  | { name: "foldedPeople"; value: string[] };
+  | { name: "foldedPeople"; value: string[] }
+  /** People unfolded in the Members capacity view (051). */
+  | { name: "openMembers"; value: string[] };
 
 export type PlannerOptionName = PlannerOption["name"];
 
@@ -200,6 +202,7 @@ export type PlanOptionValues = {
   /** Folded activity groups and people of the Capacity planner (051). */
   foldedActivities?: string[];
   foldedPeople?: string[];
+  openMembers?: string[];
 };
 
 /** One item of a load: a Task (Task hours) or a PBI (PBI estimates), in its team and sprint (035/FR-007). */
@@ -442,6 +445,7 @@ function parseOption(raw: unknown): PlannerOption | undefined {
       return v === "team" || v === "person" ? { name: "grouping", value: v } : undefined;
     case "foldedActivities":
     case "foldedPeople":
+    case "openMembers":
       return isKeyList(v) ? { name: o["name"], value: v } : undefined;
     default:
       return undefined;

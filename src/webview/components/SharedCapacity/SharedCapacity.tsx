@@ -7,6 +7,7 @@ import {
   useId,
   useLayoutEffect,
   useRef,
+  useMemo,
   useState,
   type CSSProperties,
   type KeyboardEvent,
@@ -14,7 +15,6 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import type { Cadence } from "../../../core/planner/cadences.ts";
 import { dayToIso, parseDay, weekdayOf, type Day } from "../../../core/planner/dates.ts";
 import { clampLabelWidth } from "../../../core/timeline/labelWidth.ts";
 import type { JoinEdit, LeaveEdit } from "../../../core/planner/people/participation.ts";
@@ -144,6 +144,9 @@ export interface SharedCapacityProps {
   onRetry?: () => void;
   /** The people shown open at first (stories). */
   initialOpen?: readonly string[];
+  /** The people shown open, kept by the host (051); with `onOpenMembers`, the screen follows it. Ids of people no longer there are ignored. */
+  openMembers?: readonly string[];
+  onOpenMembers?: (ids: string[]) => void;
   /** The day card shown at first (stories): the person and the day. */
   initialHover?: { personId: string; day: Day };
   /** Remove user in the exact-hours card: the person stops taking part in the team in that sprint (045/FR-018). */
@@ -267,14 +270,6 @@ function WriteMark({
 export interface DaysOffRange {
   start: string;
   end: string;
-}
-
-/** "Team A · 2 weeks": the team names and the length of the cadence's first sprint. */
-function cadenceText(cadence: Cadence): string {
-  const first = cadence.sprints[0];
-  const weeks = first ? Math.max(1, Math.round((first.end - first.start + 1) / 7)) : undefined;
-  const length = weeks === undefined ? "" : ` · ${String(weeks)} ${weeks === 1 ? "week" : "weeks"}`;
-  return `${cadence.teams.join(", ")}${length}`;
 }
 
 /** The day card's distance from the day it describes (--space-2). */
@@ -827,6 +822,8 @@ function SharedCapacityBoard({
   error,
   onRetry,
   initialOpen = [],
+  openMembers,
+  onOpenMembers,
   initialHover,
   onLeave,
   onJoin,
@@ -842,7 +839,9 @@ function SharedCapacityBoard({
 }: SharedCapacityProps) {
   const time = model?.units?.time ?? unitsOf(undefined).time;
   const u = time.short;
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(initialOpen));
+  const [localOpen, setOpen] = useState<ReadonlySet<string>>(() => new Set(initialOpen));
+  const keptOpen = useMemo(() => new Set(openMembers ?? []), [openMembers]);
+  const open = openMembers && onOpenMembers ? keptOpen : localOpen;
   const reduceMotion = useReducedMotion() ?? false;
   const [hover, setHover] = useState<{ personId: string; day: Day } | undefined>(initialHover);
   const [band, setBand] = useState<BandSel | undefined>(initialBand);
@@ -1064,12 +1063,12 @@ function SharedCapacityBoard({
     const box = el.getBoundingClientRect();
     return Math.floor(model.from + ((clientX - box.left) * 7) / PX_PER_WEEK);
   };
-  const toggle = (id: string): void =>
-    setOpen((cur) => {
-      const next = new Set(cur);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  const toggle = (id: string): void => {
+    const next = new Set<string>(open);
+    if (!next.delete(id)) next.add(id);
+    setOpen(next);
+    onOpenMembers?.([...next]);
+  };
   /** The press on an end handle of a days-off band. */
   const pressEdge = (
     e: PointerEvent<HTMLElement>,
@@ -1204,7 +1203,7 @@ function SharedCapacityBoard({
               releaseEnd={model.to}
               pxPerWeek={PX_PER_WEEK}
               today={model.today}
-              cadenceText={cadenceText}
+              badgesEnd
               clearToday
               exactEnds
               labelWidth={labelPx}
@@ -1626,6 +1625,11 @@ function OffBandView({
           }
         : { role: "img", "aria-label": `Days off ${band.title}`, tabIndex: 0 })}
     >
+      {band.end - band.start >= 2 && band.status !== "removed" && (
+        <span className={s.offBeach} aria-hidden="true">
+          {"🏖️"}
+        </span>
+      )}
       {write ? (
         <WriteMark write={write} onRetry={onRetry} locked={locked} side="left" />
       ) : (

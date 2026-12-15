@@ -155,6 +155,8 @@ export interface PlannerOptions {
   foldedActivities?: string[];
   /** Folded people of the Capacity planner (051): person keys. */
   foldedPeople?: string[];
+  /** People unfolded in the Members capacity view (051): person ids. */
+  openMembers?: string[];
 }
 
 /** PLANNER-191: a team left out of the plan, and why. */
@@ -511,6 +513,7 @@ export class PlannerStore {
       grouping: saved.grouping ?? "team",
       ...(saved.foldedActivities ? { foldedActivities: saved.foldedActivities } : {}),
       ...(saved.foldedPeople ? { foldedPeople: saved.foldedPeople } : {}),
+      ...(saved.openMembers ? { openMembers: saved.openMembers } : {}),
     };
   }
 

@@ -998,6 +998,17 @@
   pointer-events: none;
 }
 
+/* A run of 2+ days off: the beach, centred on the hatch */
+.offBeach {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 11px;
+  line-height: 1;
+  pointer-events: none;
+}
+
 /* The days-off button: its edge shows on hover (open, the Button's own pressed edge wins) */
 .teams > button:hover {
   border-color: var(--hairline-strong);

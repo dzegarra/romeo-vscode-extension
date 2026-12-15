@@ -35,6 +35,9 @@
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
 }
+.lbEnd {
+  justify-content: flex-end;
+}
 .hr .lb {
   font-weight: 500;
 }

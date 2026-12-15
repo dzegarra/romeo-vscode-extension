@@ -24,6 +24,8 @@ export interface PlannerAxisProps {
   summary?: string;
   /** Text after a cadence's badges ("Team A · 2 weeks"); none: the badges only. */
   cadenceText?: (cadence: Cadence) => string | undefined;
+  /** Badges at the right of the label column, next to the sprint names (the Members capacity view); by default at the left. */
+  badgesEnd?: boolean;
   /** Leave out the month label that today's chip would cover (the Members capacity view). */
   clearToday?: boolean;
   /** The width of the label column, px (default `LABEL_W`). */
@@ -121,6 +123,7 @@ export function PlannerAxis({
   summary,
   cadenceText,
   clearToday,
+  badgesEnd = false,
   drop,
   labelWidth = LABEL_W,
   exactEnds = false,
@@ -141,7 +144,7 @@ export function PlannerAxis({
         const holds = (from: Day, to: Day): boolean => holdsOf(from, to) !== undefined;
         return (
           <div key={cadence.key} className={cx(s.row, s.hr, eagle && s.he)}>
-            <div className={s.lb}>
+            <div className={cx(s.lb, badgesEnd && s.lbEnd)}>
               {cadence.teams.map((name) => (
                 <TeamBadge
                   key={name}

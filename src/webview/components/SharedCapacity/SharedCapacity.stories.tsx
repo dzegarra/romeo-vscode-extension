@@ -426,6 +426,18 @@ export const DaysOffEdited: Story = {
   },
 };
 
+/** A run of two or more days off shows the beach (You, Dec 24 – 25); a single day (Jan 4) has only the hatch. */
+export const DaysOffBeach: Story = {
+  args: {
+    model: build({
+      you: [
+        { start: "2026-12-24", end: "2026-12-25" },
+        { start: "2027-01-04", end: "2027-01-04" },
+      ],
+    }),
+  },
+};
+
 /** A click on a band with a problem (You, Jan 11 – 15): end handles and the small editor. */
 export const BandEditor: Story = {
   args: { model: build(), initialBand: { personId: "you", index: 1 } },

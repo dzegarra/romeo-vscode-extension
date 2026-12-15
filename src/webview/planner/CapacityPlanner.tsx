@@ -226,7 +226,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const setOption = (
     option:
       | { name: "grouping"; value: "team" | "person" }
-      | { name: "foldedActivities" | "foldedPeople"; value: string[] },
+      | { name: "foldedActivities" | "foldedPeople" | "openMembers"; value: string[] },
   ) => {
     send({ type: "setOptions", options: [option] });
     // Shown at once; the host's next plan has the kept value.
@@ -311,14 +311,12 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     // Only the first show of a view places it; later changes of the plan keep the position.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scroller, view, viewReady]);
-  // A drag on the empty space of Members capacity pans the timeline, as in the Release planner; bars, band handles and
-  // write marks keep their own presses.
+  // A drag on the empty space of every view pans the board both ways, as in the Release planner; draggable cards
+  // (`data-nopan`), bars, band handles and write marks keep their own presses.
   useEffect(
     () =>
-      scroller && members
-        ? attachPan(scroller, undefined, "[data-bar], [data-keep], [data-mark]")
-        : undefined,
-    [scroller, members],
+      scroller ? attachPan(scroller, undefined, "[data-bar], [data-keep], [data-mark]") : undefined,
+    [scroller],
   );
   // Dropping a card on a person's lane or a pool, or on its own lane (035/FR-015).
   const nameOf = useCallback(
@@ -569,6 +567,10 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               onChangeDaysOff={shared.changeDaysOff}
               onRemoveDaysOff={shared.removeDaysOff}
               onToggleDaysOff={shared.toggleDaysOff}
+              openMembers={message?.options?.openMembers ?? []}
+              onOpenMembers={(ids) =>
+                setOption({ name: "openMembers", value: ids.slice(-MAX_FOLDED) })
+              }
               {...(saved.labelWidth ? { labelWidth: saved.labelWidth } : {})}
               onLabelWidth={(labelWidth) => setSaved({ labelWidth })}
             />

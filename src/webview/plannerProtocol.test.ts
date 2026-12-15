@@ -176,6 +176,11 @@ describe("Capacity planner messages (035)", () => {
     expect(parsePlannerMessage(ok)).toEqual(ok);
     const acts = { type: "setOptions", options: [{ name: "foldedActivities", value: [] }] };
     expect(parsePlannerMessage(acts)).toEqual(acts);
+    const members = { type: "setOptions", options: [{ name: "openMembers", value: ["u1"] }] };
+    expect(parsePlannerMessage(members)).toEqual(members);
+    expect(
+      parsePlannerMessage({ type: "setOptions", options: [{ name: "openMembers", value: [1] }] }),
+    ).toBeUndefined();
     const bad = (value: unknown) =>
       parsePlannerMessage({ type: "setOptions", options: [{ name: "foldedActivities", value }] });
     expect(bad("a")).toBeUndefined();

@@ -29,6 +29,8 @@
 /* The teams of one cadence: a badge each, in one line. */
 .badges {
   gap: var(--space-1\.5);
+  justify-content: flex-end;
+  padding-right: var(--space-3);
   overflow: hidden;
 }
 
@@ -134,8 +136,14 @@
   cursor: pointer;
 }
 
-.foldable:hover .group {
-  background: var(--raised-hover);
+/* An activity group: a hair lighter than its lanes and than a section's tint (4%): team > group > lanes */
+.foldable:not(.sectionRow, .sprintsRow) {
+  --row-bg: color-mix(in oklab, var(--page, var(--bg)), var(--fg) 2%);
+}
+
+/* The hover is the whole row's, the part over the timeline too (the rail and its label share --row-bg) */
+.foldable:hover {
+  --row-bg: var(--raised-hover);
 }
 
 /* The label is the button (051): the caret, the name and the count; the focus ring is inside the row */
@@ -316,6 +324,20 @@
   line-height: var(--row);
 }
 
+/* The bracket under every sprint, as PlannerAxis's: a line with a tick at each end */
+.sprint::after {
+  content: "";
+  position: absolute;
+  right: var(--space-1);
+  bottom: 3px;
+  left: var(--space-1);
+  height: 5px;
+  box-sizing: border-box;
+  border: 1px solid var(--fg-subtle);
+  border-top: 0;
+  pointer-events: none;
+}
+
 .sprint b {
   flex: 0 1 auto;
   min-width: 0;
@@ -329,7 +351,14 @@
 
 .current {
   background: color-mix(in oklab, var(--page, var(--bg)), var(--link) 7%);
-  box-shadow: inset 0 -2px 0 var(--link);
+}
+
+.current::after {
+  bottom: 2px;
+  height: 6px;
+  border-width: 2px;
+  border-top-width: 0;
+  border-color: var(--link);
 }
 
 .sprint span {
