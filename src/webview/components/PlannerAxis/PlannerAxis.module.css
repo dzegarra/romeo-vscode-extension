@@ -19,7 +19,8 @@
 .lb {
   position: sticky;
   left: 0;
-  z-index: 2;
+  /* Over today's chip (3) and line (1): they pass under the pinned column when scrolled there */
+  z-index: 4;
   display: flex;
   flex: none;
   align-items: center;

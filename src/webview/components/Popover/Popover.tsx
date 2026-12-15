@@ -242,12 +242,18 @@ export interface PopoverCardProps {
   children: ReactNode;
   /** The card without Radix: stories and the canvas draw it in place. */
   width?: number;
+  /** Limit the height to the room Radix leaves in the viewport and scroll the content inside (the hover host). */
+  scrollable?: boolean;
 }
 
 /** The surface of a hover card: the same look in the portal and in a story. */
-export function PopoverCard({ children, width }: PopoverCardProps) {
+export function PopoverCard({ children, width, scrollable }: PopoverCardProps) {
   return (
-    <div className={s.popover} style={width ? { width } : undefined} role="dialog">
+    <div
+      className={scrollable ? `${s.popover} ${s.scrollable}` : s.popover}
+      style={width ? { width } : undefined}
+      role="dialog"
+    >
       {children}
     </div>
   );

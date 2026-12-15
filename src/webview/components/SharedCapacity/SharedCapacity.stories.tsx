@@ -439,19 +439,19 @@ export const BandEditorBeyondLastSprint: Story = {
   },
 };
 
-/** Option B: the Days off… calendar of You, a range selected (Remove offered). */
+/** The Days off… calendar of You at rest. */
 export const CalendarSelected: Story = {
   args: {
     model: build(),
-    initialCalendar: { personId: "you", selected: 1 },
+    initialCalendar: { personId: "you" },
   },
 };
 
-/** The calendar with edits held: an added range (accent), a removed one (dashed), a drag across days. */
+/** The calendar with toggles held: a day inside Jan 11 – 15 (back to working) and a free day (now off). */
 export const CalendarEditsAndDrag: Story = {
   args: {
     model: build({ you: [XMAS, { start: "2027-01-21", end: "2027-01-22" }] }),
-    initialCalendar: { personId: "you", drag: { from: d("2027-01-26"), to: d("2027-01-28") } },
+    initialCalendar: { personId: "you", toggled: [d("2026-12-28"), d("2027-01-27")] },
   },
 };
 

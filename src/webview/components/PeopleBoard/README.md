@@ -9,6 +9,7 @@ The lanes of the Capacity planner's People layout (035), ported from the old `Pe
 ## Rules
 
 - A closed row shows two cards per cell and "+N more" (red with the days over when the cell is over); a click opens the whole row. Open rows get "Show less"; "Fold all" shows in the corner while any row is open.
+- A click on a header row (activity, person) folds or unfolds its lanes, load meters included (their hover cards still show; buttons and links keep their own action). The lanes open and close with a height animation (Motion, 200 ms, `overflow: clip` so the sticky labels keep working); a lane that opens or closes slides its top and height. Reduced motion: 100 ms.
 - `overlay` is the hook-in point of the arrows: it gets the board size and the box of every card by id, and its layer sits over the cards with the pointer going through.
 - The label sticks at the left. Tokens only: both themes with no extra rule. No level, activity or process name is fixed here.
 

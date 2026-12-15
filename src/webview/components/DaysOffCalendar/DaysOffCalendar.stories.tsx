@@ -31,8 +31,6 @@ const props = (list?: { start: string; end: string }[]) => {
     person: "You",
     span: "Dec 10 – Feb 19, all teams",
     months: calendarMonths({ from: m.from, to: m.to, today: m.today, bands }),
-    bands,
-    daysText: (b: { start: number; end: number }) => `${String(b.end - b.start)} days`,
   };
 };
 
@@ -50,17 +48,14 @@ type Story = StoryObj<typeof meta>;
 /** At rest: the days off read, Jan 11 – 15 in Team A only (a dot on each of its days). */
 export const Default: Story = { args: props() };
 
-/** A range selected: the footer names it, its problem, and offers Remove. */
-export const RangeSelected: Story = { args: { ...props(), initialSelected: 1 } };
-
-/** Edits held: Jan 21 – 22 added (accent), Jan 11 – 15 taken off (dashed). */
-export const EditsHeld: Story = {
-  args: props([XMAS, { start: "2027-01-21", end: "2027-01-22" }]),
+/** Toggles held: Jan 13 inside Jan 11 – 15 (back to a working day: dashed) and Jan 27 (now a day off: accent). */
+export const TogglesHeld: Story = {
+  args: { ...props(), initialToggled: [d("2027-01-13"), d("2027-01-27")] },
 };
 
-/** A drag across days in progress. */
-export const Dragging: Story = {
-  args: { ...props(), initialDrag: { from: d("2027-01-26"), to: d("2027-01-28") } },
+/** Days off and pending toggles over an edited list (accent where not applied, dashed where taken off). */
+export const EditsHeld: Story = {
+  args: props([XMAS, { start: "2027-01-21", end: "2027-01-22" }]),
 };
 
 /** A release of eight months: two show at a time, the arrows in the title page through them. */
@@ -71,7 +66,12 @@ export const LongRelease: Story = {
     return {
       ...p,
       span: "Dec 10 – Jul 9, all teams",
-      months: calendarMonths({ from: m.from, to: m.from + 210, today: m.today, bands: p.bands }),
+      months: calendarMonths({
+        from: m.from,
+        to: m.from + 210,
+        today: m.today,
+        bands: m.people.find((x) => x.id === "you")?.off ?? [],
+      }),
     };
   })(),
 };

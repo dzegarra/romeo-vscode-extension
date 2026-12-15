@@ -1,7 +1,7 @@
 // The write queue of the Members capacity view (051/FR-010, plan "Write queue (page)"). Pure: the timers are the
 // only effect. Pending edits are keyed `person|teamId|sprintId` (hours), `person|daysOff`, or by their own key
-// (join, leave: sent at once). Each key's timer restarts on every step; a key with a write in flight keeps its
-// next edit until the result.
+// (join, leave: sent at once). Days off wait for a pause (their timer restarts on every step); an hours edit is held
+// until `flush` (the pointer or focus leaves its bar); a key with a write in flight keeps its next edit until the result.
 import type { JoinEdit, LeaveEdit } from "../../core/planner/people/participation.ts";
 import type { Hours } from "../../core/planner/people/memberEdits.ts";
 import type { DayRange } from "../../core/team/daysOff.ts";
@@ -83,6 +83,13 @@ export class WriteQueue {
     );
   }
 
+  /** Holds the key's edit with no timer: it is written by `flush` (a bar's edit when the pointer or focus leaves it). */
+  hold(key: string, item: QueueItem): void {
+    this.pending.set(key, item);
+    this.stop(key);
+    this.due.delete(key);
+  }
+
   /** The key's edit is not an edit any more (back to what was read): nothing waits. In-flight writes stay. */
   cancel(key: string): void {
     this.stop(key);
@@ -90,13 +97,13 @@ export class WriteQueue {
     this.pending.delete(key);
   }
 
-  /** Writes what waits now: one key, or everything (view switch, pagehide, lock click). */
-  flush(key?: string): void {
-    for (const k of key === undefined
-      ? [...this.pending.keys()]
-      : this.pending.has(key)
-        ? [key]
-        : []) {
+  /** Writes what waits now: some keys, or everything (view switch, pagehide, lock click). */
+  flush(key?: string | readonly string[]): void {
+    const keys =
+      key === undefined
+        ? [...this.pending.keys()]
+        : (typeof key === "string" ? [key] : key).filter((k) => this.pending.has(k));
+    for (const k of keys) {
       this.stop(k);
       this.due.add(k);
     }
@@ -128,9 +135,21 @@ export class WriteQueue {
     return all;
   }
 
+  /** The keys that wait (not the ones in flight). */
+  waiting(): string[] {
+    return [...this.pending.keys()];
+  }
+
   /** Waiting or in flight. */
   keys(): Set<string> {
     const out = new Set(this.pending.keys());
+    for (const b of this.flying.values()) for (const k of b.keys) out.add(k);
+    return out;
+  }
+
+  /** Only the keys being written now (a message sent, no result yet): what shows as writing (FR-012). */
+  sending(): Set<string> {
+    const out = new Set<string>();
     for (const b of this.flying.values()) for (const k of b.keys) out.add(k);
     return out;
   }

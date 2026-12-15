@@ -1,9 +1,11 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react-sync";
 import { useMemo, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import type { Day } from "../../../core/planner/dates.ts";
 import { LABEL_W, TEAM_COL_W } from "../../../core/planner/geometry.ts";
 import { teamColour } from "../../../core/cards/teamInitials.ts";
 import { cx } from "../cx.ts";
+import { EASE } from "../../motion.tsx";
 import { useTeamEntry } from "../../teamPalette.tsx";
 import { Glyph } from "../icons.tsx";
 import { LaneLabel, type LaneLabelProps } from "../LaneLabel/LaneLabel.tsx";
@@ -397,6 +399,8 @@ export function PeopleBoard({
       }
     }
   }
+  const reduceMotion = useReducedMotion() ?? false;
+  const laneTransition = { duration: reduceMotion ? 0.1 : 0.2, ease: EASE };
   const mounted = (key: string): boolean => inView === undefined || inView.has(key);
   if (loading) return <PlannerSkeleton label={labels.loading} />;
   if (note) {
@@ -501,12 +505,9 @@ export function PeopleBoard({
         style={{ top: stickyTop, height: bandH, width }}
         {...(onToggle
           ? {
-              // A click anywhere in the row, except on the bars' own controls (hover cards) and buttons.
+              // A click anywhere in the row, the load meters included (they only show a hover card), except real buttons and links.
               onClick: (e: MouseEvent<HTMLDivElement>) => {
-                if (
-                  e.target instanceof Element &&
-                  e.target.closest('button:not([data-fold]), a, [data-tip], [role="meter"]')
-                )
+                if (e.target instanceof Element && e.target.closest("button:not([data-fold]), a"))
                   return;
                 onToggle();
               },
@@ -575,129 +576,148 @@ export function PeopleBoard({
     const origin = bandTop + bandH;
     const lanesH = placed.reduce((n, p) => n + p.h + GAP_LANES, 0);
     return (
-      <div className={s.lanes} style={{ height: lanesH }}>
-        {placed.map(({ lane, y: top, h, shown, more }) => {
-          if (!mounted(lane.key)) return null;
-          const toggles = lane.open || [...more.values()].some((count) => count > 0);
-          return (
-            <div
-              key={lane.key}
-              className={cx(
-                s.lane,
-                lane.pool && s.pool,
-                dragging?.drop?.lane === lane.key && (dragging.drop.refused ? s.dropNo : s.dropOk),
-              )}
-              style={{ top: top - origin, height: h }}
-              data-lane={lane.key}
-              data-open={lane.open || undefined}
-            >
-              <div className={s.labels}>
-                <LaneLabel
-                  {...lane.label}
-                  {...(toggles && onToggleRow
-                    ? {
-                        action: {
-                          text: lane.open ? labels.showLess : labels.showMore,
-                          onClick: () => onToggleRow(lane.key),
-                        },
-                      }
-                    : {})}
-                />
-              </div>
-              {lane.cells.map((cell) => {
-                const x = LABEL_W + (cell.x ?? cell.col * colW);
-                const cardW = (cell.w ?? colW) - 2 * GAP;
-                const cards = shown.get(cell.col) ?? [];
-                const hidden = more.get(cell.col) ?? 0;
-                const meterH = cell.meter ? METER_H + GAP : 0;
-                const over =
-                  cell.meter &&
-                  !cell.meter.past &&
-                  cell.meter.planned + (cell.meter.done ?? 0) > cell.meter.capacity;
-                return (
-                  <div key={cell.col}>
-                    <span
-                      className={cx(
-                        s.zone,
-                        dragging?.drop?.lane === lane.key &&
-                          dragging.drop.col === cell.col &&
-                          s.zoneOn,
-                      )}
-                      style={{ left: x, width: cell.w ?? colW }}
-                      data-cell={cell.col}
-                      aria-hidden="true"
-                    >
-                      {dragging?.drop?.lane === lane.key && dragging.drop.col === cell.col && (
-                        <span className={s.dropLabel} role="status">
-                          {dragging.drop.label}
-                        </span>
-                      )}
-                    </span>
-                    {cell.x !== undefined && cell.x > 0 && (
-                      <span className={s.divider} style={{ left: x }} aria-hidden="true" />
-                    )}
-                    {cell.meter && (
-                      <div className={s.meter} style={{ left: x + GAP, top: PAD, width: cardW }}>
-                        <LoadMeter model={cell.meter} />
-                      </div>
-                    )}
-                    {cards.map((model, index) => {
-                      const cardY = PAD + meterH + index * (ITEM_H + GAP);
-                      return (
-                        <div
-                          key={model.id}
-                          className={s.item}
-                          style={{ left: x + GAP, top: cardY, width: cardW }}
-                          data-flip={`item|${String(model.id)}`}
-                        >
-                          <PlanCardItem
-                            model={{
-                              ...model,
-                              width: cardW,
-                              ...(dragging?.id === model.id ? { dragging: true } : {}),
-                              ...(pending?.has(model.id)
-                                ? { pending: "move" as const, spinner: true }
-                                : {}),
-                            }}
-                            {...(onOpen ? { onOpen } : {})}
-                            {...(onSelect ? { onSelect } : {})}
-                            {...(onDragStart ? { onDragStart } : {})}
-                            {...(onEstimate ? { onEstimate } : {})}
-                            {...(renderEstimate
-                              ? { estimateEditor: renderEstimate(model.id) }
-                              : {})}
-                          />
-                        </div>
-                      );
-                    })}
-                    {hidden > 0 && (
-                      <div
-                        className={s.moreSlot}
-                        style={{
-                          left: x + GAP,
-                          top: PAD + meterH + cards.length * (ITEM_H + GAP),
-                        }}
-                      >
-                        <button
-                          type="button"
-                          className={cx(s.more, over && s.over)}
-                          title={labels.moreTip}
-                          onClick={() => onToggleRow?.(lane.key)}
-                        >
-                          {labels.more(
-                            hidden,
-                            over && cell.meter ? overText(cell.meter) : undefined,
-                          )}
-                        </button>
-                      </div>
-                    )}
+      <AnimatePresence initial={false} presenceAffectsLayout={false}>
+        {placed.length > 0 && (
+          <motion.div
+            key="lanes"
+            className={s.lanes}
+            initial={{ height: 0 }}
+            animate={{ height: lanesH }}
+            exit={{ height: 0 }}
+            transition={{ duration: reduceMotion ? 0.1 : 0.2, ease: EASE }}
+            // clip, not hidden: the sticky label column must keep its horizontal scroll parent
+            style={{ overflow: "clip" }}
+          >
+            {placed.map(({ lane, y: top, h, shown, more }) => {
+              if (!mounted(lane.key)) return null;
+              const toggles = lane.open || [...more.values()].some((count) => count > 0);
+              return (
+                <motion.div
+                  key={lane.key}
+                  className={cx(
+                    s.lane,
+                    lane.pool && s.pool,
+                    dragging?.drop?.lane === lane.key &&
+                      (dragging.drop.refused ? s.dropNo : s.dropOk),
+                  )}
+                  initial={false}
+                  animate={{ top: top - origin, height: h }}
+                  transition={laneTransition}
+                  data-lane={lane.key}
+                  data-open={lane.open || undefined}
+                >
+                  <div className={s.labels}>
+                    <LaneLabel
+                      {...lane.label}
+                      {...(toggles && onToggleRow
+                        ? {
+                            action: {
+                              text: lane.open ? labels.showLess : labels.showMore,
+                              onClick: () => onToggleRow(lane.key),
+                            },
+                          }
+                        : {})}
+                    />
                   </div>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
+                  {lane.cells.map((cell) => {
+                    const x = LABEL_W + (cell.x ?? cell.col * colW);
+                    const cardW = (cell.w ?? colW) - 2 * GAP;
+                    const cards = shown.get(cell.col) ?? [];
+                    const hidden = more.get(cell.col) ?? 0;
+                    const meterH = cell.meter ? METER_H + GAP : 0;
+                    const over =
+                      cell.meter &&
+                      !cell.meter.past &&
+                      cell.meter.planned + (cell.meter.done ?? 0) > cell.meter.capacity;
+                    return (
+                      <div key={cell.col}>
+                        <span
+                          className={cx(
+                            s.zone,
+                            dragging?.drop?.lane === lane.key &&
+                              dragging.drop.col === cell.col &&
+                              s.zoneOn,
+                          )}
+                          style={{ left: x, width: cell.w ?? colW }}
+                          data-cell={cell.col}
+                          aria-hidden="true"
+                        >
+                          {dragging?.drop?.lane === lane.key && dragging.drop.col === cell.col && (
+                            <span className={s.dropLabel} role="status">
+                              {dragging.drop.label}
+                            </span>
+                          )}
+                        </span>
+                        {cell.x !== undefined && cell.x > 0 && (
+                          <span className={s.divider} style={{ left: x }} aria-hidden="true" />
+                        )}
+                        {cell.meter && (
+                          <div
+                            className={s.meter}
+                            style={{ left: x + GAP, top: PAD, width: cardW }}
+                          >
+                            <LoadMeter model={cell.meter} />
+                          </div>
+                        )}
+                        {cards.map((model, index) => {
+                          const cardY = PAD + meterH + index * (ITEM_H + GAP);
+                          return (
+                            <div
+                              key={model.id}
+                              className={s.item}
+                              style={{ left: x + GAP, top: cardY, width: cardW }}
+                              data-flip={`item|${String(model.id)}`}
+                            >
+                              <PlanCardItem
+                                model={{
+                                  ...model,
+                                  width: cardW,
+                                  ...(dragging?.id === model.id ? { dragging: true } : {}),
+                                  ...(pending?.has(model.id)
+                                    ? { pending: "move" as const, spinner: true }
+                                    : {}),
+                                }}
+                                {...(onOpen ? { onOpen } : {})}
+                                {...(onSelect ? { onSelect } : {})}
+                                {...(onDragStart ? { onDragStart } : {})}
+                                {...(onEstimate ? { onEstimate } : {})}
+                                {...(renderEstimate
+                                  ? { estimateEditor: renderEstimate(model.id) }
+                                  : {})}
+                              />
+                            </div>
+                          );
+                        })}
+                        {hidden > 0 && (
+                          <div
+                            className={s.moreSlot}
+                            style={{
+                              left: x + GAP,
+                              top: PAD + meterH + cards.length * (ITEM_H + GAP),
+                            }}
+                          >
+                            <button
+                              type="button"
+                              className={cx(s.more, over && s.over)}
+                              title={labels.moreTip}
+                              onClick={() => onToggleRow?.(lane.key)}
+                            >
+                              {labels.more(
+                                hidden,
+                                over && cell.meter ? overText(cell.meter) : undefined,
+                              )}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </motion.div>
+              );
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
     );
   };
   // A section (a team, By team) holds the groups after it, so its header stays on top while they scroll.

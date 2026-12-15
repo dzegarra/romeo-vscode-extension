@@ -550,7 +550,10 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
           tabIndex={0}
           aria-label="Capacity planner board"
         >
-          {members ? (
+          {members && shared.state === "reading" ? (
+            // The same skeleton as By team and By person while the capacities are read.
+            <PeopleBoard columns={[]} groups={[]} labels={PEOPLE_LABELS} loading />
+          ) : members ? (
             <SharedCapacity
               state={shared.state}
               {...(shared.model ? { model: shared.model } : {})}
@@ -563,9 +566,9 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               onLeave={shared.leave}
               onJoin={shared.join}
               // T023, T024: days off are edited on the person's row; nothing is written before Apply.
-              onAddDaysOff={shared.addDaysOff}
               onChangeDaysOff={shared.changeDaysOff}
               onRemoveDaysOff={shared.removeDaysOff}
+              onToggleDaysOff={shared.toggleDaysOff}
               {...(saved.labelWidth ? { labelWidth: saved.labelWidth } : {})}
               onLabelWidth={(labelWidth) => setSaved({ labelWidth })}
             />

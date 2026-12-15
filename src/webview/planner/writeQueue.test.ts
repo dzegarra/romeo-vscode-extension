@@ -31,7 +31,38 @@ afterEach(() => {
 });
 
 describe("WriteQueue", () => {
-  it("writes 1.5 s after the last step: the steps of one pause are one write", () => {
+  it("holds an hours edit with no timer until flush: the steps of one visit are one write", () => {
+    q.hold(K, hours(1));
+    q.hold(K, hours(2));
+    vi.advanceTimersByTime(WRITE_DELAY_MS * 5);
+    expect(sent).toHaveLength(0);
+    expect(q.waiting()).toEqual([K]);
+    expect(q.sending().size).toBe(0);
+    q.flush([K]);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.items).toEqual([hours(2)]);
+  });
+
+  it("a held key in flight sends its next edit after the result", () => {
+    q.hold(K, hours(1));
+    q.flush([K]);
+    q.hold(K, hours(2));
+    q.flush([K]);
+    expect(sent).toHaveLength(1);
+    q.settle(1);
+    expect(sent.map((b) => b.items)).toEqual([[hours(1)], [hours(2)]]);
+  });
+
+  it("flush of several keys is one message", () => {
+    const k2 = writeKey("ana", "t", "s2");
+    q.hold(K, hours(1));
+    q.hold(k2, hours(1, "ana", "s2"));
+    q.flush(q.waiting());
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.keys).toEqual([K, k2]);
+  });
+
+  it("days off: written 1.5 s after the last step: the steps of one pause are one write", () => {
     q.put(K, hours(1));
     vi.advanceTimersByTime(1000);
     q.put(K, hours(2));
@@ -117,6 +148,7 @@ describe("WriteQueue", () => {
     q.put("x|daysOff", { kind: "daysOff", personId: "x", ranges: [] });
     expect([...q.keys()].sort()).toEqual([K, "x|daysOff"].sort());
     expect(q.inFlight(K)).toBe(true);
+    expect([...q.sending()]).toEqual([K]);
     expect(q.settle(99)).toBeUndefined();
     expect(q.settleAll()).toHaveLength(1);
     expect(q.inFlight(K)).toBe(false);

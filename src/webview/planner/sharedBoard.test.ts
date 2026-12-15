@@ -6,6 +6,7 @@ import {
   buildSharedModel,
   checkDaysOff,
   removeDaysOff,
+  toggleDaysOff,
   withMembership,
 } from "./sharedBoard.ts";
 import {
@@ -367,5 +368,41 @@ describe("join and leave (FR-018)", () => {
     expect(at("42")["u2"]).toBeDefined();
     expect(at("43")["u2"]).toBeUndefined();
     expect(at("44")["u2"]).toBeUndefined();
+  });
+});
+
+describe("toggleDaysOff", () => {
+  const list = [{ start: "2027-01-11", end: "2027-01-15" }];
+  it("changes nothing with no toggles", () => {
+    expect(toggleDaysOff(list, [])).toEqual(list);
+  });
+  it("splits a range at a day inside it", () => {
+    expect(toggleDaysOff(list, ["2027-01-13"])).toEqual([
+      { start: "2027-01-11", end: "2027-01-12" },
+      { start: "2027-01-14", end: "2027-01-15" },
+    ]);
+  });
+  it("shrinks a range at its first or last day", () => {
+    expect(toggleDaysOff(list, ["2027-01-11", "2027-01-15"])).toEqual([
+      { start: "2027-01-12", end: "2027-01-14" },
+    ]);
+  });
+  it("extends a range with a free day next to it, and adds a lone one", () => {
+    expect(toggleDaysOff(list, ["2027-01-16", "2027-01-20"])).toEqual([
+      { start: "2027-01-11", end: "2027-01-16" },
+      { start: "2027-01-20", end: "2027-01-20" },
+    ]);
+  });
+  it("joins two ranges when the day between is toggled on", () => {
+    const two = [
+      { start: "2027-01-11", end: "2027-01-12" },
+      { start: "2027-01-14", end: "2027-01-15" },
+    ];
+    expect(toggleDaysOff(two, ["2027-01-13"])).toEqual(list);
+  });
+  it("removes a range when all its days are toggled", () => {
+    expect(
+      toggleDaysOff(list, ["2027-01-11", "2027-01-12", "2027-01-13", "2027-01-14", "2027-01-15"]),
+    ).toEqual([]);
   });
 });

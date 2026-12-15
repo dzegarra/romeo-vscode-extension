@@ -11,6 +11,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
   type Ref,
 } from "react";
 import type { Cadence } from "../../../core/planner/cadences.ts";
@@ -19,6 +20,8 @@ import { clampLabelWidth } from "../../../core/timeline/labelWidth.ts";
 import type { JoinEdit, LeaveEdit } from "../../../core/planner/people/participation.ts";
 import { workingDayList } from "../../../core/planner/people/memberEdits.ts";
 import { dayX, LABEL_W } from "../../../core/planner/geometry.ts";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react-sync";
+import { CHILD_GROUP } from "../../motion.tsx";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { DaysOffCalendar } from "../DaysOffCalendar/DaysOffCalendar.tsx";
@@ -101,6 +104,8 @@ export interface BarEdits {
   drag: (bar: BarAddress, left: string, right: string, steps: number, day?: Day) => number;
   /** The exact-hours card's Save: the whole list of the sprint (FR-008). */
   set?: (bar: BarAddress, hours: Record<string, number>) => void;
+  /** The pointer left the bar or the focus left it: its pending edit (and a repeat's, on the person's other sprints) is written now. */
+  flush?: (bar: BarAddress) => void;
   /** The sprints a repeat of `activities` (one for a step, two for a drag) on `day` would reach (FR-009). */
   preview?: (bar: BarAddress, activities: string[], day: Day) => RepeatPreview;
 }
@@ -145,18 +150,18 @@ export interface SharedCapacityProps {
   onLeave?: (edit: LeaveEdit) => void;
   /** Capacity saved on a sprint the person does not take part in: they join the team in that sprint only (045/FR-018). */
   onJoin?: (edit: JoinEdit) => void;
-  /** Days off, edited on the person's row (T023, T024): ISO dates, end inclusive. Nothing is written before Apply. */
-  onAddDaysOff?: (personId: string, range: DaysOffRange) => void;
   /** An end dragged or new dates typed: the range at `index` of the person's list. */
   onChangeDaysOff?: (personId: string, index: number, range: DaysOffRange) => void;
   onRemoveDaysOff?: (personId: string, index: number) => void;
+  /** The calendar's Save: the ISO days flipped (day off to working day, working day to day off). */
+  onToggleDaysOff?: (personId: string, days: string[]) => void;
   /** The width of the people column, px (T025): the screen keeps it while open; `onLabelWidth` tells the end of a drag. */
   labelWidth?: number;
   onLabelWidth?: (width: number) => void;
   /** A days-off band selected at first (stories): its handles and editor. */
   initialBand?: { personId: string; index: number };
   /** A person's calendar popover, open at first (stories), with a range selected or a drag in progress. */
-  initialCalendar?: { personId: string; selected?: number; drag?: { from: Day; to: Day } };
+  initialCalendar?: { personId: string; toggled?: Day[] };
   /** A team sprint's exact-hours card, open at first (stories). */
   initialExact?: BarAddress;
   /** The repeat shown at first (stories): the key is held over this activity on this day. */
@@ -371,6 +376,26 @@ function DayColumn({
   );
 }
 
+/** A person's team rows fold open and shut (only the height animates). Clipped while moving, never at rest: the exact-hours card hangs out of its row. */
+function LaneFold({ reduce, children }: { reduce: boolean; children: ReactNode }) {
+  const [moving, setMoving] = useState(false);
+  return (
+    <motion.div
+      variants={CHILD_GROUP}
+      initial="enter"
+      animate="open"
+      exit="exit"
+      custom={reduce}
+      onAnimationStart={() => setMoving(true)}
+      onAnimationComplete={(def) => def === "open" && setMoving(false)}
+      // clip, not hidden: a scroll container would break the sticky labels.
+      style={moving ? { overflow: "clip" } : undefined}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 /** A team sprint's bar in its lane: activities in proportion, a state, and an address for each piece (T031). */
 function SprintBarView({
   bar,
@@ -469,6 +494,10 @@ function SprintBarView({
       onPointerMove={(e) => {
         const lane = e.currentTarget.parentElement;
         if (lane) lastDay.current = dayAt(lane, e.clientX);
+      }}
+      onPointerLeave={() => edit?.flush?.(id)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) edit?.flush?.(id);
       }}
       {...address}
     >
@@ -801,9 +830,9 @@ function SharedCapacityBoard({
   initialHover,
   onLeave,
   onJoin,
-  onAddDaysOff,
   onChangeDaysOff,
   onRemoveDaysOff,
+  onToggleDaysOff,
   labelWidth,
   onLabelWidth,
   initialBand,
@@ -814,6 +843,7 @@ function SharedCapacityBoard({
   const time = model?.units?.time ?? unitsOf(undefined).time;
   const u = time.short;
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(initialOpen));
+  const reduceMotion = useReducedMotion() ?? false;
   const [hover, setHover] = useState<{ personId: string; day: Day } | undefined>(initialHover);
   const [band, setBand] = useState<BandSel | undefined>(initialBand);
   const [bandDrag, setBandDrag] = useState<BandDrag | undefined>();
@@ -1261,19 +1291,15 @@ function SharedCapacityBoard({
                                   today: model.today,
                                   bands: person.off,
                                 })}
-                                bands={person.off}
-                                daysText={(b) => daysText(b.start, b.end - 1).split(" · ")[1] ?? ""}
                                 {...(initialCalendar?.personId === person.id &&
-                                initialCalendar.selected !== undefined
-                                  ? { initialSelected: initialCalendar.selected }
+                                initialCalendar.toggled
+                                  ? { initialToggled: initialCalendar.toggled }
                                   : {})}
-                                {...(initialCalendar?.personId === person.id && initialCalendar.drag
-                                  ? { initialDrag: initialCalendar.drag }
-                                  : {})}
-                                onAdd={(r) => onAddDaysOff?.(person.id, r)}
-                                onChange={(index, r) => onChangeDaysOff?.(person.id, index, r)}
-                                onRemove={(index) => onRemoveDaysOff?.(person.id, index)}
-                                onDone={() => setCalendar(undefined)}
+                                onSave={(days) => {
+                                  onToggleDaysOff?.(person.id, days);
+                                  setCalendar(undefined);
+                                }}
+                                onCancel={() => setCalendar(undefined)}
                               />
                             }
                           >
@@ -1411,120 +1437,129 @@ function SharedCapacityBoard({
                         )}
                     </div>
                   </div>
-                  {isOpen &&
-                    person.lanes.map((lane) => (
-                      <div key={lane.teamId} className={cx(s.row, s.lane)}>
-                        <div className={cx(s.lb, s.subLb)} title={lane.part?.teamOff}>
-                          <TeamBadge name={lane.team} />
-                          {lane.part?.teamOff && (
-                            <span className={s.teamOff}>{lane.part.teamOff}</span>
-                          )}
-                        </div>
-                        <div className={cx(s.dy, s.grid)}>
-                          {lane.bars.map((b) => (
-                            <SprintBarView
-                              key={b.sprintId}
-                              bar={b}
-                              personId={person.id}
-                              activities={model.activities}
-                              x={x}
-                              edit={bars}
-                              repeatKey={repeatKey}
-                              dayAt={dayAt}
-                              mark={view?.marks.get(
-                                barKey({
-                                  personId: person.id,
-                                  teamId: b.teamId,
-                                  sprintId: b.sprintId,
-                                }),
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <LaneFold key="lanes" reduce={reduceMotion}>
+                        {person.lanes.map((lane) => (
+                          <div key={lane.teamId} className={cx(s.row, s.lane)}>
+                            <div className={cx(s.lb, s.subLb)} title={lane.part?.teamOff}>
+                              <TeamBadge name={lane.team} />
+                              {lane.part?.teamOff && (
+                                <span className={s.teamOff}>{lane.part.teamOff}</span>
                               )}
-                              aim={setAim}
-                              onExact={setExact}
-                              locked={readOnly}
-                              write={
-                                writeStates?.[
-                                  writeKeyOf({
-                                    personId: person.id,
-                                    teamId: b.teamId,
-                                    sprintId: b.sprintId,
-                                  })
-                                ]
-                              }
-                              onRetry={onRetryWrite}
-                            />
-                          ))}
-                          {view &&
-                            view.aim.bar.personId === person.id &&
-                            view.aim.bar.teamId === lane.teamId && (
-                              <span
-                                className={s.readout}
-                                role="status"
-                                style={{
-                                  left: fit(x(view.aim.day) + 8, view.text.length * 7 + 24),
-                                }}
-                              >
-                                {view.text}
-                              </span>
-                            )}
-                          {exact?.personId === person.id &&
-                            exact.teamId === lane.teamId &&
-                            lane.bars.find((b) => b.sprintId === exact.sprintId) && (
-                              <ExactCard
-                                key={barKey(exact)}
-                                person={person}
-                                team={lane.team}
-                                bar={
-                                  lane.bars.find((b) => b.sprintId === exact.sprintId) as SprintBar
-                                }
-                                activities={model.activities}
-                                workingDays={model.workingDays}
-                                target={target}
-                                place={(cardW) =>
-                                  fit(
-                                    x(
-                                      lane.bars.find((b) => b.sprintId === exact.sprintId)?.start ??
-                                        0,
-                                    ),
-                                    cardW,
-                                  )
-                                }
-                                viewBottom={() =>
-                                  Math.min(
-                                    scroller?.getBoundingClientRect().bottom ?? Infinity,
-                                    window.innerHeight,
-                                  )
-                                }
-                                onCancel={() => setExact(undefined)}
-                                {...(onLeave &&
-                                !lane.bars.find((b) => b.sprintId === exact.sprintId)?.joins
-                                  ? {
-                                      onRemove: () => {
-                                        onLeave({
+                            </div>
+                            <div className={cx(s.dy, s.grid)}>
+                              {lane.bars.map((b) => (
+                                <SprintBarView
+                                  key={b.sprintId}
+                                  bar={b}
+                                  personId={person.id}
+                                  activities={model.activities}
+                                  x={x}
+                                  edit={bars}
+                                  repeatKey={repeatKey}
+                                  dayAt={dayAt}
+                                  mark={view?.marks.get(
+                                    barKey({
+                                      personId: person.id,
+                                      teamId: b.teamId,
+                                      sprintId: b.sprintId,
+                                    }),
+                                  )}
+                                  aim={setAim}
+                                  onExact={setExact}
+                                  locked={readOnly}
+                                  write={
+                                    writeStates?.[
+                                      writeKeyOf({
+                                        personId: person.id,
+                                        teamId: b.teamId,
+                                        sprintId: b.sprintId,
+                                      })
+                                    ]
+                                  }
+                                  onRetry={onRetryWrite}
+                                />
+                              ))}
+                              {view &&
+                                view.aim.bar.personId === person.id &&
+                                view.aim.bar.teamId === lane.teamId && (
+                                  <span
+                                    className={s.readout}
+                                    role="status"
+                                    style={{
+                                      left: fit(x(view.aim.day) + 8, view.text.length * 7 + 24),
+                                    }}
+                                  >
+                                    {view.text}
+                                  </span>
+                                )}
+                              {exact?.personId === person.id &&
+                                exact.teamId === lane.teamId &&
+                                lane.bars.find((b) => b.sprintId === exact.sprintId) && (
+                                  <ExactCard
+                                    key={barKey(exact)}
+                                    person={person}
+                                    team={lane.team}
+                                    bar={
+                                      lane.bars.find(
+                                        (b) => b.sprintId === exact.sprintId,
+                                      ) as SprintBar
+                                    }
+                                    activities={model.activities}
+                                    workingDays={model.workingDays}
+                                    target={target}
+                                    place={(cardW) =>
+                                      fit(
+                                        x(
+                                          lane.bars.find((b) => b.sprintId === exact.sprintId)
+                                            ?.start ?? 0,
+                                        ),
+                                        cardW,
+                                      )
+                                    }
+                                    viewBottom={() =>
+                                      Math.min(
+                                        scroller?.getBoundingClientRect().bottom ?? Infinity,
+                                        window.innerHeight,
+                                      )
+                                    }
+                                    onCancel={() => setExact(undefined)}
+                                    {...(onLeave &&
+                                    !lane.bars.find((b) => b.sprintId === exact.sprintId)?.joins
+                                      ? {
+                                          onRemove: () => {
+                                            onLeave({
+                                              personId: person.id,
+                                              teamId: lane.part?.teamId ?? lane.teamId,
+                                              fromSprintId: exact.sprintId,
+                                              onlyThis: true,
+                                            });
+                                            setExact(undefined);
+                                          },
+                                        }
+                                      : {})}
+                                    onSave={(hours) => {
+                                      if (
+                                        lane.bars.find((b) => b.sprintId === exact.sprintId)?.joins
+                                      )
+                                        onJoin?.({
                                           personId: person.id,
                                           teamId: lane.part?.teamId ?? lane.teamId,
                                           fromSprintId: exact.sprintId,
                                           onlyThis: true,
                                         });
-                                        setExact(undefined);
-                                      },
-                                    }
-                                  : {})}
-                                onSave={(hours) => {
-                                  if (lane.bars.find((b) => b.sprintId === exact.sprintId)?.joins)
-                                    onJoin?.({
-                                      personId: person.id,
-                                      teamId: lane.part?.teamId ?? lane.teamId,
-                                      fromSprintId: exact.sprintId,
-                                      onlyThis: true,
-                                    });
-                                  bars?.set?.(exact, hours);
-                                  setExact(undefined);
-                                }}
-                              />
-                            )}
-                        </div>
-                      </div>
-                    ))}
+                                      bars?.set?.(exact, hours);
+                                      setExact(undefined);
+                                    }}
+                                  />
+                                )}
+                            </div>
+                          </div>
+                        ))}
+                      </LaneFold>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })}
@@ -1798,8 +1833,6 @@ export function ExactCard({
           (hours ? total : bar.total),
       ),
     }));
-  /** Runs of days with the same total, cut at each week: "Jan 4 – 8 · 8 h ✓". */
-  const runs: { first: Day; last: Day; total: number; start: number }[] = [];
   /** The week index of each shown day: a small gap between weeks in the chart. */
   const weekOf: number[] = [];
   let week = -1;
@@ -1809,10 +1842,6 @@ export function ExactCard({
     if (monday !== lastMonday) week += 1;
     lastMonday = monday;
     weekOf.push(week);
-    const t = Math.round(d.total * 10) / 10;
-    const r = runs[runs.length - 1];
-    if (r && r.start === monday && r.total === t) r.last = d.day;
-    else runs.push({ first: d.day, last: d.day, total: t, start: monday });
   });
   /** The chart is as wide as the sprint's days (a step each, a small gap between weeks) plus the target label;
    * a long sprint widens the card past its usual 340 px. */
@@ -1915,18 +1944,6 @@ export function ExactCard({
               );
             })}
           </div>
-        </div>
-        <div className={s.dl2}>
-          {runs.map((w) => {
-            const diff = Math.round((w.total - target) * 10) / 10;
-            return (
-              <span key={w.first} className={diff > 0 ? s.so : diff < 0 ? s.su : undefined}>
-                {`${rangeText(w.first, w.last)} · ${hText(w.total)} ${u}${
-                  diff === 0 ? " ✓" : diff > 0 ? `, ${hText(diff)} over` : `, ${hText(-diff)} under`
-                }`}
-              </span>
-            );
-          })}
         </div>
       </div>
       <div className={s.ac}>

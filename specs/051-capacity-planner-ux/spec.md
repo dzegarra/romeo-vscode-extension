@@ -16,7 +16,7 @@ Builds on 035/FR-001 (layout, views), 035/FR-004 (meter); 045/FR-003, FR-006–F
 
 - Q: Green counts: when? → A: the total (done included) below a capacity above 0, 0 included; orange at exactly the capacity; red over it, in every view (owner, design round).
 - Q: Green counts: which meters? → A: By person, the person's row and their team lanes (the meters that turn red today).
-- Q: When is an edit written? → A: after a short pause on the edited team sprint (one gesture, one write, one group in Changes).
+- Q: When is an edit written? → A: when the pointer (or the focus) leaves the edited bar (one gesture, one write, one group in Changes).
 - Q: Do Members capacity edits need "Edit plan"? → A: yes, like card moves and estimates.
 - Q: Where does the sprint info of the team header row go (team sprint name, days left, people popup)? → A: the design round proposes it; the owner approves the board.
 
@@ -87,13 +87,13 @@ The lead changes hours, days off and who takes part in Members capacity, and eac
 
 **Why this priority**: the Apply step adds a preview and a confirmation to every small change, and edits get lost when the lead forgets to apply them.
 
-**Independent Test**: test org, Scrum, plan unlocked: wheel Juan's Development in Team A · Sprint 1 from 3 to 4 (2 notches): after the pause it is written once; Changes shows "Juan · Team A · Sprint 1: Development 3 → 4"; Undo writes 3 back and the bar shows 3. Lock the plan: the bars are read-only.
+**Independent Test**: test org, Scrum, plan unlocked: wheel Juan's Development in Team A · Sprint 1 from 3 to 4 (2 notches), then move the pointer off the bar: it is written once; Changes shows "Juan · Team A · Sprint 1: Development 3 → 4"; Undo writes 3 back and the bar shows 3. Lock the plan: the bars are read-only.
 
 **Acceptance Scenarios**:
 
 1. **Given** the value changed in Azure DevOps after the view read it, **When** the lead's edit is written, **Then** it is not written; the bar shows the value read and says so; Changes lists it as a conflict.
 2. **Given** a write fails, **Then** the bar keeps the edit marked "not saved" with Retry; the footer says why.
-3. **Given** an edit waiting for its pause, **When** the lead switches view or closes the planner, **Then** it is written at once.
+3. **Given** an edit not yet written (pointer still on the bar), **When** the lead switches view or closes the planner, **Then** it is written at once.
 
 ### Edge Cases
 
@@ -111,7 +111,7 @@ The lead changes hours, days off and who takes part in Members capacity, and eac
 
 **Folding (US1, US2)**
 
-- **FR-001**: By team, each activity group's header row (the "No activity" group included) folds and unfolds with a click anywhere in the row (not on its bars' own controls) or Enter/Space on its label. Folded: its person and pool lanes hide; the header row, its name, its counts and its bars stay.
+- **FR-001**: By team, each activity group's header row (the "No activity" group included) folds and unfolds with a click anywhere in the row (its bars included; not its buttons or links) or Enter/Space on its label; the lanes open and close with a height animation (in all three views). Folded: its person and pool lanes hide; the header row, its name, its counts and its bars stay.
 - **FR-002**: By person, each person's row folds and unfolds the same way (a click anywhere in the row). Folded: their team lanes hide; their row and its meters stay. The Unassigned section keeps its own Show/Hide (035).
 - **FR-003**: Folds are remembered per workspace on this computer, with the planner's other options such as the view switch (never in settings, 045 decision 3): By team, by team and activity; By person, by person. They survive closing the planner and restarting VS Code. Default: everything unfolded. Folding hides rows only: no number, meter or count changes, and no request.
 - **FR-004**: The existing "open row" (all cards of a lane, "Show less") and the corner's fold-all icon keep acting on cards only; they neither fold nor unfold groups.
@@ -132,9 +132,9 @@ The lead changes hours, days off and who takes part in Members capacity, and eac
 **Immediate writes (US6)** (owner, 2026-12-14; replaces 045's preview-and-confirm, decision 1)
 
 - **FR-009**: Every Members capacity edit is written without Apply: activity hours (drag, wheel, keys, exact-hours card, 045/FR-006–FR-009), days off (045/FR-012), Add to a sprint (this sprint only or from this sprint on) and Leave… (045/FR-018). A day off missing in some of a person's teams (045/FR-011) gets a **Copy to the other teams** action on its warning, written at once. The Apply and Discard buttons, the header's pending-Apply action and the Apply preview dialog go.
-- **FR-010**: **When**: an edit is written 1.5 s after the last step on the same Team Sprint capacity and person; the exact-hours card's edits when it closes with Done ("Undo my edits here" and Esc write nothing). A pending edit is written at once when the view switches, the planner closes or the page hides. The steps of one pause make one write.
+- **FR-010**: **When**: an activity-hours edit is written when the pointer or the focus leaves the bar, with the person's other pending hours edits (a Ctrl repeat); a days-off edit 1.5 s after the last step; the exact-hours card's edits when it closes with Done ("Undo my edits here" and Esc write nothing). A pending edit is written at once when the view switches, the planner closes or the page hides. The steps made on one bar before leaving it make one write.
 - **FR-011**: **How**: as 045/FR-014: per Team Sprint capacity and person, a fresh read, then one write with the full activity list and days off. If the person's values read differ from those the edit started from, it is not written (constitution III): the bar takes the value read and shows "Changed in Azure DevOps meanwhile". The Take/Keep choice goes.
-- **FR-012**: **States of an edited bar**: writing (the bar's animated border; no mark), written (the border goes), not saved (an error mark, its reason on hover, Retry; a Refresh drops the edit), conflict (FR-011). The footer shows "Writing capacity…" while a write runs.
+- **FR-012**: **States of an edited bar**: writing (the bar's animated border, only while its write is sent and not answered, not while the edit waits on the bar; no mark), written (the border goes), not saved (an error mark, its reason on hover, Retry; a Refresh drops the edit), conflict (FR-011). The footer shows "Writing capacity…" while a write runs.
 - **FR-013**: **Lock**: Members capacity edits need "Edit plan" (the planner lock, as card moves and estimates). Locked: every bar is read-only (it keeps its colour, unlike a past bar), Add, Leave…, days-off editing and Copy are disabled with "Click Edit plan to change capacity" on hover; the wheel scrolls the page.
 - **FR-014**: **Changes**: the Capacity planner header has the Release planner's **Changes** button (all three views), shown once the release has a group, opening `ChangeLogPanel` with the planner's change log of the release (capacity groups and the planner's other writes, 032/FR-014, kept 30 days). One write (FR-010) is one group, titled by the person, team and sprint, with its "old → new" lines ("Development: 3 → 3.5", no work item id); a repeated step (045/FR-009) or a days-off range crossing several sprints is one group. Undo works as 045/FR-015 (same conflict test, needs "Edit plan"); after it, the view shows the restored values without a full reload.
 

@@ -527,6 +527,41 @@ export function addDaysOff(list: readonly DayRange[], range: DayRange): DayRange
   return mergeRanges([...list, range]);
 }
 
+/**
+ * A person's days-off list with the given days flipped: a day off becomes a working day and the other way round.
+ * Contiguous calendar days (end inclusive) are rebuilt into ranges in date order.
+ */
+export function toggleDaysOff(list: readonly DayRange[], days: readonly string[]): DayRange[] {
+  const set = new Set<Day>();
+  for (const r of list) {
+    const a = parseDay(r.start);
+    const b = parseDay(r.end);
+    if (a === undefined || b === undefined) continue;
+    for (let x = a; x <= b; x++) set.add(x);
+  }
+  for (const iso of new Set(days)) {
+    const x = parseDay(iso);
+    if (x === undefined) continue;
+    if (set.has(x)) set.delete(x);
+    else set.add(x);
+  }
+  const sorted = [...set].sort((a, b) => a - b);
+  const out: DayRange[] = [];
+  let from: Day | undefined;
+  let prev: Day | undefined;
+  for (const x of sorted) {
+    if (from !== undefined && prev !== undefined && x !== prev + 1) {
+      out.push({ start: dayToIso(from), end: dayToIso(prev) });
+      from = undefined;
+    }
+    from ??= x;
+    prev = x;
+  }
+  if (from !== undefined && prev !== undefined)
+    out.push({ start: dayToIso(from), end: dayToIso(prev) });
+  return out;
+}
+
 /** A person's days-off list with the range at `index` replaced (touching ranges merge). */
 export function changeDaysOff(
   list: readonly DayRange[],

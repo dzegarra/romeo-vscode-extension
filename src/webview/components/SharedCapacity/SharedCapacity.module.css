@@ -140,8 +140,8 @@
   bottom: 0;
   left: var(--label-width);
   width: var(--days-width);
-  /* Over the bars and the sticky labels and headers (5, 6); only the popovers and menus (8) are above */
-  z-index: 7;
+  /* Over the bars (3); under the sticky names (5) and headers (6): today passes under the pinned column */
+  z-index: 4;
   pointer-events: none;
 }
 .past {
@@ -959,11 +959,6 @@
   left: 0;
   height: calc(min(var(--t) - var(--target), var(--target) / 2) * var(--hs));
   background: var(--danger);
-}
-.dl2 {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
 }
 .ac {
   display: flex;

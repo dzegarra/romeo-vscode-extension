@@ -39,7 +39,7 @@ import type {
 } from "../plannerProtocol.ts";
 import type { SharedBase } from "../../core/planner/people/sharedWrite.ts";
 import {
-  addDaysOff,
+  toggleDaysOff,
   buildSharedModel,
   changeDaysOff,
   checkDaysOff,
@@ -82,14 +82,14 @@ export interface SharedCapacityState {
   /** `reading` until the host's `sharedData` arrives; `error` when the read failed. */
   state: "reading" | "ready" | "empty" | "error";
   model: SharedModel | undefined;
-  /** Add a range to a person's days off (written after a pause, FR-010). */
-  addDaysOff: (personId: string, range: DayRange) => void;
   /** Replaces the range at `index` of the person's list (an end dragged, new dates typed). */
   changeDaysOff: (personId: string, index: number, range: DayRange) => void;
   removeDaysOff: (personId: string, index: number) => void;
+  /** Flips the given days (ISO) of the person: days off become working days and the other way round; one write. */
+  toggleDaysOff: (personId: string, days: string[]) => void;
   /** What the adding row says about typed dates: end before start, parts beyond a team's last sprint. */
   checkDaysOff: (personId: string, range: DayRange) => { error?: string; beyond: string[] };
-  /** The hours typed on the bars (FR-006, FR-007): shown at once, written 1.5 s after the last step. */
+  /** The hours typed on the bars (FR-006, FR-007): shown at once, written when the pointer or the focus leaves the bar. */
   bars: BarEdits;
   /** The join and leave edits sent and not yet answered (the people popups show them meanwhile). */
   membership: MembershipEdits;
@@ -226,8 +226,9 @@ export function useSharedCapacity(input: {
     });
   }
   const q = queue.current;
+  // Writing shows only while a write is in flight: an edit held on its bar or waiting for its pause is not yet written.
   function syncBusy(): void {
-    setBusyKeys(q.keys());
+    setBusyKeys(q.sending());
   }
 
   // The page may start on this view (a hidden panel is not retained: its page starts again when shown and restores the
@@ -356,7 +357,7 @@ export function useSharedCapacity(input: {
       ...cur,
       [bar.personId]: { ...cur[bar.personId], [key]: next },
     });
-    q.put(wk, {
+    q.hold(wk, {
       kind: "hours",
       personId: bar.personId,
       teamId: bar.teamId,
@@ -434,6 +435,12 @@ export function useSharedCapacity(input: {
     set: (bar, next) => {
       setBar(bar, next);
       q.flush(writeKey(bar.personId, bar.teamId, bar.sprintId));
+      syncBusy();
+    },
+    // The pointer or the focus left the bar: its edit and a repeat's (the person's other sprints) go now.
+    flush: (bar) => {
+      const prefix = `${bar.personId}|`;
+      q.flush(q.waiting().filter((k) => k.startsWith(prefix) && !k.endsWith("|daysOff")));
       syncBusy();
     },
     preview,
@@ -518,7 +525,7 @@ export function useSharedCapacity(input: {
       });
       const message = m.failed[0]?.message;
       setWriteError(message);
-      setBusyKeys(q.keys());
+      syncBusy();
     },
     [q, putOff],
   );
@@ -596,12 +603,12 @@ export function useSharedCapacity(input: {
     q.put(daysOffKey(personId), { kind: "daysOff", personId, ranges: list });
     syncBusy();
   };
-  const addOff: SharedCapacityState["addDaysOff"] = (personId, range) =>
-    setOff(personId, addDaysOff(listOf(personId), range));
   const changeOff: SharedCapacityState["changeDaysOff"] = (personId, index, range) =>
     setOff(personId, changeDaysOff(listOf(personId), index, range));
   const removeOff: SharedCapacityState["removeDaysOff"] = (personId, index) =>
     setOff(personId, removeDaysOff(listOf(personId), index));
+  const toggleOff: SharedCapacityState["toggleDaysOff"] = (personId, days) =>
+    setOff(personId, toggleDaysOff(listOf(personId), days));
   const checkOff: SharedCapacityState["checkDaysOff"] = (personId, range) =>
     data ? checkDaysOff(data, personId, range) : { beyond: [] };
 
@@ -668,9 +675,9 @@ export function useSharedCapacity(input: {
       setMembership((cur) => withLeave(cur, edit));
       sendEdit({ kind: "leave", edit });
     },
-    addDaysOff: addOff,
     changeDaysOff: changeOff,
     removeDaysOff: removeOff,
+    toggleDaysOff: toggleOff,
     checkDaysOff: checkOff,
     writeStates,
     writing: busyKeys.size > 0,
