@@ -2671,7 +2671,9 @@
       }
     ]
   },
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "extensionDependencies": [],
   "icon": "media/icon.png",
   "galleryBanner": {
