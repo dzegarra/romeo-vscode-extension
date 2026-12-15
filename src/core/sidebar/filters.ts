@@ -12,7 +12,7 @@ import { comparePriority } from "./sort";
 // Search and filters of the Work tab (010 story 4, data-model.md FilterSet). Pure: the host runs
 // it, so the Work count and the list agree. Values come from what the list holds, in process
 // order, never from names written here (constitution I, FR-020). Task rows inside a card are
-// never filtered.
+// never filtered; a card assigned to someone else goes with the types of my rows in it.
 
 export interface FilterInput {
   list: MyWorkList;
@@ -183,15 +183,29 @@ export function applyFilters(input: FilterInput): FilterResult {
   let anyPredecessor = false;
   const bump = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1);
 
-  for (const c of cards) {
-    const level = LEVEL_ORDER.indexOf(c.level);
-    const typeKey = c.type.toLowerCase();
-    const known = types.get(typeKey);
-    types.set(typeKey, {
+  const addType = (name: string, level: number) => {
+    const key = name.toLowerCase();
+    const known = types.get(key);
+    types.set(key, {
       level: known ? Math.min(level, known.level) : level,
-      name: known && known.level <= level ? known.name : c.type,
+      name: known && known.level <= level ? known.name : name,
       count: (known?.count ?? 0) + 1,
     });
+  };
+
+  for (const c of cards) {
+    const typeKey = c.type.toLowerCase();
+    addType(c.type, LEVEL_ORDER.indexOf(c.level));
+    // A card assigned to someone else is listed for my rows inside it: their types count too, and
+    // hiding every one of them hides the card.
+    const myRowTypes = c.notAssignedToMe
+      ? [...new Set(c.rows.filter((r) => r.mine).map((r) => r.type.toLowerCase()))]
+      : [];
+    for (const t of myRowTypes)
+      addType(c.rows.find((r) => r.type.toLowerCase() === t)!.type, LEVEL_ORDER.indexOf("task"));
+    const typeHidden =
+      hiddenTypes.has(typeKey) ||
+      (myRowTypes.length > 0 && myRowTypes.every((t) => hiddenTypes.has(t)));
     const stateValue = stateValueOf(c);
     const stateKey = stateValue.toLowerCase();
     const knownState = states.get(stateKey);
@@ -224,7 +238,7 @@ export function applyFilters(input: FilterInput): FilterResult {
     const exempt =
       workingOn || (alerted && (input.alerts?.alwaysShow || input.alerts?.only) === true);
     const hidden =
-      hiddenTypes.has(typeKey) ||
+      typeHidden ||
       (!exempt &&
         (hiddenStates.has(stateKey) ||
           (pr !== undefined && hiddenPr.has(pr)) ||

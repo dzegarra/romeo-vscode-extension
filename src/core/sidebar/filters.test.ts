@@ -185,6 +185,22 @@ describe("applyFilters: hiding values", () => {
     expect(passing("scrum", { filters: hide({ hiddenTypes: ["Bug"] }) })).toEqual([24, 28, 31]);
   });
 
+  it("a card assigned to someone else, listed for my rows, goes with their type", () => {
+    // Scrum #24 becomes someone else's: it is listed for my task rows inside it.
+    const list = mapCards(listOf("scrum"), (c) =>
+      c.id === 24
+        ? { ...c, notAssignedToMe: true, rows: c.rows.map((r) => ({ ...r, mine: true })) }
+        : c,
+    );
+    const rowType = cardsOf(list).find((c) => c.id === 24)!.rows[0]!.type;
+    const r = applyFilters({ ...input("scrum"), list, filters: hide({ hiddenTypes: [rowType] }) });
+    expect(r.passing.has(24)).toBe(false);
+    expect(r.panel.groups.type.find((v) => v.value === rowType)?.hidden).toBe(true);
+    // My own card stays, whatever the type of its rows.
+    const mine = applyFilters(input("scrum", { filters: hide({ hiddenTypes: [rowType] }) }));
+    expect(mine.passing.has(24)).toBe(true);
+  });
+
   it("the badge counts only hidden values some card has (Edge Cases)", () => {
     const r = applyFilters(
       input("basic", {
