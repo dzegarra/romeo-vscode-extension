@@ -50,6 +50,7 @@ import {
   type OffBand,
   type PersonRow,
   type SharedModel,
+  type Segment,
   type SprintBar,
 } from "./model.ts";
 import {
@@ -130,7 +131,7 @@ const barKey = (b: BarAddress): string => `${b.personId}/${b.teamId}/${b.sprintI
 export interface SharedCapacityProps {
   /** Edits on the bars (T031); without it the bars are read-only. */
   bars?: BarEdits;
-  /** The plan is locked (no Edit plan): bars take no edit, Add capacity… and Days off… are hidden, Copy is disabled (051/FR-013). */
+  /** The plan is locked (no Edit plan): bars take no edit, Set capacity… and Days off… are hidden, Copy is disabled (051/FR-013). */
   readOnly?: boolean;
   /** The write state of a bar (`person|teamId|sprintId`) or a person's days off (`person|daysOff`); none: written (051/FR-012). */
   writeStates?: Readonly<Record<string, WriteState>>;
@@ -523,7 +524,7 @@ function SprintBarView({
                 onExact(id);
               }}
             >
-              Add capacity…
+              Set capacity…
             </span>
           ))
         : bar.segments.map((g, i) => {
@@ -1486,6 +1487,12 @@ function SharedCapacityBoard({
                                         (b) => b.sprintId === exact.sprintId,
                                       ) as SprintBar
                                     }
+                                    prefill={prefillOf(
+                                      lane.bars,
+                                      lane.bars.find(
+                                        (b) => b.sprintId === exact.sprintId,
+                                      ) as SprintBar,
+                                    )}
                                     activities={model.activities}
                                     workingDays={model.workingDays}
                                     target={target}
@@ -1754,6 +1761,14 @@ const DAY_STEP = 14;
 const LABEL_ROOM = 26;
 const EXACT_CHROME = 2 * 12 + 2 + 2 * 8;
 
+/** What an empty bar's card starts from: the hours of the person's latest earlier sprint in the lane that has some. */
+export const prefillOf = (lane: readonly SprintBar[], bar: SprintBar): Segment[] | undefined =>
+  bar.empty
+    ? lane
+        .filter((b) => b.start < bar.start && b.segments.some((g) => g.hours > 0))
+        .sort((a, b) => b.start - a.start)[0]?.segments
+    : undefined;
+
 /**
  * The exact-hours card of a team sprint's bar (045/FR-008): every activity as a small field (typing adds it, empty or
  * 0 takes it out), the change against what the bar had, and the person's days of the sprint across all teams.
@@ -1764,6 +1779,7 @@ export function ExactCard({
   person,
   team,
   bar,
+  prefill,
   activities,
   workingDays,
   target,
@@ -1776,6 +1792,8 @@ export function ExactCard({
   person: PersonRow;
   team: string;
   bar: SprintBar;
+  /** An empty bar's fields start from these hours (the previous sprint's); Save still writes them. */
+  prefill?: readonly Segment[] | undefined;
   activities: readonly ActivityInfo[];
   workingDays: readonly string[] | undefined;
   target: number;
@@ -1792,13 +1810,16 @@ export function ExactCard({
   const was = (key: string): number => bar.segments.find((g) => g.key === key)?.hours ?? 0;
   const fields = [
     ...activities.map((a) => ({ key: a.key, label: a.label })),
-    ...bar.segments
+    ...[...bar.segments, ...(prefill ?? [])]
+      .filter((g, i, all) => all.findIndex((o) => o.key === g.key) === i)
       .filter((g) => !activities.some((a) => a.key === g.key))
       .map((g) => ({ key: g.key, label: infoOf(activities, g.key).label })),
   ];
-  // The fields start from what the bar has when the card opens.
+  // The fields start from what the bar has when the card opens; an empty bar's from the previous sprint's.
+  const start = (key: string): number =>
+    prefill ? (prefill.find((g) => g.key === key)?.hours ?? 0) : was(key);
   const opened = (): Record<string, string> =>
-    Object.fromEntries(fields.map((f) => [f.key, was(f.key) > 0 ? hText(was(f.key)) : ""]));
+    Object.fromEntries(fields.map((f) => [f.key, start(f.key) > 0 ? hText(start(f.key)) : ""]));
   const [texts, setTexts] = useState<Record<string, string>>(opened);
   const title = useId();
   const rows: ExactRow[] = fields.map((f) => ({

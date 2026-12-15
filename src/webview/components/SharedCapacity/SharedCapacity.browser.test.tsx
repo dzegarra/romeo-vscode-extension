@@ -280,7 +280,7 @@ describe("fit at the default width", () => {
   });
 });
 
-describe("Add capacity… on a sprint the person skips (FR-018)", () => {
+describe("Set capacity… on a sprint the person skips (FR-018)", () => {
   it("is a quiet link; saving joins the person in that sprint only, with the capacity in the same edit", async () => {
     const onJoin = vi.fn();
     const bars: BarEdits = {
@@ -301,7 +301,7 @@ describe("Add capacity… on a sprint the person skips (FR-018)", () => {
     );
     const skipped = host.querySelector<HTMLElement>('[title="Sprint 45 · not taking part"]')!;
     const link = skipped.querySelector<HTMLElement>('[role="button"]')!;
-    expect(link.textContent).toBe("Add capacity…");
+    expect(link.textContent).toBe("Set capacity…");
     expect(getComputedStyle(link).cursor).toBe("pointer");
     expect(skipped.querySelector("button")).toBeNull();
     act(() => link.click());
@@ -315,6 +315,34 @@ describe("Add capacity… on a sprint the person skips (FR-018)", () => {
     );
     // A separate hours write would race the join and write nothing.
     expect(bars.set).not.toHaveBeenCalled();
+  });
+
+  it("the card starts from the previous sprint's hours; Save writes them as they are", () => {
+    const onJoin = vi.fn();
+    const bars: BarEdits = {
+      step: vi.fn(),
+      remove: vi.fn(),
+      drag: vi.fn(),
+      set: vi.fn(),
+      preview: vi.fn(() => ({ targets: [], skipped: [] })),
+    };
+    host = document.createElement("div");
+    host.style.width = "920px";
+    document.body.append(host);
+    root = createRoot(host);
+    act(() =>
+      root!.render(
+        <SharedCapacity model={model} bars={bars} initialOpen={["u3"]} onJoin={onJoin} />,
+      ),
+    );
+    const skipped = host.querySelector<HTMLElement>('[title="Sprint 45 · not taking part"]')!;
+    act(() => skipped.querySelector<HTMLElement>('[role="button"]')!.click());
+    const card = host.querySelector<HTMLElement>('[role="dialog"]')!;
+    // Sprint 44 had Development 4 h.
+    const values = [...card.querySelectorAll("input")].map((i) => i.value).filter((v) => v);
+    expect(values).toEqual(["4"]);
+    act(() => [...card.querySelectorAll("button")].find((b) => b.textContent === "Save")!.click());
+    expect(onJoin).toHaveBeenCalledWith(expect.any(Object), { Development: 4 });
   });
 });
 

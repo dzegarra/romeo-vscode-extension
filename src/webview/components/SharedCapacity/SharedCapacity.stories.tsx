@@ -204,10 +204,10 @@ export const Overview: Story = { args: { model: build() } };
 /** Over the target (a red top, User 5 Jan 4 – 15) and cut above 1.5 x the target (red break, the total above, User 5 Jan 18 – 29). */
 export const OverAndCut: Story = { args: { model: build({}, SHARED_BUSY) } };
 
-/** A person opened: one lane per team, each team sprint a bar split by activity; a sprint with no capacity or not taken part in shows "Add capacity…". */
+/** A person opened: one lane per team, each team sprint a bar split by activity; a sprint with no capacity or not taken part in shows "Set capacity…". */
 export const LanesOpen: Story = { args: { model: build(), initialOpen: ["u2", "you"] } };
 
-/** User 3 skips Team A's Sprint 45: only a quiet "Add capacity…" link there (saving joins that sprint only). */
+/** User 3 skips Team A's Sprint 45: only a quiet "Set capacity…" link there (saving joins that sprint only). */
 const ADD_BARS: BarEdits = {
   step: () => {},
   remove: () => {},
@@ -653,7 +653,7 @@ const whenDrawn =
 
 const LOCK_OPEN = ["u2", "u3"];
 
-/** No Edit plan (051/FR-013): bars keep their colour and take no edit; "Add capacity…" and Days off… are hidden. */
+/** No Edit plan (051/FR-013): bars keep their colour and take no edit; "Set capacity…" and Days off… are hidden. */
 export const Locked: Story = {
   args: { model: build(), initialOpen: LOCK_OPEN, bars: ADD_BARS, readOnly: true },
   parameters: { frame: 700 },

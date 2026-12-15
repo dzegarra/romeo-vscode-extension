@@ -1075,7 +1075,7 @@
   }
 }
 
-/* A disabled "Add capacity…" (no Edit plan): in place, quiet, focusable, with the tooltip (051/FR-013) */
+/* A disabled "Set capacity…" (no Edit plan): in place, quiet, focusable, with the tooltip (051/FR-013) */
 .add[aria-disabled="true"] {
   color: var(--fg-subtle);
   cursor: default;

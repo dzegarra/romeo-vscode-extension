@@ -65,7 +65,7 @@ describe("buildSharedModel", () => {
 
   it("offers capacity on a sprint the person does not take part in: it joins that sprint (FR-018)", () => {
     const lane = person(model(), "u3").lanes.find((l) => l.teamId === "a");
-    // Sprint 45 is read without User 3: Add capacity… joins it; Sprint 46 has no read at all.
+    // Sprint 45 is read without User 3: Set capacity… joins it; Sprint 46 has no read at all.
     expect(lane?.bars.find((b) => b.sprintId === "45")).toMatchObject({
       empty: true,
       joins: true,
@@ -209,7 +209,7 @@ describe("buildSharedModel", () => {
       past: false,
       end: d("2026-12-19"),
     });
-    // Sprint 46 has no read capacity: "Add capacity…".
+    // Sprint 46 has no read capacity: "Set capacity…".
     expect(a?.bars[4]).toMatchObject({ empty: true, total: 0 });
   });
 

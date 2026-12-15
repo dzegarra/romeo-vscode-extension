@@ -58,7 +58,7 @@ export interface SprintBar {
   edited: boolean;
   /** Ended before today: faded, locked. */
   past: boolean;
-  /** No hours: "Add capacity…". */
+  /** No hours: "Set capacity…". */
   empty: boolean;
   /** The person does not take part in this sprint: saving capacity joins it, in this sprint only (FR-018). */
   joins?: boolean;
