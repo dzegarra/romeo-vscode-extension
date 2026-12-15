@@ -1535,3 +1535,106 @@ describe("the shared data layer (036/FR-012)", () => {
     expect(layer.collections.threads.size).toBe(0);
   });
 });
+
+describe("052 poll(covered) (FR-013, FR-015)", () => {
+  const keyOf = (p: PullRequestAnswer) => prKey(p.repository.id, p.pullRequestId);
+  const covered = new Set(mineActive.map(keyOf));
+  const reset = (calls: ReturnType<typeof setup>["calls"]) => {
+    calls.active = 0;
+    calls.completed = 0;
+    calls.byId.length = 0;
+    calls.evaluations.length = 0;
+    calls.threads.length = 0;
+    calls.iterations.length = 0;
+    calls.reviewed = 0;
+  };
+
+  it("before any refresh nothing is read", async () => {
+    const { store, calls } = setup();
+    expect(await store.poll(covered)).toBe(false);
+    expect(calls.active).toBe(0);
+  });
+
+  it("reads the list once and one thread request per covered PR; no evaluation, completed or reviewed read", async () => {
+    const { store, calls } = setup({}, true);
+    await store.refresh(input());
+    reset(calls);
+    expect(await store.poll(covered)).toBe(true);
+    expect(calls.active).toBe(1);
+    expect(calls.threads.sort((a, b) => a - b)).toEqual(
+      mineActive.map((p) => p.pullRequestId).sort((a, b) => a - b),
+    );
+    expect(calls.evaluations).toEqual([]);
+    expect(calls.completed).toBe(0);
+    expect(calls.reviewed).toBe(0);
+    expect(calls.byId).toEqual([]);
+  });
+
+  it("threads inside the poll age are not read again", async () => {
+    const { store, calls, tick } = setup({}, true);
+    await store.refresh(input());
+    reset(calls);
+    tick(5 * 60_000);
+    await store.poll(covered, 10 * 60_000);
+    expect(calls.threads).toEqual([]);
+    expect(calls.active).toBe(1);
+    tick(5 * 60_000);
+    await store.poll(covered, 10 * 60_000);
+    expect(calls.threads).toHaveLength(mineActive.length);
+  });
+
+  it("a PR outside the covered set gets no thread request", async () => {
+    const { store, calls } = setup({}, true);
+    await store.refresh(input());
+    reset(calls);
+    await store.poll(new Set());
+    expect(calls.threads).toEqual([]);
+    expect(calls.active).toBe(1);
+  });
+  it("evaluations are read only for my PRs whose policy key moved", async () => {
+    let n = 0;
+    const threads = vi.fn(
+      async () =>
+        Array.from({ length: n }, (_, i) => ({
+          id: i + 1,
+          status: "active",
+          comments: [{ commentType: "text" }],
+        })) as PullRequestThread[],
+    );
+    const s2 = setup({ threads }, true);
+    await s2.store.refresh(input());
+    reset(s2.calls);
+    await s2.store.poll(covered);
+    expect(s2.calls.evaluations).toEqual([]);
+    n = 2;
+    await s2.store.poll(covered);
+    expect(s2.calls.evaluations.sort((a, b) => a - b)).toEqual(
+      mineActive.map((p) => p.pullRequestId).sort((a, b) => a - b),
+    );
+  });
+
+  it("the completed read happens only when an active PR of mine left the list", async () => {
+    const { store, calls, setList } = setup({}, true);
+    await store.refresh(input());
+    reset(calls);
+    await store.poll(covered);
+    expect(calls.completed).toBe(0);
+    setList(active.filter((p) => p.pullRequestId !== mineActive[0]!.pullRequestId));
+    await store.poll(covered);
+    expect(calls.completed).toBe(1);
+  });
+
+  it("with the poll on, the tab visible no longer re-reads threads after the TTL", async () => {
+    const { store, calls, tick } = setup({ evaluations: async () => [] });
+    store.setPollActive(true);
+    await store.refresh({ ...input(), prsTabVisible: true });
+    calls.threads.length = 0;
+    tick(THREADS_TTL_MS);
+    await store.refresh({ ...input(), prsTabVisible: true });
+    expect(calls.threads).toEqual([]);
+    store.setPollActive(false);
+    tick(THREADS_TTL_MS);
+    await store.refresh({ ...input(), prsTabVisible: true });
+    expect(calls.threads).toHaveLength(mineActive.length);
+  });
+});

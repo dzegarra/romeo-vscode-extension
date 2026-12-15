@@ -43,6 +43,8 @@ export interface MenuViewContext {
   prNotes?: PrNoteSource;
   /** Whether a run is held for the PR (by key), from the CI already read; unset: not known. */
   hasRun?: (key: string) => boolean;
+  /** 052: the card of the PR holds events to dismiss. */
+  hasEvents?: (key: string) => boolean;
   /** 025: the work item has a broken team rule with a fix. */
   hasFix?: (id: number) => boolean;
   /** 029: a fill entry applies to the work item (its card's `fillFields` is not empty). */
@@ -113,7 +115,7 @@ export function workItemInput(
 export function pullRequestInput(
   p: PullRequestFact,
   review: boolean,
-  ctx: Pick<MenuViewContext, "onTimeline" | "hasRun" | "prNotes">,
+  ctx: Pick<MenuViewContext, "onTimeline" | "hasRun" | "hasEvents" | "prNotes">,
   all: readonly PullRequestFact[] = [],
 ): PullRequestMenuInput {
   const notes = ctx.prNotes ? prNotes(p, all, ctx.prNotes) : {};
@@ -133,12 +135,16 @@ export function pullRequestInput(
     },
     ...(ctx.onTimeline ? { onTimeline: p.workItemIds.some((id) => ctx.onTimeline?.has(id)) } : {}),
     ...(ctx.hasRun?.(p.key) ? { hasRun: true } : {}),
+    ...(ctx.hasEvents?.(p.key) ? { hasEvents: true } : {}),
   };
 }
 
 /** Every pull request 008 and 009 hold, once (mine first), for the views that draw them. */
 export function pullRequestInputs(
-  ctx: Pick<MenuViewContext, "pullRequests" | "reviews" | "onTimeline" | "hasRun" | "prNotes">,
+  ctx: Pick<
+    MenuViewContext,
+    "pullRequests" | "reviews" | "onTimeline" | "hasRun" | "hasEvents" | "prNotes"
+  >,
   only?: (p: PullRequestFact) => boolean,
 ): PullRequestMenuInput[] {
   const waiting = new Set(

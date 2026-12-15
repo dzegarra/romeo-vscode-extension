@@ -15,6 +15,7 @@ import { DUE_SOON_HOURS } from "../core/reviews/clock";
 import { DEFAULT_NAME_TEMPLATE } from "../core/branches/name";
 import type { ValueMaps } from "../core/naming/fill";
 import { parsePattern, type NamePattern } from "../core/naming/pattern";
+import { clearWhenOf, pollMinutesOf, type PrEventsSettings } from "../store/prEventsStore";
 import { refreshIntervals } from "../core/freshness/intervals";
 import { normalizeDetailsSettings } from "../core/details/settings";
 import type { DetailsSettings } from "../core/details/inputs";
@@ -248,6 +249,19 @@ export function boardVisibilityCheck(): boolean {
 export function refreshSettings(): { fastMs: number; slowMs: number } {
   const c = config();
   return refreshIntervals(c.get("refresh.intervalSeconds"), c.get("refresh.slowIntervalMinutes"));
+}
+
+/** 052 FR-002, FR-013: when the card notes clear and the poll's interval (0: off). */
+export function prEventsSettings(): PrEventsSettings {
+  const c = config();
+  return {
+    clearWhen: clearWhenOf(c.get("pullRequests.events.clearWhen")),
+    pollMinutes: pollMinutesOf(c.get("pullRequests.events.pollMinutes")),
+  };
+}
+
+export function affectsPrEvents(e: vscode.ConfigurationChangeEvent): boolean {
+  return e.affectsConfiguration(`${SECTION}.pullRequests.events`);
 }
 
 export function affectsRefresh(e: vscode.ConfigurationChangeEvent): boolean {

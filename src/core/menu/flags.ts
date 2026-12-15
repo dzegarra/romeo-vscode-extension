@@ -72,6 +72,8 @@ export interface PullRequestMenuInput {
   onTimeline?: boolean;
   /** A run is held for it (the CI already read): Open last CI run. */
   hasRun?: boolean;
+  /** 052: the card holds events to dismiss. */
+  hasEvents?: boolean;
 }
 
 export interface MenuFlagsInput {
@@ -184,6 +186,7 @@ export function pullRequestMenuFlags(input: PullRequestMenuInput, env: MenuEnvir
     canRetarget: state.retarget,
     onTimeline: input.onTimeline,
     hasRun: input.hasRun,
+    hasEvents: input.hasEvents,
     isCurrent: branch.isCurrent,
     canCheckout: branch.canCheckout,
     canOpenWorktree: branch.canOpenWorktree,

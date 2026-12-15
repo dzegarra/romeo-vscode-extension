@@ -2,7 +2,8 @@ import type { PolicyEvaluation, PullRequestAnswer, PullRequestThread } from "../
 import { descriptorOf } from "../avatars/descriptor";
 import type { WorkItemCard } from "../myWork/model";
 import type { PullRequestFact, PullRequestReviewer } from "../sidebar/inputs";
-import { approvalCompletes, myComments } from "../reviews/reviewNotes";
+import { approvalCompletes } from "../reviews/reviewNotes";
+import { myComments } from "./events";
 import { nextStep } from "./next";
 import { policyKey, type PolicyInputs } from "./refresh";
 import { prStatus } from "./status";

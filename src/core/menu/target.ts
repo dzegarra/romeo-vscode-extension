@@ -63,6 +63,8 @@ export const MENU_FLAGS = [
   "canLinkBranch",
   /** The PR has a CI run among the runs already read (017 US5; team work store, 0 requests). */
   "hasRun",
+  /** The PR has notes to dismiss (052). */
+  "hasEvents",
   // The pull request's state, for its menu (008 FR-004, 009).
   "prOpen",
   "prDraft",

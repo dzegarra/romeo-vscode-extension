@@ -196,6 +196,7 @@ import { LinkedItemsStore } from "./store/linkedItemsStore";
 import { SeenStore } from "./store/seenStore";
 import { BranchStore } from "./store/branchStore";
 import { PullRequestStore } from "./store/pullRequestStore";
+import { PrEventsStore } from "./store/prEventsStore";
 import {
   detailsMenuFlags,
   sameIds,
@@ -278,6 +279,8 @@ import {
   stateColors,
   affectsRefresh,
   affectsSidebar,
+  affectsPrEvents,
+  prEventsSettings,
   affectsStatusBar,
   affectsTimeline,
   affectsPlanner,
@@ -648,6 +651,35 @@ export function activate(context: vscode.ExtensionContext): void {
       disk: namedObject("pull requests", diskCache),
     }),
   );
+  // 052: the records, the poll and the notes of the PR cards; the routing plugs into `onDidPoll`.
+  const prEvents = new PrEventsStore({
+    pullRequests,
+    storage: context.globalState,
+    settings: prEventsSettings,
+    connection: () => {
+      const ready = connection.ready;
+      return ready ? { org: ready.connection.org, meId: ready.me.id } : undefined;
+    },
+    throttledUntil: () => {
+      const ready = connection.ready;
+      return ready ? gateway.throttledUntil(ready.connection.org) : undefined;
+    },
+    now: Date.now,
+    every: (fn, ms) => {
+      const handle = setInterval(fn, ms);
+      return { dispose: () => clearInterval(handle) };
+    },
+  });
+  let prEventsOrg: string | undefined;
+  const syncPrEvents = () => {
+    const org = connection.ready?.connection.org.toLowerCase();
+    if (org === prEventsOrg) return;
+    prEventsOrg = org;
+    if (org) prEvents.connect();
+    else prEvents.disconnect();
+  };
+  context.subscriptions.push(prEvents, connection.onDidChange(syncPrEvents));
+  syncPrEvents();
   // The work items the PRs link to that the list does not hold: one batch per load (canvas v208).
   const linkedItems = new LinkedItemsStore({ reader: (org) => readerFor(org, gateway) });
   context.subscriptions.push(git, sidebar, gitState, branches, pullRequests, linkedItems, myWork);
@@ -1070,6 +1102,7 @@ export function activate(context: vscode.ExtensionContext): void {
       ...(timelineIds ? { onTimeline: timelineIds } : {}),
       hasFix: (id) => alertFixes(id, sidebar.alertsOf(id), (f) => fillAppliesTo(id, f)).length > 0,
       hasFill,
+      hasEvents: (key) => (prEvents.cardSignalsOf(key)?.events.length ?? 0) > 0,
       hasRun: (key) =>
         runToOpen(teamWork.runsOf(key)) !== undefined ||
         policyRunToOpen(pullRequests.policyRunsOf(key)) !== undefined,
@@ -1137,6 +1170,7 @@ export function activate(context: vscode.ExtensionContext): void {
       openPullRequest: (pr) => {
         const c = connection.ready?.connection;
         if (!c) return;
+        prEvents.opened(`${pr.repoId.toLowerCase()}/${pr.id}`);
         const url = `https://dev.azure.com/${encodeURIComponent(c.org)}/${encodeURIComponent(c.project)}/_git/${encodeURIComponent(pr.repoName)}/pullrequest/${pr.id}`;
         return void vscode.env.openExternal(vscode.Uri.parse(url));
       },
@@ -2338,6 +2372,10 @@ export function activate(context: vscode.ExtensionContext): void {
       reviews: i.reviews,
       prNotes,
       runsOf: (id: number) => prRunsStore.runsOf(id),
+      prEvents: {
+        of: (key: string) => prEvents.cardSignalsOf(key),
+        dismissible: prEvents.settings.clearWhen !== "nextRead",
+      },
       completedThreadsOf: (key: string) => pullRequests.completedThreadsOf(key),
       completedThreadsFailed: (key: string) => pullRequests.completedThreadsFailed(key),
       reviewOverdueDays: reviewOverdueDays(),
@@ -2556,10 +2594,15 @@ export function activate(context: vscode.ExtensionContext): void {
         // The repository id in the web URL is not verified yet (constitution V): 008's details
         // bring the pull request's own web link and replace this.
         const url = `https://dev.azure.com/${encodeURIComponent(org)}/${encodeURIComponent(project)}/_git/${encodeURIComponent(repoId ?? "")}/pullrequest/${id ?? ""}`;
-        if (m.type === "openPullRequest") await vscode.env.openExternal(vscode.Uri.parse(url));
-        else await vscode.env.clipboard.writeText(url);
+        if (m.type === "openPullRequest") {
+          prEvents.opened(m.key);
+          await vscode.env.openExternal(vscode.Uri.parse(url));
+        } else await vscode.env.clipboard.writeText(url);
         return;
       }
+      case "dismissPrEvents":
+        prEvents.dismiss(m.key);
+        return;
       case "openCleanup":
         await vscode.commands.executeCommand("romeo-azdo.deleteBranches");
         return;
@@ -3183,6 +3226,10 @@ export function activate(context: vscode.ExtensionContext): void {
       if (affectsConnection(e)) void connection.refresh();
       else if (affectsTeams(e)) reloadList();
       else if (affectsSidebar(e)) render();
+      if (affectsPrEvents(e)) {
+        prEvents.settingsChanged();
+        render();
+      }
       const categories = affectsStateCategories(e);
       // The colors change (014 T054), or the categories that give a color (039): the held models are
       // adjusted again from the pristine one, no request is sent.

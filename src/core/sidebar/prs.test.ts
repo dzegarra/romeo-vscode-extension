@@ -6,6 +6,7 @@ import { recordedThreads } from "../../../test/support/pullRequestFixtures";
 
 const CLOCK = { meId: "me", now: Date.parse("2026-11-15T20:00:00Z") };
 import { known } from "./inputs";
+import type { PrEvent, PrSignals } from "../pullRequests/events";
 import { AS_OF, branchFacts, pullRequest, review } from "./testing/facts";
 
 describe("prCard flags for the right-click menu (008 FR-004, FR-005)", () => {
@@ -213,11 +214,8 @@ describe("review notes of a review card (020 story 4)", () => {
   it("only the notes that hold; none: no field", () => {
     expect(reviewCard(rev(), ctx)).not.toHaveProperty("reviewNotes");
     expect(reviewCard(rev(), ctx)).not.toHaveProperty("verify");
-    const c = reviewCard(
-      rev({ review: { myComments: { open: 1, answered: false } }, autoComplete: true }),
-      ctx,
-    );
-    expect(c.reviewNotes).toEqual({ myComments: { open: 1, replied: false }, autoComplete: true });
+    const c = reviewCard(rev({ review: { myComments: { open: 1 } }, autoComplete: true }), ctx);
+    expect(c.reviewNotes).toEqual({ myComments: { open: 1 }, autoComplete: true });
   });
   it("auto-complete of a closed PR is no note", () => {
     const c = reviewCard(rev({ autoComplete: true, status: "completed" }), ctx);
@@ -442,5 +440,72 @@ describe("the run foot of a card (024 PRCARD-8)", () => {
     const r = reviewedCard({ pr, vote: 10, at: "2026-11-14T10:00:00Z" }, { ...CLOCK, runsOf });
     expect(r.runFoot?.ci?.runId).toBe(72088);
     expect(r.card).not.toHaveProperty("runsOf");
+  });
+});
+
+describe("the event notes of a card (052 FR-014)", () => {
+  const signals = (events: PrSignals["events"], states: PrSignals["states"] = []): PrSignals => ({
+    events,
+    states,
+  });
+  const withEvents = (of: (key: string) => PrSignals | undefined, dismissible = true) => ({
+    ...CLOCK,
+    events: { of, dismissible },
+  });
+  const NEW: PrEvent = { kind: "newComments", count: 2, authors: ["Ana"] };
+
+  it("carries the events, then the waiting states, as data; other states are no note", () => {
+    const pr = pullRequest();
+    const card = prCard(
+      pr,
+      withEvents(() =>
+        signals([NEW, { kind: "openCount", from: 2, to: 3 }], ["needsMe", "waitingForReviewers"]),
+      ),
+    );
+    expect(card.events).toEqual({
+      notes: [NEW, { kind: "openCount", from: 2, to: 3 }, { kind: "waitingForReviewers" }],
+      dismissible: true,
+    });
+  });
+
+  it("is not dismissible under nextRead, and absent without notes or without the store", () => {
+    const pr = pullRequest();
+    expect(
+      prCard(
+        pr,
+        withEvents(() => signals([NEW]), false),
+      ).events?.dismissible,
+    ).toBe(false);
+    expect(
+      prCard(
+        pr,
+        withEvents(() => signals([], ["needsMe"])),
+      ).events,
+    ).toBeUndefined();
+    expect(
+      prCard(
+        pr,
+        withEvents(() => undefined),
+      ).events,
+    ).toBeUndefined();
+    expect(prCard(pr, CLOCK)).not.toHaveProperty("events");
+  });
+
+  it("counts each PR with a note once in prs.eventCount, in mine and in reviews", () => {
+    const a = pullRequest({ key: "repo-1/1", id: 1 });
+    const b = pullRequest({ key: "repo-1/2", id: 2 });
+    const ctx = {
+      ...withEvents((k) => (k === "repo-1/1" || k === "repo-1/2" ? signals([NEW]) : undefined)),
+      today: "2026-11-15",
+      workingDays: [],
+      overdueAfterDays: 2,
+    };
+    const reviews = {
+      waiting: known([review({ pr: a }), review({ pr: b })], AS_OF),
+    };
+    const tab = prsTab(reviews, { mine: known([a], AS_OF) }, ctx);
+    expect(tab.eventCount).toBe(2);
+    const without = prsTab(reviews, { mine: known([a], AS_OF) }, { ...ctx, events: undefined });
+    expect(without).not.toHaveProperty("eventCount");
   });
 });

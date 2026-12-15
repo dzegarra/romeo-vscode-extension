@@ -16,6 +16,7 @@ import type { SprintGroupHeaderProps } from "./components/SprintGroupHeader/Spri
 import type { MarkerProps } from "./components/Marker/Marker.tsx";
 import type { Category, CrumbItem, Predecessor, StateInfo, TypeInfo } from "./components/types.ts";
 import type { RunFoot } from "../core/ci/runFoot.ts";
+import type { PrEvent } from "../core/pullRequests/events.ts";
 import type { MenuLevel } from "../core/menu/target.ts";
 import type { Alert } from "../core/rules/alerts.ts";
 import type { ViewStateProps } from "./components/ViewState/ViewState.tsx";
@@ -168,6 +169,9 @@ export interface FilterPanelModel {
   hiddenInUse: number;
 }
 
+/** One note of a PR's events (052 FR-014): the kind and the values its text needs, no wording. */
+export type EventNote = PrEvent | { kind: "waitingForFeedback" | "waitingForReviewers" };
+
 export interface PullRequestCardModel {
   /** The card as the shared PullRequestCard draws it (018 FR-005); the fields below are the older reading. */
   card: CorePullRequestCardModel;
@@ -218,11 +222,13 @@ export interface PullRequestCardModel {
   reviewNotes?: {
     /** "Your approval completes it". */
     completes?: true;
-    /** My comments still open; `replied`: someone answered after my last one. */
-    myComments?: { open: number; replied: boolean };
+    /** My comments still open (replies are the `replied` event note, 052). */
+    myComments?: { open: number };
     /** Auto-complete is set: my approval may merge it right away. */
     autoComplete?: true;
   };
+  /** 052 FR-014: what changed since the card baseline, then the waiting states; `dismissible` false under `nextRead`. Absent: none. */
+  events?: { notes: EventNote[]; dismissible: boolean };
   /** 020: ids of the work items whose acceptance criteria to verify (requirements and bugs). */
   verify?: number[];
   /** 020: the phases of a completed card (bands, marks, total working time); absent: threads unknown. */
@@ -377,6 +383,8 @@ export interface SidebarViewModel {
     mine: PullRequestSectionModel | { failed: string } | { unknown: true };
     /** The options the boxes' rows show (020 FR-009); absent: the defaults. */
     options?: PrOptionsModel;
+    /** 052 FR-010, FR-014: the PRs with at least one note, each once; absent: the events are not on. */
+    eventCount?: number;
   };
   itemUrl?: string;
   /** Linked work items outside the list, by id (absent: none read). */
@@ -426,6 +434,7 @@ export type PageMessage =
   | { type: "resetFilters"; clearSearch: boolean } // Reset to default / Show all
   | { type: "showOnlyAlerts"; on: boolean } // 025: the banner's Show only these / Show all
   | { type: "openPullRequest"; key: string } // the browser, until 008's details exist
+  | { type: "dismissPrEvents"; key: string } // 052 FR-002: the card's dismiss (or its menu)
   | { type: "copyPullRequestLink"; key: string }
   | { type: "readLinked"; id: number } // the hover card of a linked item the page lacks opened (canvas v208)
   | { type: "readPrPhases"; key: string } // a merged PR card was unfolded: the threads of its timeline
@@ -621,6 +630,7 @@ export function isPageMessage(m: unknown): m is PageMessage {
       return typeof o["on"] === "boolean";
     case "openPullRequest":
     case "copyPullRequestLink":
+    case "dismissPrEvents":
     case "restartMerge":
     case "retarget":
     case "readPrPhases":

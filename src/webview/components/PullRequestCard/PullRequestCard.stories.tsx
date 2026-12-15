@@ -3,6 +3,7 @@ import readme from "./README.md?raw";
 import { COMPLETED_PR, SCRUM_PRS } from "../../../../design/data.ts";
 import type { CardCiRun } from "../../../core/ci/runFoot.ts";
 import type { CardReviewer, CardVote } from "../../../core/cards/models.ts";
+import type { EventNote } from "../../protocol.ts";
 import { designCardOf, designPropsOf, designStations } from "../../myWork/prCardDesign.ts";
 import { PHASES } from "../PhaseTimeline/phasesFixture.ts";
 import { componentDocs, inList, inTree, width } from "../storyFrames.tsx";
@@ -341,7 +342,7 @@ const verifyItems = [linked31, linked33];
 const allNotes = {
   reviewNotes: {
     completes: true as const,
-    myComments: { open: 2, replied: true },
+    myComments: { open: 2 },
     autoComplete: true as const,
   },
   verify: verifyItems,
@@ -359,10 +360,10 @@ export const ReviewNotesCompletes: Story = {
   args: { ...props(required), reviewNotes: { completes: true } },
 };
 export const ReviewNotesComments: Story = {
-  args: { ...props(required), reviewNotes: { myComments: { open: 2, replied: true } } },
+  args: { ...props(required), reviewNotes: { myComments: { open: 2 } } },
 };
 export const ReviewNotesCommentsOne: Story = {
-  args: { ...props(required), reviewNotes: { myComments: { open: 1, replied: false } } },
+  args: { ...props(required), reviewNotes: { myComments: { open: 1 } } },
 };
 export const ReviewNotesAutoComplete: Story = {
   args: { ...props(required), reviewNotes: { autoComplete: true } },
@@ -566,4 +567,142 @@ export const ReviewerNoteSeveral: Story = {
       "The title does not follow the convention",
     ],
   }),
+};
+
+// ---- Events (052 board "PullRequestCard events"): what changed in one box, the waiting states outside it
+const ev = (notes: EventNote[], dismissible = true) => ({ events: { notes, dismissible } });
+const mine = props(waiting);
+const toReview = props(required);
+const sevenMine: EventNote[] = [
+  { kind: "newComments", count: 3, authors: ["User 2", "User 4"] },
+  { kind: "openCount", from: 2, to: 4 },
+  { kind: "vote", votes: [{ name: "User 4", vote: 10 }] },
+  { kind: "reviewers", changes: [{ change: "added", name: "User 5" }] },
+];
+export const EventsMineNewComment: Story = {
+  args: { ...mine, ...ev([{ kind: "newComments", count: 1, authors: ["User 2"] }]) },
+};
+export const EventsMineNewComments: Story = {
+  args: { ...mine, ...ev([{ kind: "newComments", count: 3, authors: ["User 2", "User 4"] }]) },
+};
+export const EventsMineOpenCount: Story = {
+  args: { ...mine, ...ev([{ kind: "openCount", from: 2, to: 3 }]) },
+};
+export const EventsMineReopened: Story = {
+  args: { ...mine, ...ev([{ kind: "reopened", count: 1 }]) },
+};
+export const EventsMineVotes: Story = {
+  args: {
+    ...mine,
+    ...ev([
+      {
+        kind: "vote",
+        votes: [
+          { name: "User 4", vote: 10 },
+          { name: "User 4", vote: 5 },
+          { name: "User 4", vote: -5 },
+          { name: "User 4", vote: -10 },
+        ],
+      },
+    ]),
+  },
+};
+export const EventsMineReviewers: Story = {
+  args: {
+    ...mine,
+    ...ev([
+      {
+        kind: "reviewers",
+        changes: [
+          { change: "required", name: "User 5" },
+          { change: "removed", name: "User 3" },
+          { change: "declined", name: "User 3" },
+          { change: "optional", name: "User 5" },
+        ],
+      },
+    ]),
+  },
+};
+/** Several at once: one box, a glyph per note. */
+export const EventsMineSeveral: Story = { args: { ...mine, ...ev(sevenMine) } };
+/** Dismissed (or opened from Romeo): the box goes, the rest of the card stays. */
+export const EventsMineDismissed: Story = { args: { ...mine } };
+export const EventsMineWaitingForReviewers: Story = {
+  args: { ...mine, ...ev([{ kind: "waitingForReviewers" }]) },
+};
+export const EventsMineWaitingAfterNotes: Story = {
+  args: { ...mine, ...ev([...sevenMine, { kind: "waitingForReviewers" }]) },
+};
+/** `clearWhen` `nextRead`: no dismiss control. */
+export const EventsMineNoDismiss: Story = {
+  args: { ...mine, ...ev([{ kind: "newComments", count: 1, authors: ["User 2"] }], false) },
+};
+/** Threads unknown: only the vote and the reviewers (from the PR list), no comment notes, no waiting. */
+export const EventsMineThreadsUnknown: Story = {
+  args: {
+    ...mine,
+    ...ev([{ kind: "vote", votes: [{ name: "User 3", vote: -5 }] }]),
+  },
+};
+
+// ---- Review notes (052 US2): replied, resolved, new commits, waiting for your feedback
+export const EventsReviewReplied: Story = {
+  args: { ...toReview, ...ev([{ kind: "replied", count: 1 }]) },
+};
+export const EventsReviewRepliedMany: Story = {
+  args: { ...toReview, ...ev([{ kind: "replied", count: 2 }]) },
+};
+export const EventsReviewResolved: Story = {
+  args: { ...toReview, ...ev([{ kind: "resolved", count: 1 }]) },
+};
+export const EventsReviewNewCommits: Story = {
+  args: { ...toReview, ...ev([{ kind: "newCommits" }]) },
+};
+export const EventsReviewWaitingForFeedback: Story = {
+  args: { ...toReview, ...ev([{ kind: "waitingForFeedback" }]) },
+};
+/** Waiting first, then the box, then 020's notes (the "replies since" mark is gone: `replied` says it). */
+export const EventsReviewSeveral: Story = {
+  args: {
+    ...toReview,
+    ...ev([
+      { kind: "waitingForFeedback" },
+      { kind: "newCommits" },
+      { kind: "replied", count: 2 },
+      { kind: "resolved", count: 1 },
+    ]),
+    reviewNotes: { myComments: { open: 2 } },
+  },
+};
+/** Dismissed: the waiting state stays until you vote or comment. */
+export const EventsReviewDismissed: Story = {
+  args: {
+    ...toReview,
+    ...ev([{ kind: "waitingForFeedback" }]),
+    reviewNotes: { myComments: { open: 2 } },
+  },
+};
+/** Threads unknown: the commits from the stored source commit; no replies, resolved or waiting. */
+export const EventsReviewThreadsUnknown: Story = {
+  args: { ...toReview, ...ev([{ kind: "newCommits" }]) },
+};
+
+// ---- Compact: one 6 px dot at the end of the head, its notes in the native tooltip
+export const CompactEventsMine: Story = {
+  args: { ...mine, ...ev(sevenMine), density: "compact" },
+};
+export const CompactEventsReview: Story = {
+  args: {
+    ...toReview,
+    ...ev([{ kind: "waitingForFeedback" }, { kind: "newCommits" }, { kind: "replied", count: 2 }]),
+    density: "compact",
+  },
+};
+/** Dismissed, still waiting for your feedback: the dot is amber. */
+export const CompactEventsWaitingForFeedback: Story = {
+  args: { ...toReview, ...ev([{ kind: "waitingForFeedback" }]), density: "compact" },
+};
+/** "Waiting for reviewers" alone draws no dot. */
+export const CompactEventsWaitingForReviewers: Story = {
+  args: { ...mine, ...ev([{ kind: "waitingForReviewers" }]), density: "compact" },
 };

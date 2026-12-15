@@ -497,3 +497,79 @@
   font-size: inherit;
   font-weight: 400;
 }
+
+/* Events (052 board): what changed in one box tinted link blue 10 %, a glyph per note, the dismiss at its top right. */
+.events {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0\.5);
+  padding: var(--space-1\.5) var(--space-6) var(--space-1\.5) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--link) 10%, transparent);
+}
+/* clearWhen = nextRead: no control, so no room for one. */
+.eventsFixed {
+  padding-right: var(--space-2);
+}
+.dismiss {
+  position: absolute;
+  top: var(--space-0\.5);
+  right: var(--space-0\.5);
+  display: inline-flex;
+}
+.eventLine {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1\.5);
+  min-width: 0;
+  font-size: var(--text-caption-size);
+  line-height: 16px;
+  color: var(--fg);
+}
+.eventIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 16px;
+  color: var(--link);
+}
+/* The waiting states: a plain line outside the box. */
+.eventWait {
+  color: var(--fg-muted);
+}
+.eventWait > .eventIcon {
+  color: var(--fg-muted);
+}
+.tone_approved > .eventIcon,
+.tone_resolved > .eventIcon {
+  color: var(--success);
+}
+.tone_suggestions > .eventIcon {
+  color: color-mix(in oklab, var(--success) 55%, var(--fg-muted));
+}
+.tone_waiting > .eventIcon {
+  color: var(--warning);
+}
+.tone_rejected > .eventIcon {
+  color: var(--danger);
+}
+/* Waiting for your feedback is yours to answer: amber, bold. */
+.tone_yours,
+.tone_yours > .eventIcon {
+  color: var(--warning-fg);
+}
+.tone_yours {
+  font-weight: 600;
+}
+/* The compact dot: a 6 px dot at the end of the head, link blue, amber for "Waiting for your feedback" alone. */
+.dot {
+  flex: none;
+  width: var(--space-1\.5);
+  height: var(--space-1\.5);
+  border-radius: var(--radius-full);
+  background: var(--link);
+}
+.dotWaiting {
+  background: var(--warning);
+}

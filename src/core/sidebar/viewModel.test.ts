@@ -894,7 +894,7 @@ describe("the review notes of a review card (020 story 4)", () => {
       author: "User 2",
       id: 100,
       workItemIds: [15, 12, 13, 14, 12, 99],
-      review: { approvalCompletes: true, myComments: { open: 2, answered: true } },
+      review: { approvalCompletes: true, myComments: { open: 2 } },
       autoComplete: true,
     });
     const base = sidebarInput("scrum");
@@ -925,7 +925,7 @@ describe("the review notes of a review card (020 story 4)", () => {
     expect(section.cards[0]!.verify).toEqual([12, 13]);
     expect(section.cards[0]!.reviewNotes).toEqual({
       completes: true,
-      myComments: { open: 2, replied: true },
+      myComments: { open: 2 },
       autoComplete: true,
     });
   });

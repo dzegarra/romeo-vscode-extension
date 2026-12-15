@@ -1,4 +1,4 @@
-import type { PolicyEvaluation, PullRequestAnswer, PullRequestThread } from "../answers";
+import type { PolicyEvaluation, PullRequestAnswer } from "../answers";
 import { countApprovals } from "../pullRequests/next";
 import {
   MERGE_STRATEGY_POLICY,
@@ -12,7 +12,6 @@ import {
 
 const VOTE_APPROVED_WITH_SUGGESTIONS = 5;
 const SATISFIED = new Set(["approved", "notApplicable"]);
-const OPEN_STATUSES = new Set(["active", "pending", "unknown"]);
 
 /**
  * My approval is the last thing the PR needs (FR-007). True when: the evaluations are known; the PR
@@ -63,39 +62,6 @@ export function approvalCompletes(
         return false;
     }
   });
-}
-
-/** My open text threads and whether someone answered in any of them. */
-export interface MyComments {
-  open: number;
-  /** In an open thread of mine, someone else wrote after my last comment. */
-  answered: boolean;
-}
-
-/**
- * My comments still open (FR-007): the text threads whose first comment (not deleted) is mine and
- * whose status is active, pending or unknown. Undefined when the threads are unknown or none is open.
- */
-export function myComments(
-  threads: readonly PullRequestThread[] | undefined,
-  meId: string,
-): MyComments | undefined {
-  if (!threads) return undefined;
-  let open = 0;
-  let answered = false;
-  for (const t of threads) {
-    const comments = (t.comments ?? []).filter(
-      (c) => c.commentType === "text" && c.isDeleted !== true,
-    );
-    const first = (t.comments ?? []).at(0);
-    if (!first || first.isDeleted === true || first.commentType !== "text") continue;
-    if (first.author?.id !== meId || !OPEN_STATUSES.has(t.status ?? "active")) continue;
-    open++;
-    const ids = comments.map((c) => c.author?.id);
-    const lastOwn = ids.lastIndexOf(meId);
-    if (ids.slice(lastOwn + 1).some((id) => id !== meId)) answered = true;
-  }
-  return open ? { open, answered } : undefined;
 }
 
 /**
