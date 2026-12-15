@@ -118,4 +118,41 @@ describe("PeopleBoard", () => {
     });
     expect(seen).toBe(2 + 200 + 160);
   });
+
+  it("counts every x from the label width and draws a resizer only when it can be resized", () => {
+    let seen = 0;
+    const overlay: PeopleBoardProps["overlay"] = ({ width }) => {
+      seen = width;
+      return null;
+    };
+    board(false, 8, { overlay, labelWidth: 250 });
+    expect(seen).toBe(250 + 160);
+    const axisRows = [{ key: "a", teams: [], columns: [{ key: "a", label: "Sprint 1" }] }];
+    const fixed = board(false, 8, { axisRows, labelWidth: 250 });
+    expect(fixed).toContain("--label-width:250px");
+    expect(fixed).not.toContain('role="separator"');
+    const resizable = board(false, 8, {
+      axisRows,
+      labelWidth: 5000,
+      onLabelWidth: () => undefined,
+    });
+    expect(resizable).toContain('role="separator"');
+    // Clamped to 60% of the panel (a 1000 px window when rendered on the server).
+    expect(resizable).toContain("--label-width:600px");
+  });
+
+  it("keeps the caret of a person's header row at the right of the label", () => {
+    const person = {
+      key: "p|1",
+      section: true,
+      name: "A very long name",
+      folded: false,
+      onToggle: () => undefined,
+      lanes: [],
+    };
+    const out = renderToStaticMarkup(
+      <PeopleBoard columns={[{ key: "a", label: "S" }]} labels={labels} groups={[person]} />,
+    );
+    expect(out.indexOf("A very long name")).toBeLessThan(out.indexOf("▾"));
+  });
 });

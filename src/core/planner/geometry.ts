@@ -7,6 +7,8 @@ export type { Day };
 
 /** Width of the fixed lane labels, in pixels */
 export const LABEL_W = 200;
+/** The Capacity planner's By person label column starts wider (and the reader can resize it). */
+export const PERSON_LABEL_W = Math.round(LABEL_W * 1.25);
 /** Width of the Capacity planner's team column (By team): the team's cell, left of the lane labels (051/FR-006) */
 export const TEAM_COL_W = 112;
 /** Height of the axis row */

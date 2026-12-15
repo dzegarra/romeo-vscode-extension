@@ -161,6 +161,8 @@ export function attachPan(
       drag.moved = true;
       area.setPointerCapture(drag.id);
       area.dataset["panning"] = "";
+      // A selection begun by the press (before it moved) goes: a pan selects no text.
+      window.getSelection()?.removeAllRanges();
     }
     if (drag.moved) {
       area.scrollLeft = drag.left - (event.clientX - drag.x);
@@ -176,12 +178,18 @@ export function attachPan(
     onPointerEnd();
     if (click) onBackgroundClick()?.();
   };
+  // A press that may pan starts no text selection (the rows' names and dates stay unselected).
+  const onSelectStart = (event: Event): void => {
+    if (drag) event.preventDefault();
+  };
   area.addEventListener("pointerdown", onPointerDown);
+  area.addEventListener("selectstart", onSelectStart);
   area.addEventListener("pointermove", onPointerMove);
   area.addEventListener("pointerup", onPointerUp);
   area.addEventListener("pointercancel", onPointerEnd);
   return () => {
     area.removeEventListener("pointerdown", onPointerDown);
+    area.removeEventListener("selectstart", onSelectStart);
     area.removeEventListener("pointermove", onPointerMove);
     area.removeEventListener("pointerup", onPointerUp);
     area.removeEventListener("pointercancel", onPointerEnd);

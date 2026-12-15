@@ -315,6 +315,26 @@ export const TimelineHeader: Story = {
   },
 };
 
+/** By person with a long name in a wider, resizable label column: the name is cropped, the caret stays at the right. */
+export const LongNameWideColumn: Story = {
+  args: {
+    ...TimelineHeader.args,
+    labelWidth: 280,
+    onLabelWidth: () => undefined,
+    groups: [
+      group([person("u2", "User 2", [cell(0, under, cards(100, 2, "User 2"))])], {
+        key: "person|long",
+        section: true,
+        name: "Bartholomew Maximilian Featherstonehaugh-Cholmondeley",
+        sub: "2 teams",
+        folded: false,
+        onToggle: () => undefined,
+        meters: [bar(0, 30)],
+      }),
+    ],
+  },
+};
+
 // The team column (051/FR-006): By team, a cell left of the labels per team, its first row the Team sprints line.
 const TEAM_COLUMNS = columns.map((c, i) => ({
   ...c,

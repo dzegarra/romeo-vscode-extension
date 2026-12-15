@@ -130,7 +130,7 @@ const barKey = (b: BarAddress): string => `${b.personId}/${b.teamId}/${b.sprintI
 export interface SharedCapacityProps {
   /** Edits on the bars (T031); without it the bars are read-only. */
   bars?: BarEdits;
-  /** The plan is locked (no Edit plan): bars take no edit, Add capacity…, Days off… and Copy are disabled (051/FR-013). */
+  /** The plan is locked (no Edit plan): bars take no edit, Add capacity… and Days off… are hidden, Copy is disabled (051/FR-013). */
   readOnly?: boolean;
   /** The write state of a bar (`person|teamId|sprintId`) or a person's days off (`person|daysOff`); none: written (051/FR-012). */
   writeStates?: Readonly<Record<string, WriteState>>;
@@ -504,17 +504,8 @@ function SprintBarView({
       {bar.empty
         ? edit?.set &&
           !bar.past &&
-          (locked ? (
-            <span
-              className={s.add}
-              role="button"
-              tabIndex={0}
-              aria-disabled="true"
-              title={LOCKED_TEXT}
-            >
-              Add capacity…
-            </span>
-          ) : (
+          // Locked: no Add (051/FR-013), the empty slot stays.
+          (locked ? null : (
             <span
               className={s.add}
               role="button"
@@ -1262,21 +1253,8 @@ function SharedCapacityBoard({
                         </span>
                       </button>
                       <span className={s.teams}>
-                        {readOnly ? (
-                          <Hint text={LOCKED_TEXT}>
-                            <span
-                              className={s.lockedWrap}
-                              tabIndex={0}
-                              aria-label="Days off…, locked"
-                            >
-                              <Button variant="icon" label="Days off…" disabled>
-                                <span className={s.beach} aria-hidden="true">
-                                  🏖️
-                                </span>
-                              </Button>
-                            </span>
-                          </Hint>
-                        ) : (
+                        {/* Locked: no Days off… (051/FR-013) */}
+                        {readOnly ? null : (
                           <DaysOffPopover
                             open={calendar === person.id}
                             onClose={() => setCalendar(undefined)}

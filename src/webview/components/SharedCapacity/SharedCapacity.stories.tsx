@@ -653,7 +653,7 @@ const whenDrawn =
 
 const LOCK_OPEN = ["u2", "u3"];
 
-/** No Edit plan (051/FR-013): bars keep their colour and take no edit; "Add capacity…" and Days off… are disabled with "Click Edit plan to change capacity". */
+/** No Edit plan (051/FR-013): bars keep their colour and take no edit; "Add capacity…" and Days off… are hidden. */
 export const Locked: Story = {
   args: { model: build(), initialOpen: LOCK_OPEN, bars: ADD_BARS, readOnly: true },
   parameters: { frame: 700 },

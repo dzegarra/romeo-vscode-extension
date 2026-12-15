@@ -5,6 +5,22 @@
   background: var(--page, var(--bg));
 }
 
+/* The label column's resize edge (By person): pinned at the left, no height in the flow, its span over the board */
+.edge {
+  position: sticky;
+  left: 0;
+  z-index: 12;
+  width: 0;
+  height: 0;
+}
+
+.edgeSpan {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+}
+
 .axis {
   position: sticky;
   top: 0;
@@ -162,6 +178,32 @@
 .groupButton:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
+}
+
+/* A resizable column (By person): the row's label is as wide as the column; the name is cropped, the caret stays */
+.fixedLabel {
+  width: var(--label-width);
+}
+
+.fixedLabel .groupButton {
+  flex: 1;
+  min-width: 0;
+}
+
+.fixedLabel .groupName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fixedLabel .groupSub {
+  flex: none;
+}
+
+.caretEnd {
+  margin-right: var(--space-2);
+  margin-left: auto;
+  text-align: right;
 }
 
 /* LaneLabel's caret, in a header row */

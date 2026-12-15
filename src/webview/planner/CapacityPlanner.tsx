@@ -2,7 +2,7 @@ import { unitSuffix } from "../components/LoadMeter/LoadMeter.tsx";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
-import { LABEL_W, TEAM_COL_W } from "../../core/planner/geometry.ts";
+import { LABEL_W, PERSON_LABEL_W, TEAM_COL_W } from "../../core/planner/geometry.ts";
 import { todayLeft } from "../../core/planner/scrollToday.ts";
 import { SHARED_PX_PER_WEEK } from "../components/SharedCapacity/SharedCapacity.tsx";
 import { PEOPLE_PX_PER_WEEK } from "../components/PeopleBoard/PeopleBoard.tsx";
@@ -56,6 +56,8 @@ interface Saved {
   members?: boolean;
   /** The width of the people column of Members capacity (T025). */
   labelWidth?: number;
+  /** The width of the label column of By person (its own, apart from Members capacity's). */
+  personLabelWidth?: number;
   /** The scroll position of each view; they share one scroller with different scales (051/FR-007, FR-008). */
   left?: { board?: number; members?: number };
 }
@@ -266,7 +268,9 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const sharedFrom = shared.model?.from;
   const viewReady = members ? sharedFrom !== undefined : board !== undefined;
   const memberLabelW = saved.labelWidth ?? LABEL_W;
-  const boardLabelW = LABEL_W + (board?.teamColumn ? TEAM_COL_W : 0);
+  const boardLabelW = board?.teamColumn
+    ? LABEL_W + TEAM_COL_W
+    : (saved.personLabelWidth ?? PERSON_LABEL_W);
   const boardDates = board?.axisDates;
   useEffect(() => {
     const el = scroller;
@@ -582,6 +586,12 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               axisLabel={board.axisLabel}
               groups={board.groups}
               teamColumn={board.teamColumn}
+              {...(board.teamColumn
+                ? {}
+                : {
+                    labelWidth: saved.personLabelWidth ?? PERSON_LABEL_W,
+                    onLabelWidth: (personLabelWidth: number) => setSaved({ personLabelWidth }),
+                  })}
               labels={PEOPLE_LABELS}
               scroller={scroller}
               {...(board.note ? { note: board.note } : {})}

@@ -1006,6 +1006,9 @@
   transform: translate(-50%, -50%);
   font-size: 11px;
   line-height: 1;
+  /* Grey, as the hatch under it: the emoji keeps each system's own drawing */
+  filter: grayscale(1);
+  opacity: 0.5;
   pointer-events: none;
 }
 

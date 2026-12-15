@@ -1,8 +1,18 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react-sync";
-import { useMemo, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import type { Day } from "../../../core/planner/dates.ts";
-import { LABEL_W, TEAM_COL_W } from "../../../core/planner/geometry.ts";
+import { LABEL_W, PERSON_LABEL_W, TEAM_COL_W } from "../../../core/planner/geometry.ts";
+import { clampLabelWidth } from "../../../core/timeline/labelWidth.ts";
+import { LabelResizer } from "../../LabelResizer.tsx";
 import { teamColour } from "../../../core/cards/teamInitials.ts";
 import { cx } from "../cx.ts";
 import { EASE } from "../../motion.tsx";
@@ -180,6 +190,13 @@ export interface PeopleBoardProps {
   /** Width of a column (px). */
   colW?: number;
   groups: readonly PeopleGroupModel[];
+  /** The width of the pinned label column, px (default `LABEL_W`). */
+  labelWidth?: number;
+  /**
+   * Makes the label column resizable (By person; not with `teamColumn`): a handle in the header corner. Called with the
+   * width at the end of a drag, a double-click and after the last key, so the caller can keep it.
+   */
+  onLabelWidth?: (width: number) => void;
   /**
    * By team (051/FR-006): each `section` group is a cell of a column (`TEAM_COL_W`) left of the labels, spanning its
    * groups, in the team colour, sticky left; its content sticks under the axis. The section's own row is the
@@ -341,6 +358,8 @@ export function PeopleBoard({
   axisLabel = "",
   colW = 160,
   groups,
+  labelWidth,
+  onLabelWidth,
   teamColumn = false,
   labels,
   loading,
@@ -360,6 +379,26 @@ export function PeopleBoard({
   scroller,
 }: PeopleBoardProps) {
   const root = useRef<HTMLDivElement>(null);
+  const resizable = onLabelWidth !== undefined && !teamColumn;
+  const [panelWidth, setPanelWidth] = useState(() =>
+    typeof window === "undefined" ? 1000 : window.innerWidth,
+  );
+  const [liveW, setLiveW] = useState(labelWidth ?? LABEL_W);
+  useEffect(() => setLiveW(labelWidth ?? LABEL_W), [labelWidth]);
+  useEffect(() => {
+    if (!resizable) return;
+    if (!scroller) {
+      const onResize = () => setPanelWidth(window.innerWidth);
+      window.addEventListener("resize", onResize);
+      return () => window.removeEventListener("resize", onResize);
+    }
+    const ro = new ResizeObserver(() => setPanelWidth(scroller.clientWidth || window.innerWidth));
+    ro.observe(scroller);
+    setPanelWidth(scroller.clientWidth || window.innerWidth);
+    return () => ro.disconnect();
+  }, [resizable, scroller]);
+  /** The live width of the label column: the one every x of the board counts from. */
+  const lw = resizable ? clampLabelWidth(liveW, panelWidth) : (labelWidth ?? LABEL_W);
   // A card given to another person changes lane (another parent): measured from the board.
   useMoveMotion(root, groups, moved, { fromRoot: true });
   const { bands, height } = useMemo(() => layoutBands(groups, teamColumn), [groups, teamColumn]);
@@ -423,7 +462,7 @@ export function PeopleBoard({
   ];
   const off = teamColumn ? TEAM_COL_W : 0;
   /** The rows of a team (labels and days); the team cell is `off` more at the left. */
-  const width = LABEL_W + Math.max(...spanEnds);
+  const width = lw + Math.max(...spanEnds);
   const anyOpen = groups.some((group) => group.lanes.some((lane) => lane.open));
   const hides = bands.some(({ placed }) =>
     placed.some(({ lane, more }) => !lane.open && [...more.values()].some((count) => count > 0)),
@@ -435,7 +474,7 @@ export function PeopleBoard({
   for (const { placed } of bands) {
     for (const { lane, y: top, shown } of placed) {
       for (const cell of lane.cells) {
-        const x = LABEL_W + (cell.x ?? cell.col * colW);
+        const x = lw + (cell.x ?? cell.col * colW);
         const cardW = (cell.w ?? colW) - 2 * GAP;
         const meterH = cell.meter ? METER_H + GAP : 0;
         (shown.get(cell.col) ?? []).forEach((model, index) => {
@@ -450,7 +489,7 @@ export function PeopleBoard({
     }
   }
   const vars = {
-    "--label-width": `${String(LABEL_W)}px`,
+    "--label-width": `${String(lw)}px`,
     "--axis-height": `${String(AXIS_H)}px`,
     "--team-col": `${String(off)}px`,
     width: width + off,
@@ -472,26 +511,32 @@ export function PeopleBoard({
   // its own piece, under its sticky label.
   const railNowX =
     dates?.today !== undefined && dates.today >= dates.start && dates.today <= dates.end
-      ? LABEL_W + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7
+      ? lw + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7
       : undefined;
   /** A header row, sticky under the axis (and under its section's header), then its lanes. */
   const renderRail = ({ group, bandH }: Band, stickyTop: number): ReactNode => {
     const { onToggle, folded = false } = group;
     const sprintsLine = teamColumn && group.section;
+    // By person: the caret closes the label, at its right (the name is cropped before it).
+    const caretEnd = !!group.section && !teamColumn;
+    const caret = onToggle ? (
+      <span className={cx(s.caret, caretEnd && s.caretEnd)} aria-hidden="true">
+        {folded ? "▸" : "▾"}
+      </span>
+    ) : (
+      group.folded !== undefined && (
+        <span className={cx(s.caret, caretEnd && s.caretEnd)} aria-hidden="true" />
+      )
+    );
     const text = sprintsLine ? (
       <span className={s.sprintsLabel}>{labels.teamSprints ?? "Team sprints"}</span>
     ) : (
       <>
-        {onToggle ? (
-          <span className={s.caret} aria-hidden="true">
-            {folded ? "▸" : "▾"}
-          </span>
-        ) : (
-          group.folded !== undefined && <span className={s.caret} aria-hidden="true" />
-        )}
+        {!caretEnd && caret}
         {group.lead}
         <span className={cx(s.groupName, group.warn && s.warn)}>{group.name}</span>
         {group.sub && <span className={s.groupSub}>{group.sub}</span>}
+        {caretEnd && caret}
       </>
     );
     return (
@@ -515,7 +560,10 @@ export function PeopleBoard({
           : {})}
       >
         {railNowX !== undefined && <NowLine x={railNowX} />}
-        <div className={s.group} style={{ height: bandH - 1 }}>
+        <div
+          className={cx(s.group, resizable && group.section && s.fixedLabel)}
+          style={{ height: bandH - 1 }}
+        >
           {onToggle ? (
             <button
               type="button"
@@ -540,7 +588,7 @@ export function PeopleBoard({
             key={st.key}
             className={cx(s.start, st.w !== undefined && s.startBox)}
             style={{
-              left: LABEL_W + st.x + (st.w === undefined ? GAP : 0),
+              left: lw + st.x + (st.w === undefined ? GAP : 0),
               ...(st.w === undefined ? {} : { width: st.w }),
             }}
           >
@@ -558,11 +606,7 @@ export function PeopleBoard({
           </span>
         ))}
         {group.meters?.map((m) => (
-          <div
-            key={m.key}
-            className={s.bar}
-            style={{ left: LABEL_W + m.x + GAP, width: m.w - 2 * GAP }}
-          >
+          <div key={m.key} className={s.bar} style={{ left: lw + m.x + GAP, width: m.w - 2 * GAP }}>
             <LoadMeter
               model={m.w - 2 * GAP < BARE_METER_WIDTH ? { ...m.meter, hideNumbers: true } : m.meter}
               size="thick"
@@ -620,7 +664,7 @@ export function PeopleBoard({
                     />
                   </div>
                   {lane.cells.map((cell) => {
-                    const x = LABEL_W + (cell.x ?? cell.col * colW);
+                    const x = lw + (cell.x ?? cell.col * colW);
                     const cardW = (cell.w ?? colW) - 2 * GAP;
                     const cards = shown.get(cell.col) ?? [];
                     const hidden = more.get(cell.col) ?? 0;
@@ -751,9 +795,26 @@ export function PeopleBoard({
   );
   return (
     <div ref={root} className={s.board} style={vars}>
+      {resizable && (
+        // The column's edge, over the whole board's height and pinned at the left, as Members capacity's.
+        <div className={s.edge}>
+          <div className={s.edgeSpan} style={{ height: axisH + height + PAD }}>
+            <LabelResizer
+              width={lw}
+              defaultWidth={PERSON_LABEL_W}
+              panelWidth={panelWidth}
+              onResize={setLiveW}
+              onCommit={(w) => {
+                setLiveW(w);
+                onLabelWidth(w);
+              }}
+            />
+          </div>
+        </div>
+      )}
       {rows.length === 0 ? (
         <div className={s.axis} style={{ height: AXIS_H }}>
-          <div className={s.corner} style={{ width: LABEL_W + off }}>
+          <div className={s.corner} style={{ width: lw + off }}>
             {foldButton}
           </div>
           {columns.map((column) => (
@@ -766,12 +827,12 @@ export function PeopleBoard({
         <div className={s.axisRows}>
           {rows.map((row) => (
             <div key={row.key} className={s.axis} style={{ height: AXIS_H }}>
-              <div className={cx(s.corner, s.badges)} style={{ width: LABEL_W + off }}>
+              <div className={cx(s.corner, s.badges)} style={{ width: lw + off }}>
                 {row.teams.map((team) => (
                   <TeamBadge key={team} name={team} size="sm" />
                 ))}
               </div>
-              <div className={s.span} style={{ width: width - LABEL_W }}>
+              <div className={s.span} style={{ width: width - lw }}>
                 {row.columns.map((column, i) => (
                   <div
                     key={column.key}
@@ -786,7 +847,7 @@ export function PeopleBoard({
             </div>
           ))}
           <div className={cx(s.axis, s.dateRow)} style={{ height: DATE_H }}>
-            <div className={s.corner} style={{ width: LABEL_W + off }}>
+            <div className={s.corner} style={{ width: lw + off }}>
               <span className={s.axisLabel}>{axisLabel}</span>
               <span className={s.cornerFold}>{foldButton}</span>
             </div>
@@ -831,7 +892,7 @@ export function PeopleBoard({
           // Ends at the last lane: the body has PAD below it. The header rows draw their own piece (renderRail).
           <div style={{ position: "absolute", top: 0, left: 0, width: 0, height }}>
             <NowLine
-              x={off + LABEL_W + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7}
+              x={off + lw + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7}
               overCards
             />
           </div>
