@@ -32,6 +32,10 @@ import type { FollowedPullRequest } from "./core/ci/runsPolling";
 import { branchCommits } from "./azdo/endpoints/git";
 import { registerCiCommands } from "./commands/ci";
 import { ActivityBadge } from "./vscode/activityBadge";
+import { PrNotifier, prActions, TASK_CATEGORY } from "./vscode/prNotifier";
+import { PrStatusBar } from "./vscode/prStatusBar";
+import { digestItems, pollAlerts } from "./core/pullRequests/alerts";
+import { stateInfo } from "./core/process/stateCategory";
 import { BranchAlert } from "./vscode/branchAlert";
 import { BranchWatch } from "./vscode/branchWatch";
 import { affectsCi, ciSettings } from "./vscode/settings";
@@ -196,7 +200,7 @@ import { LinkedItemsStore } from "./store/linkedItemsStore";
 import { SeenStore } from "./store/seenStore";
 import { BranchStore } from "./store/branchStore";
 import { PullRequestStore } from "./store/pullRequestStore";
-import { PrEventsStore } from "./store/prEventsStore";
+import { PrEventsStore, type PrPollResult } from "./store/prEventsStore";
 import {
   detailsMenuFlags,
   sameIds,
@@ -280,6 +284,7 @@ import {
   affectsRefresh,
   affectsSidebar,
   affectsPrEvents,
+  prAlertsSettings,
   prEventsSettings,
   affectsStatusBar,
   affectsTimeline,
@@ -676,7 +681,10 @@ export function activate(context: vscode.ExtensionContext): void {
     if (org === prEventsOrg) return;
     prEventsOrg = org;
     if (org) prEvents.connect();
-    else prEvents.disconnect();
+    else {
+      prEvents.disconnect();
+      prStatusBar?.update([]);
+    }
   };
   context.subscriptions.push(prEvents, connection.onDidChange(syncPrEvents));
   syncPrEvents();
@@ -1429,6 +1437,162 @@ export function activate(context: vscode.ExtensionContext): void {
     branchAlert,
     branchWatch,
     branchRuns.onDidChange((snapshots) => void branchAlert.update(snapshots)),
+  );
+  // 052 FR-010, FR-011: each poll's events, routed by `romeo-azdo.pullRequests.alerts`, to the
+  // notifier and to the activity badge (one line per PR); a dismiss or open redraws the badge.
+  const prUrl = (key: string): string | undefined => {
+    const c = connection.ready?.connection;
+    const [repoId, id] = key.split("/");
+    return c
+      ? `https://dev.azure.com/${encodeURIComponent(c.org)}/${encodeURIComponent(c.project)}/_git/${encodeURIComponent(repoId ?? "")}/pullrequest/${id ?? ""}`
+      : undefined;
+  };
+  /** The source branch of the PRs of the last poll, for "delete branch" after a merge. */
+  const prBranches = new Map<string, { repoId: string; branch: string }>();
+  /** The model and the task types of the project of the linked items last read (the buttons' hooks are sync). */
+  let offerModel: Awaited<ReturnType<typeof processes.processModel>> | undefined;
+  let offerTaskTypes: readonly string[] = [];
+  const offerState = (type: string, state: string) =>
+    offerModel ? stateInfo(offerModel, type, state) : undefined;
+  const prNotifier = new PrNotifier({
+    ui: {
+      show: (text, buttons) => vscode.window.showInformationMessage(text, ...buttons),
+      pick: (items, title) => vscode.window.showQuickPick(items, { title }),
+    },
+    open: async (key) => {
+      prEvents.opened(key);
+      const url = prUrl(key);
+      if (url) await vscode.env.openExternal(vscode.Uri.parse(url));
+    },
+    ...prActions({
+      command: (id, ...args) => vscode.commands.executeCommand(id, ...args),
+      checkout: (key) =>
+        vscode.commands.executeCommand("romeo-azdo.reviewPullRequest", {
+          adoKind: "pullRequest",
+          adoKey: key,
+        }),
+      linkedItemIds: async (key) => {
+        const c = connection.ready?.connection;
+        const [repoId, id] = key.split("/");
+        if (!c || !repoId || !id) return [];
+        return withFeature("pull requests", () =>
+          pullRequestWorkItemIds(gateway, c.org, repoId, Number(id)),
+        );
+      },
+      readItems: async (ids) => {
+        const c = connection.ready?.connection;
+        if (!c) return [];
+        const reader = readerFor(c.org, gateway);
+        await withFeature("pull requests", () =>
+          reader.want(ids, ["System.WorkItemType", "System.State"], { feature: "pull requests" }),
+        );
+        offerModel = await processes.processModel({
+          org: c.org,
+          project: c.project,
+          templateTypeId: c.templateTypeId,
+        });
+        const s = myWork.state;
+        offerTaskTypes =
+          s.kind === "ready"
+            ? [...(s.data.backlogs?.values() ?? [])].flatMap(
+                (b) => b?.levels.find((l) => l.kind === "task")?.types ?? [],
+              )
+            : [];
+        return ids.flatMap((id) => {
+          const row = reader.collections.workItems.get(workItemKey(c.org, id));
+          const text = (f: string) => (typeof row?.fields[f] === "string" ? row.fields[f] : "");
+          return row
+            ? [
+                {
+                  id,
+                  type: text("System.WorkItemType") as string,
+                  state: text("System.State") as string,
+                  rev: row.rev,
+                },
+              ]
+            : [];
+        });
+      },
+      model: {
+        typeCategory: (type) =>
+          offerTaskTypes.some((t) => t.toLowerCase() === type.toLowerCase())
+            ? TASK_CATEGORY
+            : undefined,
+        stateCategory: (type, state) => offerState(type, state)?.category,
+        firstCompletedState: (type) =>
+          offerModel
+            ? typeInfo(offerModel, type)?.states.find((s) => s.category === "Completed")?.name
+            : undefined,
+      },
+      setState: async (id, state) => {
+        const c = connection.ready?.connection;
+        if (!c) throw new Error("Not connected.");
+        // The writer tests the revision of the row the layer holds (read just before).
+        const out = await writerOf(c.org).write({
+          id,
+          ops: [{ op: "add", path: "/fields/System.State", value: state }],
+        });
+        if (!out.ok) throw new Error(out.reason);
+      },
+      deleteBranch: async (key) => {
+        const b = prBranches.get(key);
+        if (!b || !flowDeps.branch) throw new Error("the branch is not known");
+        await deleteBranchesFlow(flowDeps.branch, b);
+      },
+      openTask: (id) => detailsPanels.open(id),
+      message: (text) => void vscode.window.showInformationMessage(text),
+    }),
+  });
+  const EMPTY_SIGNALS = { events: [], states: [] };
+  /** The last poll's results: the badge is drawn again from them on a dismiss, an open or a setting change. */
+  let lastPoll: readonly PrPollResult[] = [];
+  let prBadgeKeys: ReadonlySet<string> = new Set();
+  const drawPrBadge = () => {
+    const now = lastPoll.map((r) => ({ ...r, card: prEvents.signalsOf(r.key) ?? EMPTY_SIGNALS }));
+    const { badge } = pollAlerts(now, prAlertsSettings());
+    prBadgeKeys = new Set(badge.map((b) => b.prKey.toLowerCase()));
+    activityBadge.set(
+      "prs",
+      badge.length,
+      badge.map((b) => b.line),
+    );
+  };
+  const prStatusBar = new PrStatusBar();
+  context.subscriptions.push(
+    prStatusBar,
+    prEvents.onDidPoll(async (results) => {
+      prStatusBar.update(results);
+      for (const r of results) {
+        const m = /^refs\/heads\/(.+)$/.exec(r.pr.sourceRefName);
+        if (m?.[1]) prBranches.set(r.key, { repoId: r.pr.repository.id, branch: m[1] });
+      }
+      const repos = (await git.workspaceRepos().catch(() => undefined)) ?? [];
+      const c = connection.ready?.connection;
+      const out = pollAlerts(results, prAlertsSettings(), {
+        inOpenRepo: (repo) =>
+          repos.some(
+            (t) =>
+              t.org.toLowerCase() === c?.org.toLowerCase() &&
+              t.repo.toLowerCase() === repo.name.toLowerCase(),
+          ),
+      });
+      lastPoll = results;
+      drawPrBadge();
+      render();
+      void prNotifier.notify(
+        out.notifications.map((n) =>
+          n.kind === "merged" ? { ...n, deletable: prBranches.has(n.prKey) } : n,
+        ),
+      );
+    }),
+    prEvents.onDidDigest(
+      ({ digest, results }) =>
+        void prNotifier.digest(digestItems(digest, results, prAlertsSettings())),
+    ),
+    prEvents.onDidChange(() => {
+      drawPrBadge();
+      render();
+    }),
   );
   const prRunsStore = new PrRunsStore({
     layer: dataLayerFor,
@@ -2375,6 +2539,7 @@ export function activate(context: vscode.ExtensionContext): void {
       prEvents: {
         of: (key: string) => prEvents.cardSignalsOf(key),
         dismissible: prEvents.settings.clearWhen !== "nextRead",
+        counted: (key: string) => prBadgeKeys.has(key.toLowerCase()),
       },
       completedThreadsOf: (key: string) => pullRequests.completedThreadsOf(key),
       completedThreadsFailed: (key: string) => pullRequests.completedThreadsFailed(key),
@@ -3226,6 +3391,7 @@ export function activate(context: vscode.ExtensionContext): void {
       if (affectsConnection(e)) void connection.refresh();
       else if (affectsTeams(e)) reloadList();
       else if (affectsSidebar(e)) render();
+      if (e.affectsConfiguration("romeo-azdo.pullRequests.alerts")) drawPrBadge();
       if (affectsPrEvents(e)) {
         prEvents.settingsChanged();
         render();

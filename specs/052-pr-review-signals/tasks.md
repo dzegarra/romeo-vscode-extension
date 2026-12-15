@@ -89,11 +89,11 @@ No setup: no new dependency, the files are listed in plan Project Structure.
 
 **Independent Test**: spec US5.
 
-- [ ] T019 [US5] Add the `romeo-azdo.pullRequests.alerts` setting (object kind → route, FR-009 defaults, enum per kind) to package.json and apply routing in prEventsStore.ts: notification list to prNotifier, badge list to the badge; the `none` kind still reaches the card.
-- [ ] T020 [US5] Badge in src/extension.ts: `ActivityBadge.set("prs", count, lines)` beside `branches` and `rules`, each PR once, tooltip one line per PR (FR-010, plan Decisions "Badge"); the PRs tab count from `prs.eventCount` in src/webview/myWork/App.tsx (tab label implementation: T026).
-- [ ] T021 [P] [US5] Pure src/core/pullRequests/statusBarModels.ts: port of the two old models (my PRs "N need you · R ready" with worst-reason background and per-PR tooltip, reviews "N to review" with warning when due soon, error when overdue and time left per review; hidden at 0) (FR-012). Unit test.
-- [ ] T022 [US5] [UI:port] src/vscode/prStatusBar.ts: port of `myPullRequestsStatusBar.ts` and `reviewStatusBar.ts` over T021, click opens the PRs tab, order per STATUSBAR-ORDER-1 without the items Romeo lacks; settings `pullRequests.showInStatusBar` and `reviews.showInStatusBar` (true) in package.json. Reference: the old items. Self-check: ui-check is not applicable (VS Code's own); compare the tooltips and backgrounds with the old rules.
-- [ ] T023 [US5] Wire the notifier, status bar and badge in src/extension.ts (dispose, connect/disconnect, settings changes). Unit test the summary picker with more than 3 events.
+- [x] T019 [US5] Add the `romeo-azdo.pullRequests.alerts` setting (object kind → route, FR-009 defaults, enum per kind) to package.json and apply routing in prEventsStore.ts: notification list to prNotifier, badge list to the badge; the `none` kind still reaches the card.
+- [x] T020 [US5] Badge in src/extension.ts: `ActivityBadge.set("prs", count, lines)` beside `branches` and `rules`, each PR once, tooltip one line per PR (FR-010, plan Decisions "Badge"); the PRs tab count from `prs.eventCount` in src/webview/myWork/App.tsx (tab label implementation: T026).
+- [x] T021 [P] [US5] Pure src/core/pullRequests/statusBarModels.ts: port of the two old models (my PRs "N need you · R ready" with worst-reason background and per-PR tooltip, reviews "N to review" with warning when due soon, error when overdue and time left per review; hidden at 0) (FR-012). Unit test.
+- [x] T022 [US5] [UI:port] src/vscode/prStatusBar.ts: port of `myPullRequestsStatusBar.ts` and `reviewStatusBar.ts` over T021, click opens the PRs tab, order per STATUSBAR-ORDER-1 without the items Romeo lacks; settings `pullRequests.showInStatusBar` and `reviews.showInStatusBar` (true) in package.json. Reference: the old items. Self-check: ui-check is not applicable (VS Code's own); compare the tooltips and backgrounds with the old rules.
+- [x] T023 [US5] Wire the notifier, status bar and badge in src/extension.ts (dispose, connect/disconnect, settings changes). Unit test the summary picker with more than 3 events.
 
 **Checkpoint**: Checks 1 and 6 of the plan.
 
@@ -101,9 +101,9 @@ No setup: no new dependency, the files are listed in plan Project Structure.
 
 ## Phase 8: Polish
 
-- [ ] T024 [P] Edit in place 019b/FR-004 and FR-007 and 006/FR-006 (FR-013's poll runs while the sidebar is hidden; visible surface is the badge and status bar), 020's review notes, 010's PRs tab count (US1 scenario 6) and 009's "Updated since your vote", and the 052 line in specs/README.md (FR-016); no "replaced by" notes.
+- [x] T024 [P] Edit in place 019b/FR-004 and FR-007 and 006/FR-006 (FR-013's poll runs while the sidebar is hidden; visible surface is the badge and status bar), 020's review notes, 010's PRs tab count (US1 scenario 6) and 009's "Updated since your vote", and the 052 line in specs/README.md (FR-016); no "replaced by" notes.
 - [ ] T025 Run plan Checks 1 to 6 on the test organization; `npm run check`; report the sizes of spec.md, plan.md, tasks.md against their limits.
-- [ ] T026 [US5] [UI:variant] PRs tab label count (0, 1, 9+) in the sidebar tab bar component with a story, dark and light, 300 px. Reference: T002's board. Self-check: ui-check
+- [x] T026 [US5] [UI:variant] PRs tab label count (0, 1, 9+) in the sidebar tab bar component with a story, dark and light, 300 px. Reference: T002's board. Self-check: ui-check
 
 ---
 

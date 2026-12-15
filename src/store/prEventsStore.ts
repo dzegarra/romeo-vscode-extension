@@ -2,9 +2,13 @@ import type { PullRequestAnswer } from "../core/answers";
 import { Emitter } from "../core/emitter";
 import {
   isCardEvent,
+  localDay,
+  mergedEvent,
   moveMark,
   pollSignals,
   pruneRecords,
+  reviewDigest,
+  type DigestEvent,
   type PrInput,
   type PrRecord,
   type PrSignals,
@@ -62,6 +66,8 @@ export interface PrEventsDeps {
       value?: { prs: readonly PullRequestAnswer[] };
     };
     eventInputOf(key: string): Omit<PrInput, "meId"> | undefined;
+    /** A PR as held, whatever its status (the completed read of 019b/FR-008 lands here). */
+    answerOf?(key: string): PullRequestAnswer | undefined;
   };
   storage: StateStorage;
   settings: () => PrEventsSettings;
@@ -84,6 +90,12 @@ export class PrEventsStore {
   private readonly polled = new Emitter<readonly PrPollResult[]>();
   /** One batch per poll that read: the routing's source (badges, notifications). */
   readonly onDidPoll = this.polled.event;
+  private readonly digested = new Emitter<{
+    digest: DigestEvent;
+    results: readonly PrPollResult[];
+  }>();
+  /** The poll fired the digest of the day (FR-008): the reviews shown replace its review notifications. */
+  readonly onDidDigest = this.digested.event;
   private timer: { dispose(): void } | undefined;
   private running = false;
   private connected = false;
@@ -98,6 +110,11 @@ export class PrEventsStore {
     // Only what a card draws: needsMe, toReview, readyToMerge… go to the badges and notifications.
     const waiting = (k: string) => k === "waitingForFeedback" || k === "waitingForReviewers";
     return s && (s.events.some(isCardEvent) || s.states.some(waiting)) ? s : undefined;
+  }
+
+  /** What the card holds now for a PR, whatever it draws (the badge's source: T020). */
+  signalsOf(key: string): PrSignals | undefined {
+    return this.cards.get(key.toLowerCase());
   }
 
   get settings(): PrEventsSettings {
@@ -181,12 +198,53 @@ export class PrEventsStore {
         cards.set(key, out.card);
         results.push({ key, pr: held.pr, input, card: out.card, notified: out.notified });
       }
+      // A PR of mine that was active and is now completed: merged (FR-007), before its record goes.
+      for (const [key, record] of Object.entries(records)) {
+        if (checked.has(key)) continue;
+        const done = this.deps.pullRequests.answerOf?.(key);
+        const merged = mergedEvent(record, done, c.meId);
+        if (!done || !merged) continue;
+        const input: PrInput = { pr: done, meId: c.meId };
+        results.push({
+          key,
+          pr: done,
+          input,
+          card: { events: [], states: [] },
+          notified: { events: [merged], states: [] },
+        });
+      }
+      // The first poll of a local day with a review shown: one digest replaces the review events.
+      const day = localDay(this.deps.now());
+      const lastDay = Object.values(records)
+        .map((r) => r.lastDigestDay)
+        .filter((d): d is string => d !== undefined)
+        .sort()
+        .at(-1);
+      const shown = results.filter((r) => r.notified.states.includes("toReview")).map((r) => r.key);
+      const { digest, polls } = reviewDigest(
+        results.map((r) => ({ key: r.key, events: r.notified.events })),
+        shown,
+        day,
+        lastDay,
+      );
+      const shownResults = digest
+        ? results.map((r, i) => ({
+            ...r,
+            notified: { ...r.notified, events: polls[i]?.events ?? r.notified.events },
+          }))
+        : results;
+      if (digest)
+        for (const key of checked) {
+          const r = records[key];
+          if (r) records = { ...records, [key]: { ...r, lastDigestDay: day } };
+        }
       // Only the PRs checked in this poll keep a record (FR-001).
       records = pruneRecords(records, checked);
       await this.write(c.org, records);
       this.cards = cards;
       this.changed.fire();
-      this.polled.fire(results);
+      this.polled.fire(shownResults);
+      if (digest) this.digested.fire({ digest, results: shownResults });
       return true;
     } finally {
       this.running = false;
@@ -237,5 +295,6 @@ export class PrEventsStore {
     this.stopTimer();
     this.changed.dispose();
     this.polled.dispose();
+    this.digested.dispose();
   }
 }

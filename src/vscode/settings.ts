@@ -260,6 +260,14 @@ export function prEventsSettings(): PrEventsSettings {
   };
 }
 
+/** 052 FR-009: the route of each kind of change; the routing reads it kind by kind. */
+export function prAlertsSettings(): Record<string, unknown> {
+  const v = config().get<unknown>("pullRequests.alerts");
+  return typeof v === "object" && v !== null && !Array.isArray(v)
+    ? (v as Record<string, unknown>)
+    : {};
+}
+
 export function affectsPrEvents(e: vscode.ConfigurationChangeEvent): boolean {
   return e.affectsConfiguration(`${SECTION}.pullRequests.events`);
 }

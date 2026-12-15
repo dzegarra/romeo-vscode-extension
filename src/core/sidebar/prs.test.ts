@@ -507,5 +507,11 @@ describe("the event notes of a card (052 FR-014)", () => {
     expect(tab.eventCount).toBe(2);
     const without = prsTab(reviews, { mine: known([a], AS_OF) }, { ...ctx, events: undefined });
     expect(without).not.toHaveProperty("eventCount");
+    const routed = prsTab(
+      reviews,
+      { mine: known([a], AS_OF) },
+      { ...ctx, events: { ...ctx.events, counted: (k: string) => k === "repo-1/2" } },
+    );
+    expect(routed.eventCount).toBe(1);
   });
 });

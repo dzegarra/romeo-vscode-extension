@@ -15,7 +15,7 @@
 1. **Given** active, published PRs where I am a reviewer (directly or through a team) with vote 0, **When** the list loads, **Then** they are listed, required first, then by waiting time (oldest first).
 2. **Given** a PR that is still a draft, **When** the list loads, **Then** it is not listed (reviewers are not asked to review drafts).
 3. **Given** the waiting time, **When** it is shown, **Then** it counts from the PR's publication (the `IsDraftUpdate` system thread, API-PR-4, or creation when it was never a draft) in **working days of the user's team** (003, API-TEAM-4).
-4. **Given** I voted -5 (waiting for the author) and the author pushed since (a new iteration, API-PR-5), **When** the list loads, **Then** the PR is listed again as "updated since your vote".
+4. **Given** I voted -5 (waiting for the author) and the author pushed since (a new iteration, API-PR-5), **When** the list loads, **Then** the PR is listed again, with 052/FR-004's "new commits" note.
 
 ### User Story 2: Review in VS Code (Priority: P2)
 

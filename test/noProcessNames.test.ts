@@ -129,6 +129,11 @@ const UI_COPY = new Set([
   '"New <name>…"',
   "`New ${s.name}`",
   "`New ${name}…`",
+  // 052 T021: the status bar tooltip lines for the events: words, not state names.
+  "`Open comments ${e.from} → ${e.to}`",
+  '`New replies in ${plural(e.count, "of your comment", "of your comments")}`',
+  '"New commits"',
+  '"Review requested"',
 ]);
 
 const LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;

@@ -73,16 +73,24 @@ const TAB_LABELS: Record<TabId, string> = {
   prs: "PRs",
 };
 
+/** The PRs tab's count (052 FR-010, FR-014): the PRs with a note, capped at 9+; 0 or absent draws none. */
+export function prsTabOf(eventCount: number | undefined, label: string): SidebarTab {
+  const n = eventCount ?? 0;
+  return {
+    id: "prs",
+    label: TAB_LABELS.prs,
+    ...(n > 0 ? { count: n > 9 ? "9+" : n } : {}),
+    highlight: n > 0,
+    accessibleLabel: n > 0 ? `PRs, ${n} ${n === 1 ? "needs" : "need"} you` : label,
+  };
+}
+
 /** A tab of the view model as the SidebarTabs component draws it. */
-function tabOf(id: TabId, t: TabCount & { reviews?: number; mine?: number }): SidebarTab {
-  const count =
-    id === "prs" && t.reviews !== undefined && t.mine !== undefined
-      ? `${t.reviews} · ${t.mine}`
-      : t.count;
+function tabOf(id: Exclude<TabId, "prs">, t: TabCount): SidebarTab {
   return {
     id,
     label: TAB_LABELS[id],
-    ...(count === undefined ? {} : { count }),
+    ...(t.count === undefined ? {} : { count: t.count }),
     highlight: t.highlight,
     accessibleLabel: t.label,
   };
@@ -242,7 +250,9 @@ function AppBody({ avatars, page }: { avatars: AvatarStore; page: PageStore<Side
     ) : null;
 
   const tabs: SidebarTab[] = available.map((id) =>
-    tabOf(id, id === "now" ? tabsModel.now! : id === "prs" ? tabsModel.prs! : tabsModel.work),
+    id === "prs"
+      ? prsTabOf(prs?.eventCount, tabsModel.prs!.label)
+      : tabOf(id, id === "now" ? tabsModel.now! : tabsModel.work),
   );
 
   return (

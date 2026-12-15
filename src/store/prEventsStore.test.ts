@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PullRequestAnswer, PullRequestThread } from "../core/answers";
 import { prEventsKey, PrEventsStore, pollMinutesOf, clearWhenOf } from "./prEventsStore";
-import type { PrEventsDeps, PrEventsSettings } from "./prEventsStore";
+import type { PrEventsDeps, PrEventsSettings, PrPollResult } from "./prEventsStore";
 
 const ME = "me";
 const KEY = "repo-1/7";
@@ -31,7 +31,13 @@ const thread = (id: number, by: string): PullRequestThread => ({
 
 function setup(settings: Partial<PrEventsSettings> = {}) {
   const state = new Map<string, unknown>();
-  const held = { prs: [pr()], threads: [] as PullRequestThread[], ok: true };
+  const held = {
+    prs: [pr()],
+    threads: [] as PullRequestThread[],
+    ok: true,
+    completed: undefined as PullRequestAnswer | undefined,
+    review: false,
+  };
   const timers: { fn: () => void; ms: number; disposed: boolean }[] = [];
   const config: PrEventsSettings = { clearWhen: "openOrDismiss", pollMinutes: 10, ...settings };
   let throttled: number | undefined;
@@ -47,8 +53,25 @@ function setup(settings: Partial<PrEventsSettings> = {}) {
       },
       eventInputOf: (key) => {
         const p = held.prs.find((x) => `${x.repository.id}/${x.pullRequestId}` === key);
-        return p ? { pr: p, threads: held.threads } : undefined;
+        return p
+          ? {
+              pr: p,
+              threads: held.threads,
+              ...(held.review
+                ? {
+                    review: {
+                      publishedAt: "2026-12-15T08:00:00Z",
+                      now: Date.parse("2026-12-15T12:00:00Z"),
+                      rules: { overdueAfterDays: 3, workingDays: [] },
+                      includeOptional: true,
+                      remindOverdueEveryHours: 4,
+                    },
+                  }
+                : {}),
+            }
+          : undefined;
       },
+      answerOf: () => held.completed,
     },
     storage: {
       get: <T>(k: string) => state.get(k) as T | undefined,
@@ -220,5 +243,57 @@ describe("records and events (FR-001, FR-002)", () => {
     const deps = (t.store as unknown as { deps: PrEventsDeps }).deps;
     deps.storage.update = () => Promise.reject(new Error("full"));
     expect(await t.store.poll()).toBe(true);
+  });
+});
+
+describe("merged and the digest (FR-007, FR-008)", () => {
+  it("a PR of mine that left the list as completed gives one merged event, then its record goes", async () => {
+    const t = setup();
+    await t.store.poll();
+    t.held.prs = [];
+    t.held.completed = pr({
+      status: "completed",
+      lastMergeSourceCommit: { commitId: "abc" },
+    } as never);
+    const batches: PrPollResult[][] = [];
+    t.store.onDidPoll((b) => batches.push([...b]));
+    await t.store.poll();
+    expect(batches[0]?.map((r) => [r.key, r.notified.events])).toEqual([
+      [KEY, [{ kind: "merged", sourceCommit: "abc" }]],
+    ]);
+    expect(t.state.get(prEventsKey("Org"))).toEqual({});
+    await t.store.poll();
+    expect(batches[1]).toEqual([]);
+  });
+
+  it("a PR that left without a completed answer gives nothing", async () => {
+    const t = setup();
+    await t.store.poll();
+    t.held.prs = [];
+    const batches: number[] = [];
+    t.store.onDidPoll((b) => batches.push(b.length));
+    await t.store.poll();
+    expect(batches).toEqual([0]);
+  });
+
+  it("fires the digest on the first poll of a local day, stamps the day, once", async () => {
+    const t = setup();
+    t.held.review = true;
+    t.held.prs = [
+      pr({
+        pullRequestId: 9,
+        createdBy: { id: "x", displayName: "X" } as never,
+        reviewers: [{ id: ME, vote: 0, isRequired: true }] as never,
+      }),
+    ];
+    const key = "repo-1/9";
+    const digests: string[][] = [];
+    t.store.onDidDigest((d) => digests.push(d.digest.keys));
+    await t.store.poll();
+    expect(digests).toEqual([[key]]);
+    const stamped = t.state.get(prEventsKey("Org")) as Record<string, { lastDigestDay?: string }>;
+    expect(stamped[key]?.lastDigestDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    await t.store.poll();
+    expect(digests).toHaveLength(1);
   });
 });

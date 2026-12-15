@@ -311,6 +311,11 @@
         "category": "Romeo"
       },
       {
+        "command": "romeo-azdo.showPullRequests",
+        "title": "Show the pull requests",
+        "category": "Romeo"
+      },
+      {
         "command": "romeo-azdo.showWorkToFix",
         "title": "Show the work items to fix",
         "category": "Romeo"
@@ -1596,6 +1601,176 @@
             "minimum": 5,
             "scope": "window",
             "markdownDescription": "Minutes between two reads of your pull requests and the ones you review, to find what changed, while you are connected (the sidebar may be closed). Each read costs one request for the list and one per pull request. 0 turns it off: the cards then show only what the sidebar reads."
+          },
+          "romeo-azdo.pullRequests.alerts": {
+            "type": "object",
+            "default": {
+              "newComments": "badge",
+              "openCount": "badge",
+              "reopened": "badge",
+              "vote": "badge",
+              "reviewers": "badge",
+              "replied": "badge",
+              "resolved": "badge",
+              "newCommits": "badge",
+              "waitingForFeedback": "badge",
+              "needsMe": "badge",
+              "toReview": "badge",
+              "requested": "both",
+              "dueSoon": "both",
+              "overdue": "both",
+              "readyToMerge": "both",
+              "merged": "notification",
+              "digest": "notification"
+            },
+            "scope": "window",
+            "properties": {
+              "newComments": {
+                "type": "string",
+                "enum": [
+                  "both",
+                  "notification",
+                  "badge",
+                  "none"
+                ]
+              },
+              "openCount": {
+                "type": "string",
+                "enum": [
+                  "both",
+                  "notification",
+                  "badge",
+                  "none"
+                ]
+              },
+              "reopened": {
+                "type": "string",
+                "enum": [
+                  "both",
+                  "notification",
+                  "badge",
+                  "none"
+                ]
+              },
+              "vote": {
+                "type": "string",
+                "enum": [
+                  "both",
+                  "notification",
+                  "badge",
+                  "none"
+                ]
+              },
+              "reviewers": {
+                "type": "string",
+                "enum": [
+                  "both",
+                  "notification",
+                  "badge",
+                  "none"
+                ]
+              },
+              "replied": {
+                "type": "string",
+                "enum": [
+                  "both",
+                  "notification",
+                  "badge",
+                  "none"
+                ]
+              },
+              "resolved": {
+                "type": "string",
+                "enum": [
+                  "both",
+                  "notification",
+                  "badge",
+                  "none"
+                ]
+              },
+              "newCommits": {
+                "type": "string",
+                "enum": [
+                  "both",
+                  "notification",
+                  "badge",
+                  "none"
+                ]
+              },
+              "waitingForFeedback": {
+                "type": "string",
+                "enum": [
+                  "badge",
+                  "none"
+                ]
+              },
+              "needsMe": {
+                "type": "string",
+                "enum": [
+                  "badge",
+                  "none"
+                ]
+              },
+              "toReview": {
+                "type": "string",
+                "enum": [
+                  "badge",
+                  "none"
+                ]
+              },
+              "requested": {
+                "type": "string",
+                "enum": [
+                  "both",
+                  "notification",
+                  "badge",
+                  "none"
+                ]
+              },
+              "dueSoon": {
+                "type": "string",
+                "enum": [
+                  "both",
+                  "notification",
+                  "badge",
+                  "none"
+                ]
+              },
+              "overdue": {
+                "type": "string",
+                "enum": [
+                  "both",
+                  "notification",
+                  "badge",
+                  "none"
+                ]
+              },
+              "readyToMerge": {
+                "type": "string",
+                "enum": [
+                  "both",
+                  "notification",
+                  "badge",
+                  "none"
+                ]
+              },
+              "merged": {
+                "type": "string",
+                "enum": [
+                  "notification",
+                  "none"
+                ]
+              },
+              "digest": {
+                "type": "string",
+                "enum": [
+                  "notification",
+                  "none"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "markdownDescription": "Where each kind of change on your pull requests goes: `notification` (a message), `badge` (the count on the PRs tab and the Romeo icon), `both` or `none`. A kind set to `none` still shows its note on the card. Waiting-for-feedback, needs-me and to-review only badge; merged and digest only notify. A missing kind keeps its default."
           }
         }
       },
@@ -2020,6 +2195,18 @@
             "scope": "window",
             "order": 6,
             "markdownDescription": "Play a siren while the sidebar is open and a watched branch is broken."
+          },
+          "romeo-azdo.pullRequests.showInStatusBar": {
+            "type": "boolean",
+            "default": true,
+            "scope": "window",
+            "markdownDescription": "Show your pull requests that need you or are ready to merge in the status bar."
+          },
+          "romeo-azdo.reviews.showInStatusBar": {
+            "type": "boolean",
+            "default": true,
+            "scope": "window",
+            "markdownDescription": "Show the pull requests waiting for your review in the status bar."
           },
           "romeo-azdo.ci.showInStatusBar": {
             "type": "boolean",

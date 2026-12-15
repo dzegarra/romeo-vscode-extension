@@ -80,6 +80,8 @@ export interface CardClock {
     of: (key: string) => PrSignals | undefined;
     /** False under `clearWhen` `nextRead`: the notes go at the next poll, no dismiss. */
     dismissible: boolean;
+    /** FR-010: whether the PR counts in the badge (the alerts' routing); absent: any PR with a note. */
+    counted?: (key: string) => boolean;
   };
 }
 
@@ -430,7 +432,7 @@ export function prsTab(
   return {
     reviews: reviewsBox,
     mine: mineBox,
-    ...(ctx.events ? { eventCount: eventCount([reviewsBox, mineBox]) } : {}),
+    ...(ctx.events ? { eventCount: eventCount([reviewsBox, mineBox], ctx.events.counted) } : {}),
     ...(ctx.reviewedPeriod && ctx.completedPeriod
       ? {
           options: {
@@ -447,9 +449,11 @@ export function prsTab(
 /** The PRs with a note in the boxes, each once (FR-010: one PR counts once). */
 function eventCount(
   boxes: readonly (PullRequestSectionModel | { failed: string } | { unknown: true })[],
+  counted?: (key: string) => boolean,
 ): number {
   const keys = new Set<string>();
   for (const box of boxes)
-    if ("cards" in box) for (const c of box.cards) if (c.events) keys.add(c.key);
+    if ("cards" in box)
+      for (const c of box.cards) if (counted ? counted(c.key) : c.events) keys.add(c.key);
   return keys.size;
 }
