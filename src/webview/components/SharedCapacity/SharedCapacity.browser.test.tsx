@@ -281,7 +281,7 @@ describe("fit at the default width", () => {
 });
 
 describe("Add capacity… on a sprint the person skips (FR-018)", () => {
-  it("is a quiet link; saving joins the person in that sprint only, then holds the capacity", async () => {
+  it("is a quiet link; saving joins the person in that sprint only, with the capacity in the same edit", async () => {
     const onJoin = vi.fn();
     const bars: BarEdits = {
       step: vi.fn(),
@@ -309,13 +309,12 @@ describe("Add capacity… on a sprint the person skips (FR-018)", () => {
     expect(card.textContent).not.toContain("Remove user");
     await userEvent.fill(card.querySelector<HTMLInputElement>("input")!, "2");
     act(() => [...card.querySelectorAll("button")].find((b) => b.textContent === "Save")!.click());
-    expect(onJoin).toHaveBeenCalledWith({
-      personId: "u3",
-      teamId: "a",
-      fromSprintId: "45",
-      onlyThis: true,
-    });
-    expect(bars.set).toHaveBeenCalledTimes(1);
+    expect(onJoin).toHaveBeenCalledWith(
+      { personId: "u3", teamId: "a", fromSprintId: "45", onlyThis: true },
+      expect.any(Object),
+    );
+    // A separate hours write would race the join and write nothing.
+    expect(bars.set).not.toHaveBeenCalled();
   });
 });
 

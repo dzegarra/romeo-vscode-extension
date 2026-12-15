@@ -18,7 +18,7 @@ import type { Cadence } from "../../../core/planner/cadences.ts";
 import { dayToIso, parseDay, weekdayOf, type Day } from "../../../core/planner/dates.ts";
 import { clampLabelWidth } from "../../../core/timeline/labelWidth.ts";
 import type { JoinEdit, LeaveEdit } from "../../../core/planner/people/participation.ts";
-import { workingDayList } from "../../../core/planner/people/memberEdits.ts";
+import { workingDayList, type Hours } from "../../../core/planner/people/memberEdits.ts";
 import { dayX, LABEL_W } from "../../../core/planner/geometry.ts";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react-sync";
 import { CHILD_GROUP } from "../../motion.tsx";
@@ -149,7 +149,7 @@ export interface SharedCapacityProps {
   /** Remove user in the exact-hours card: the person stops taking part in the team in that sprint (045/FR-018). */
   onLeave?: (edit: LeaveEdit) => void;
   /** Capacity saved on a sprint the person does not take part in: they join the team in that sprint only (045/FR-018). */
-  onJoin?: (edit: JoinEdit) => void;
+  onJoin?: (edit: JoinEdit, hours?: Hours) => void;
   /** An end dragged or new dates typed: the range at `index` of the person's list. */
   onChangeDaysOff?: (personId: string, index: number, range: DaysOffRange) => void;
   onRemoveDaysOff?: (personId: string, index: number) => void;
@@ -1540,16 +1540,21 @@ function SharedCapacityBoard({
                                         }
                                       : {})}
                                     onSave={(hours) => {
+                                      // A join and its hours are one write (two would race).
                                       if (
+                                        onJoin &&
                                         lane.bars.find((b) => b.sprintId === exact.sprintId)?.joins
                                       )
-                                        onJoin?.({
-                                          personId: person.id,
-                                          teamId: lane.part?.teamId ?? lane.teamId,
-                                          fromSprintId: exact.sprintId,
-                                          onlyThis: true,
-                                        });
-                                      bars?.set?.(exact, hours);
+                                        onJoin(
+                                          {
+                                            personId: person.id,
+                                            teamId: lane.part?.teamId ?? lane.teamId,
+                                            fromSprintId: exact.sprintId,
+                                            onlyThis: true,
+                                          },
+                                          hours,
+                                        );
+                                      else bars?.set?.(exact, hours);
                                       setExact(undefined);
                                     }}
                                   />

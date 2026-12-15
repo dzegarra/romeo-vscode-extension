@@ -313,6 +313,19 @@ export class CapacityWriter {
     for (const d of diffs)
       if (d.leftOut)
         results[keyOf(d.personId, d)] = { status: "failed", message: `not written (${d.leftOut})` };
+    // Hours for a person who is not on the sprint (and does not join it here) have no entry to go on: say so.
+    for (const [person, bySprint] of Object.entries(input.edits.hours)) {
+      for (const k of Object.keys(bySprint)) {
+        const s = read.find((x) => sprintKey(x) === k);
+        if (!s || s.leftOut || s.end < input.today || takesPartIn(s.people, person)) continue;
+        const key = keyOf(person, s);
+        if (!(key in results))
+          results[key] = {
+            status: "failed",
+            message: "not written: not taking part in this sprint",
+          };
+      }
+    }
     await pool(todo, CAPACITY_IN_FLIGHT, async (d) => {
       if (d.remove) {
         removals.push(d);

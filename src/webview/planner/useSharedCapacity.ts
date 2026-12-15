@@ -93,8 +93,11 @@ export interface SharedCapacityState {
   bars: BarEdits;
   /** The join and leave edits sent and not yet answered (the people popups show them meanwhile). */
   membership: MembershipEdits;
-  /** Adds a person to a team's sprint only, or from that sprint on (written at once). */
-  join: (edit: JoinEdit) => void;
+  /**
+   * Adds a person to a team's sprint only, or from that sprint on (written at once). With `hours`, the join's first
+   * sprint gets that list in the same message (a separate one would race the join and write nothing).
+   */
+  join: (edit: JoinEdit, hours?: Hours) => void;
   /** The person's entries go off the pages from that sprint on, or in that sprint only (written at once). */
   leave: (edit: LeaveEdit) => void;
   /**
@@ -661,9 +664,20 @@ export function useSharedCapacity(input: {
     model,
     bars,
     membership,
-    join: (edit) => {
+    join: (edit, hours) => {
       setMembership((cur) => withJoin(cur, edit));
-      sendEdit({ kind: "join", edit });
+      if (!hours) {
+        sendEdit({ kind: "join", edit });
+        return;
+      }
+      // The join and the hours go in one message: the host writes the hours on the entry the join adds.
+      const key = `join|${++editCount.current}`;
+      editKeys.current.set(edit, key);
+      q.hold(key, { kind: "join", edit });
+      const bar = { personId: edit.personId, teamId: edit.teamId, sprintId: edit.fromSprintId };
+      setBar(bar, hours);
+      q.flush([key, writeKey(bar.personId, bar.teamId, bar.sprintId)]);
+      syncBusy();
     },
     leave: (edit) => {
       // Out of one sprint only: the hours typed there go too.

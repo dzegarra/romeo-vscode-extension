@@ -501,6 +501,43 @@ describe("write (051/FR-010, FR-011, FR-016)", () => {
     expect(counts(s.calls)).toEqual({ gets: 2, writes: 1 });
   });
 
+  it("a join and its hours in one write: the entry gets the hours, not 0", async () => {
+    const s = setup({ "A/s1/ana": entry({ Dev: 2 }) });
+    const r = await s.writer.write({
+      request: R,
+      sprints: [sp("s1", {})],
+      edits: {
+        ...none,
+        hours: { bob: { "A/s1": { Dev: 3 } } },
+        join: [{ personId: "bob", teamId: "A", fromSprintId: "s1", onlyThis: true }],
+      },
+      base: {},
+      membership: {
+        edits: {
+          join: [{ personId: "bob", teamId: "A", fromSprintId: "s1", onlyThis: true }],
+          leave: [],
+        },
+        sprintIds: () => ["s1"],
+      },
+      today,
+    });
+    expect(r.results["bob|A|s1"]).toMatchObject({ status: "written" });
+    expect(s.state["A/s1/bob"]).toEqual(entry({ Dev: 3 }));
+  });
+
+  it("hours for a person not on the sprint are a failure, not a silent no-op", async () => {
+    const s = setup({ "A/s1/ana": entry({ Dev: 2 }) });
+    const r = await s.writer.write({
+      request: R,
+      sprints: [sp("s1", {})],
+      edits: { ...none, hours: { bob: { "A/s1": { Dev: 3 } } } },
+      base: {},
+      today,
+    });
+    expect(r.results["bob|A|s1"]).toMatchObject({ status: "failed" });
+    expect(s.patched).toEqual([]);
+  });
+
   it("a failed PATCH is reported per key and the group fails", async () => {
     const s = setup({ "A/s1/ana": entry({ Dev: 2 }) }, { "A/s1/ana": 400 });
     const r = await s.writer.write({
