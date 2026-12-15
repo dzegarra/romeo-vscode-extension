@@ -13,11 +13,12 @@
   background: var(--page, var(--bg));
 }
 
-/* Fixed at the left and above the sprints that scroll under it, as the Release planner's axis label */
+/* Fixed at the left and above the sprints that scroll under it, as the Release planner's axis label; also above
+   today's chip (3) and line (1) of the date row, which pass under it */
 .corner {
   position: sticky;
   left: 0;
-  z-index: 2;
+  z-index: 4;
   display: flex;
   flex: none;
   align-items: center;
@@ -344,7 +345,8 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  z-index: 1;
+  /* Under the row's piece of today's line (1) and its pinned name (2) */
+  z-index: 0;
   display: flex;
   align-items: center;
   pointer-events: auto;
