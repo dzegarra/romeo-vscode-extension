@@ -22,6 +22,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Empty: Story = { args: {} };
+/** Nothing is loading and everything is the latest: "Up to date" at the left. */
+export const UpToDate: Story = { args: { upToDate: true } };
 export const Reading: Story = { args: { progress: "Reading capacity…", busy: true } };
 export const Writing: Story = { args: { progress: "Writing capacity…", busy: true } };
 export const WarningsAndNotes: Story = {

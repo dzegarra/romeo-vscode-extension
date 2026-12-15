@@ -11,6 +11,8 @@ export interface CapacityFooterProps {
   warnings?: readonly { text: string; title?: string }[];
   /** Grey, after the warnings: "No velocity yet". */
   notes?: readonly { text: string; title?: string }[];
+  /** Everything is the host's latest: "Up to date" at the left, where the progress shows; the progress takes its place. */
+  upToDate?: boolean;
   /** A write that failed as a whole, with Retry. */
   error?: string;
   onRetry?: () => void;
@@ -26,6 +28,7 @@ export interface CapacityFooterProps {
 export function CapacityFooter({
   progress = "",
   busy = false,
+  upToDate = false,
   warnings = [],
   notes = [],
   error,
@@ -39,6 +42,11 @@ export function CapacityFooter({
         <span className={s.load} role="status">
           {busy && <span className={s.spinner} aria-hidden="true" />}
           {progress}
+        </span>
+      )}
+      {progress === "" && !busy && upToDate && (
+        <span className={s.quiet} role="status">
+          Up to date
         </span>
       )}
       <span className={s.end}>

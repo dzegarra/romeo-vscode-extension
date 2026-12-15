@@ -4,11 +4,11 @@ The header of the Capacity planner (035): the By team | By person | Members capa
 
 ## Props
 
-`grouping`, `off?` (capacity is Off: the header offers "Choose how this project counts capacity…" instead of the settings button), `summary?` and `onGuide?` (the quiet "How capacity is counted" line, By team and By person), `onGrouping`, `onSettings`, `settingsOpen?`, `lock?`, `onLock?`; `changes?` (groups in the change log), `logOpen?`, `onLog?`; Refresh: `loading?`, `upToDate?`, `onRefresh?`.
+`grouping`, `off?` (capacity is Off: the header offers "Choose how this project counts capacity…" instead of the settings button), `summary?` and `onGuide?` (the quiet "How capacity is counted" line, By team and By person), `onGrouping`, `onSettings`, `settingsOpen?`, `lock?`, `onLock?`; `changes?` (groups in the change log), `logOpen?`, `onLog?`; Refresh: `loading?`, `onRefresh?`.
 
 ## Rules
 
 - Changes is the Release planner's tool button (same look and count); it shows in all three views once the release has a group, and opens `ChangeLogPanel`.
 - There is no Apply, Save or Discard: capacity edits are written as they are made (051/FR-010).
-- Refresh is `RefreshButton`: it turns while `loading`; "Up to date" shows when `upToDate` and not loading.
+- Refresh is `RefreshButton`: it turns while `loading`. "Up to date" is in the footer (`CapacityFooter`).
 - The lock shows in every view.

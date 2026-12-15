@@ -20,6 +20,8 @@ interface Props {
   /** What a double-click and Enter reset to (default: the timeline's 300 px). */
   defaultWidth?: number;
   panelWidth: number;
+  /** The narrowest the column may be (default: the timeline's 200 px). */
+  minWidth?: number;
   onResize: (width: number) => void;
   onCommit: (width: number) => void;
 }
@@ -28,6 +30,7 @@ export function LabelResizer({
   width,
   defaultWidth = DEFAULT_LABEL_WIDTH,
   panelWidth,
+  minWidth = MIN_LABEL_WIDTH,
   onResize,
   onCommit,
 }: Props) {
@@ -64,8 +67,8 @@ export function LabelResizer({
       aria-orientation="vertical"
       aria-label="Resize the label column"
       aria-valuenow={width}
-      aria-valuemin={MIN_LABEL_WIDTH}
-      aria-valuemax={maxLabelWidth(panelWidth)}
+      aria-valuemin={minWidth}
+      aria-valuemax={maxLabelWidth(panelWidth, minWidth)}
       tabIndex={0}
       title="Drag to resize · double-click to reset"
       onPointerDown={(e) => {
@@ -83,7 +86,7 @@ export function LabelResizer({
       }}
       onPointerMove={(e) => {
         const d = drag.current;
-        if (d) onResize(clampLabelWidth(d.start + e.clientX - d.x, panelWidth));
+        if (d) onResize(clampLabelWidth(d.start + e.clientX - d.x, panelWidth, minWidth));
       }}
       onPointerUp={() => {
         if (!drag.current) return;
@@ -96,7 +99,7 @@ export function LabelResizer({
         stop();
         onResize(d.start);
       }}
-      onDoubleClick={() => change(clampLabelWidth(defaultWidth, panelWidth), true)}
+      onDoubleClick={() => change(clampLabelWidth(defaultWidth, panelWidth, minWidth), true)}
       onKeyDown={(e) => {
         const d = drag.current;
         if (e.key === "Escape" && d) {
@@ -107,8 +110,8 @@ export function LabelResizer({
         }
         const next =
           e.key === "Enter"
-            ? clampLabelWidth(defaultWidth, panelWidth)
-            : widthAfterKey(e.key, latest.current, panelWidth);
+            ? clampLabelWidth(defaultWidth, panelWidth, minWidth)
+            : widthAfterKey(e.key, latest.current, panelWidth, minWidth);
         if (next === undefined) return;
         e.preventDefault();
         change(next, false);

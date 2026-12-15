@@ -16,8 +16,6 @@ export interface CapacityHeaderProps {
   onGuide?: () => void;
   /** A load is running (the plan or the capacity): Refresh turns. */
   loading?: boolean;
-  /** Everything is the host's latest: "Up to date" is written next to Refresh. */
-  upToDate?: boolean;
   /** Refresh is drawn when given. */
   onRefresh?: () => void;
   onGrouping?: (grouping: CapacityGrouping) => void;
@@ -55,7 +53,6 @@ export function CapacityHeader({
   summary,
   onGuide,
   loading = false,
-  upToDate = false,
   onRefresh,
   onGrouping,
   onSettings,
@@ -104,11 +101,6 @@ export function CapacityHeader({
             {...(lock.minutesLeft === undefined ? {} : { minutesLeft: lock.minutesLeft })}
             {...(onLock ? { onLock } : {})}
           />
-        )}
-        {upToDate && !loading && (
-          <span className={s.quiet} role="status">
-            Up to date
-          </span>
         )}
         {onRefresh && <RefreshButton busy={loading} onRefresh={onRefresh} />}
         {onLegend && grouping === "members" && (

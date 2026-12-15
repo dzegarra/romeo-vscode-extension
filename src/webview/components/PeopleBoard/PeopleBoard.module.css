@@ -208,7 +208,11 @@
   z-index: 5;
   box-sizing: border-box;
   width: var(--label-width);
-  height: 100%;
+  /* Up over the lane's top border too, so today's line does not show through it */
+  height: calc(100% + 1px);
+  margin-top: -1px;
+  border-top: 1px solid;
+  border-top-color: inherit;
   border-right: 1px solid var(--hairline-strong);
   background: var(--lane-bg);
 }

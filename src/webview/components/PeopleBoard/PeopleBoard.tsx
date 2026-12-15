@@ -464,6 +464,12 @@ export function PeopleBoard({
         <Glyph name={foldMode === "unfold" ? "unfold-level" : "fold-level"} size={14} />
       </button>
     ) : null;
+  // Today in a header row (its x starts after the team column): the opaque rail covers the board's line, so it draws
+  // its own piece, under its sticky label.
+  const railNowX =
+    dates?.today !== undefined && dates.today >= dates.start && dates.today <= dates.end
+      ? LABEL_W + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7
+      : undefined;
   /** A header row, sticky under the axis (and under its section's header), then its lanes. */
   const renderRail = ({ group, bandH }: Band, stickyTop: number): ReactNode => {
     const { onToggle, folded = false } = group;
@@ -507,6 +513,7 @@ export function PeopleBoard({
             }
           : {})}
       >
+        {railNowX !== undefined && <NowLine x={railNowX} />}
         <div className={s.group} style={{ height: bandH - 1 }}>
           {onToggle ? (
             <button
@@ -801,7 +808,7 @@ export function PeopleBoard({
           ),
         )}
         {dates?.today !== undefined && dates.today >= dates.start && dates.today <= dates.end && (
-          // Ends at the last lane: the body has PAD below it
+          // Ends at the last lane: the body has PAD below it. The header rows draw their own piece (renderRail).
           <div style={{ position: "absolute", top: 0, left: 0, width: 0, height }}>
             <NowLine
               x={off + LABEL_W + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7}

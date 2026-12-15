@@ -17,14 +17,6 @@
   white-space: nowrap;
 }
 
-/* The texts give way, with an ellipsis, before the header wraps */
-.root > .quiet {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .group {
   display: inline-flex;
   gap: 1px;
@@ -64,10 +56,6 @@
 .root > .fill {
   flex: 1 1 0;
   min-width: 0;
-}
-
-.quiet {
-  color: var(--fg-muted);
 }
 
 .link {

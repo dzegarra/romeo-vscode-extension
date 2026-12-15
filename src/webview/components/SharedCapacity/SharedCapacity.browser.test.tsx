@@ -160,7 +160,7 @@ describe("edits on a bar", () => {
       1,
       undefined,
     );
-    const target = bar().querySelector<HTMLElement>('[data-activity="Analysis"]')!;
+    const target = bar().querySelector<HTMLElement>('[data-activity="Development"]')!;
     await userEvent.dragAndDrop(handle, target);
     expect(vi.mocked(bars.drag).mock.calls.length).toBeGreaterThan(1);
   });

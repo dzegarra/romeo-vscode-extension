@@ -37,9 +37,10 @@ export function touchedSprints(
   }
   for (const [person, ranges] of Object.entries(edits.daysOff)) {
     for (const s of sprints) {
-      if (!takesPartIn(s.people, person)) continue;
       const k = sprintKey(s);
+      // The host sends sprints with no people: the screen's held entry says whether the person takes part.
       const held = base[person]?.[k] ?? s.people[person];
+      if (!held || !takesPartIn({ [person]: held }, person)) continue;
       const next = { activities: {}, daysOff: ranges };
       if (dayKey(held, s) !== dayKey(next, s)) touched.add(k);
     }

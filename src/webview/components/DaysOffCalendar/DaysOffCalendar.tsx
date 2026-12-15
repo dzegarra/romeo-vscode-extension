@@ -27,6 +27,9 @@ export interface DaysOffCalendarProps {
   onDone?: () => void;
 }
 
+/** How many months show at a time. */
+const VISIBLE = 2;
+
 type Drag =
   | { kind: "add"; anchor: Day; day: Day }
   | { kind: "edge"; index: number; fixed: Day; day: Day };
@@ -54,6 +57,18 @@ export function DaysOffCalendar({
   const [drag, setDrag] = useState<Drag | undefined>(
     initialDrag && { kind: "add", anchor: initialDrag.from, day: initialDrag.to },
   );
+  // Two months show at a time, starting on the one that holds today (else the first).
+  const [first, setFirst] = useState(() =>
+    Math.max(
+      0,
+      Math.min(
+        months.findIndex((m) => m.days.some((c) => c.today)),
+        months.length - VISIBLE,
+      ),
+    ),
+  );
+  const start = Math.max(0, Math.min(first, months.length - VISIBLE));
+  const shown = months.slice(start, start + VISIBLE);
   const moved = useRef(false);
   const band = selected === undefined ? undefined : bands.find((b) => b.index === selected);
 
@@ -115,11 +130,27 @@ export function DaysOffCalendar({
         }
       }}
     >
-      <div className={s.title}>
-        {person} · days off <span className={s.sub}>{span}</span>
+      <div className={s.head}>
+        <div className={s.title}>
+          {person} · days off <span className={s.sub}>{span}</span>
+        </div>
+        <Button
+          variant="icon"
+          icon="chevron-left"
+          label="Previous month"
+          disabled={start === 0}
+          onClick={() => setFirst(start - 1)}
+        />
+        <Button
+          variant="icon"
+          icon="chevron-right"
+          label="Next month"
+          disabled={start + VISIBLE >= months.length}
+          onClick={() => setFirst(start + 1)}
+        />
       </div>
       <div className={s.cal} onPointerCancel={() => setDrag(undefined)}>
-        {months.map((m) => (
+        {shown.map((m) => (
           <div key={m.key} className={s.month}>
             <span className={s.mt}>{m.title}</span>
             {["M", "T", "W", "T", "F", "S", "S"].map((w, i) => (

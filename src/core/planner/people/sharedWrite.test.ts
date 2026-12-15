@@ -42,6 +42,14 @@ describe("touchedSprints", () => {
     expect(touchedSprints(edits, all, base)).toEqual([]);
   });
 
+  it("days off reach the sprints the held base has the person in when the sprints carry no people", () => {
+    const empty = all.map((s) => ({ ...s, people: {} }));
+    const held = { activities: { Dev: 6 }, daysOff: [] };
+    const base: SharedBase = { ana: { "t1/s1": held, "t1/s2": held } };
+    const edits = { ...none, daysOff: { ana: [{ start: "2026-12-24", end: "2026-12-29" }] } };
+    expect(ids(touchedSprints(edits, empty, base))).toEqual(["t1/s1", "t1/s2"]);
+  });
+
   it("a removed day touches the sprint it was in", () => {
     const held = { activities: { Dev: 6 }, daysOff: [{ start: "2026-12-24", end: "2026-12-24" }] };
     const edits = { ...none, daysOff: { ana: [] } };

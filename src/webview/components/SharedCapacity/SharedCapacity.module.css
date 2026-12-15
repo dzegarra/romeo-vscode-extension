@@ -418,14 +418,6 @@
   padding: 0 var(--space-1);
 }
 
-/* The calendar popover, under the person's row (T024) */
-.calPop {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: calc(var(--label-width) + var(--space-2));
-  z-index: 8;
-}
-
 /* "not in Iteration 14–15" after the team badge, on the same line, cut first; the full text is the row's title (045/FR-018). */
 .teamOff {
   flex: 1 1 0;

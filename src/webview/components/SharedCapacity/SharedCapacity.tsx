@@ -22,6 +22,7 @@ import { dayX, LABEL_W } from "../../../core/planner/geometry.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { DaysOffCalendar } from "../DaysOffCalendar/DaysOffCalendar.tsx";
+import { DaysOffPopover } from "../DaysOffCalendar/DaysOffPopover.tsx";
 import { LabelResizer } from "../../LabelResizer.tsx";
 import { Glyph } from "../icons.tsx";
 import { NowLine } from "../PlannerAxis/NowLine.tsx";
@@ -58,6 +59,9 @@ import {
   type WheelState,
 } from "./barGesture.ts";
 import s from "./SharedCapacity.module.css";
+
+/** The label column's minimum in Members capacity: 50% over the timeline's 200 px. */
+const MEMBERS_MIN_LABEL_W = 300;
 
 /** The header's height scale: 1.5 x the daily target is this many pixels (FR-002); the row is 60 px. */
 const H_CAP = 42;
@@ -1099,7 +1103,7 @@ function SharedCapacityBoard({
     return `${rangeText(a, b)} · ${String(n)} ${n === 1 ? "day" : "days"}`;
   };
 
-  const labelPx = clampLabelWidth(labelW, panelWidth);
+  const labelPx = clampLabelWidth(labelW, panelWidth, MEMBERS_MIN_LABEL_W);
   const rootStyle = {
     ["--label-width" as string]: `${String(labelPx)}px`,
     ["--days-width" as string]: `${String(daysW)}px`,
@@ -1154,6 +1158,7 @@ function SharedCapacityBoard({
             width={labelPx}
             defaultWidth={LABEL_W}
             panelWidth={panelWidth}
+            minWidth={MEMBERS_MIN_LABEL_W}
             onResize={setLabelW}
             onCommit={(w) => {
               setLabelW(w);
@@ -1243,18 +1248,48 @@ function SharedCapacityBoard({
                             </span>
                           </Hint>
                         ) : (
-                          <Button
-                            variant="icon"
-                            label="Days off…"
-                            expanded={calendar === person.id}
-                            onClick={() =>
-                              setCalendar(calendar === person.id ? undefined : person.id)
+                          <DaysOffPopover
+                            open={calendar === person.id}
+                            onClose={() => setCalendar(undefined)}
+                            content={
+                              <DaysOffCalendar
+                                person={person.name}
+                                span={`${rangeText(Math.max(model.from, model.today), model.to)}, all teams`}
+                                months={calendarMonths({
+                                  from: model.from,
+                                  to: model.to,
+                                  today: model.today,
+                                  bands: person.off,
+                                })}
+                                bands={person.off}
+                                daysText={(b) => daysText(b.start, b.end - 1).split(" · ")[1] ?? ""}
+                                {...(initialCalendar?.personId === person.id &&
+                                initialCalendar.selected !== undefined
+                                  ? { initialSelected: initialCalendar.selected }
+                                  : {})}
+                                {...(initialCalendar?.personId === person.id && initialCalendar.drag
+                                  ? { initialDrag: initialCalendar.drag }
+                                  : {})}
+                                onAdd={(r) => onAddDaysOff?.(person.id, r)}
+                                onChange={(index, r) => onChangeDaysOff?.(person.id, index, r)}
+                                onRemove={(index) => onRemoveDaysOff?.(person.id, index)}
+                                onDone={() => setCalendar(undefined)}
+                              />
                             }
                           >
-                            <span className={s.beach} aria-hidden="true">
-                              🏖️
-                            </span>
-                          </Button>
+                            <Button
+                              variant="icon"
+                              label="Days off…"
+                              expanded={calendar === person.id}
+                              onClick={() =>
+                                setCalendar(calendar === person.id ? undefined : person.id)
+                              }
+                            >
+                              <span className={s.beach} aria-hidden="true">
+                                🏖️
+                              </span>
+                            </Button>
+                          </DaysOffPopover>
                         )}
                         <Button
                           variant="icon"
@@ -1375,33 +1410,6 @@ function SharedCapacityBoard({
                           />
                         )}
                     </div>
-                    {calendar === person.id && (
-                      <div className={s.calPop}>
-                        <DaysOffCalendar
-                          person={person.name}
-                          span={`${rangeText(Math.max(model.from, model.today), model.to)}, all teams`}
-                          months={calendarMonths({
-                            from: model.from,
-                            to: model.to,
-                            today: model.today,
-                            bands: person.off,
-                          })}
-                          bands={person.off}
-                          daysText={(b) => daysText(b.start, b.end - 1).split(" · ")[1] ?? ""}
-                          {...(initialCalendar?.personId === person.id &&
-                          initialCalendar.selected !== undefined
-                            ? { initialSelected: initialCalendar.selected }
-                            : {})}
-                          {...(initialCalendar?.personId === person.id && initialCalendar.drag
-                            ? { initialDrag: initialCalendar.drag }
-                            : {})}
-                          onAdd={(r) => onAddDaysOff?.(person.id, r)}
-                          onChange={(index, r) => onChangeDaysOff?.(person.id, index, r)}
-                          onRemove={(index) => onRemoveDaysOff?.(person.id, index)}
-                          onDone={() => setCalendar(undefined)}
-                        />
-                      </div>
-                    )}
                   </div>
                   {isOpen &&
                     person.lanes.map((lane) => (

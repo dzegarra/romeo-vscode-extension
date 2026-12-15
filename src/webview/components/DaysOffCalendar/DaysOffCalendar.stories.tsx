@@ -63,7 +63,7 @@ export const Dragging: Story = {
   args: { ...props(), initialDrag: { from: d("2027-01-26"), to: d("2027-01-28") } },
 };
 
-/** A release of eight months: three months per line, the rest wrap and scroll inside the popover. */
+/** A release of eight months: two show at a time, the arrows in the title page through them. */
 export const LongRelease: Story = {
   args: (() => {
     const p = props();

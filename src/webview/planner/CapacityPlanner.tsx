@@ -488,7 +488,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             logOpen={logOpen}
             onLog={() => setLogOpen((o) => !o)}
             loading={loading || capacityBusy}
-            upToDate={message !== undefined && !loading && !capacityBusy}
             onRefresh={() => {
               unfoldOverlap();
               send({ type: "refresh" });
@@ -644,6 +643,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             write.progress !== undefined ||
             (marked.size > 0 && !write.dialog)
           }
+          upToDate={message !== undefined && !loading && !capacityBusy}
           warnings={warnings}
           notes={notes}
           {...(shared.writeError !== undefined

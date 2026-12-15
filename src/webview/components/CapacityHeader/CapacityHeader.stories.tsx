@@ -111,7 +111,3 @@ export const Editing: Story = {
 export const RefreshLoading: Story = {
   args: { grouping: "team", loading: true, onRefresh: () => undefined },
 };
-/** Everything is the latest: "Up to date" next to Refresh. */
-export const UpToDate: Story = {
-  args: { grouping: "team", upToDate: true, onRefresh: () => undefined },
-};
