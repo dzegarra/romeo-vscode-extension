@@ -569,6 +569,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               onJoin={shared.join}
               // T023, T024: days off are edited on the person's row; nothing is written before Apply.
               onChangeDaysOff={shared.changeDaysOff}
+              onCopyDaysOff={shared.copyDaysOff}
               onRemoveDaysOff={shared.removeDaysOff}
               onToggleDaysOff={shared.toggleDaysOff}
               openMembers={message?.options?.openMembers ?? []}

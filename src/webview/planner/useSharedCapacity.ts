@@ -84,6 +84,8 @@ export interface SharedCapacityState {
   model: SharedModel | undefined;
   /** Replaces the range at `index` of the person's list (an end dragged, new dates typed). */
   changeDaysOff: (personId: string, index: number, range: DayRange) => void;
+  /** Writes the range to the person's teams that lack it, past days included (045/FR-011). */
+  copyDaysOff: (personId: string, range: DayRange) => void;
   removeDaysOff: (personId: string, index: number) => void;
   /** Flips the given days (ISO) of the person: days off become working days and the other way round; one write. */
   toggleDaysOff: (personId: string, days: string[]) => void;
@@ -133,7 +135,7 @@ function baseOf(data: SharedData | undefined, items: readonly QueueItem[]): Shar
         (x) => x.teamId === item.teamId && x.sprintId === item.sprintId,
       );
       if (c) add(item.personId, c);
-    } else if (item.kind === "daysOff") {
+    } else if (item.kind === "daysOff" || item.kind === "copyOff") {
       for (const c of data?.capacities ?? []) add(item.personId, c);
     }
   }
@@ -151,6 +153,11 @@ function editsOf(items: readonly QueueItem[]): SharedEdits {
       };
     else if (item.kind === "daysOff")
       edits.daysOff[item.personId] = item.ranges.map((r) => ({ ...r }));
+    else if (item.kind === "copyOff")
+      (edits.copyDaysOff ??= {})[item.personId] = [
+        ...(edits.copyDaysOff[item.personId] ?? []),
+        ...item.ranges.map((r) => ({ ...r })),
+      ];
     else if (item.kind === "join") edits.join.push(item.edit);
     else edits.leave.push(item.edit);
   }
@@ -504,6 +511,14 @@ export function useSharedCapacity(input: {
             if (mine(c.key))
               next[c.key] = { state: "conflict", message: "Changed in Azure DevOps meanwhile" };
           drop.push(key);
+        } else if (item.kind === "copyOff") {
+          const failed = m.failed.find((f) => parseWriteKey(f.key)?.personId === item.personId);
+          if (failed) {
+            next[key] = { state: "notSaved", message: failed.message };
+            unsavedItems.current.set(key, item);
+            continue;
+          }
+          drop.push(key);
         } else {
           // Join and leave: out of the held edits once Azure DevOps holds them; kept, with Retry, when not written.
           if (anyFailed) {
@@ -612,6 +627,19 @@ export function useSharedCapacity(input: {
     setOff(personId, removeDaysOff(listOf(personId), index));
   const toggleOff: SharedCapacityState["toggleDaysOff"] = (personId, days) =>
     setOff(personId, toggleDaysOff(listOf(personId), days));
+  /** Copy to the other teams (045/FR-011): its own key, written at once (a pending list edit stays queued). */
+  const copyOff: SharedCapacityState["copyDaysOff"] = (personId, range) => {
+    q.put(
+      `${personId}|copyOff|${String(++editCount.current)}`,
+      {
+        kind: "copyOff",
+        personId,
+        ranges: [range],
+      },
+      true,
+    );
+    syncBusy();
+  };
   const checkOff: SharedCapacityState["checkDaysOff"] = (personId, range) =>
     data ? checkDaysOff(data, personId, range) : { beyond: [] };
 
@@ -690,6 +718,7 @@ export function useSharedCapacity(input: {
       sendEdit({ kind: "leave", edit });
     },
     changeDaysOff: changeOff,
+    copyDaysOff: copyOff,
     removeDaysOff: removeOff,
     toggleDaysOff: toggleOff,
     checkDaysOff: checkOff,

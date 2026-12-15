@@ -155,6 +155,8 @@ export interface SharedCapacityProps {
   onJoin?: (edit: JoinEdit, hours?: Hours) => void;
   /** An end dragged or new dates typed: the range at `index` of the person's list. */
   onChangeDaysOff?: (personId: string, index: number, range: DaysOffRange) => void;
+  /** Copy to the other teams: the range written to the person's teams that lack it (045/FR-011). */
+  onCopyDaysOff?: (personId: string, range: DaysOffRange) => void;
   onRemoveDaysOff?: (personId: string, index: number) => void;
   /** The calendar's Save: the ISO days flipped (day off to working day, working day to day off). */
   onToggleDaysOff?: (personId: string, days: string[]) => void;
@@ -819,6 +821,7 @@ function SharedCapacityBoard({
   onLeave,
   onJoin,
   onChangeDaysOff,
+  onCopyDaysOff,
   onRemoveDaysOff,
   onToggleDaysOff,
   labelWidth,
@@ -1398,7 +1401,7 @@ function SharedCapacityBoard({
                             )}
                             locked={readOnly}
                             onCopy={(range) => {
-                              onChangeDaysOff?.(person.id, band.index, range);
+                              onCopyDaysOff?.(person.id, range);
                               setBand(undefined);
                             }}
                             onCancel={() => setBand(undefined)}

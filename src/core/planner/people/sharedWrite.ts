@@ -45,6 +45,16 @@ export function touchedSprints(
       if (dayKey(held, s) !== dayKey(next, s)) touched.add(k);
     }
   }
+  // A copied range (045/FR-011): the sprints it crosses where the person lacks one of its days, past ones too.
+  for (const [person, ranges] of Object.entries(edits.copyDaysOff ?? {})) {
+    for (const s of sprints) {
+      const held = base[person]?.[sprintKey(s)] ?? s.people[person];
+      if (!held || !takesPartIn({ [person]: held }, person)) continue;
+      const have = new Set(dayKey(held, s).split(","));
+      const days = dayKey({ activities: {}, daysOff: ranges }, s);
+      if (days !== "" && days.split(",").some((d) => !have.has(d))) touched.add(sprintKey(s));
+    }
+  }
   for (const e of [...edits.join, ...edits.leave]) {
     const team = sprints.filter((s) => s.teamId === e.teamId).sort((a, b) => a.start - b.start);
     const from = team.findIndex((s) => s.sprintId === e.fromSprintId);

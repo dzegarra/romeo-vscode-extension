@@ -737,19 +737,27 @@ function readSharedEdits(v: unknown): SharedEdits | string {
     }
     hours[person] = out;
   }
-  const daysOff: SharedEdits["daysOff"] = {};
-  for (const [person, list] of Object.entries(v["daysOff"])) {
-    if (!Array.isArray(list)) return `${person}: the days off are not a list`;
-    if (list.length > MAX_LIST)
-      return `${person}: ${list.length} days off ranges (at most ${MAX_LIST})`;
-    const out: { start: string; end: string }[] = [];
-    for (const r of list) {
-      if (!isRecord(r) || !isDayOffDate(r["start"]) || !isDayOffDate(r["end"]))
-        return `${person}: a days off range has no dates`;
-      out.push({ start: r["start"], end: r["end"] });
+  const ranges = (field: unknown): SharedEdits["daysOff"] | string => {
+    const byPerson: SharedEdits["daysOff"] = {};
+    if (!isRecord(field)) return "the days off are not a map of people";
+    for (const [person, list] of Object.entries(field)) {
+      if (!Array.isArray(list)) return `${person}: the days off are not a list`;
+      if (list.length > MAX_LIST)
+        return `${person}: ${list.length} days off ranges (at most ${MAX_LIST})`;
+      const out: { start: string; end: string }[] = [];
+      for (const r of list) {
+        if (!isRecord(r) || !isDayOffDate(r["start"]) || !isDayOffDate(r["end"]))
+          return `${person}: a days off range has no dates`;
+        out.push({ start: r["start"], end: r["end"] });
+      }
+      byPerson[person] = out;
     }
-    daysOff[person] = out;
-  }
+    return byPerson;
+  };
+  const daysOff = ranges(v["daysOff"]);
+  if (typeof daysOff === "string") return daysOff;
+  const copyDaysOff = v["copyDaysOff"] === undefined ? undefined : ranges(v["copyDaysOff"]);
+  if (typeof copyDaysOff === "string") return copyDaysOff;
   const join: JoinEdit[] = [];
   for (const j of Array.isArray(v["join"]) ? v["join"] : []) {
     if (!isRecord(j) || !isKey(j["personId"]) || !isKey(j["teamId"]) || !isKey(j["fromSprintId"]))
@@ -772,5 +780,5 @@ function readSharedEdits(v: unknown): SharedEdits | string {
       ...(l["onlyThis"] === true ? { onlyThis: true } : {}),
     });
   }
-  return { hours, daysOff, join, leave };
+  return { hours, daysOff, ...(copyDaysOff ? { copyDaysOff } : {}), join, leave };
 }

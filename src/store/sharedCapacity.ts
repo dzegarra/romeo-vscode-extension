@@ -49,6 +49,7 @@ function titleOf(
   const people = new Set([
     ...Object.keys(edits.hours),
     ...Object.keys(edits.daysOff),
+    ...Object.keys(edits.copyDaysOff ?? {}),
     ...edits.join.map((e) => e.personId),
     ...edits.leave.map((e) => e.personId),
   ]);

@@ -35,6 +35,14 @@ describe("touchedSprints", () => {
     expect(ids(touchedSprints(edits, all, {}))).toEqual(["t1/s1", "t1/s2", "t2/s1"]);
   });
 
+  it("a copied range touches the sprints that lack one of its days, past ones too", () => {
+    const has = { activities: { Dev: 6 }, daysOff: [{ start: "2026-12-15", end: "2026-12-15" }] };
+    const lacks = { activities: { Dev: 6 }, daysOff: [] };
+    const base: SharedBase = { ana: { "t1/s1": has, "t2/s1": lacks } };
+    const edits = { ...none, copyDaysOff: { ana: [{ start: "2026-12-15", end: "2026-12-15" }] } };
+    expect(ids(touchedSprints(edits, all, base))).toEqual(["t2/s1"]);
+  });
+
   it("a days-off edit that changes nothing in a sprint leaves it out", () => {
     const held = { activities: { Dev: 6 }, daysOff: [{ start: "2026-12-24", end: "2026-12-24" }] };
     const base: SharedBase = { ana: { "t1/s1": held, "t2/s1": held } };

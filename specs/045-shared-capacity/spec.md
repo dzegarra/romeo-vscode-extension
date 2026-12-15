@@ -116,7 +116,7 @@ Not every member works in every team's sprint. By team, each team sprint shows a
 
 ### Days off
 
-- **FR-011**: **A person's days off** = the union of their own days off over the Team Sprint capacities read (all their planner teams, sprints with dates), shown as merged date ranges on their row. A day off present in some of their teams' sprints covering that day and missing in others is warned about ("Dec 15 only in Team A") with **Copy to the other teams**, which writes it to the others from today on (past days are left as read).
+- **FR-011**: **A person's days off** = the union of their own days off over the Team Sprint capacities read (all their planner teams, sprints with dates), shown as merged date ranges on their row. A day off present in some of their teams' sprints covering that day and missing in others is warned about ("Dec 15 only in Team A") with **Copy to the other teams**, which writes the whole range to the others at once, past days and past sprints included (only that range; Save of an edited list writes from today on).
 - **FR-012**: **Enter days off by range** (approved board "Members capacity · days off"): add, change or remove a range for a person. In the person's calendar popover a click on a day toggles it (working day ↔ day off); the toggles are held in the popover until Save (Cancel and Esc drop them), then become one new list of ranges (a toggle inside a range splits it) and one days-off edit. The write cuts it into the part of each sprint of each of their planner teams it crosses (whole days, end inclusive, API-TEAM-19) and adds or removes those parts. Parts beyond a team's last existing sprint are not written and are named.
 
 ### Writes
