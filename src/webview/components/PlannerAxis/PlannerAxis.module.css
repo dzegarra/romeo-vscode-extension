@@ -19,7 +19,8 @@
 .lb {
   position: sticky;
   left: 0;
-  z-index: 2;
+  /* Over today's chip (3) and line (1): they pass under the pinned column when scrolled there */
+  z-index: 4;
   display: flex;
   flex: none;
   align-items: center;
@@ -33,6 +34,9 @@
   color: var(--fg-muted);
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
+}
+.lbEnd {
+  justify-content: flex-end;
 }
 .hr .lb {
   font-weight: 500;

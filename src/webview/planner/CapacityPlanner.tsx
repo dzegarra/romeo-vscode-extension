@@ -1,21 +1,25 @@
 import { unitSuffix } from "../components/LoadMeter/LoadMeter.tsx";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
+import { LABEL_W, PERSON_LABEL_W, TEAM_COL_W } from "../../core/planner/geometry.ts";
+import { todayLeft } from "../../core/planner/scrollToday.ts";
+import { SHARED_PX_PER_WEEK } from "../components/SharedCapacity/SharedCapacity.tsx";
+import { PEOPLE_PX_PER_WEEK } from "../components/PeopleBoard/PeopleBoard.tsx";
 import {
-  CapacityApplyDialog,
+  CapacityFooter,
   CapacityHeader,
+  ChangeLogPanel,
   EstimateCard,
   MoveDialog,
   PeopleBoard,
   HoverCardHost,
   type HoverTarget,
   SharedCapacity,
+  SharedCapacityLegend,
   SprintOverlapNotice,
-  TimelineFooter,
   ViewState,
 } from "../components/index.ts";
-import { ConfirmDialog } from "../components/ConfirmDialog/ConfirmDialog.tsx";
 import { DragGhost } from "../components/DragLayer/DragLayer.tsx";
 import type { PlannerHostMessage, PlannerMessage, PlannerModel } from "../plannerProtocol.ts";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
@@ -25,6 +29,7 @@ import { renderCapacityCard } from "./capacityCard.tsx";
 import { buildCapacityBoard, PEOPLE_LABELS } from "./capacityBoard.ts";
 import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
 import { useCapacityDrag } from "./useCapacityDrag.ts";
+import { attachPan } from "./usePlannerScroll.ts";
 import { useSharedCapacity } from "./useSharedCapacity.ts";
 import { outsideTip } from "./releaseOutside.ts";
 import { useOverlapFold } from "./overlapFold.ts";
@@ -34,6 +39,8 @@ const NO_OVERLAPS: readonly SprintOverlap[] = [];
 import { usePlannerWrite } from "./usePlannerWrite.ts";
 
 const send = (m: PlannerMessage): void => vsCodeApi().postMessage(m);
+/** The host keeps at most this many folded keys per list. */
+const MAX_FOLDED = 500;
 const NO_IDS: ReadonlySet<number> = new Set();
 /** The longest a pending mark waits for the plan that follows its write. */
 const MARK_WAIT_MS = 30_000;
@@ -49,6 +56,10 @@ interface Saved {
   members?: boolean;
   /** The width of the people column of Members capacity (T025). */
   labelWidth?: number;
+  /** The width of the label column of By person (its own, apart from Members capacity's). */
+  personLabelWidth?: number;
+  /** The scroll position of each view; they share one scroller with different scales (051/FR-007, FR-008). */
+  left?: { board?: number; members?: number };
 }
 
 export interface CapacityPlannerProps {
@@ -77,13 +88,17 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const [unassignedOpen, setUnassignedOpen] = useState(false);
   // The third value of the view switch (045): the Members capacity view; By team and By person are the host's `grouping`.
   const [members, setMembers] = useState(saved.members === true);
-  const [settings, setSettings] = useState(false);
-  // Discard edits asks first.
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  // The popover under the header, as the Sprint timeline's and the Release planner's: the settings (view options) or,
+  // in Members capacity, the legend.
+  const [panel, setPanel] = useState<"settings" | "legend" | undefined>();
+  const popRef = useRef<HTMLDivElement | null>(null);
+  const screenRef = useRef<HTMLDivElement | null>(null);
+  // The popover ends above the bottom of the page and scrolls inside: a definite bound.
+  const [popMax, setPopMax] = useState<number | undefined>();
+  // The Changes panel (035/FR-014): the planner's change log of the release.
+  const [logOpen, setLogOpen] = useState(false);
   // The capacity read runs (the host says so); the footer and Refresh show it.
   const [capacityBusy, setCapacityBusy] = useState(false);
-  // Shared people whose capacities differ from the split (045/FR-014), and Apply… clicked in the header meanwhile.
-  const [applyAfter, setApplyAfter] = useState(false);
   const today = fixedToday ?? dayOfDate(new Date());
   const write = usePlannerWrite(send);
   const { onHost } = write;
@@ -115,16 +130,10 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     capacity,
     today,
     error,
+    locked: write.locked,
   });
   const onShared = shared.onHost;
   const { membership, join: onJoin } = shared;
-  const { apply: applyShared } = shared;
-  useEffect(() => {
-    if (applyAfter && members && shared.state === "ready") {
-      setApplyAfter(false);
-      applyShared();
-    }
-  }, [applyAfter, members, shared.state, applyShared]);
   useHostMessages(
     useCallback(
       (data: unknown) => {
@@ -169,12 +178,58 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     send({ type: "capacityNeeded", visible: true });
   }, []);
 
+  useLayoutEffect(() => {
+    const pop = popRef.current;
+    const screen = screenRef.current;
+    if (!panel || !pop || !screen) return setPopMax(undefined);
+    const room = screen.getBoundingClientRect().bottom - pop.getBoundingClientRect().top;
+    setPopMax(Math.max(120, room - 16));
+  }, [panel, capacity, members, shared.model]);
+  // Escape and a click outside close the popover.
+  useEffect(() => {
+    if (!panel) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPanel(undefined);
+    };
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as Element | null;
+      if (!el?.closest(".pl-pop, .pl-head [role='toolbar']")) setPanel(undefined);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [panel]);
+  // The legend belongs to Members capacity: leaving the view closes it.
+  useEffect(() => {
+    if (!members) setPanel((p) => (p === "legend" ? undefined : p));
+  }, [members]);
+
   const grouping = message?.options?.grouping ?? "team";
   const setGrouping = (value: "team" | "person" | "members"): void => {
     setMembers(value === "members");
     if (value !== "members") setOption({ name: "grouping", value });
   };
-  const setOption = (option: { name: "grouping"; value: "team" | "person" }) => {
+  // Folds are per view (051/FR-003): By team folds activity groups, By person folds people.
+  const foldName = grouping === "person" ? "foldedPeople" : "foldedActivities";
+  const foldedKeys = message?.options?.[foldName];
+  const folded = useMemo(() => new Set(foldedKeys ?? []), [foldedKeys]);
+  const toggleFold = useCallback(
+    (key: string): void => {
+      const next = new Set(folded);
+      if (!next.delete(key)) next.add(key);
+      // At most 500 keys, the oldest dropped, so the host's validation never rejects it.
+      setOption({ name: foldName, value: [...next].slice(-MAX_FOLDED) });
+    },
+    [folded, foldName],
+  );
+  const setOption = (
+    option:
+      | { name: "grouping"; value: "team" | "person" }
+      | { name: "foldedActivities" | "foldedPeople" | "openMembers"; value: string[] },
+  ) => {
     send({ type: "setOptions", options: [option] });
     // Shown at once; the host's next plan has the kept value.
     setMessage((m) =>
@@ -195,6 +250,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             grouping,
             today,
             open,
+            folded,
+            onToggleFold: toggleFold,
             unassignedOpen,
             onToggleUnassigned: () => setUnassignedOpen((o) => !o),
             onOpenCapacityPage: (team, sprint) => send({ type: "openCapacityPage", team, sprint }),
@@ -202,7 +259,68 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             onJoin,
           })
         : undefined,
-    [plan, capacity, grouping, today, open, unassignedOpen, membership, onJoin],
+    [plan, capacity, grouping, today, open, folded, toggleFold, unassignedOpen, membership, onJoin],
+  );
+  // Scroll (051/FR-007, FR-008): the first time each view is shown it opens on today; afterwards on its saved position.
+  const view = members ? "members" : "board";
+  const left = useRef<{ board?: number; members?: number }>({ ...saved.left });
+  const placed = useRef({ board: false, members: false });
+  const sharedFrom = shared.model?.from;
+  const viewReady = members ? sharedFrom !== undefined : board !== undefined;
+  const memberLabelW = saved.labelWidth ?? LABEL_W;
+  const boardLabelW = board?.teamColumn
+    ? LABEL_W + TEAM_COL_W
+    : (saved.personLabelWidth ?? PERSON_LABEL_W);
+  const boardDates = board?.axisDates;
+  useEffect(() => {
+    const el = scroller;
+    if (!el || !viewReady) return;
+    const keep = left.current[view];
+    if (keep !== undefined) el.scrollLeft = keep;
+    else if (!placed.current[view]) {
+      const at = members
+        ? todayLeft({
+            today,
+            from: sharedFrom ?? today,
+            to: shared.model?.to ?? today,
+            pxPerWeek: SHARED_PX_PER_WEEK,
+            labelW: memberLabelW,
+            viewW: el.clientWidth,
+          })
+        : todayLeft({
+            today,
+            from: boardDates?.start ?? today,
+            to: boardDates?.end ?? today,
+            pxPerWeek: PEOPLE_PX_PER_WEEK,
+            labelW: boardLabelW,
+            viewW: el.clientWidth,
+          });
+      el.scrollLeft = at ?? 0;
+      if (at !== undefined) left.current[view] = at;
+    } else el.scrollLeft = 0;
+    placed.current[view] = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const flush = () => setSaved({ left: { ...left.current } });
+    const onScroll = () => {
+      left.current[view] = el.scrollLeft;
+      clearTimeout(timer);
+      timer = setTimeout(flush, 200);
+    };
+    el.addEventListener("scroll", onScroll);
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      clearTimeout(timer);
+      flush();
+    };
+    // Only the first show of a view places it; later changes of the plan keep the position.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scroller, view, viewReady]);
+  // A drag on the empty space of every view pans the board both ways, as in the Release planner; draggable cards
+  // (`data-nopan`), bars, band handles and write marks keep their own presses.
+  useEffect(
+    () =>
+      scroller ? attachPan(scroller, undefined, "[data-bar], [data-keep], [data-mark]") : undefined,
+    [scroller],
   );
   // Dropping a card on a person's lane or a pool, or on its own lane (035/FR-015).
   const nameOf = useCallback(
@@ -306,64 +424,90 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
       return next;
     });
 
+  // The footer (035/FR-017): progress at the left; warnings, quiet notes, errors and unsaved edits at the right.
+  const off = !board?.modeLabel;
+  const progress =
+    write.text ||
+    (marked.size > 0 && !write.dialog
+      ? "Checking the move…"
+      : shared.writing
+        ? "Writing capacity…"
+        : capacityBusy
+          ? "Reading capacity…"
+          : loading
+            ? (message?.footer ?? "")
+            : "");
+  const warnings: { text: string; title?: string }[] = [];
+  const notes: { text: string; title?: string }[] = [];
+  if (board && !off) {
+    if (!members && grouping === "person" && board.unassigned > 0)
+      warnings.push({ text: `${board.unassigned} unassigned · at the bottom` });
+    if (!members && grouping === "team" && board.withoutActivity > 0)
+      warnings.push({ text: `${board.withoutActivity} without activity` });
+    if (capacity?.assignedOutside) {
+      const n = capacity.assignedOutside;
+      warnings.push({
+        text: `${n} ${n === 1 ? "item" : "items"} assigned outside`,
+        title: outsideTip(capacity),
+      });
+    }
+    const unmatched = capacity?.mode === "pbiEstimates" ? (capacity.unmatched ?? 0) : 0;
+    if (!members && unmatched > 0)
+      notes.push({
+        text: `${unmatched} activity ${unmatched === 1 ? "rule matches" : "rules match"} nothing`,
+      });
+    if (!members && board.noVelocity.length > 0)
+      notes.push({
+        text: "No velocity yet",
+        title: `No velocity yet: ${board.noVelocity.join(", ")}`,
+      });
+  }
+  // "n capacity edits not saved": the click scrolls to the first bar (or days-off row) whose write failed.
+  const showUnsaved = (): void => {
+    const key = Object.entries(shared.writeStates).find(([, w]) => w.state === "notSaved")?.[0];
+    if (!key || !area.current) return;
+    const parts = key.split("|");
+    const [person, team, sprint] = parts;
+    const sel =
+      parts.length === 3
+        ? `[data-bar][data-person="${CSS.escape(person ?? "")}"][data-team="${CSS.escape(team ?? "")}"][data-sprint="${CSS.escape(sprint ?? "")}"]`
+        : `[data-person="${CSS.escape(person ?? "")}"]`;
+    area.current
+      .querySelector(sel)
+      ?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  };
+
   return (
     <TeamPaletteProvider palette={message?.teamPalette}>
-      <div className="pl-screen">
+      <div className="pl-screen" ref={screenRef}>
         <div className="pl-head">
           <CapacityHeader
             grouping={members ? "members" : grouping}
-            {...(members
-              ? {
-                  members: {
-                    edited: shared.edited,
-                    changes: shared.changes,
-                    onApply: shared.apply,
-                    onDiscard: () => setConfirmDiscard(true),
-                  },
-                }
-              : {})}
-            {...(shared.edited
-              ? {
-                  pendingApply: {
-                    // Pending edits (an Add from a sprint's people popup) also need Apply.
-                    // Opens the Members capacity view and its Apply preview once its data is in.
-                    onApply: () => {
-                      setApplyAfter(true);
-                      setGrouping("members");
-                    },
-                  },
-                }
-              : {})}
-            {...(capacity?.assignedOutside
-              ? {
-                  assignedOutside: capacity.assignedOutside,
-                  assignedOutsideTip: outsideTip(capacity),
-                }
-              : {})}
-            {...(board?.modeLabel ? { modeLabel: board.modeLabel } : {})}
+            off={!board?.modeLabel}
             {...(board?.summary ? { summary: board.summary } : {})}
             onGuide={() => send({ type: "openGuide", anchor: "how-capacity-is-counted" })}
-            {...(board
-              ? { unassigned: board.unassigned, withoutActivity: board.withoutActivity }
-              : {})}
-            unmatchedRules={
-              board?.modeLabel && capacity?.mode === "pbiEstimates" ? (capacity.unmatched ?? 0) : 0
-            }
-            noVelocity={board?.noVelocity ?? []}
+            changes={write.groups.length}
+            logOpen={logOpen}
+            onLog={() => setLogOpen((o) => !o)}
             loading={loading || capacityBusy}
-            upToDate={message !== undefined && !loading && !capacityBusy}
             onRefresh={() => {
               unfoldOverlap();
               send({ type: "refresh" });
             }}
             onGrouping={setGrouping}
-            onSettings={() => setSettings(true)}
-            settingsOpen={settings}
+            onSettings={() => setPanel((p) => (p === "settings" ? undefined : "settings"))}
+            settingsOpen={panel === "settings"}
+            onLegend={() => setPanel((p) => (p === "legend" ? undefined : "legend"))}
+            legendOpen={panel === "legend"}
             lock={{
               locked: write.locked,
               ...(write.minutesLeft === undefined ? {} : { minutesLeft: write.minutesLeft }),
             }}
-            onLock={write.setLocked}
+            onLock={(locked) => {
+              // An edit that waits is written before the lock closes (Edge Cases).
+              if (locked) shared.flush();
+              write.setLocked(locked);
+            }}
           />
           {plan?.overlaps?.length ? (
             <div className="pl-notice">
@@ -374,6 +518,33 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               />
             </div>
           ) : null}
+          {panel === "legend" && members && shared.model && (
+            <div
+              ref={popRef}
+              className="pl-pop pl-pop-legend"
+              tabIndex={-1}
+              style={popMax ? { maxHeight: popMax } : undefined}
+            >
+              <SharedCapacityLegend model={shared.model} />
+            </div>
+          )}
+          {panel === "settings" && (
+            <div
+              ref={popRef}
+              className="pl-pop pl-pop-settings"
+              tabIndex={-1}
+              style={popMax ? { maxHeight: popMax } : undefined}
+            >
+              <CapacitySettingsDialog
+                popover
+                capacity={capacity}
+                {...(plan?.levels.requirement.name
+                  ? { requirementPlural: plan.levels.requirement.name }
+                  : {})}
+                onClose={() => setPanel(undefined)}
+              />
+            </div>
+          )}
         </div>
         <div
           ref={areaRef}
@@ -381,19 +552,30 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
           tabIndex={0}
           aria-label="Capacity planner board"
         >
-          {members ? (
+          {members && shared.state === "reading" ? (
+            // The same skeleton as By team and By person while the capacities are read.
+            <PeopleBoard columns={[]} groups={[]} labels={PEOPLE_LABELS} loading />
+          ) : members ? (
             <SharedCapacity
               state={shared.state}
               {...(shared.model ? { model: shared.model } : {})}
               {...(error ? { error } : {})}
               bars={shared.bars}
+              readOnly={write.locked}
+              writeStates={shared.writeStates}
+              onRetryWrite={shared.retryWrite}
               onRetry={shared.retry}
               onLeave={shared.leave}
               onJoin={shared.join}
               // T023, T024: days off are edited on the person's row; nothing is written before Apply.
-              onAddDaysOff={shared.addDaysOff}
               onChangeDaysOff={shared.changeDaysOff}
+              onCopyDaysOff={shared.copyDaysOff}
               onRemoveDaysOff={shared.removeDaysOff}
+              onToggleDaysOff={shared.toggleDaysOff}
+              openMembers={message?.options?.openMembers ?? []}
+              onOpenMembers={(ids) =>
+                setOption({ name: "openMembers", value: ids.slice(-MAX_FOLDED) })
+              }
               {...(saved.labelWidth ? { labelWidth: saved.labelWidth } : {})}
               onLabelWidth={(labelWidth) => setSaved({ labelWidth })}
             />
@@ -404,12 +586,19 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               dates={board.axisDates}
               axisLabel={board.axisLabel}
               groups={board.groups}
+              teamColumn={board.teamColumn}
+              {...(board.teamColumn
+                ? {}
+                : {
+                    labelWidth: saved.personLabelWidth ?? PERSON_LABEL_W,
+                    onLabelWidth: (personLabelWidth: number) => setSaved({ personLabelWidth }),
+                  })}
               labels={PEOPLE_LABELS}
               scroller={scroller}
               {...(board.note ? { note: board.note } : {})}
               loading={loading && !plan}
               overText={(meter) =>
-                `${String(Math.round((meter.planned - meter.capacity) * 10) / 10)}${unitSuffix(board.unit)}`
+                `${String(Math.round((meter.planned + (meter.done ?? 0) - meter.capacity) * 10) / 10)}${unitSuffix(board.unit)}`
               }
               onToggleRow={toggleRow}
               onFoldAll={(mode) => setOpen(mode === "unfold" ? new Set(board.laneKeys) : new Set())}
@@ -461,37 +650,35 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             {error}
           </div>
         )}
-        <TimelineFooter
-          footer={{
-            loading:
-              write.text ||
-              (marked.size > 0 && !write.dialog
-                ? "Checking the move…"
-                : capacityBusy
-                  ? "Reading capacity…"
-                  : (message?.footer ?? "")),
-            asleep: [],
-          }}
-          // No work items here: nothing can be asleep.
-          asleepAfterDays={0}
+        <CapacityFooter
+          progress={progress}
           busy={
             loading ||
             capacityBusy ||
+            shared.writing ||
             write.progress !== undefined ||
             (marked.size > 0 && !write.dialog)
           }
+          upToDate={message !== undefined && !loading && !capacityBusy}
+          warnings={warnings}
+          notes={notes}
+          {...(shared.writeError !== undefined
+            ? { error: shared.writeError, onRetry: shared.retryWrite }
+            : {})}
+          unsaved={shared.unsaved}
+          onShowUnsaved={showUnsaved}
         />
-        {confirmDiscard && (
-          <ConfirmDialog
-            title="Discard unsaved changes?"
-            text="Your edits to hours, days off and team members are dropped. Nothing was saved to Azure DevOps."
-            confirmLabel="Discard edits"
-            onConfirm={() => {
-              shared.discard();
-              setConfirmDiscard(false);
-            }}
-            onCancel={() => setConfirmDiscard(false)}
-          />
+        {logOpen && (
+          <div className="pl-log">
+            <ChangeLogPanel
+              subtitle={`${String(write.groups.length)} ${write.groups.length === 1 ? "change" : "changes"}`}
+              groups={write.groups}
+              locked={write.locked}
+              busy={write.progress !== undefined}
+              onUndo={write.undo}
+              onClose={() => setLogOpen(false)}
+            />
+          </div>
         )}
         {write.dialog && (
           <MoveDialog
@@ -500,28 +687,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             dontAsk={false}
             onConfirm={write.confirm}
             onCancel={write.cancel}
-          />
-        )}
-        {members && shared.dialog && (
-          <CapacityApplyDialog
-            state={shared.dialog.state}
-            labels={shared.dialog.labels}
-            targetNotes={shared.dialog.targetNotes}
-            onResolveConflict={shared.resolveConflict}
-            onConfirm={shared.confirm}
-            onCancel={shared.cancel}
-            onRetry={shared.apply}
-            // The planner's Changes log is in the Release planner: the host opens it beside this page.
-            onOpenChanges={() => send({ type: "openChanges" })}
-          />
-        )}
-        {settings && (
-          <CapacitySettingsDialog
-            capacity={capacity}
-            {...(plan?.levels.requirement.name
-              ? { requirementPlural: plan.levels.requirement.name }
-              : {})}
-            onClose={() => setSettings(false)}
           />
         )}
       </div>

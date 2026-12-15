@@ -436,9 +436,7 @@ describe("plannerFeatureHandler", () => {
   describe("Shared capacity messages (045)", () => {
     const shared = () => ({
       data: vi.fn(async () => undefined),
-      preview: vi.fn(async () => undefined),
-      confirm: vi.fn(async () => undefined),
-      cancel: vi.fn(),
+      write: vi.fn(async () => undefined),
       owns: vi.fn((id: string) => id === "cap"),
       undo: vi.fn(async () => undefined),
     });
@@ -460,13 +458,9 @@ describe("plannerFeatureHandler", () => {
     it("routes the screen's messages to the shared handler", async () => {
       const t = setup();
       await t.run({ type: "sharedNeeded" });
-      await t.run({ type: "applyShared", edits });
-      await t.run({ type: "confirmApply" });
-      await t.run({ type: "cancelApply" });
+      await t.run({ type: "writeShared", seq: 3, edits, base: {} });
       expect(t.sh.data).toHaveBeenCalled();
-      expect(t.sh.preview).toHaveBeenCalledWith(edits);
-      expect(t.sh.confirm).toHaveBeenCalled();
-      expect(t.sh.cancel).toHaveBeenCalled();
+      expect(t.sh.write).toHaveBeenCalledWith(3, edits, {});
     });
 
     it("undoes a capacity group through the shared handler, a work item group through the writer", async () => {
@@ -485,12 +479,11 @@ describe("plannerFeatureHandler", () => {
         setEpicColour: () => undefined,
         openItem: () => undefined,
       });
-      await expect(run({ type: "confirmApply" })).resolves.toBeUndefined();
+      await expect(run({ type: "writeShared", seq: 1, edits, base: {} })).resolves.toBeUndefined();
     });
 
-    it("applies are not plan writes: no lock", () => {
-      expect(isWrite({ type: "confirmApply" })).toBe(false);
-      expect(isWrite({ type: "applyShared", edits })).toBe(false);
+    it("a shared write is a use of the lock: refused while locked", () => {
+      expect(isWrite({ type: "writeShared", seq: 1, edits, base: {} })).toBe(true);
     });
   });
 

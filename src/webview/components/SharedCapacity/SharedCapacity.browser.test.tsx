@@ -13,7 +13,7 @@ import {
   SHARED_TODAY,
   withHours,
 } from "../../planner/sharedFixtures.ts";
-import { SharedCapacity, type BarEdits } from "./SharedCapacity.tsx";
+import { SharedCapacity, SharedCapacityLegend, type BarEdits } from "./SharedCapacity.tsx";
 
 let root: Root | undefined;
 let host: HTMLDivElement | undefined;
@@ -160,7 +160,7 @@ describe("edits on a bar", () => {
       1,
       undefined,
     );
-    const target = bar().querySelector<HTMLElement>('[data-activity="Analysis"]')!;
+    const target = bar().querySelector<HTMLElement>('[data-activity="Development"]')!;
     await userEvent.dragAndDrop(handle, target);
     expect(vi.mocked(bars.drag).mock.calls.length).toBeGreaterThan(1);
   });
@@ -250,13 +250,11 @@ describe("fit at the default width", () => {
     act(() => root!.render(<SharedCapacity model={withPart} initialOpen={open} />));
   };
 
-  it("the legend wraps inside a 640 px panel", () => {
+  it("the legend is not on the board: the page shows it in a popover", () => {
     draw(640);
-    const legend = host!.querySelector<HTMLElement>('[aria-label="Legend"]')!;
-    expect(legend.getBoundingClientRect().right).toBeLessThanOrEqual(
-      host!.getBoundingClientRect().right,
-    );
-    expect(legend.scrollWidth).toBeLessThanOrEqual(legend.clientWidth);
+    expect(host!.querySelector('[aria-label="Legend"]')).toBeNull();
+    act(() => root!.render(<SharedCapacityLegend model={model} />));
+    expect(host!.querySelector('[role="dialog"][aria-label="Legend"]')).not.toBeNull();
   });
 
   it("the over and under counts are read in full", () => {
@@ -282,8 +280,8 @@ describe("fit at the default width", () => {
   });
 });
 
-describe("Add capacity… on a sprint the person skips (FR-018)", () => {
-  it("is a quiet link; saving joins the person in that sprint only, then holds the capacity", async () => {
+describe("Set capacity… on a sprint the person skips (FR-018)", () => {
+  it("is a quiet link; saving joins the person in that sprint only, with the capacity in the same edit", async () => {
     const onJoin = vi.fn();
     const bars: BarEdits = {
       step: vi.fn(),
@@ -303,7 +301,7 @@ describe("Add capacity… on a sprint the person skips (FR-018)", () => {
     );
     const skipped = host.querySelector<HTMLElement>('[title="Sprint 45 · not taking part"]')!;
     const link = skipped.querySelector<HTMLElement>('[role="button"]')!;
-    expect(link.textContent).toBe("Add capacity…");
+    expect(link.textContent).toBe("Set capacity…");
     expect(getComputedStyle(link).cursor).toBe("pointer");
     expect(skipped.querySelector("button")).toBeNull();
     act(() => link.click());
@@ -311,19 +309,111 @@ describe("Add capacity… on a sprint the person skips (FR-018)", () => {
     expect(card.textContent).not.toContain("Remove user");
     await userEvent.fill(card.querySelector<HTMLInputElement>("input")!, "2");
     act(() => [...card.querySelectorAll("button")].find((b) => b.textContent === "Save")!.click());
-    expect(onJoin).toHaveBeenCalledWith({
-      personId: "u3",
-      teamId: "a",
-      fromSprintId: "45",
-      onlyThis: true,
+    expect(onJoin).toHaveBeenCalledWith(
+      { personId: "u3", teamId: "a", fromSprintId: "45", onlyThis: true },
+      expect.any(Object),
+    );
+    // A separate hours write would race the join and write nothing.
+    expect(bars.set).not.toHaveBeenCalled();
+  });
+
+  it("the card starts from the previous sprint's hours; Save writes them as they are", () => {
+    const onJoin = vi.fn();
+    const bars: BarEdits = {
+      step: vi.fn(),
+      remove: vi.fn(),
+      drag: vi.fn(),
+      set: vi.fn(),
+      preview: vi.fn(() => ({ targets: [], skipped: [] })),
+    };
+    host = document.createElement("div");
+    host.style.width = "920px";
+    document.body.append(host);
+    root = createRoot(host);
+    act(() =>
+      root!.render(
+        <SharedCapacity model={model} bars={bars} initialOpen={["u3"]} onJoin={onJoin} />,
+      ),
+    );
+    const skipped = host.querySelector<HTMLElement>('[title="Sprint 45 · not taking part"]')!;
+    act(() => skipped.querySelector<HTMLElement>('[role="button"]')!.click());
+    const card = host.querySelector<HTMLElement>('[role="dialog"]')!;
+    // Sprint 44 had Development 4 h.
+    const values = [...card.querySelectorAll("input")].map((i) => i.value).filter((v) => v);
+    expect(values).toEqual(["4"]);
+    act(() => [...card.querySelectorAll("button")].find((b) => b.textContent === "Save")!.click());
+    expect(onJoin).toHaveBeenCalledWith(expect.any(Object), { Development: 4 });
+  });
+});
+
+describe("a click on a bar opens its card (051/FR-018)", () => {
+  const cards = (): number => host!.querySelectorAll('[role="dialog"]').length;
+  const press = (el: Element, x: number): void => {
+    el.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, button: 0, clientX: x, clientY: 5 }),
+    );
+  };
+  const click = (el: Element, x: number): void => {
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: x, clientY: 5 }));
+  };
+
+  it("a click opens the card and there is no hover button", () => {
+    render();
+    expect(bar().querySelector("button")).toBeNull();
+    const part = bar().querySelector("[data-activity]")!;
+    act(() => {
+      press(part, 100);
+      click(part, 101);
     });
-    expect(bars.set).toHaveBeenCalledTimes(1);
+    expect(cards()).toBe(1);
+  });
+  it("a press that moves 3 px or more opens nothing", () => {
+    render();
+    const part = bar().querySelector("[data-activity]")!;
+    act(() => {
+      press(part, 100);
+      click(part, 104);
+    });
+    expect(cards()).toBe(0);
+  });
+  it("a press and release on a handle opens nothing", () => {
+    render();
+    const handle = bar().querySelector("[data-boundary]")!;
+    act(() => {
+      click(handle, 100);
+    });
+    expect(cards()).toBe(0);
+  });
+  it("Enter on the focused bar opens it", () => {
+    render();
+    act(() => {
+      bar().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    expect(cards()).toBe(1);
+  });
+  it("a locked bar opens nothing and keeps its colour", () => {
+    render();
+    act(() =>
+      root!.render(
+        <SharedCapacity
+          model={model}
+          bars={{ step: vi.fn(), remove: vi.fn(), drag: vi.fn(() => 0), set: vi.fn() }}
+          initialOpen={["u2"]}
+          readOnly
+        />,
+      ),
+    );
+    const locked = host!.querySelector<HTMLElement>('[data-bar][data-person="u2"][data-team="a"]')!;
+    expect(locked.hasAttribute("data-writable")).toBe(false);
+    act(() => click(locked.querySelector("[data-activity]")!, 0));
+    expect(cards()).toBe(0);
+    expect(locked.querySelector("[data-boundary]")).toBeNull();
   });
 });
 
 describe("the exact-hours card (FR-008)", () => {
   const open = (): HTMLElement => {
-    act(() => bar().querySelector<HTMLButtonElement>("button[aria-label^='Exact hours']")!.click());
+    act(() => bar().querySelector<HTMLElement>("[data-activity]")!.click());
     return host!.querySelector<HTMLElement>('[role="dialog"]')!;
   };
   const button = (card: HTMLElement, name: string): HTMLButtonElement =>
@@ -457,7 +547,7 @@ describe("the team sprint bar's geometry", () => {
     expect(a!.width / c!.width).toBeCloseTo(0.3 / 0.2, 0);
   });
 
-  it("the handle sits on the boundary and the exact-hours button beside the bar", async () => {
+  it("the handle sits on the boundary; the last activity is rounded like the first (051/FR-018)", () => {
     mount(model);
     const b = bar();
     const [p1, p2] = [...b.querySelectorAll<HTMLElement>("[data-activity]")].map((p) =>
@@ -466,9 +556,9 @@ describe("the team sprint bar's geometry", () => {
     const h = b.querySelector<HTMLElement>("[data-boundary]")!.getBoundingClientRect();
     const boundary = (p1!.right + p2!.left) / 2;
     expect(Math.abs(h.left + h.width / 2 - boundary)).toBeLessThanOrEqual(1.5);
-    await userEvent.hover(b);
-    const btn = b.querySelector<HTMLElement>("button")!.getBoundingClientRect();
-    expect(btn.left).toBeGreaterThanOrEqual(b.getBoundingClientRect().right);
+    const parts = [...b.querySelectorAll<HTMLElement>("[data-activity]")];
+    expect(getComputedStyle(parts[0]!).borderTopLeftRadius).toBe("4px");
+    expect(getComputedStyle(parts[parts.length - 1]!).borderTopRightRadius).toBe("4px");
   });
 });
 

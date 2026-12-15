@@ -292,12 +292,7 @@ export { MoveDialog, type MoveDialogLine, type MoveDialogProps } from "./MoveDia
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog/ConfirmDialog.tsx";
 export { SyncBar, SyncList, type SyncBarProps } from "./SyncBar/SyncBar.tsx";
 export { SyncDialog, type SyncDialogProps } from "./SyncDialog/SyncDialog.tsx";
-export {
-  CapacityApplyDialog,
-  type CapacityApplyDialogProps,
-  type CapacityApplyLabels,
-  type CapacityApplyState,
-} from "./CapacityApplyDialog/CapacityApplyDialog.tsx";
+export { CapacityFooter, type CapacityFooterProps } from "./CapacityFooter/CapacityFooter.tsx";
 export {
   ChangeLogPanel,
   type ChangeLogPanelProps,
@@ -337,7 +332,11 @@ export {
 export { ActivityBar, activityMeterOf, type ActivityBarModel } from "./ActivityBar/ActivityBar.tsx";
 export { EditLockButton, type EditLockButtonProps } from "./EditLockButton/EditLockButton.tsx";
 export { DaysOffCalendar, type DaysOffCalendarProps } from "./DaysOffCalendar/DaysOffCalendar.tsx";
-export { SharedCapacity, type SharedCapacityProps } from "./SharedCapacity/SharedCapacity.tsx";
+export {
+  SharedCapacity,
+  SharedCapacityLegend,
+  type SharedCapacityProps,
+} from "./SharedCapacity/SharedCapacity.tsx";
 export type { SharedModel, PersonRow } from "./SharedCapacity/model.ts";
 export { StructureMark, type StructureMarkProps } from "./StructureMark/StructureMark.tsx";
 export { StructureMatrix, type StructureMatrixProps } from "./StructureMatrix/StructureMatrix.tsx";

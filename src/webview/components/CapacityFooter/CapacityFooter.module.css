@@ -1,0 +1,89 @@
+.root {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1\.5) var(--space-4);
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 0 var(--gutter, 20px);
+  border-top: 1px solid var(--hairline);
+  color: var(--fg-muted);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.load {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--fg);
+}
+.spinner {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--track);
+  border-top-color: var(--link);
+  border-radius: var(--radius-full);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: spin 0.9s linear infinite;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.end {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-4);
+  margin-left: auto;
+}
+.warn {
+  color: var(--warning-fg);
+}
+.quiet {
+  color: var(--fg-muted);
+}
+.failed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  color: var(--fg);
+}
+.failed > svg {
+  flex: none;
+  color: var(--danger);
+}
+.failed > button {
+  flex: none;
+}
+.failedText {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.unsaved {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--danger);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.unsaved:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}

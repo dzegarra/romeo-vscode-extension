@@ -171,6 +171,25 @@ describe("Capacity planner messages (035)", () => {
     ).toBeUndefined();
   });
 
+  it("keeps the folded lists as options (051)", () => {
+    const ok = { type: "setOptions", options: [{ name: "foldedPeople", value: ["a", "b"] }] };
+    expect(parsePlannerMessage(ok)).toEqual(ok);
+    const acts = { type: "setOptions", options: [{ name: "foldedActivities", value: [] }] };
+    expect(parsePlannerMessage(acts)).toEqual(acts);
+    const members = { type: "setOptions", options: [{ name: "openMembers", value: ["u1"] }] };
+    expect(parsePlannerMessage(members)).toEqual(members);
+    expect(
+      parsePlannerMessage({ type: "setOptions", options: [{ name: "openMembers", value: [1] }] }),
+    ).toBeUndefined();
+    const bad = (value: unknown) =>
+      parsePlannerMessage({ type: "setOptions", options: [{ name: "foldedActivities", value }] });
+    expect(bad("a")).toBeUndefined();
+    expect(bad([1])).toBeUndefined();
+    expect(bad([""])).toBeUndefined();
+    expect(bad(Array.from({ length: 500 }, (_, i) => `k${i}`))).toBeDefined();
+    expect(bad(Array.from({ length: 501 }, (_, i) => `k${i}`))).toBeUndefined();
+  });
+
   it("opens the Capacity page of a team and sprint", () => {
     expect(
       parsePlannerMessage({ type: "openCapacityPage", team: "Team A", sprint: "Proj\\Sprint 1" }),
@@ -285,32 +304,80 @@ describe("Shared capacity messages (045)", () => {
   };
   it("accepts well-formed messages", () => {
     expect(parsePlannerMessage({ type: "sharedNeeded" })).toEqual({ type: "sharedNeeded" });
-    expect(parsePlannerMessage({ type: "applyShared", edits })).toEqual({
-      type: "applyShared",
+    expect(parsePlannerMessage({ type: "confirmApply" })).toBeUndefined();
+  });
+  it("validates writeShared: seq, edits and base", () => {
+    const base = { ana: { "A/s1": { activities: { Dev: 2 }, daysOff: [] } } };
+    expect(parsePlannerMessage({ type: "writeShared", seq: 1, edits, base })).toEqual({
+      type: "writeShared",
+      seq: 1,
       edits,
+      base,
     });
-    expect(parsePlannerMessage({ type: "confirmApply" })).toEqual({ type: "confirmApply" });
-    expect(parsePlannerMessage({ type: "cancelApply" })).toEqual({ type: "cancelApply" });
+    const refuse = (m: object) => parsePlannerMessage({ type: "writeShared", ...m });
+    expect(refuse({ edits, base })).toBeUndefined();
+    expect(refuse({ seq: -1, edits, base })).toBeUndefined();
+    expect(refuse({ seq: 1, edits: { hours: 1 }, base })).toBeUndefined();
+    expect(refuse({ seq: 1, edits })).toBeUndefined();
+    expect(
+      refuse({
+        seq: 1,
+        edits,
+        base: { ana: { "A/s1": { activities: { Dev: -1 }, daysOff: [] } } },
+      }),
+    ).toBeUndefined();
+    expect(
+      refuse({
+        seq: 1,
+        edits,
+        base: { ana: { "A/s1": { activities: {}, daysOff: [{ start: "x", end: "y" }] } } },
+      }),
+    ).toBeUndefined();
+    expect(applySharedProblem({ type: "writeShared", seq: 1, edits, base })).toBeUndefined();
+    expect(applySharedProblem({ type: "writeShared", seq: 1, edits, base: 3 })).toBe(
+      "the base is malformed",
+    );
+  });
+  it("accepts days off as plain days or Azure DevOps timestamps", () => {
+    const ts = { start: "2026-12-15T00:00:00Z", end: "2026-12-16T00:00:00Z" };
+    const base = { ana: { "A/s1": { activities: { Dev: 2 }, daysOff: [ts] } } };
+    const mixed = { ...edits, daysOff: { ana: [ts, { start: "2026-12-22", end: "2026-12-22" }] } };
+    expect(parsePlannerMessage({ type: "writeShared", seq: 1, edits: mixed, base })).toEqual({
+      type: "writeShared",
+      seq: 1,
+      edits: mixed,
+      base,
+    });
+    const bad = { ...edits, daysOff: { ana: [{ start: "2026-12-15Tfoo", end: "2026-12-16" }] } };
+    expect(
+      parsePlannerMessage({ type: "writeShared", seq: 1, edits: bad, base: {} }),
+    ).toBeUndefined();
   });
   it("refuses edits of the wrong shape", () => {
-    expect(parsePlannerMessage({ type: "applyShared", edits: { hours: 1 } })).toBeUndefined();
+    expect(
+      parsePlannerMessage({ type: "writeShared", seq: 1, edits: { hours: 1 }, base: {} }),
+    ).toBeUndefined();
     const bad = { ...edits, daysOff: { ana: [{ start: "x", end: "y" }] } };
-    expect(parsePlannerMessage({ type: "applyShared", edits: bad })).toBeUndefined();
+    expect(
+      parsePlannerMessage({ type: "writeShared", seq: 1, edits: bad, base: {} }),
+    ).toBeUndefined();
   });
-  it("says why an applyShared was refused, so the panel can answer it", () => {
-    expect(applySharedProblem({ type: "applyShared", edits })).toBeUndefined();
+  it("says why a writeShared was refused, so the panel can answer it", () => {
+    expect(applySharedProblem({ type: "writeShared", seq: 1, edits, base: {} })).toBeUndefined();
     expect(applySharedProblem({ type: "confirmApply" })).toBeUndefined();
     // A total across teams may pass 24 h a day (10 h in each of three teams).
     const acrossTeams = {
       ...edits,
       hours: { ana: { "A/s1": { Dev: 30 } } },
     };
-    expect(applySharedProblem({ type: "applyShared", edits: acrossTeams })).toBeUndefined();
+    expect(
+      applySharedProblem({ type: "writeShared", seq: 1, base: {}, edits: acrossTeams }),
+    ).toBeUndefined();
     const tooMany = {
       ...edits,
       hours: { ana: { "A/s1": { Dev: 1001 } } },
     };
-    expect(applySharedProblem({ type: "applyShared", edits: tooMany })).toBe(
+    expect(applySharedProblem({ type: "writeShared", seq: 1, base: {}, edits: tooMany })).toBe(
       'ana: 1001 h of "Dev" a day in A/s1 (0 to 1000 h)',
     );
     // NaN reaches the host as null (the message is JSON).
@@ -320,7 +387,7 @@ describe("Shared capacity messages (045)", () => {
         hours: { ana: { "A/s1": { Dev: NaN } } },
       }),
     );
-    expect(applySharedProblem({ type: "applyShared", edits: nan })).toBe(
+    expect(applySharedProblem({ type: "writeShared", seq: 1, base: {}, edits: nan })).toBe(
       'ana: null h of "Dev" a day in A/s1 (0 to 1000 h)',
     );
   });

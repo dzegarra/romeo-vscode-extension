@@ -23,7 +23,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   ConfirmDialog: { group: "Controls", height: 260, width: 600 },
   SyncBar: { group: "Controls", height: 260, width: 600 },
   SyncDialog: { group: "Controls", height: 620, width: 600 },
-  CapacityApplyDialog: { group: "Controls", height: 700, width: 600 },
+  CapacityFooter: { group: "Rows", height: 200, width: 800 },
   ChangeLogPanel: { group: "Layout", height: 520, width: 600 },
   CapacityHeader: { group: "Layout", height: 300, width: 800 },
   DaysOffCalendar: { group: "Layout", height: 520, width: 640 },

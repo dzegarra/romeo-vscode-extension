@@ -7,21 +7,25 @@ import {
   useId,
   useLayoutEffect,
   useRef,
+  useMemo,
   useState,
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
   type Ref,
 } from "react";
-import type { Cadence } from "../../../core/planner/cadences.ts";
 import { dayToIso, parseDay, weekdayOf, type Day } from "../../../core/planner/dates.ts";
 import { clampLabelWidth } from "../../../core/timeline/labelWidth.ts";
 import type { JoinEdit, LeaveEdit } from "../../../core/planner/people/participation.ts";
-import { workingDayList } from "../../../core/planner/people/memberEdits.ts";
+import { workingDayList, type Hours } from "../../../core/planner/people/memberEdits.ts";
 import { dayX, LABEL_W } from "../../../core/planner/geometry.ts";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react-sync";
+import { CHILD_GROUP } from "../../motion.tsx";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { DaysOffCalendar } from "../DaysOffCalendar/DaysOffCalendar.tsx";
+import { DaysOffPopover } from "../DaysOffCalendar/DaysOffPopover.tsx";
 import { LabelResizer } from "../../LabelResizer.tsx";
 import { Glyph } from "../icons.tsx";
 import { NowLine } from "../PlannerAxis/NowLine.tsx";
@@ -46,9 +50,11 @@ import {
   type OffBand,
   type PersonRow,
   type SharedModel,
+  type Segment,
   type SprintBar,
 } from "./model.ts";
 import {
+  isClick,
   NO_WHEEL,
   repeatHeld,
   stepsFromPx,
@@ -58,9 +64,14 @@ import {
 } from "./barGesture.ts";
 import s from "./SharedCapacity.module.css";
 
+/** The label column's minimum in Members capacity: 50% over the timeline's 200 px. */
+const MEMBERS_MIN_LABEL_W = 300;
+
 /** The header's height scale: 1.5 x the daily target is this many pixels (FR-002); the row is 60 px. */
 const H_CAP = 42;
 const PX_PER_WEEK = 80;
+/** For the page's scroll to today (051/FR-008). */
+export const SHARED_PX_PER_WEEK = PX_PER_WEEK;
 const DAY_W = PX_PER_WEEK / 7;
 /** The width of one character of a segment's label (10.5 px mono) and the segment's padding. */
 const CHAR_W = 6.3;
@@ -94,6 +105,8 @@ export interface BarEdits {
   drag: (bar: BarAddress, left: string, right: string, steps: number, day?: Day) => number;
   /** The exact-hours card's Save: the whole list of the sprint (FR-008). */
   set?: (bar: BarAddress, hours: Record<string, number>) => void;
+  /** The pointer left the bar or the focus left it: its pending edit (and a repeat's, on the person's other sprints) is written now. */
+  flush?: (bar: BarAddress) => void;
   /** The sprints a repeat of `activities` (one for a step, two for a drag) on `day` would reach (FR-009). */
   preview?: (bar: BarAddress, activities: string[], day: Day) => RepeatPreview;
 }
@@ -118,6 +131,12 @@ const barKey = (b: BarAddress): string => `${b.personId}/${b.teamId}/${b.sprintI
 export interface SharedCapacityProps {
   /** Edits on the bars (T031); without it the bars are read-only. */
   bars?: BarEdits;
+  /** The plan is locked (no Edit plan): bars take no edit, Set capacity… and Days off… are hidden, Copy is disabled (051/FR-013). */
+  readOnly?: boolean;
+  /** The write state of a bar (`person|teamId|sprintId`) or a person's days off (`person|daysOff`); none: written (051/FR-012). */
+  writeStates?: Readonly<Record<string, WriteState>>;
+  /** Retry on the "not saved" mark's card: writes the edits that were not saved again. */
+  onRetryWrite?: () => void;
   /** `ready` draws `model`; the other states are the screen's own (reading, nobody to plan, error). */
   state?: "ready" | "reading" | "empty" | "error";
   model?: SharedModel;
@@ -126,41 +145,134 @@ export interface SharedCapacityProps {
   onRetry?: () => void;
   /** The people shown open at first (stories). */
   initialOpen?: readonly string[];
+  /** The people shown open, kept by the host (051); with `onOpenMembers`, the screen follows it. Ids of people no longer there are ignored. */
+  openMembers?: readonly string[];
+  onOpenMembers?: (ids: string[]) => void;
   /** The day card shown at first (stories): the person and the day. */
   initialHover?: { personId: string; day: Day };
   /** Remove user in the exact-hours card: the person stops taking part in the team in that sprint (045/FR-018). */
   onLeave?: (edit: LeaveEdit) => void;
   /** Capacity saved on a sprint the person does not take part in: they join the team in that sprint only (045/FR-018). */
-  onJoin?: (edit: JoinEdit) => void;
-  /** Days off, edited on the person's row (T023, T024): ISO dates, end inclusive. Nothing is written before Apply. */
-  onAddDaysOff?: (personId: string, range: DaysOffRange) => void;
+  onJoin?: (edit: JoinEdit, hours?: Hours) => void;
   /** An end dragged or new dates typed: the range at `index` of the person's list. */
   onChangeDaysOff?: (personId: string, index: number, range: DaysOffRange) => void;
+  /** Copy to the other teams: the range written to the person's teams that lack it (045/FR-011). */
+  onCopyDaysOff?: (personId: string, range: DaysOffRange) => void;
   onRemoveDaysOff?: (personId: string, index: number) => void;
+  /** The calendar's Save: the ISO days flipped (day off to working day, working day to day off). */
+  onToggleDaysOff?: (personId: string, days: string[]) => void;
   /** The width of the people column, px (T025): the screen keeps it while open; `onLabelWidth` tells the end of a drag. */
   labelWidth?: number;
   onLabelWidth?: (width: number) => void;
   /** A days-off band selected at first (stories): its handles and editor. */
   initialBand?: { personId: string; index: number };
   /** A person's calendar popover, open at first (stories), with a range selected or a drag in progress. */
-  initialCalendar?: { personId: string; selected?: number; drag?: { from: Day; to: Day } };
+  initialCalendar?: { personId: string; toggled?: Day[] };
   /** A team sprint's exact-hours card, open at first (stories). */
   initialExact?: BarAddress;
   /** The repeat shown at first (stories): the key is held over this activity on this day. */
   initialAim?: { bar: BarAddress; activities: string[]; day: Day; sign?: 1 | -1 };
 }
 
+/** The state of a write that is not done: a quiet mark, an error with its reason, or the value changed meanwhile. */
+export interface WriteState {
+  state: "writing" | "notSaved" | "conflict";
+  message?: string;
+}
+
+/** What a disabled control says while the plan is locked (051/FR-013). */
+export const LOCKED_TEXT = "Click Edit plan to change capacity";
+
+/** The key of a bar's write state, as the page keeps it (`writeKey`). */
+const writeKeyOf = (b: BarAddress): string => `${b.personId}|${b.teamId}|${b.sprintId}`;
+
+/**
+ * The mark of a write that is not done (051/FR-012), 14 px: writing is a quiet turning ring; not saved is red, its
+ * hover or focus card tells why and offers Retry; changed in Azure DevOps meanwhile is amber with a tooltip.
+ */
+function WriteMark({
+  write,
+  onRetry,
+  locked,
+  side = "right",
+}: {
+  write: WriteState;
+  onRetry?: (() => void) | undefined;
+  locked?: boolean | undefined;
+  side?: "left" | "right";
+}) {
+  const [open, setOpen] = useState(false);
+  const wrap = cx(s.mkWrap, side === "left" && s.mkAt);
+  const swallow = {
+    "data-mark": "",
+    onClick: (e: { stopPropagation: () => void }) => e.stopPropagation(),
+  };
+  // Writing: the bar's animated border says it; no mark.
+  if (write.state === "writing") return null;
+  if (write.state === "conflict") {
+    const text = write.message ?? "Changed in Azure DevOps meanwhile";
+    return (
+      <b className={wrap} {...swallow}>
+        <Hint text={text}>
+          <button type="button" className={cx(s.mk, s.mkConflict)} aria-label={text}>
+            !
+          </button>
+        </Hint>
+      </b>
+    );
+  }
+  return (
+    <b
+      className={wrap}
+      {...swallow}
+      onPointerEnter={() => setOpen(true)}
+      onPointerLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) {
+          e.stopPropagation();
+          setOpen(false);
+        }
+      }}
+    >
+      <button
+        type="button"
+        className={cx(s.mk, s.mkErr)}
+        aria-label="Not saved"
+        aria-expanded={open}
+      >
+        !
+      </button>
+      {open && (
+        <span
+          className={cx(s.pop, s.mkCard, side === "left" && s.mkCardL)}
+          role="dialog"
+          aria-label="Not saved"
+        >
+          <span className={s.popTitle}>Not saved</span>
+          <span className={s.mkErrText} role="alert">
+            {write.message ?? "The edit was not written."}
+          </span>
+          <span className={s.sub}>
+            {locked ? "Click Edit plan, then Retry." : "It is kept here. Refresh drops it."}
+          </span>
+          <span className={s.actions}>
+            <Button variant="mini" icon="refresh" disabled={locked === true} onClick={onRetry}>
+              Retry
+            </Button>
+          </span>
+        </span>
+      )}
+    </b>
+  );
+}
+
 export interface DaysOffRange {
   start: string;
   end: string;
-}
-
-/** "Team A · 2 weeks": the team names and the length of the cadence's first sprint. */
-function cadenceText(cadence: Cadence): string {
-  const first = cadence.sprints[0];
-  const weeks = first ? Math.max(1, Math.round((first.end - first.start + 1) / 7)) : undefined;
-  const length = weeks === undefined ? "" : ` · ${String(weeks)} ${weeks === 1 ? "week" : "weeks"}`;
-  return `${cadence.teams.join(", ")}${length}`;
 }
 
 /** The day card's distance from the day it describes (--space-2). */
@@ -262,6 +374,26 @@ function DayColumn({
   );
 }
 
+/** A person's team rows fold open and shut (only the height animates). Clipped while moving, never at rest: the exact-hours card hangs out of its row. */
+function LaneFold({ reduce, children }: { reduce: boolean; children: ReactNode }) {
+  const [moving, setMoving] = useState(false);
+  return (
+    <motion.div
+      variants={CHILD_GROUP}
+      initial="enter"
+      animate="open"
+      exit="exit"
+      custom={reduce}
+      onAnimationStart={() => setMoving(true)}
+      onAnimationComplete={(def) => def === "open" && setMoving(false)}
+      // clip, not hidden: a scroll container would break the sticky labels.
+      style={moving ? { overflow: "clip" } : undefined}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 /** A team sprint's bar in its lane: activities in proportion, a state, and an address for each piece (T031). */
 function SprintBarView({
   bar,
@@ -274,6 +406,9 @@ function SprintBarView({
   mark,
   aim,
   onExact,
+  locked,
+  write,
+  onRetry,
 }: {
   bar: SprintBar;
   personId: string;
@@ -288,18 +423,25 @@ function SprintBarView({
   /** The pointer is over this bar: what a repeat would reach is shown from here. */
   aim: (aim: RepeatAim | undefined) => void;
   onExact: (bar: BarAddress) => void;
+  /** The plan is locked: the bar keeps its colour and takes no edit (051/FR-013). */
+  locked: boolean;
+  /** The bar's write is running, not saved or in conflict (051/FR-012). */
+  write: WriteState | undefined;
+  onRetry: (() => void) | undefined;
 }) {
   const time = useContext(TimeUnit);
   const width = x(bar.end) - x(bar.start) - 4;
   const address = { "data-person": personId, "data-team": bar.teamId, "data-sprint": bar.sprintId };
   const id = { personId, teamId: bar.teamId, sprintId: bar.sprintId };
-  const writable = edit !== undefined && !bar.past && !bar.empty;
+  const writable = edit !== undefined && !bar.past && !bar.empty && !locked;
   const [picked, setPicked] = useState<string | undefined>();
   const current = bar.segments.find((g) => g.key === picked) ?? bar.segments[0];
   const pxPerHour = bar.total > 0 ? (width - bar.segments.length + 1) / bar.total : 0;
   const drag = useRef<{ x: number; applied: number; day: Day } | undefined>(undefined);
   /** The last day the pointer was over on this bar: where the keys repeat. */
   const lastDay = useRef<Day>(bar.start);
+  /** Where the press on the bar started: a click that moved 3 px or more is a drag and opens nothing (051/FR-018). */
+  const down = useRef<{ x: number; y: number } | undefined>(undefined);
   const onBarKey = (e: KeyboardEvent<HTMLElement>): void => {
     const own = (k: RepeatKey): boolean => repeatKey === k;
     if (
@@ -311,7 +453,10 @@ function SprintBarView({
     )
       return;
     const at = bar.segments.indexOf(current);
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    if (e.key === "Enter") {
+      if (e.target !== e.currentTarget) return;
+      onExact(id);
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       const next = bar.segments[at + (e.key === "ArrowLeft" ? -1 : 1)];
       if (next) setPicked(next.key);
     } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
@@ -329,12 +474,28 @@ function SprintBarView({
       title={mark?.kind === "skipped" ? `Skipped: ${skipText(mark.reason)}` : bar.title}
       data-bar=""
       data-writable={writable ? "" : undefined}
+      data-write={write?.state}
       data-repeat={mark?.kind}
       tabIndex={writable ? 0 : undefined}
       onKeyDown={onBarKey}
+      onPointerDown={(e) => {
+        down.current = e.button === 0 ? { x: e.clientX, y: e.clientY } : undefined;
+      }}
+      onClick={(e) => {
+        const pressed = down.current;
+        down.current = undefined;
+        if (!writable || e.defaultPrevented) return;
+        // A handle, the write mark and its card have their own press.
+        if ((e.target as Element).closest("[data-boundary],[data-mark]")) return;
+        if (isClick(pressed, { x: e.clientX, y: e.clientY })) onExact(id);
+      }}
       onPointerMove={(e) => {
         const lane = e.currentTarget.parentElement;
         if (lane) lastDay.current = dayAt(lane, e.clientX);
+      }}
+      onPointerLeave={() => edit?.flush?.(id)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) edit?.flush?.(id);
       }}
       {...address}
     >
@@ -345,12 +506,17 @@ function SprintBarView({
       )}
       {bar.empty
         ? edit?.set &&
-          !bar.past && (
+          !bar.past &&
+          // Locked: no Add (051/FR-013), the empty slot stays.
+          (locked ? null : (
             <span
               className={s.add}
               role="button"
               tabIndex={0}
-              onClick={() => onExact(id)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onExact(id);
+              }}
               onKeyDown={(e) => {
                 if (e.key !== "Enter" && e.key !== " ") return;
                 e.preventDefault();
@@ -358,9 +524,9 @@ function SprintBarView({
                 onExact(id);
               }}
             >
-              Add capacity…
+              Set capacity…
             </span>
-          )
+          ))
         : bar.segments.map((g, i) => {
             const info = infoOf(activities, g.key);
             const segW = ((width - bar.segments.length + 1) * g.hours) / bar.total;
@@ -378,7 +544,9 @@ function SprintBarView({
                   title={
                     writable
                       ? `${info.label} ${hText(g.hours)} ${time.short}/day · scroll to change`
-                      : `${info.label} ${hText(g.hours)}`
+                      : locked && !bar.past && !bar.empty
+                        ? `${info.label} ${hText(g.hours)} ${time.short}/day · ${LOCKED_TEXT}`
+                        : `${info.label} ${hText(g.hours)}`
                   }
                   data-activity={g.key}
                   data-picked={writable && current?.key === g.key ? "" : undefined}
@@ -459,17 +627,7 @@ function SprintBarView({
               </span>
             );
           })}
-      {edit?.set && !bar.past && !bar.empty && (
-        <button
-          type="button"
-          className={s.exactBtn}
-          aria-label={`Exact ${time.long} of ${bar.name}`}
-          title={`Exact ${time.long}…`}
-          onClick={() => onExact(id)}
-        >
-          <Glyph name="sliders" />
-        </button>
-      )}
+      {write && <WriteMark write={write} onRetry={onRetry} locked={locked} />}
     </span>
   );
 }
@@ -650,17 +808,23 @@ interface BandDrag {
  */
 function SharedCapacityBoard({
   bars,
+  readOnly = false,
+  writeStates,
+  onRetryWrite,
   state = "ready",
   model,
   error,
   onRetry,
   initialOpen = [],
+  openMembers,
+  onOpenMembers,
   initialHover,
   onLeave,
   onJoin,
-  onAddDaysOff,
   onChangeDaysOff,
+  onCopyDaysOff,
   onRemoveDaysOff,
+  onToggleDaysOff,
   labelWidth,
   onLabelWidth,
   initialBand,
@@ -670,7 +834,10 @@ function SharedCapacityBoard({
 }: SharedCapacityProps) {
   const time = model?.units?.time ?? unitsOf(undefined).time;
   const u = time.short;
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(initialOpen));
+  const [localOpen, setOpen] = useState<ReadonlySet<string>>(() => new Set(initialOpen));
+  const keptOpen = useMemo(() => new Set(openMembers ?? []), [openMembers]);
+  const open = openMembers && onOpenMembers ? keptOpen : localOpen;
+  const reduceMotion = useReducedMotion() ?? false;
   const [hover, setHover] = useState<{ personId: string; day: Day } | undefined>(initialHover);
   const [band, setBand] = useState<BandSel | undefined>(initialBand);
   const [bandDrag, setBandDrag] = useState<BandDrag | undefined>();
@@ -891,12 +1058,12 @@ function SharedCapacityBoard({
     const box = el.getBoundingClientRect();
     return Math.floor(model.from + ((clientX - box.left) * 7) / PX_PER_WEEK);
   };
-  const toggle = (id: string): void =>
-    setOpen((cur) => {
-      const next = new Set(cur);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  const toggle = (id: string): void => {
+    const next = new Set<string>(open);
+    if (!next.delete(id)) next.add(id);
+    setOpen(next);
+    onOpenMembers?.([...next]);
+  };
   /** The press on an end handle of a days-off band. */
   const pressEdge = (
     e: PointerEvent<HTMLElement>,
@@ -960,7 +1127,7 @@ function SharedCapacityBoard({
     return `${rangeText(a, b)} · ${String(n)} ${n === 1 ? "day" : "days"}`;
   };
 
-  const labelPx = clampLabelWidth(labelW, panelWidth);
+  const labelPx = clampLabelWidth(labelW, panelWidth, MEMBERS_MIN_LABEL_W);
   const rootStyle = {
     ["--label-width" as string]: `${String(labelPx)}px`,
     ["--days-width" as string]: `${String(daysW)}px`,
@@ -1008,39 +1175,6 @@ function SharedCapacityBoard({
 
   return (
     <div ref={setRootEl} className={s.root} style={rootStyle}>
-      <div className={s.legend} aria-label="Legend">
-        {model.activities.map((a) => (
-          <span key={a.key}>
-            <i className={s.key} style={{ background: activityColor(a.colour) }} />
-            {a.label}
-          </span>
-        ))}
-        {model.activities.length > 0 && <span className={s.sep} aria-hidden />}
-        <span>
-          <i className={cx(s.key, s.underKey)} />
-          Under {hText(target)} {u}: amber gap
-        </span>
-        <span>
-          <i className={cx(s.key, s.overKey)} />
-          Over: red top, above the line
-        </span>
-        <span>
-          <i className={cx(s.key, s.offKey)} />
-          Days off
-        </span>
-        <span className={s.sep} aria-hidden />
-        <span>
-          <i className={cx(s.key, s.editedKey)} />
-          Edited, not saved
-        </span>
-        <span>
-          <i className={cx(s.key, s.pastKey)} />
-          Past: read-only
-        </span>
-        <span>
-          <span className={s.warnText}>{"⚠"}</span> a problem: hover the icon
-        </span>
-      </div>
       <div className={s.board}>
         {/* Over the content, not in it: the pinned column's edge never moves on screen (as the Sprint timeline's). */}
         <div className={s.edge}>
@@ -1048,6 +1182,7 @@ function SharedCapacityBoard({
             width={labelPx}
             defaultWidth={LABEL_W}
             panelWidth={panelWidth}
+            minWidth={MEMBERS_MIN_LABEL_W}
             onResize={setLabelW}
             onCommit={(w) => {
               setLabelW(w);
@@ -1063,7 +1198,7 @@ function SharedCapacityBoard({
               releaseEnd={model.to}
               pxPerWeek={PX_PER_WEEK}
               today={model.today}
-              cadenceText={cadenceText}
+              badgesEnd
               clearToday
               exactEnds
               labelWidth={labelPx}
@@ -1122,18 +1257,47 @@ function SharedCapacityBoard({
                         </span>
                       </button>
                       <span className={s.teams}>
-                        <Button
-                          variant="icon"
-                          label="Days off…"
-                          expanded={calendar === person.id}
-                          onClick={() =>
-                            setCalendar(calendar === person.id ? undefined : person.id)
-                          }
-                        >
-                          <span className={s.beach} aria-hidden="true">
-                            🏖️
-                          </span>
-                        </Button>
+                        {/* Locked: no Days off… (051/FR-013) */}
+                        {readOnly ? null : (
+                          <DaysOffPopover
+                            open={calendar === person.id}
+                            onClose={() => setCalendar(undefined)}
+                            content={
+                              <DaysOffCalendar
+                                person={person.name}
+                                span={`${rangeText(Math.max(model.from, model.today), model.to)}, all teams`}
+                                months={calendarMonths({
+                                  from: model.from,
+                                  to: model.to,
+                                  today: model.today,
+                                  bands: person.off,
+                                })}
+                                {...(initialCalendar?.personId === person.id &&
+                                initialCalendar.toggled
+                                  ? { initialToggled: initialCalendar.toggled }
+                                  : {})}
+                                onSave={(days) => {
+                                  onToggleDaysOff?.(person.id, days);
+                                  setCalendar(undefined);
+                                }}
+                                onCancel={() => setCalendar(undefined)}
+                              />
+                            }
+                          >
+                            <Button
+                              variant="icon"
+                              label="Days off…"
+                              expanded={calendar === person.id}
+                              onClick={() =>
+                                setCalendar(calendar === person.id ? undefined : person.id)
+                              }
+                            >
+                              <span className={s.beach} aria-hidden="true">
+                                🏖️
+                              </span>
+                            </Button>
+                          </DaysOffPopover>
+                        )}
                         <Button
                           variant="icon"
                           icon={isOpen ? "chevron-down" : "chevron-right"}
@@ -1177,6 +1341,12 @@ function SharedCapacityBoard({
                         <OffBandView
                           key={`${String(o.start)}${o.status ?? ""}`}
                           band={o}
+                          locked={readOnly}
+                          {...(writeStates?.[`${person.id}|daysOff`] &&
+                          o === (person.off.find((b) => b.warning || b.status) ?? person.off[0])
+                            ? { write: writeStates[`${person.id}|daysOff`] as WriteState }
+                            : {})}
+                          onRetry={onRetryWrite}
                           x={x}
                           selected={band?.personId === person.id && band.index === o.index}
                           dragging={bandDrag !== undefined}
@@ -1230,6 +1400,11 @@ function SharedCapacityBoard({
                               x(person.off.find((o) => o.index === band.index)?.start ?? 0),
                               330,
                             )}
+                            locked={readOnly}
+                            onCopy={(range) => {
+                              onCopyDaysOff?.(person.id, range);
+                              setBand(undefined);
+                            }}
                             onCancel={() => setBand(undefined)}
                             onSave={(range) => {
                               onChangeDaysOff?.(person.id, band.index, range);
@@ -1242,137 +1417,141 @@ function SharedCapacityBoard({
                           />
                         )}
                     </div>
-                    {calendar === person.id && (
-                      <div className={s.calPop}>
-                        <DaysOffCalendar
-                          person={person.name}
-                          span={`${rangeText(Math.max(model.from, model.today), model.to)}, all teams`}
-                          months={calendarMonths({
-                            from: model.from,
-                            to: model.to,
-                            today: model.today,
-                            bands: person.off,
-                          })}
-                          bands={person.off}
-                          daysText={(b) => daysText(b.start, b.end - 1).split(" · ")[1] ?? ""}
-                          {...(initialCalendar?.personId === person.id &&
-                          initialCalendar.selected !== undefined
-                            ? { initialSelected: initialCalendar.selected }
-                            : {})}
-                          {...(initialCalendar?.personId === person.id && initialCalendar.drag
-                            ? { initialDrag: initialCalendar.drag }
-                            : {})}
-                          onAdd={(r) => onAddDaysOff?.(person.id, r)}
-                          onChange={(index, r) => onChangeDaysOff?.(person.id, index, r)}
-                          onRemove={(index) => onRemoveDaysOff?.(person.id, index)}
-                          onDone={() => setCalendar(undefined)}
-                        />
-                      </div>
-                    )}
                   </div>
-                  {isOpen &&
-                    person.lanes.map((lane) => (
-                      <div key={lane.teamId} className={cx(s.row, s.lane)}>
-                        <div className={cx(s.lb, s.subLb)} title={lane.part?.teamOff}>
-                          <TeamBadge name={lane.team} />
-                          {lane.part?.teamOff && (
-                            <span className={s.teamOff}>{lane.part.teamOff}</span>
-                          )}
-                        </div>
-                        <div className={cx(s.dy, s.grid)}>
-                          {lane.bars.map((b) => (
-                            <SprintBarView
-                              key={b.sprintId}
-                              bar={b}
-                              personId={person.id}
-                              activities={model.activities}
-                              x={x}
-                              edit={bars}
-                              repeatKey={repeatKey}
-                              dayAt={dayAt}
-                              mark={view?.marks.get(
-                                barKey({
-                                  personId: person.id,
-                                  teamId: b.teamId,
-                                  sprintId: b.sprintId,
-                                }),
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <LaneFold key="lanes" reduce={reduceMotion}>
+                        {person.lanes.map((lane) => (
+                          <div key={lane.teamId} className={cx(s.row, s.lane)}>
+                            <div className={cx(s.lb, s.subLb)} title={lane.part?.teamOff}>
+                              <TeamBadge name={lane.team} />
+                              {lane.part?.teamOff && (
+                                <span className={s.teamOff}>{lane.part.teamOff}</span>
                               )}
-                              aim={setAim}
-                              onExact={setExact}
-                            />
-                          ))}
-                          {view &&
-                            view.aim.bar.personId === person.id &&
-                            view.aim.bar.teamId === lane.teamId && (
-                              <span
-                                className={s.readout}
-                                role="status"
-                                style={{
-                                  left: fit(x(view.aim.day) + 8, view.text.length * 7 + 24),
-                                }}
-                              >
-                                {view.text}
-                              </span>
-                            )}
-                          {exact?.personId === person.id &&
-                            exact.teamId === lane.teamId &&
-                            lane.bars.find((b) => b.sprintId === exact.sprintId) && (
-                              <ExactCard
-                                key={barKey(exact)}
-                                person={person}
-                                team={lane.team}
-                                bar={
-                                  lane.bars.find((b) => b.sprintId === exact.sprintId) as SprintBar
-                                }
-                                activities={model.activities}
-                                workingDays={model.workingDays}
-                                target={target}
-                                place={(cardW) =>
-                                  fit(
-                                    x(
-                                      lane.bars.find((b) => b.sprintId === exact.sprintId)?.start ??
-                                        0,
-                                    ),
-                                    cardW,
-                                  )
-                                }
-                                viewBottom={() =>
-                                  Math.min(
-                                    scroller?.getBoundingClientRect().bottom ?? Infinity,
-                                    window.innerHeight,
-                                  )
-                                }
-                                onCancel={() => setExact(undefined)}
-                                {...(onLeave &&
-                                !lane.bars.find((b) => b.sprintId === exact.sprintId)?.joins
-                                  ? {
-                                      onRemove: () => {
-                                        onLeave({
-                                          personId: person.id,
-                                          teamId: lane.part?.teamId ?? lane.teamId,
-                                          fromSprintId: exact.sprintId,
-                                          onlyThis: true,
-                                        });
-                                        setExact(undefined);
-                                      },
-                                    }
-                                  : {})}
-                                onSave={(hours) => {
-                                  if (lane.bars.find((b) => b.sprintId === exact.sprintId)?.joins)
-                                    onJoin?.({
+                            </div>
+                            <div className={cx(s.dy, s.grid)}>
+                              {lane.bars.map((b) => (
+                                <SprintBarView
+                                  key={b.sprintId}
+                                  bar={b}
+                                  personId={person.id}
+                                  activities={model.activities}
+                                  x={x}
+                                  edit={bars}
+                                  repeatKey={repeatKey}
+                                  dayAt={dayAt}
+                                  mark={view?.marks.get(
+                                    barKey({
                                       personId: person.id,
-                                      teamId: lane.part?.teamId ?? lane.teamId,
-                                      fromSprintId: exact.sprintId,
-                                      onlyThis: true,
-                                    });
-                                  bars?.set?.(exact, hours);
-                                  setExact(undefined);
-                                }}
-                              />
-                            )}
-                        </div>
-                      </div>
-                    ))}
+                                      teamId: b.teamId,
+                                      sprintId: b.sprintId,
+                                    }),
+                                  )}
+                                  aim={setAim}
+                                  onExact={setExact}
+                                  locked={readOnly}
+                                  write={
+                                    writeStates?.[
+                                      writeKeyOf({
+                                        personId: person.id,
+                                        teamId: b.teamId,
+                                        sprintId: b.sprintId,
+                                      })
+                                    ]
+                                  }
+                                  onRetry={onRetryWrite}
+                                />
+                              ))}
+                              {view &&
+                                view.aim.bar.personId === person.id &&
+                                view.aim.bar.teamId === lane.teamId && (
+                                  <span
+                                    className={s.readout}
+                                    role="status"
+                                    style={{
+                                      left: fit(x(view.aim.day) + 8, view.text.length * 7 + 24),
+                                    }}
+                                  >
+                                    {view.text}
+                                  </span>
+                                )}
+                              {exact?.personId === person.id &&
+                                exact.teamId === lane.teamId &&
+                                lane.bars.find((b) => b.sprintId === exact.sprintId) && (
+                                  <ExactCard
+                                    key={barKey(exact)}
+                                    person={person}
+                                    team={lane.team}
+                                    bar={
+                                      lane.bars.find(
+                                        (b) => b.sprintId === exact.sprintId,
+                                      ) as SprintBar
+                                    }
+                                    prefill={prefillOf(
+                                      lane.bars,
+                                      lane.bars.find(
+                                        (b) => b.sprintId === exact.sprintId,
+                                      ) as SprintBar,
+                                    )}
+                                    activities={model.activities}
+                                    workingDays={model.workingDays}
+                                    target={target}
+                                    place={(cardW) =>
+                                      fit(
+                                        x(
+                                          lane.bars.find((b) => b.sprintId === exact.sprintId)
+                                            ?.start ?? 0,
+                                        ),
+                                        cardW,
+                                      )
+                                    }
+                                    viewBottom={() =>
+                                      Math.min(
+                                        scroller?.getBoundingClientRect().bottom ?? Infinity,
+                                        window.innerHeight,
+                                      )
+                                    }
+                                    onCancel={() => setExact(undefined)}
+                                    {...(onLeave &&
+                                    !lane.bars.find((b) => b.sprintId === exact.sprintId)?.joins
+                                      ? {
+                                          onRemove: () => {
+                                            onLeave({
+                                              personId: person.id,
+                                              teamId: lane.part?.teamId ?? lane.teamId,
+                                              fromSprintId: exact.sprintId,
+                                              onlyThis: true,
+                                            });
+                                            setExact(undefined);
+                                          },
+                                        }
+                                      : {})}
+                                    onSave={(hours) => {
+                                      // A join and its hours are one write (two would race).
+                                      if (
+                                        onJoin &&
+                                        lane.bars.find((b) => b.sprintId === exact.sprintId)?.joins
+                                      )
+                                        onJoin(
+                                          {
+                                            personId: person.id,
+                                            teamId: lane.part?.teamId ?? lane.teamId,
+                                            fromSprintId: exact.sprintId,
+                                            onlyThis: true,
+                                          },
+                                          hours,
+                                        );
+                                      else bars?.set?.(exact, hours);
+                                      setExact(undefined);
+                                    }}
+                                  />
+                                )}
+                            </div>
+                          </div>
+                        ))}
+                      </LaneFold>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })}
@@ -1390,8 +1569,15 @@ function OffBandView({
   dragging,
   onSelect,
   onEdge,
+  locked = false,
+  write,
+  onRetry,
 }: {
   band: OffBand;
+  /** Locked: the band reads as it is and cannot be selected (051/FR-013). */
+  locked?: boolean;
+  write?: WriteState;
+  onRetry?: (() => void) | undefined;
   x: (d: Day) => number;
   selected: boolean;
   dragging: boolean;
@@ -1399,7 +1585,7 @@ function OffBandView({
   onEdge: (e: PointerEvent<HTMLElement>, start: boolean) => void;
 }) {
   const style = { left: x(band.start), width: x(band.end) - x(band.start) };
-  const editable = band.index !== undefined;
+  const editable = band.index !== undefined && !locked;
   const body = (
     <span
       data-keep
@@ -1427,12 +1613,21 @@ function OffBandView({
           }
         : { role: "img", "aria-label": `Days off ${band.title}`, tabIndex: 0 })}
     >
-      {band.warning && (
-        <Hint text={band.title}>
-          <i className={s.wi} role="img" aria-label={`Problem: ${band.title}`} tabIndex={0}>
-            {"⚠"}
-          </i>
-        </Hint>
+      {band.end - band.start >= 2 && band.status !== "removed" && (
+        <span className={s.offBeach} aria-hidden="true">
+          {"🏖️"}
+        </span>
+      )}
+      {write ? (
+        <WriteMark write={write} onRetry={onRetry} locked={locked} side="left" />
+      ) : (
+        band.warning && (
+          <Hint text={locked ? `${band.title} · ${LOCKED_TEXT}` : band.title}>
+            <i className={s.wi} role="img" aria-label={`Problem: ${band.title}`} tabIndex={0}>
+              {"⚠"}
+            </i>
+          </Hint>
+        )
       )}
       {selected && (
         <>
@@ -1463,10 +1658,15 @@ function OffEditor({
   onCancel,
   onSave,
   onRemove,
+  onCopy,
+  locked = false,
 }: {
   person: PersonRow;
   band: OffBand;
   left: number;
+  /** Copy to the other teams: writes the person's merged ranges (045/FR-011, 051/FR-009). */
+  onCopy: (range: { start: string; end: string }) => void;
+  locked?: boolean;
   onCancel: () => void;
   onSave: (range: { start: string; end: string }) => void;
   onRemove: () => void;
@@ -1521,7 +1721,22 @@ function OffEditor({
           {"⚠"} {band.problem}
         </div>
       )}
-      {band.cuts && <div className={s.sub}>On Save: {band.cuts}. Nothing is written before.</div>}
+      {band.copyable && (
+        <div className={s.actions}>
+          <Hint text={locked ? LOCKED_TEXT : "Writes this range to the person's other teams"}>
+            <span className={locked ? s.lockedWrap : undefined} tabIndex={locked ? 0 : undefined}>
+              <Button
+                variant="secondary"
+                disabled={locked || bad}
+                onClick={() => onCopy({ start: band.from, end: band.to })}
+              >
+                Copy to the other teams
+              </Button>
+            </span>
+          </Hint>
+        </div>
+      )}
+      {band.cuts && <div className={s.sub}>On Save: {band.cuts}.</div>}
       <div className={s.actions}>
         <span className={s.removeBtn}>
           <Button variant="ghost" icon="trash" onClick={onRemove}>
@@ -1546,6 +1761,14 @@ const DAY_STEP = 14;
 const LABEL_ROOM = 26;
 const EXACT_CHROME = 2 * 12 + 2 + 2 * 8;
 
+/** What an empty bar's card starts from: the hours of the person's latest earlier sprint in the lane that has some. */
+export const prefillOf = (lane: readonly SprintBar[], bar: SprintBar): Segment[] | undefined =>
+  bar.empty
+    ? lane
+        .filter((b) => b.start < bar.start && b.segments.some((g) => g.hours > 0))
+        .sort((a, b) => b.start - a.start)[0]?.segments
+    : undefined;
+
 /**
  * The exact-hours card of a team sprint's bar (045/FR-008): every activity as a small field (typing adds it, empty or
  * 0 takes it out), the change against what the bar had, and the person's days of the sprint across all teams.
@@ -1556,6 +1779,7 @@ export function ExactCard({
   person,
   team,
   bar,
+  prefill,
   activities,
   workingDays,
   target,
@@ -1568,6 +1792,8 @@ export function ExactCard({
   person: PersonRow;
   team: string;
   bar: SprintBar;
+  /** An empty bar's fields start from these hours (the previous sprint's); Save still writes them. */
+  prefill?: readonly Segment[] | undefined;
   activities: readonly ActivityInfo[];
   workingDays: readonly string[] | undefined;
   target: number;
@@ -1584,13 +1810,16 @@ export function ExactCard({
   const was = (key: string): number => bar.segments.find((g) => g.key === key)?.hours ?? 0;
   const fields = [
     ...activities.map((a) => ({ key: a.key, label: a.label })),
-    ...bar.segments
+    ...[...bar.segments, ...(prefill ?? [])]
+      .filter((g, i, all) => all.findIndex((o) => o.key === g.key) === i)
       .filter((g) => !activities.some((a) => a.key === g.key))
       .map((g) => ({ key: g.key, label: infoOf(activities, g.key).label })),
   ];
-  // The fields start from what the bar has when the card opens.
+  // The fields start from what the bar has when the card opens; an empty bar's from the previous sprint's.
+  const start = (key: string): number =>
+    prefill ? (prefill.find((g) => g.key === key)?.hours ?? 0) : was(key);
   const opened = (): Record<string, string> =>
-    Object.fromEntries(fields.map((f) => [f.key, was(f.key) > 0 ? hText(was(f.key)) : ""]));
+    Object.fromEntries(fields.map((f) => [f.key, start(f.key) > 0 ? hText(start(f.key)) : ""]));
   const [texts, setTexts] = useState<Record<string, string>>(opened);
   const title = useId();
   const rows: ExactRow[] = fields.map((f) => ({
@@ -1615,8 +1844,6 @@ export function ExactCard({
           (hours ? total : bar.total),
       ),
     }));
-  /** Runs of days with the same total, cut at each week: "Jan 4 – 8 · 8 h ✓". */
-  const runs: { first: Day; last: Day; total: number; start: number }[] = [];
   /** The week index of each shown day: a small gap between weeks in the chart. */
   const weekOf: number[] = [];
   let week = -1;
@@ -1626,10 +1853,6 @@ export function ExactCard({
     if (monday !== lastMonday) week += 1;
     lastMonday = monday;
     weekOf.push(week);
-    const t = Math.round(d.total * 10) / 10;
-    const r = runs[runs.length - 1];
-    if (r && r.start === monday && r.total === t) r.last = d.day;
-    else runs.push({ first: d.day, last: d.day, total: t, start: monday });
   });
   /** The chart is as wide as the sprint's days (a step each, a small gap between weeks) plus the target label;
    * a long sprint widens the card past its usual 340 px. */
@@ -1733,18 +1956,6 @@ export function ExactCard({
             })}
           </div>
         </div>
-        <div className={s.dl2}>
-          {runs.map((w) => {
-            const diff = Math.round((w.total - target) * 10) / 10;
-            return (
-              <span key={w.first} className={diff > 0 ? s.so : diff < 0 ? s.su : undefined}>
-                {`${rangeText(w.first, w.last)} · ${hText(w.total)} ${u}${
-                  diff === 0 ? " ✓" : diff > 0 ? `, ${hText(diff)} over` : `, ${hText(-diff)} under`
-                }`}
-              </span>
-            );
-          })}
-        </div>
       </div>
       <div className={s.ac}>
         {onRemove && (
@@ -1765,6 +1976,47 @@ export function ExactCard({
           Save
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** What the colours and marks of the Members capacity view mean; the page places it (a popover under the header). */
+export function SharedCapacityLegend({ model }: { model: SharedModel }) {
+  const time = model.units?.time ?? unitsOf(undefined).time;
+  const u = time.short;
+  return (
+    <div className={s.legend} role="dialog" aria-label="Legend">
+      {model.activities.map((a) => (
+        <span key={a.key}>
+          <i className={s.key} style={{ background: activityColor(a.colour) }} />
+          {a.label}
+        </span>
+      ))}
+      {model.activities.length > 0 && <span className={s.sep} aria-hidden />}
+      <span>
+        <i className={cx(s.key, s.underKey)} />
+        Under {hText(model.dailyTarget)} {u}: amber gap
+      </span>
+      <span>
+        <i className={cx(s.key, s.overKey)} />
+        Over: red top, above the line
+      </span>
+      <span>
+        <i className={cx(s.key, s.offKey)} />
+        Days off
+      </span>
+      <span className={s.sep} aria-hidden />
+      <span>
+        <i className={cx(s.key, s.editedKey)} />
+        Edited, not saved
+      </span>
+      <span>
+        <i className={cx(s.key, s.pastKey)} />
+        Past: read-only
+      </span>
+      <span>
+        <span className={s.warnText}>{"⚠"}</span> a problem: hover the icon
+      </span>
     </div>
   );
 }

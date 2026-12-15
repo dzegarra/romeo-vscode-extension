@@ -1,15 +1,14 @@
 # CapacityHeader
 
-The header of the Capacity planner (035): title, the By team | By person switch, the warnings the board cannot show on its own, Refresh, how capacity is counted and the Capacity settings button.
+The header of the Capacity planner (035): the By team | By person | Members capacity switch, Changes, the lock, Refresh and the Capacity settings button. No title and no mode label; warnings and notes are in the footer (`CapacityFooter`, 035/FR-017).
 
 ## Props
 
-`grouping`, `modeLabel?` (none: capacity is Off and the header offers "Choose how this project counts capacity…"), `unassigned?` (By person: "⚠ N unassigned · at the bottom"), `withoutActivity?` (By team: "⚠ N without activity"), `unmatchedRules?` (quiet "N activity rules match nothing"), `noVelocity?` (team names: quiet "No velocity yet"), `onGrouping`, `onSettings`, `lock?`, `onLock?`; Refresh: `loading?` (the plan or the capacity is being read), `upToDate?`, `onRefresh?`.
+`grouping`, `off?` (capacity is Off: the header offers "Choose how this project counts capacity…" instead of the settings button), `summary?` and `onGuide?` (the quiet "How capacity is counted" line, By team and By person), `onGrouping`, `onSettings`, `settingsOpen?`, `lock?`, `onLock?`; `changes?` (groups in the change log), `logOpen?`, `onLog?`; Refresh: `loading?`, `onRefresh?`.
 
 ## Rules
 
-- Warnings in amber are only the two counts; the rest is quiet text. Off hides every warning and the mode.
-- The mode label is given by the page, with the process's own level name for estimates; this component names no level.
-- Refresh is `RefreshButton`: it turns while `loading`; "Up to date" shows when `upToDate` and not loading.
-- The Capacity settings button is an icon button (`sliders`) with the mode label before it, in every view (Members capacity too, before Save changes); Off shows the "Choose how this project counts capacity…" prompt instead (not in Members capacity, which says "Capacity is Off").
-- Members capacity (045): Discard edits, Apply…; "⚠ N items assigned outside" (`assignedOutside`) shows in every view. `pendingApply` draws "Unapplied capacity edits · Apply…" in By team and By person.
+- Changes is the Release planner's tool button (same look and count); it shows in all three views once the release has a group, and opens `ChangeLogPanel`.
+- There is no Apply, Save or Discard: capacity edits are written as they are made (051/FR-010).
+- Refresh is `RefreshButton`: it turns while `loading`. "Up to date" is in the footer (`CapacityFooter`).
+- The lock shows in every view.

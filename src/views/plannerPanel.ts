@@ -1,6 +1,7 @@
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
 import type { TeamPalette } from "../core/cards/teamColors";
 import type { ProjectCapacity } from "../core/planner/people/settings";
+import type { SharedBase as WriteBase } from "../core/planner/people/sharedWrite";
 import { Emitter } from "../core/emitter";
 import { dayToIso } from "../core/planner/dates";
 import { EditLock } from "../core/planner/lock";
@@ -75,7 +76,8 @@ export type PlannerWrite = Extract<
       | "confirmMove"
       | "undo"
       | "syncDates"
-      | "confirmSync";
+      | "confirmSync"
+      | "writeShared";
   }
 >;
 /** What reaches the handlers: the page's own `ready`, `lock` and `unlock` stay in the panel. */
@@ -93,7 +95,8 @@ export const isWrite = (m: PlannerMessage): m is PlannerWrite =>
   m.type === "confirmMove" ||
   m.type === "undo" ||
   m.type === "syncDates" ||
-  m.type === "confirmSync";
+  m.type === "confirmSync" ||
+  m.type === "writeShared";
 
 /** PLANNER-157: why a work item asked for is not drawn. */
 export const NOT_ON_BOARD = (id: number): string =>
@@ -313,9 +316,9 @@ export class PlannerPanel implements Disposable {
       return;
     const m = parsePlannerMessage(raw);
     if (!m) {
-      // A refused Apply is answered: its dialog waits for a preview or an error (045).
+      // A refused write is answered: the page waits for an answer or an error (045, 051).
       const problem = applySharedProblem(raw);
-      if (problem) this.post({ type: "error", message: `Apply could not start: ${problem}.` });
+      if (problem) this.post({ type: "error", message: `Save could not start: ${problem}.` });
       return;
     }
     if (m.type === "ready") {
@@ -343,7 +346,8 @@ export class PlannerPanel implements Disposable {
         m.type === "dropSeveral" ||
         m.type === "assignDrop" ||
         m.type === "estimateWrite" ||
-        m.type === "linkWrite"
+        m.type === "linkWrite" ||
+        m.type === "writeShared"
       )
         this.arm(false);
     }
@@ -409,9 +413,7 @@ export interface PlannerWriterLike {
 /** What the Shared capacity messages need (`store/sharedCapacity.ts`); the answers are posted by it. */
 export interface SharedCapacityLike {
   data(): Promise<void>;
-  preview(edits: SharedEdits): Promise<void>;
-  confirm(): Promise<void>;
-  cancel(): void;
+  write(seq: number, edits: SharedEdits, base: WriteBase): Promise<void>;
   /** Whether the group holds capacity lines: its Undo is `undo`, not the writer's. */
   owns(groupId: string): boolean;
   undo(groupId: string): Promise<void>;
@@ -428,8 +430,6 @@ export interface PlannerFeatureDeps {
   saveCapacity?: (value: ProjectCapacity) => PromiseLike<void> | void;
   /** The Release planner's button: opens the Capacity planner (035). */
   openCapacityPlanner?: () => void;
-  /** The Apply dialog's "Open Changes": shows the Release planner with its Changes log. */
-  openChanges?: () => void;
   /** The No activity group's action: opens the team's Capacity page of the sprint (iteration path or name) in the browser. */
   openCapacityPage?: (team: string, sprint: string) => void;
   /** A link to a section of the people-and-capacity guide, by anchor (047). */
@@ -493,6 +493,9 @@ export function plannerFeatureHandler(
         for (const o of m.options) {
           if (o.name === "levels") change.levels = o.value;
           else if (o.name === "grouping") change.grouping = o.value;
+          else if (o.name === "foldedActivities") change.foldedActivities = o.value;
+          else if (o.name === "foldedPeople") change.foldedPeople = o.value;
+          else if (o.name === "openMembers") change.openMembers = o.value;
           else change[o.name] = o.value;
         }
         return store.setOptions(change);
@@ -508,9 +511,6 @@ export function plannerFeatureHandler(
         return;
       case "openCapacityPlanner":
         deps.openCapacityPlanner?.();
-        return;
-      case "openChanges":
-        deps.openChanges?.();
         return;
       case "openCapacityPage":
         deps.openCapacityPage?.(m.team, m.sprint);
@@ -622,13 +622,8 @@ export function plannerFeatureHandler(
         return deps.writer?.undo(m.group);
       case "sharedNeeded":
         return deps.shared?.data();
-      case "applyShared":
-        return deps.shared?.preview(m.edits);
-      case "confirmApply":
-        return deps.shared?.confirm();
-      case "cancelApply":
-        deps.shared?.cancel();
-        return;
+      case "writeShared":
+        return deps.shared?.write(m.seq, m.edits, m.base);
       case "syncDates":
         return deps.writer?.syncDates?.();
       case "confirmSync":

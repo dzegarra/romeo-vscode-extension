@@ -96,3 +96,15 @@ export function wheelEvent(state: WheelState, input: WheelInput): WheelOutcome {
 /** The steps a pointer has moved a boundary, `dx` pixels at `pxPerHour` (FR-006). */
 export const stepsFromPx = (dx: number, pxPerHour: number, step = 0.5): number =>
   pxPerHour > 0 ? Math.round(dx / (pxPerHour * step)) || 0 : 0;
+
+/** A press that moves this many pixels or more is a drag (051/FR-018). */
+export const CLICK_SLOP = 3;
+
+/**
+ * Whether a press and its release on a bar are a click that opens the exact-hours card (051/FR-018): the pointer
+ * moved less than 3 px. Without a recorded press (nothing moved it) it is a click.
+ */
+export const isClick = (
+  down: { x: number; y: number } | undefined,
+  up: { x: number; y: number },
+): boolean => down === undefined || Math.hypot(up.x - down.x, up.y - down.y) < CLICK_SLOP;

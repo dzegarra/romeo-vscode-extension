@@ -122,16 +122,23 @@ export function daysOffInSprint(input: {
   edit?: readonly DayRange[];
   /** Days before it are left as read: only today on is copied, typed or removed. */
   today?: Day;
+  /** Ranges of Copy to the other teams (045/FR-011): added whole, the days before `today` too. */
+  copy?: readonly DayRange[];
 }): DayRange[] {
   const { sprint, personId } = input;
   const old = sprint.people[personId]?.daysOff ?? [];
-  const wanted = new Set(
-    input.edit
+  const copied = new Set(toDays(input.copy ?? []));
+  const wanted = new Set([
+    ...(input.edit
       ? toDays(input.edit)
-      : theirs(input.sprints, personId).flatMap((s) => daysIn(s, personId)),
-  );
+      : input.copy
+        ? toDays(old)
+        : theirs(input.sprints, personId).flatMap((s) => daysIn(s, personId))),
+    ...copied,
+  ]);
   const from = Math.max(sprint.start, input.today ?? sprint.start);
-  const inside = (d: Day): boolean => from <= d && d <= sprint.end;
+  const inside = (d: Day): boolean =>
+    (from <= d || (copied.has(d) && sprint.start <= d)) && d <= sprint.end;
   const oldDays = toDays(old);
   const oldInside = new Set(oldDays.filter(inside));
   const next = new Set([...wanted].filter(inside));

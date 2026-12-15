@@ -204,10 +204,10 @@ export const Overview: Story = { args: { model: build() } };
 /** Over the target (a red top, User 5 Jan 4 – 15) and cut above 1.5 x the target (red break, the total above, User 5 Jan 18 – 29). */
 export const OverAndCut: Story = { args: { model: build({}, SHARED_BUSY) } };
 
-/** A person opened: one lane per team, each team sprint a bar split by activity; a sprint with no capacity or not taken part in shows "Add capacity…". */
+/** A person opened: one lane per team, each team sprint a bar split by activity; a sprint with no capacity or not taken part in shows "Set capacity…". */
 export const LanesOpen: Story = { args: { model: build(), initialOpen: ["u2", "you"] } };
 
-/** User 3 skips Team A's Sprint 45: only a quiet "Add capacity…" link there (saving joins that sprint only). */
+/** User 3 skips Team A's Sprint 45: only a quiet "Set capacity…" link there (saving joins that sprint only). */
 const ADD_BARS: BarEdits = {
   step: () => {},
   remove: () => {},
@@ -426,6 +426,18 @@ export const DaysOffEdited: Story = {
   },
 };
 
+/** A run of two or more days off shows the beach (You, Dec 24 – 25); a single day (Jan 4) has only the hatch. */
+export const DaysOffBeach: Story = {
+  args: {
+    model: build({
+      you: [
+        { start: "2026-12-24", end: "2026-12-25" },
+        { start: "2027-01-04", end: "2027-01-04" },
+      ],
+    }),
+  },
+};
+
 /** A click on a band with a problem (You, Jan 11 – 15): end handles and the small editor. */
 export const BandEditor: Story = {
   args: { model: build(), initialBand: { personId: "you", index: 1 } },
@@ -439,19 +451,19 @@ export const BandEditorBeyondLastSprint: Story = {
   },
 };
 
-/** Option B: the Days off… calendar of You, a range selected (Remove offered). */
+/** The Days off… calendar of You at rest. */
 export const CalendarSelected: Story = {
   args: {
     model: build(),
-    initialCalendar: { personId: "you", selected: 1 },
+    initialCalendar: { personId: "you" },
   },
 };
 
-/** The calendar with edits held: an added range (accent), a removed one (dashed), a drag across days. */
+/** The calendar with toggles held: a day inside Jan 11 – 15 (back to working) and a free day (now off). */
 export const CalendarEditsAndDrag: Story = {
   args: {
     model: build({ you: [XMAS, { start: "2027-01-21", end: "2027-01-22" }] }),
-    initialCalendar: { personId: "you", drag: { from: d("2027-01-26"), to: d("2027-01-28") } },
+    initialCalendar: { personId: "you", toggled: [d("2026-12-28"), d("2027-01-27")] },
   },
 };
 
@@ -625,4 +637,100 @@ export const DaysProject: Story = {
   },
   parameters: { frame: 600, scrollTo: "[data-repeat]" },
   render: (args) => <EditableBars {...args} data={DAYS_DATA} />,
+};
+
+/** Finds `selector` once drawn, then runs `act` on it (stories that start from a gesture). */
+const whenDrawn =
+  (selector: string, act: (el: HTMLElement) => void) =>
+  ({ canvasElement }: { canvasElement: HTMLElement }): void => {
+    const find = (): void => {
+      const el = canvasElement.querySelector<HTMLElement>(selector);
+      if (el) act(el);
+      else requestAnimationFrame(find);
+    };
+    find();
+  };
+
+const LOCK_OPEN = ["u2", "u3"];
+
+/** No Edit plan (051/FR-013): bars keep their colour and take no edit; "Set capacity…" and Days off… are hidden. */
+export const Locked: Story = {
+  args: { model: build(), initialOpen: LOCK_OPEN, bars: ADD_BARS, readOnly: true },
+  parameters: { frame: 700 },
+};
+
+/** A bar's write runs (051/FR-012): the animated border says it; no mark. */
+export const Writing: Story = {
+  args: {
+    model: build({}, SHARED_DATA, { u2: { "a/44": { Development: 3.5, Analysis: 1 } } }),
+    initialOpen: ["u2"],
+    bars: ADD_BARS,
+    writeStates: { "u2|a|44": { state: "writing" } },
+  },
+  parameters: { frame: 700 },
+};
+
+const NOT_SAVED = {
+  model: build({}, SHARED_DATA, { u2: { "a/44": { Development: 3.5, Analysis: 1 } } }),
+  initialOpen: ["u2"],
+  bars: ADD_BARS,
+  writeStates: {
+    "u2|a|44": { state: "notSaved", message: "Azure DevOps answered 503 (Service Unavailable)." },
+  },
+} satisfies SharedCapacityProps;
+
+/** Not saved: a red ring and mark; the mark's card (hover or focus, here focused) gives the reason and Retry. */
+export const NotSaved: Story = {
+  args: NOT_SAVED,
+  parameters: { frame: 700 },
+  play: whenDrawn('button[aria-label="Not saved"]', (el) => el.focus({ preventScroll: true })),
+};
+
+/** Not saved while the plan is locked: Retry is disabled, "Click Edit plan, then Retry." */
+export const NotSavedLocked: Story = {
+  args: { ...NOT_SAVED, readOnly: true },
+  parameters: NotSaved.parameters ?? {},
+  play: NotSaved.play as NonNullable<Story["play"]>,
+};
+
+/** The value changed in Azure DevOps meanwhile: the bar takes the value read, an amber mark says so (hover or focus, here focused). */
+export const Conflict: Story = {
+  args: {
+    model: build(),
+    initialOpen: ["u2"],
+    bars: ADD_BARS,
+    writeStates: {
+      "u2|a|44": {
+        state: "conflict",
+        message:
+          "Changed in Azure DevOps meanwhile: Development is 3 there. Your 3.5 was not written.",
+      },
+    },
+  },
+  parameters: { frame: 700 },
+  play: whenDrawn('button[aria-label^="Changed in Azure DevOps"]', (el) =>
+    el.focus({ preventScroll: true }),
+  ),
+};
+
+/** A day off in one team only: the band's editor says so and offers "Copy to the other teams" (writes the merged ranges at once). */
+export const WarningWithCopy: Story = {
+  args: {
+    model: build(),
+    bars: ADD_BARS,
+    initialBand: { personId: "you", index: 1 },
+    onChangeDaysOff: () => {},
+  },
+  parameters: { frame: 700 },
+};
+
+/** A click on a bar (no drag) opens its exact-hours card; the hover button is gone. */
+export const CardFromClick: Story = {
+  args: { initialOpen: ["u2"] },
+  parameters: { frame: 700, scrollTo: '[role="dialog"]' },
+  render: (args) => <EditableBars {...args} />,
+  play: whenDrawn(
+    '[data-bar][data-person="u2"][data-team="a"][data-sprint="44"] [data-activity]',
+    (el) => el.click(),
+  ),
 };

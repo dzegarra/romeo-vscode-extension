@@ -1,8 +1,9 @@
 import type {
-  CapacityDiff,
+  CapacityPerson,
   SharedEdits as CoreSharedEdits,
   TeamSprintRead,
 } from "../core/planner/people/memberEdits";
+import type { SharedBase, WriteKey } from "../core/planner/people/sharedWrite";
 import type {
   JoinEdit,
   LeaveEdit,
@@ -168,7 +169,12 @@ export type PlannerOption =
   /** The dotted Related lines between drawn cards (034, off by default). */
   | { name: "genericLinks"; value: boolean }
   /** The Capacity planner's grouping (035/FR-001): By team or By person. */
-  | { name: "grouping"; value: "team" | "person" };
+  | { name: "grouping"; value: "team" | "person" }
+  /** Folded groups and people of the Capacity planner (051). */
+  | { name: "foldedActivities"; value: string[] }
+  | { name: "foldedPeople"; value: string[] }
+  /** People unfolded in the Members capacity view (051). */
+  | { name: "openMembers"; value: string[] };
 
 export type PlannerOptionName = PlannerOption["name"];
 
@@ -193,6 +199,10 @@ export type PlanOptionValues = {
   genericLinks: boolean;
   /** The Capacity planner's grouping (035); the default is By team. */
   grouping?: "team" | "person";
+  /** Folded activity groups and people of the Capacity planner (051). */
+  foldedActivities?: string[];
+  foldedPeople?: string[];
+  openMembers?: string[];
 };
 
 /** One item of a load: a Task (Task hours) or a PBI (PBI estimates), in its team and sprint (035/FR-007). */
@@ -273,24 +283,6 @@ export type SharedData = {
   repeatModifier: "ctrl" | "alt" | "shift";
 };
 
-/** The preview of Apply: what would be written, what is left out, how many are up to date. */
-export type ApplyPreview = {
-  diffs: CapacityDiff[];
-  leftOut: CapacityDiff[];
-  upToDate: number;
-  /** Typed days-off parts beyond a team's last sprint: not written, named (FR-010). */
-  daysOffBeyond?: { personId: string; teamId: string; range: { start: string; end: string } }[];
-};
-
-/** The result of a confirmed Apply. */
-export type ApplyResult = {
-  written: CapacityDiff[];
-  conflicts: CapacityDiff[];
-  failed: { diff: CapacityDiff; message: string }[];
-  /** Refused for lack of team write permission. */
-  forbidden: CapacityDiff[];
-};
-
 /** The plan the page draws (037: the page channel's `model`, whole). */
 export interface PlannerModel {
   /** The one team palette: the team badges of the axes and lanes read it. */
@@ -343,11 +335,18 @@ export type PlannerHostMessage =
   | { type: "activityUnmatched"; seq: number; unmatched?: number }
   /** The answer to `sharedNeeded` (045). */
   | ({ type: "sharedData" } & SharedData)
-  /** The answer to `applyShared`: the preview to confirm; `error` when it could not be built. */
-  | ({ type: "applyPreview" } & ApplyPreview)
-  /** One diff of `confirmApply` is settled (written or not): the dialog ticks its line. */
-  | { type: "applyProgress"; teamId: string; sprintId: string; personId: string }
-  | ({ type: "applyResult" } & ApplyResult)
+  /**
+   * The answer to `writeShared` (051/FR-010, FR-011): per key `person|teamId|sprintId` what was written, what
+   * changed in Azure DevOps meanwhile (the values read) and what failed; `capacities` are the touched ones as held.
+   */
+  | {
+      type: "sharedWritten";
+      seq: number;
+      written: WriteKey[];
+      conflicts: { key: WriteKey; now: CapacityPerson }[];
+      failed: { key: WriteKey; message: string }[];
+      capacities: TeamSprintRead[];
+    }
   /** The Capacity planner asks to see the Changes log (045): the Release planner opens it. */
   | { type: "showChanges" }
   | { type: "error"; message: string };
@@ -390,11 +389,8 @@ export type PlannerMessage =
   | { type: "capacityNeeded"; visible: boolean }
   /** The Shared capacity screen is open (045): the host sends `sharedData`. */
   | { type: "sharedNeeded" }
-  /** Apply (045/FR-011): the host reads fresh and answers `applyPreview`; nothing is written. */
-  | { type: "applyShared"; edits: SharedEdits }
-  /** The preview was confirmed / cancelled. Not a plan write: no lock (these are not work item writes). */
-  | { type: "confirmApply" }
-  | { type: "cancelApply" }
+  /** A write of the screen (051/FR-010): lock-gated; answered with `sharedWritten`. `base` is what the screen held. */
+  | { type: "writeShared"; seq: number; edits: SharedEdits; base: SharedBase }
   /** The capacity dialog saves the settings of the project (035/FR-005); the host answers `capacitySettingsResult`. */
   | { type: "capacitySettings"; value: ProjectCapacity }
   /** An activity rule of this source is being edited: the host reads its known values (035/FR-020); `field` for a Field rule. */
@@ -403,8 +399,6 @@ export type PlannerMessage =
   | { type: "activityUnmatched"; seq: number; rules: ActivityRule[] }
   /** The Release planner's button: the host opens the Capacity planner beside it (035). */
   | { type: "openCapacityPlanner" }
-  /** The Apply dialog's "Open Changes": the host shows the Release planner with its Changes log open. */
-  | { type: "openChanges" }
   /** The No activity group's action: the host opens the team's Capacity page of the sprint (iteration path or name) in the browser. */
   | { type: "openCapacityPage"; team: string; sprint: string }
   /** A link to a section of our guide (people-and-capacity.md), by anchor; the host opens it. */
@@ -422,6 +416,9 @@ const MAX_COLOUR = 32;
 const MAX_DAY = 1_000_000;
 
 const isKey = (v: unknown): v is string => typeof v === "string" && v !== "" && v.length <= MAX_ID;
+/** A list of at most 500 keys (051 fold storage). */
+const isKeyList = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.length <= 500 && v.every(isKey);
 const isId = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v > 0;
 const isDay = (v: unknown): v is Day =>
   typeof v === "number" && Number.isInteger(v) && v >= -MAX_DAY && v <= MAX_DAY;
@@ -446,6 +443,10 @@ function parseOption(raw: unknown): PlannerOption | undefined {
       return typeof v === "boolean" ? { name: o["name"], value: v } : undefined;
     case "grouping":
       return v === "team" || v === "person" ? { name: "grouping", value: v } : undefined;
+    case "foldedActivities":
+    case "foldedPeople":
+    case "openMembers":
+      return isKeyList(v) ? { name: o["name"], value: v } : undefined;
     default:
       return undefined;
   }
@@ -589,8 +590,6 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
         : undefined;
     case "openCapacityPlanner":
       return { type: "openCapacityPlanner" };
-    case "openChanges":
-      return { type: "openChanges" };
     case "openCapacityPage":
       return isKey(o["team"]) &&
         typeof o["sprint"] === "string" &&
@@ -631,14 +630,13 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
     }
     case "sharedNeeded":
       return { type: "sharedNeeded" };
-    case "applyShared": {
+    case "writeShared": {
       const edits = readSharedEdits(o["edits"]);
-      return typeof edits === "string" ? undefined : { type: "applyShared", edits };
+      const base = readSharedBase(o["base"]);
+      return isSeq(o["seq"]) && typeof edits !== "string" && typeof base !== "string"
+        ? { type: "writeShared", seq: o["seq"], edits, base }
+        : undefined;
     }
-    case "confirmApply":
-      return { type: "confirmApply" };
-    case "cancelApply":
-      return { type: "cancelApply" };
     case "undo":
       return isKey(o["group"]) ? { type: "undo", group: o["group"] } : undefined;
     case "setEpicColour": {
@@ -657,22 +655,67 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
   }
 }
 
-const isIsoDate = (v: unknown): v is string =>
-  typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+/** A day off bound: a plain day or the timestamp Azure DevOps reads (`2026-12-15T00:00:00Z`). */
+const isDayOffDate = (v: unknown): v is string =>
+  typeof v === "string" &&
+  /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(v) &&
+  !Number.isNaN(Date.parse(v));
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
+const isSeq = (v: unknown): v is number =>
+  typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
+
 /**
- * Why the page's `applyShared` was refused, or undefined when it is not one or it is fine. The panel answers
- * with it, so the Apply dialog does not wait for a preview that never comes.
+ * Why the page's `writeShared` was refused, or undefined when it is not one or it is fine. The
+ * panel answers with it, so the page does not wait for an answer that never comes.
  */
 export function applySharedProblem(raw: unknown): string | undefined {
-  if (!isRecord(raw) || raw["type"] !== "applyShared") return undefined;
+  if (!isRecord(raw) || raw["type"] !== "writeShared") return undefined;
   const edits = readSharedEdits(raw["edits"]);
-  return typeof edits === "string" ? edits : undefined;
+  if (typeof edits === "string") return edits;
+  if (!isSeq(raw["seq"])) return "the write has no number";
+  const base = readSharedBase(raw["base"]);
+  if (typeof base === "string") return base;
+  return undefined;
 }
 
-/** The edits of `applyShared`, checked; a string says what is wrong (the page is not trusted). */
+/** The `base` of `writeShared`, checked: person → "teamId/sprintId" → their entry. A string says what is wrong. */
+function readSharedBase(v: unknown): SharedBase | string {
+  if (!isRecord(v)) return "the base is malformed";
+  const out: SharedBase = {};
+  const persons = Object.entries(v);
+  if (persons.length > MAX_LIST)
+    return `the base has ${persons.length} people (at most ${MAX_LIST})`;
+  for (const [person, bySprint] of persons) {
+    if (!isRecord(bySprint)) return `${person}: the base is not a map of sprints`;
+    const sprints = Object.entries(bySprint);
+    if (sprints.length > MAX_LIST) return `${person}: ${sprints.length} sprints in the base`;
+    const sprintsOut: SharedBase[string] = {};
+    for (const [k, p] of sprints) {
+      if (!isRecord(p) || !isRecord(p["activities"]) || !Array.isArray(p["daysOff"]))
+        return `${person}: the base of ${k} is malformed`;
+      const activities: Record<string, number> = {};
+      for (const [a, h] of Object.entries(p["activities"])) {
+        if (typeof h !== "number" || !Number.isFinite(h) || h < 0 || h > MAX_PERIOD_HOURS)
+          return `${person}: ${String(h)} h of "${a}" in the base of ${k}`;
+        activities[a] = h;
+      }
+      if (p["daysOff"].length > MAX_LIST) return `${person}: too many days off in the base of ${k}`;
+      const daysOff: { start: string; end: string }[] = [];
+      for (const r of p["daysOff"]) {
+        if (!isRecord(r) || !isDayOffDate(r["start"]) || !isDayOffDate(r["end"]))
+          return `${person}: a days off range of the base has no dates`;
+        daysOff.push({ start: r["start"], end: r["end"] });
+      }
+      sprintsOut[k] = { activities, daysOff };
+    }
+    out[person] = sprintsOut;
+  }
+  return out;
+}
+
+/** The edits of `writeShared`, checked; a string says what is wrong (the page is not trusted). */
 function readSharedEdits(v: unknown): SharedEdits | string {
   if (!isRecord(v) || !isRecord(v["hours"]) || !isRecord(v["daysOff"]))
     return "the edits are malformed";
@@ -694,19 +737,27 @@ function readSharedEdits(v: unknown): SharedEdits | string {
     }
     hours[person] = out;
   }
-  const daysOff: SharedEdits["daysOff"] = {};
-  for (const [person, list] of Object.entries(v["daysOff"])) {
-    if (!Array.isArray(list)) return `${person}: the days off are not a list`;
-    if (list.length > MAX_LIST)
-      return `${person}: ${list.length} days off ranges (at most ${MAX_LIST})`;
-    const out: { start: string; end: string }[] = [];
-    for (const r of list) {
-      if (!isRecord(r) || !isIsoDate(r["start"]) || !isIsoDate(r["end"]))
-        return `${person}: a days off range has no dates`;
-      out.push({ start: r["start"], end: r["end"] });
+  const ranges = (field: unknown): SharedEdits["daysOff"] | string => {
+    const byPerson: SharedEdits["daysOff"] = {};
+    if (!isRecord(field)) return "the days off are not a map of people";
+    for (const [person, list] of Object.entries(field)) {
+      if (!Array.isArray(list)) return `${person}: the days off are not a list`;
+      if (list.length > MAX_LIST)
+        return `${person}: ${list.length} days off ranges (at most ${MAX_LIST})`;
+      const out: { start: string; end: string }[] = [];
+      for (const r of list) {
+        if (!isRecord(r) || !isDayOffDate(r["start"]) || !isDayOffDate(r["end"]))
+          return `${person}: a days off range has no dates`;
+        out.push({ start: r["start"], end: r["end"] });
+      }
+      byPerson[person] = out;
     }
-    daysOff[person] = out;
-  }
+    return byPerson;
+  };
+  const daysOff = ranges(v["daysOff"]);
+  if (typeof daysOff === "string") return daysOff;
+  const copyDaysOff = v["copyDaysOff"] === undefined ? undefined : ranges(v["copyDaysOff"]);
+  if (typeof copyDaysOff === "string") return copyDaysOff;
   const join: JoinEdit[] = [];
   for (const j of Array.isArray(v["join"]) ? v["join"] : []) {
     if (!isRecord(j) || !isKey(j["personId"]) || !isKey(j["teamId"]) || !isKey(j["fromSprintId"]))
@@ -729,5 +780,5 @@ function readSharedEdits(v: unknown): SharedEdits | string {
       ...(l["onlyThis"] === true ? { onlyThis: true } : {}),
     });
   }
-  return { hours, daysOff, join, leave };
+  return { hours, daysOff, ...(copyDaysOff ? { copyDaysOff } : {}), join, leave };
 }

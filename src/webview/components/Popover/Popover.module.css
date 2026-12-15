@@ -13,6 +13,13 @@
   color: var(--fg);
   font: 400 var(--text-body-size)/var(--text-body-line) var(--font-sans);
 }
+.scrollable {
+  max-height: var(--radix-popover-content-available-height, 100vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
+}
 .popover:focus-visible {
   outline: none;
 }

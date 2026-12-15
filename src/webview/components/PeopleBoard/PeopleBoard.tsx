@@ -1,8 +1,22 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useMemo, useRef, type CSSProperties, type ReactNode } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react-sync";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import type { Day } from "../../../core/planner/dates.ts";
-import { LABEL_W } from "../../../core/planner/geometry.ts";
+import { LABEL_W, PERSON_LABEL_W, TEAM_COL_W } from "../../../core/planner/geometry.ts";
+import { clampLabelWidth } from "../../../core/timeline/labelWidth.ts";
+import { LabelResizer } from "../../LabelResizer.tsx";
+import { teamColour } from "../../../core/cards/teamInitials.ts";
 import { cx } from "../cx.ts";
+import { EASE } from "../../motion.tsx";
+import { useTeamEntry } from "../../teamPalette.tsx";
 import { Glyph } from "../icons.tsx";
 import { LaneLabel, type LaneLabelProps } from "../LaneLabel/LaneLabel.tsx";
 import { BARE_METER_WIDTH, LoadMeter, type LoadMeterModel } from "../LoadMeter/LoadMeter.tsx";
@@ -29,6 +43,10 @@ export const PEOPLE_PX_PER_WEEK = 90;
 const GROUP_H = 32;
 /** A section's header row (a team By team, a person By person): taller, on a tint. */
 const SECTION_H = 40;
+/** The "Team sprints" line of a team cell (the section's row with a team column, 051/FR-006). */
+const SPRINTS_H = 24;
+/** A team shorter than this shows its badge and count on one line, no name (the badge's tooltip has it). */
+const SHORT_TEAM_H = 96;
 const PAD = 8;
 const METER_H = 16;
 const ITEM_H = 46;
@@ -74,6 +92,13 @@ export interface PeopleGroupModel {
   /** The name in amber (a group of people with no activity). */
   warn?: boolean;
   action?: { text: string; onClick: () => void };
+  /**
+   * Folding (051/FR-001): `onToggle` makes the header row a toggle (a click anywhere in it, Enter or Space on its label)
+   * with LaneLabel's caret; `folded` shows ▸ and the group's lanes are not built (the model carries none). `folded`
+   * without `onToggle`: nothing to fold, the caret's room stays so the name keeps its place.
+   */
+  folded?: boolean;
+  onToggle?: () => void;
   /** Left of the name: an avatar or a team badge. */
   lead?: ReactNode;
   /** The aggregate bars (thick) of the band, each over the span `x`, `w` (px from the end of the label). */
@@ -82,8 +107,12 @@ export interface PeopleGroupModel {
   starts?: readonly {
     key: string;
     x: number;
+    /** The sprint's width: a long name ends in an ellipsis before the days left and the people count. */
+    w?: number;
     label: string;
     note?: string;
+    /** The title of `note` ("7 of 10 working days left"). */
+    noteTitle?: string;
     /** The count of people taking part, with its popup (045/FR-018). */
     people?: SprintPeopleProps;
   }[];
@@ -117,6 +146,8 @@ export interface PeopleBoardLabels {
   showLess: string;
   foldAll: string;
   unfoldAll?: string;
+  /** The label of a team's first row (with a team column). Default "Team sprints". */
+  teamSprints?: string;
   loading: string;
 }
 
@@ -159,6 +190,19 @@ export interface PeopleBoardProps {
   /** Width of a column (px). */
   colW?: number;
   groups: readonly PeopleGroupModel[];
+  /** The width of the pinned label column, px (default `LABEL_W`). */
+  labelWidth?: number;
+  /**
+   * Makes the label column resizable (By person; not with `teamColumn`): a handle in the header corner. Called with the
+   * width at the end of a drag, a double-click and after the last key, so the caller can keep it.
+   */
+  onLabelWidth?: (width: number) => void;
+  /**
+   * By team (051/FR-006): each `section` group is a cell of a column (`TEAM_COL_W`) left of the labels, spanning its
+   * groups, in the team colour, sticky left; its content sticks under the axis. The section's own row is the
+   * "Team sprints" line (the `starts`), sticky under the axis; the groups' headers stick under it.
+   */
+  teamColumn?: boolean;
   labels: PeopleBoardLabels;
   /** Loading: a skeleton. */
   loading?: boolean;
@@ -223,11 +267,14 @@ interface PlacedLane {
 }
 
 /** The bands of the layout, each lane placed: pure, from the groups. */
-function layoutBands(groups: readonly PeopleGroupModel[]): { bands: Band[]; height: number } {
+function layoutBands(
+  groups: readonly PeopleGroupModel[],
+  teamColumn: boolean,
+): { bands: Band[]; height: number } {
   let y = 0;
   const bands = groups.map((group): Band => {
     const top = y;
-    const bandH = group.section ? SECTION_H : GROUP_H;
+    const bandH = group.section ? (teamColumn ? SPRINTS_H : SECTION_H) : GROUP_H;
     y += bandH;
     const placed = group.lanes.map((lane) => {
       const box = place(lane, y);
@@ -240,7 +287,47 @@ function layoutBands(groups: readonly PeopleGroupModel[]): { bands: Band[]; heig
 }
 
 const defaultOver = (meter: LoadMeterModel): string =>
-  `${String(Math.round((meter.planned - meter.capacity) * 10) / 10)}d`;
+  `${String(Math.round((meter.planned + (meter.done ?? 0) - meter.capacity) * 10) / 10)}d`;
+
+/**
+ * A team with a team column (051/FR-006): its cell in the team colour (--t, also the tint of its rows), badge, name
+ * (2 lines), people count; the content sticks under the axis. `children` are the team's rows.
+ */
+function TeamBand({
+  group,
+  stickyTop,
+  short,
+  width,
+  children,
+}: {
+  group: PeopleGroupModel;
+  stickyTop: number;
+  short: boolean;
+  width: number;
+  children: ReactNode;
+}) {
+  const entry = useTeamEntry(group.name);
+  const index = entry?.colour ?? teamColour(group.name);
+  const colour = entry?.override ?? `var(--team-${String(index)})`;
+  return (
+    <div
+      className={cx(s.band, s.teamBand)}
+      style={{ "--t": colour } as CSSProperties}
+      data-team={group.name}
+    >
+      <div className={s.teamCell}>
+        <div className={cx(s.teamInner, short && s.teamShort)} style={{ top: stickyTop }}>
+          <TeamBadge name={group.name} size="md" />
+          {!short && <span className={s.teamName}>{group.name}</span>}
+          {group.sub && <span className={s.teamCount}>{group.sub}</span>}
+        </div>
+      </div>
+      <div className={s.teamRows} style={{ width }}>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 /** The room of a lane: the tallest cell (meter, cards, "+N more"). */
 function place(lane: PeopleLaneModel, y: number): PlacedLane {
@@ -271,6 +358,9 @@ export function PeopleBoard({
   axisLabel = "",
   colW = 160,
   groups,
+  labelWidth,
+  onLabelWidth,
+  teamColumn = false,
   labels,
   loading,
   note,
@@ -289,9 +379,29 @@ export function PeopleBoard({
   scroller,
 }: PeopleBoardProps) {
   const root = useRef<HTMLDivElement>(null);
+  const resizable = onLabelWidth !== undefined && !teamColumn;
+  const [panelWidth, setPanelWidth] = useState(() =>
+    typeof window === "undefined" ? 1000 : window.innerWidth,
+  );
+  const [liveW, setLiveW] = useState(labelWidth ?? LABEL_W);
+  useEffect(() => setLiveW(labelWidth ?? LABEL_W), [labelWidth]);
+  useEffect(() => {
+    if (!resizable) return;
+    if (!scroller) {
+      const onResize = () => setPanelWidth(window.innerWidth);
+      window.addEventListener("resize", onResize);
+      return () => window.removeEventListener("resize", onResize);
+    }
+    const ro = new ResizeObserver(() => setPanelWidth(scroller.clientWidth || window.innerWidth));
+    ro.observe(scroller);
+    setPanelWidth(scroller.clientWidth || window.innerWidth);
+    return () => ro.disconnect();
+  }, [resizable, scroller]);
+  /** The live width of the label column: the one every x of the board counts from. */
+  const lw = resizable ? clampLabelWidth(liveW, panelWidth) : (labelWidth ?? LABEL_W);
   // A card given to another person changes lane (another parent): measured from the board.
   useMoveMotion(root, groups, moved, { fromRoot: true });
-  const { bands, height } = useMemo(() => layoutBands(groups), [groups]);
+  const { bands, height } = useMemo(() => layoutBands(groups, teamColumn), [groups, teamColumn]);
   // One virtual item per lane; the header row of its band is counted in the band's first lane.
   const flat = useMemo(() => {
     let carry = 0;
@@ -328,6 +438,8 @@ export function PeopleBoard({
       }
     }
   }
+  const reduceMotion = useReducedMotion() ?? false;
+  const laneTransition = { duration: reduceMotion ? 0.1 : 0.2, ease: EASE };
   const mounted = (key: string): boolean => inView === undefined || inView.has(key);
   if (loading) return <PlannerSkeleton label={labels.loading} />;
   if (note) {
@@ -348,7 +460,9 @@ export function PeopleBoard({
       ...g.lanes.flatMap((lane) => lane.cells.map((c) => (c.x ?? c.col * colW) + (c.w ?? colW))),
     ]),
   ];
-  const width = LABEL_W + Math.max(...spanEnds);
+  const off = teamColumn ? TEAM_COL_W : 0;
+  /** The rows of a team (labels and days); the team cell is `off` more at the left. */
+  const width = lw + Math.max(...spanEnds);
   const anyOpen = groups.some((group) => group.lanes.some((lane) => lane.open));
   const hides = bands.some(({ placed }) =>
     placed.some(({ lane, more }) => !lane.open && [...more.values()].some((count) => count > 0)),
@@ -360,12 +474,12 @@ export function PeopleBoard({
   for (const { placed } of bands) {
     for (const { lane, y: top, shown } of placed) {
       for (const cell of lane.cells) {
-        const x = LABEL_W + (cell.x ?? cell.col * colW);
+        const x = lw + (cell.x ?? cell.col * colW);
         const cardW = (cell.w ?? colW) - 2 * GAP;
         const meterH = cell.meter ? METER_H + GAP : 0;
         (shown.get(cell.col) ?? []).forEach((model, index) => {
           boxes.set(model.id, {
-            x: x + GAP,
+            x: off + x + GAP,
             y: top + PAD + meterH + index * (ITEM_H + GAP),
             w: cardW,
             h: ITEM_H,
@@ -375,9 +489,10 @@ export function PeopleBoard({
     }
   }
   const vars = {
-    "--label-width": `${String(LABEL_W)}px`,
+    "--label-width": `${String(lw)}px`,
     "--axis-height": `${String(AXIS_H)}px`,
-    width,
+    "--team-col": `${String(off)}px`,
+    width: width + off,
   } as CSSProperties;
   const rows: readonly PeopleAxisRow[] = axisRows ?? [];
   const foldButton =
@@ -392,168 +507,261 @@ export function PeopleBoard({
         <Glyph name={foldMode === "unfold" ? "unfold-level" : "fold-level"} size={14} />
       </button>
     ) : null;
+  // Today in a header row (its x starts after the team column): the opaque rail covers the board's line, so it draws
+  // its own piece, under its sticky label.
+  const railNowX =
+    dates?.today !== undefined && dates.today >= dates.start && dates.today <= dates.end
+      ? lw + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7
+      : undefined;
   /** A header row, sticky under the axis (and under its section's header), then its lanes. */
-  const renderRail = ({ group, bandH }: Band, stickyTop: number): ReactNode => (
-    <div
-      className={cx(s.rail, group.section && s.sectionRow)}
-      style={{ top: stickyTop, height: bandH, width }}
-    >
-      <div className={s.group} style={{ height: bandH - 1 }}>
+  const renderRail = ({ group, bandH }: Band, stickyTop: number): ReactNode => {
+    const { onToggle, folded = false } = group;
+    const sprintsLine = teamColumn && group.section;
+    // By person: the caret closes the label, at its right (the name is cropped before it).
+    const caretEnd = !!group.section && !teamColumn;
+    const caret = onToggle ? (
+      <span className={cx(s.caret, caretEnd && s.caretEnd)} aria-hidden="true">
+        {folded ? "▸" : "▾"}
+      </span>
+    ) : (
+      group.folded !== undefined && (
+        <span className={cx(s.caret, caretEnd && s.caretEnd)} aria-hidden="true" />
+      )
+    );
+    const text = sprintsLine ? (
+      <span className={s.sprintsLabel}>{labels.teamSprints ?? "Team sprints"}</span>
+    ) : (
+      <>
+        {!caretEnd && caret}
         {group.lead}
         <span className={cx(s.groupName, group.warn && s.warn)}>{group.name}</span>
         {group.sub && <span className={s.groupSub}>{group.sub}</span>}
-        {group.action && (
-          <button type="button" className={s.setActivities} onClick={group.action.onClick}>
-            {group.action.text}
-          </button>
+        {caretEnd && caret}
+      </>
+    );
+    return (
+      <div
+        className={cx(
+          s.rail,
+          group.section && s.sectionRow,
+          sprintsLine && s.sprintsRow,
+          onToggle && s.foldable,
         )}
-      </div>
-      {group.starts?.map((st) => (
-        <span key={st.key} className={s.start} style={{ left: LABEL_W + st.x + GAP }}>
-          {st.label}
-          {st.note && <span className={s.startNote}>{st.note}</span>}
-          {st.people && <SprintPeople {...st.people} />}
-        </span>
-      ))}
-      {group.meters?.map((m) => (
+        style={{ top: stickyTop, height: bandH, width }}
+        {...(onToggle
+          ? {
+              // A click anywhere in the row, the load meters included (they only show a hover card), except real buttons and links.
+              onClick: (e: MouseEvent<HTMLDivElement>) => {
+                if (e.target instanceof Element && e.target.closest("button:not([data-fold]), a"))
+                  return;
+                onToggle();
+              },
+            }
+          : {})}
+      >
+        {railNowX !== undefined && <NowLine x={railNowX} />}
         <div
-          key={m.key}
-          className={s.bar}
-          style={{ left: LABEL_W + m.x + GAP, width: m.w - 2 * GAP }}
+          className={cx(s.group, resizable && group.section && s.fixedLabel)}
+          style={{ height: bandH - 1 }}
         >
-          <LoadMeter
-            model={m.w - 2 * GAP < BARE_METER_WIDTH ? { ...m.meter, hideNumbers: true } : m.meter}
-            size="thick"
-          />
+          {onToggle ? (
+            <button
+              type="button"
+              data-fold=""
+              className={s.groupButton}
+              aria-expanded={!folded}
+              title="Click to fold or unfold the group"
+            >
+              {text}
+            </button>
+          ) : (
+            text
+          )}
+          {group.action && (
+            <button type="button" className={s.setActivities} onClick={group.action.onClick}>
+              {group.action.text}
+            </button>
+          )}
         </div>
-      ))}
-    </div>
-  );
+        {group.starts?.map((st) => (
+          <span
+            key={st.key}
+            className={cx(s.start, st.w !== undefined && s.startBox)}
+            style={{
+              left: lw + st.x + (st.w === undefined ? GAP : 0),
+              ...(st.w === undefined ? {} : { width: st.w }),
+            }}
+          >
+            <b className={s.startName}>{st.label}</b>
+            {st.note && (
+              <span className={s.startNote} title={st.noteTitle}>
+                {st.note}
+              </span>
+            )}
+            {st.people && (
+              <span className={s.startPeople}>
+                <SprintPeople {...st.people} />
+              </span>
+            )}
+          </span>
+        ))}
+        {group.meters?.map((m) => (
+          <div key={m.key} className={s.bar} style={{ left: lw + m.x + GAP, width: m.w - 2 * GAP }}>
+            <LoadMeter
+              model={m.w - 2 * GAP < BARE_METER_WIDTH ? { ...m.meter, hideNumbers: true } : m.meter}
+              size="thick"
+            />
+          </div>
+        ))}
+      </div>
+    );
+  };
   const renderLanes = ({ top: bandTop, bandH, placed }: Band): ReactNode => {
     const origin = bandTop + bandH;
     const lanesH = placed.reduce((n, p) => n + p.h + GAP_LANES, 0);
     return (
-      <div className={s.lanes} style={{ height: lanesH }}>
-        {placed.map(({ lane, y: top, h, shown, more }) => {
-          if (!mounted(lane.key)) return null;
-          const toggles = lane.open || [...more.values()].some((count) => count > 0);
-          return (
-            <div
-              key={lane.key}
-              className={cx(
-                s.lane,
-                lane.pool && s.pool,
-                dragging?.drop?.lane === lane.key && (dragging.drop.refused ? s.dropNo : s.dropOk),
-              )}
-              style={{ top: top - origin, height: h }}
-              data-lane={lane.key}
-              data-open={lane.open || undefined}
-            >
-              <div className={s.labels}>
-                <LaneLabel
-                  {...lane.label}
-                  {...(toggles && onToggleRow
-                    ? {
-                        action: {
-                          text: lane.open ? labels.showLess : labels.showMore,
-                          onClick: () => onToggleRow(lane.key),
-                        },
-                      }
-                    : {})}
-                />
-              </div>
-              {lane.cells.map((cell) => {
-                const x = LABEL_W + (cell.x ?? cell.col * colW);
-                const cardW = (cell.w ?? colW) - 2 * GAP;
-                const cards = shown.get(cell.col) ?? [];
-                const hidden = more.get(cell.col) ?? 0;
-                const meterH = cell.meter ? METER_H + GAP : 0;
-                const over =
-                  cell.meter && !cell.meter.past && cell.meter.planned > cell.meter.capacity;
-                return (
-                  <div key={cell.col}>
-                    <span
-                      className={cx(
-                        s.zone,
-                        dragging?.drop?.lane === lane.key &&
-                          dragging.drop.col === cell.col &&
-                          s.zoneOn,
-                      )}
-                      style={{ left: x, width: cell.w ?? colW }}
-                      data-cell={cell.col}
-                      aria-hidden="true"
-                    >
-                      {dragging?.drop?.lane === lane.key && dragging.drop.col === cell.col && (
-                        <span className={s.dropLabel} role="status">
-                          {dragging.drop.label}
-                        </span>
-                      )}
-                    </span>
-                    {cell.x !== undefined && cell.x > 0 && (
-                      <span className={s.divider} style={{ left: x }} aria-hidden="true" />
-                    )}
-                    {cell.meter && (
-                      <div className={s.meter} style={{ left: x + GAP, top: PAD, width: cardW }}>
-                        <LoadMeter model={cell.meter} />
-                      </div>
-                    )}
-                    {cards.map((model, index) => {
-                      const cardY = PAD + meterH + index * (ITEM_H + GAP);
-                      return (
-                        <div
-                          key={model.id}
-                          className={s.item}
-                          style={{ left: x + GAP, top: cardY, width: cardW }}
-                          data-flip={`item|${String(model.id)}`}
-                        >
-                          <PlanCardItem
-                            model={{
-                              ...model,
-                              width: cardW,
-                              ...(dragging?.id === model.id ? { dragging: true } : {}),
-                              ...(pending?.has(model.id)
-                                ? { pending: "move" as const, spinner: true }
-                                : {}),
-                            }}
-                            {...(onOpen ? { onOpen } : {})}
-                            {...(onSelect ? { onSelect } : {})}
-                            {...(onDragStart ? { onDragStart } : {})}
-                            {...(onEstimate ? { onEstimate } : {})}
-                            {...(renderEstimate
-                              ? { estimateEditor: renderEstimate(model.id) }
-                              : {})}
-                          />
-                        </div>
-                      );
-                    })}
-                    {hidden > 0 && (
-                      <div
-                        className={s.moreSlot}
-                        style={{
-                          left: x + GAP,
-                          top: PAD + meterH + cards.length * (ITEM_H + GAP),
-                        }}
-                      >
-                        <button
-                          type="button"
-                          className={cx(s.more, over && s.over)}
-                          title={labels.moreTip}
-                          onClick={() => onToggleRow?.(lane.key)}
-                        >
-                          {labels.more(
-                            hidden,
-                            over && cell.meter ? overText(cell.meter) : undefined,
-                          )}
-                        </button>
-                      </div>
-                    )}
+      <AnimatePresence initial={false} presenceAffectsLayout={false}>
+        {placed.length > 0 && (
+          <motion.div
+            key="lanes"
+            className={s.lanes}
+            initial={{ height: 0 }}
+            animate={{ height: lanesH }}
+            exit={{ height: 0 }}
+            transition={{ duration: reduceMotion ? 0.1 : 0.2, ease: EASE }}
+            // clip, not hidden: the sticky label column must keep its horizontal scroll parent
+            style={{ overflow: "clip" }}
+          >
+            {placed.map(({ lane, y: top, h, shown, more }) => {
+              if (!mounted(lane.key)) return null;
+              const toggles = lane.open || [...more.values()].some((count) => count > 0);
+              return (
+                <motion.div
+                  key={lane.key}
+                  className={cx(
+                    s.lane,
+                    lane.pool && s.pool,
+                    dragging?.drop?.lane === lane.key &&
+                      (dragging.drop.refused ? s.dropNo : s.dropOk),
+                  )}
+                  initial={false}
+                  animate={{ top: top - origin, height: h }}
+                  transition={laneTransition}
+                  data-lane={lane.key}
+                  data-open={lane.open || undefined}
+                >
+                  <div className={s.labels}>
+                    <LaneLabel
+                      {...lane.label}
+                      {...(toggles && onToggleRow
+                        ? {
+                            action: {
+                              text: lane.open ? labels.showLess : labels.showMore,
+                              onClick: () => onToggleRow(lane.key),
+                            },
+                          }
+                        : {})}
+                    />
                   </div>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
+                  {lane.cells.map((cell) => {
+                    const x = lw + (cell.x ?? cell.col * colW);
+                    const cardW = (cell.w ?? colW) - 2 * GAP;
+                    const cards = shown.get(cell.col) ?? [];
+                    const hidden = more.get(cell.col) ?? 0;
+                    const meterH = cell.meter ? METER_H + GAP : 0;
+                    const over =
+                      cell.meter &&
+                      !cell.meter.past &&
+                      cell.meter.planned + (cell.meter.done ?? 0) > cell.meter.capacity;
+                    return (
+                      <div key={cell.col}>
+                        <span
+                          className={cx(
+                            s.zone,
+                            dragging?.drop?.lane === lane.key &&
+                              dragging.drop.col === cell.col &&
+                              s.zoneOn,
+                          )}
+                          style={{ left: x, width: cell.w ?? colW }}
+                          data-cell={cell.col}
+                          aria-hidden="true"
+                        >
+                          {dragging?.drop?.lane === lane.key && dragging.drop.col === cell.col && (
+                            <span className={s.dropLabel} role="status">
+                              {dragging.drop.label}
+                            </span>
+                          )}
+                        </span>
+                        {cell.x !== undefined && cell.x > 0 && (
+                          <span className={s.divider} style={{ left: x }} aria-hidden="true" />
+                        )}
+                        {cell.meter && (
+                          <div
+                            className={s.meter}
+                            style={{ left: x + GAP, top: PAD, width: cardW }}
+                          >
+                            <LoadMeter model={cell.meter} />
+                          </div>
+                        )}
+                        {cards.map((model, index) => {
+                          const cardY = PAD + meterH + index * (ITEM_H + GAP);
+                          return (
+                            <div
+                              key={model.id}
+                              className={s.item}
+                              style={{ left: x + GAP, top: cardY, width: cardW }}
+                              data-flip={`item|${String(model.id)}`}
+                            >
+                              <PlanCardItem
+                                model={{
+                                  ...model,
+                                  width: cardW,
+                                  ...(dragging?.id === model.id ? { dragging: true } : {}),
+                                  ...(pending?.has(model.id)
+                                    ? { pending: "move" as const, spinner: true }
+                                    : {}),
+                                }}
+                                {...(onOpen ? { onOpen } : {})}
+                                {...(onSelect ? { onSelect } : {})}
+                                {...(onDragStart ? { onDragStart } : {})}
+                                {...(onEstimate ? { onEstimate } : {})}
+                                {...(renderEstimate
+                                  ? { estimateEditor: renderEstimate(model.id) }
+                                  : {})}
+                              />
+                            </div>
+                          );
+                        })}
+                        {hidden > 0 && (
+                          <div
+                            className={s.moreSlot}
+                            style={{
+                              left: x + GAP,
+                              top: PAD + meterH + cards.length * (ITEM_H + GAP),
+                            }}
+                          >
+                            <button
+                              type="button"
+                              className={cx(s.more, over && s.over)}
+                              title={labels.moreTip}
+                              onClick={() => onToggleRow?.(lane.key)}
+                            >
+                              {labels.more(
+                                hidden,
+                                over && cell.meter ? overText(cell.meter) : undefined,
+                              )}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </motion.div>
+              );
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
     );
   };
   // A section (a team, By team) holds the groups after it, so its header stays on top while they scroll.
@@ -568,11 +776,45 @@ export function PeopleBoard({
   const bandMounted = ({ placed }: Band): boolean =>
     placed.length === 0 || placed.some((p) => mounted(p.lane.key));
   const axisH = rows.length > 0 ? rows.length * AXIS_H + DATE_H : AXIS_H;
+  /** The section's row, its own lanes and the groups after it. */
+  const renderRows = (band: Band, children: Band[]): ReactNode => (
+    <>
+      {renderRail(band, axisH)}
+      {renderLanes(band)}
+      {children.map((child) =>
+        bandMounted(child) ? (
+          <div key={child.group.key} className={s.band}>
+            {renderRail(child, axisH + band.bandH)}
+            {renderLanes(child)}
+          </div>
+        ) : (
+          <div key={child.group.key} style={{ height: bandHeight(child) }} />
+        ),
+      )}
+    </>
+  );
   return (
     <div ref={root} className={s.board} style={vars}>
+      {resizable && (
+        // The column's edge, over the whole board's height and pinned at the left, as Members capacity's.
+        <div className={s.edge}>
+          <div className={s.edgeSpan} style={{ height: axisH + height + PAD }}>
+            <LabelResizer
+              width={lw}
+              defaultWidth={PERSON_LABEL_W}
+              panelWidth={panelWidth}
+              onResize={setLiveW}
+              onCommit={(w) => {
+                setLiveW(w);
+                onLabelWidth(w);
+              }}
+            />
+          </div>
+        </div>
+      )}
       {rows.length === 0 ? (
         <div className={s.axis} style={{ height: AXIS_H }}>
-          <div className={s.corner} style={{ width: LABEL_W }}>
+          <div className={s.corner} style={{ width: lw + off }}>
             {foldButton}
           </div>
           {columns.map((column) => (
@@ -585,12 +827,12 @@ export function PeopleBoard({
         <div className={s.axisRows}>
           {rows.map((row) => (
             <div key={row.key} className={s.axis} style={{ height: AXIS_H }}>
-              <div className={cx(s.corner, s.badges)} style={{ width: LABEL_W }}>
+              <div className={cx(s.corner, s.badges)} style={{ width: lw + off }}>
                 {row.teams.map((team) => (
                   <TeamBadge key={team} name={team} size="sm" />
                 ))}
               </div>
-              <div className={s.span} style={{ width: width - LABEL_W }}>
+              <div className={s.span} style={{ width: width - lw }}>
                 {row.columns.map((column, i) => (
                   <div
                     key={column.key}
@@ -605,7 +847,7 @@ export function PeopleBoard({
             </div>
           ))}
           <div className={cx(s.axis, s.dateRow)} style={{ height: DATE_H }}>
-            <div className={s.corner} style={{ width: LABEL_W }}>
+            <div className={s.corner} style={{ width: lw + off }}>
               <span className={s.axisLabel}>{axisLabel}</span>
               <span className={s.cornerFold}>{foldButton}</span>
             </div>
@@ -624,20 +866,21 @@ export function PeopleBoard({
       <div className={s.body} style={{ height: height + PAD }}>
         {tree.map(({ band, children }) =>
           bandMounted(band) || children.some(bandMounted) ? (
-            <div key={band.group.key} className={s.band}>
-              {renderRail(band, axisH)}
-              {renderLanes(band)}
-              {children.map((child) =>
-                bandMounted(child) ? (
-                  <div key={child.group.key} className={s.band}>
-                    {renderRail(child, axisH + band.bandH)}
-                    {renderLanes(child)}
-                  </div>
-                ) : (
-                  <div key={child.group.key} style={{ height: bandHeight(child) }} />
-                ),
-              )}
-            </div>
+            teamColumn && band.group.section ? (
+              <TeamBand
+                key={band.group.key}
+                group={band.group}
+                stickyTop={axisH}
+                short={[band, ...children].reduce((n, b) => n + bandHeight(b), 0) < SHORT_TEAM_H}
+                width={width}
+              >
+                {renderRows(band, children)}
+              </TeamBand>
+            ) : (
+              <div key={band.group.key} className={s.band}>
+                {renderRows(band, children)}
+              </div>
+            )
           ) : (
             <div
               key={band.group.key}
@@ -646,15 +889,17 @@ export function PeopleBoard({
           ),
         )}
         {dates?.today !== undefined && dates.today >= dates.start && dates.today <= dates.end && (
-          // Ends at the last lane: the body has PAD below it
+          // Ends at the last lane: the body has PAD below it. The header rows draw their own piece (renderRail).
           <div style={{ position: "absolute", top: 0, left: 0, width: 0, height }}>
             <NowLine
-              x={LABEL_W + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7}
+              x={off + lw + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7}
               overCards
             />
           </div>
         )}
-        {overlay && <div className={s.overlay}>{overlay({ width, height, boxes })}</div>}
+        {overlay && (
+          <div className={s.overlay}>{overlay({ width: width + off, height, boxes })}</div>
+        )}
       </div>
     </div>
   );

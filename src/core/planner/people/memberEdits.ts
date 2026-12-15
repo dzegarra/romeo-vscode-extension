@@ -45,6 +45,8 @@ export interface SharedEdits {
   hours: Record<string, Record<string, Hours>>;
   /** Person → the whole list of their days off. */
   daysOff: Record<string, DayRange[]>;
+  /** Person → the ranges of Copy to the other teams (045/FR-011): written whole, past days included. */
+  copyDaysOff?: Record<string, DayRange[]>;
   join: JoinEdit[];
   leave: LeaveEdit[];
 }
@@ -311,7 +313,7 @@ export interface CapacityDiff {
  */
 export function capacityDiff(input: {
   sprints: readonly EditSprint[];
-  edits: Pick<SharedEdits, "hours"> & Partial<Pick<SharedEdits, "daysOff">>;
+  edits: Pick<SharedEdits, "hours"> & Partial<Pick<SharedEdits, "daysOff" | "copyDaysOff">>;
   today: Day;
 }): CapacityDiff[] {
   const out: CapacityDiff[] = [];
@@ -340,15 +342,19 @@ export function capacityDiff(input: {
           : { ...entry.activities };
       if (Object.keys(activities).length === 0) activities[""] = 0;
       const typed = input.edits.daysOff?.[personId];
-      const daysOff = past
-        ? entry.daysOff
-        : daysOffInSprint({
-            sprint: s,
-            sprints: input.sprints.filter((x) => !x.leftOut),
-            personId,
-            today: input.today,
-            ...(typed ? { edit: typed } : {}),
-          });
+      const copy = input.edits.copyDaysOff?.[personId];
+      // A past sprint keeps its days off, but for a copied range (045/FR-011).
+      const daysOff =
+        past && !copy?.length
+          ? entry.daysOff
+          : daysOffInSprint({
+              sprint: s,
+              sprints: input.sprints.filter((x) => !x.leftOut),
+              personId,
+              today: input.today,
+              ...(typed ? { edit: typed } : {}),
+              ...(copy ? { copy } : {}),
+            });
       const same =
         Object.keys(activities).length === Object.keys(old.activities).length &&
         Object.entries(activities).every(([a, h]) => old.activities[a] === h) &&

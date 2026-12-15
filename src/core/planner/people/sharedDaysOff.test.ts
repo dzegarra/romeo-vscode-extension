@@ -131,6 +131,28 @@ describe("days off in a sprint and in the diff", () => {
     ).toBe(past[1]!.people.juan!.daysOff);
   });
 
+  it("Copy to the other teams writes the whole range, past days and past sprints too (045/FR-011)", () => {
+    const sprints = [A1([r("2026-12-16")]), B1([r("2026-12-08"), r("2026-12-14", "2026-12-16")])];
+    // Only the copied range is added; the sprint's other days stay as read.
+    expect(
+      daysOffInSprint({
+        sprint: sprints[0]!,
+        sprints,
+        personId: "juan",
+        today: d("2026-12-20"),
+        copy: [r("2026-12-14", "2026-12-16")],
+      }),
+    ).toEqual([r("2026-12-14", "2026-12-16")]);
+    const out = capacityDiff({
+      sprints,
+      edits: { hours: {}, copyDaysOff: { juan: [r("2026-12-14", "2026-12-16")] } },
+      today: d("2027-01-04"),
+    });
+    expect(out.map((x) => [x.teamId, x.new.daysOff])).toEqual([
+      ["A", [r("2026-12-14", "2026-12-16")]],
+    ]);
+  });
+
   it("a typed list replaces the person's days off, a removed range goes", () => {
     const sprints = [A1([r("2026-12-15")]), B1([r("2026-12-15")])];
     expect(daysOffInSprint({ sprint: sprints[0]!, sprints, personId: "juan", edit: [] })).toEqual(

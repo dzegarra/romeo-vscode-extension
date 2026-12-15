@@ -4,7 +4,7 @@ import s from "./LoadMeter.module.css";
 
 /** Work against available days of a person or a pool in one sprint. */
 export interface LoadMeterModel {
-  /** Days of the open items (in progress and not started): what "over" looks at. */
+  /** Days of the open items (in progress and not started). "Over" looks at these plus `done`. */
   planned: number;
   /** Days of the done items: green at the start of the bar and in the number. */
   done?: number;
@@ -28,6 +28,8 @@ export interface LoadMeterModel {
   over?: boolean;
   /** Nobody has hours for this work (an activity bar against 0): the empty track is outlined and the bar red. */
   noRoom?: boolean;
+  /** By person (051/FR-005): the count is green (`fits`, total below the capacity) or orange (`full`, at it). Over wins. */
+  tone?: "fits" | "full";
   /** A guide, not a limit (045/FR-022): never drawn over, whatever the load. */
   neverOver?: boolean;
   /**
@@ -88,7 +90,7 @@ export function meterTip(model: LoadMeterModel): string {
   const inProgress = Math.min(model.inProgress ?? 0, planned);
   const total = planned + done;
   const capacity = past ? total : model.capacity;
-  const over = !past && model.neverOver !== true && (model.over === true || planned > capacity);
+  const over = !past && model.neverOver !== true && (model.over === true || total > capacity);
   const pastTip = (): string => {
     const parts = [
       ...(done > 0 ? [`${round1(done)}${unitSuffix(unit)} done`] : []),
@@ -104,13 +106,13 @@ export function meterTip(model: LoadMeterModel): string {
     (past
       ? pastTip()
       : `${amountText(done, inProgress, planned - inProgress, capacity, unit)}${
-          over ? `: ${round1(planned - capacity)}${unitSuffix(unit)} over` : ""
+          over ? `: ${round1(total - capacity)}${unitSuffix(unit)} over` : ""
         }${estimated ? ". Days off are not known for this sprint" : ""}`)
   );
 }
 /**
  * Work against available days: a bar (done in green, in progress in blue, not started in grey) and "8/10d", done
- * included; the number is red when the open days are over. Past the scale the parts share the whole bar. With
+ * included; the number is red when the total is over, green or orange by `tone`. Past the scale the parts share the whole bar. With
  * `sprintCapacity` the scale is the whole sprint and the days off are hatched after the days available.
  */
 export function LoadMeter({ model, size = "thin" }: LoadMeterProps) {
@@ -120,7 +122,11 @@ export function LoadMeter({ model, size = "thin" }: LoadMeterProps) {
   const total = planned + done;
   // Past: the work is the capacity (no days off, nothing over, no estimate flag)
   const capacity = past ? total : model.capacity;
-  const over = !past && model.neverOver !== true && (model.over === true || planned > capacity);
+  const over = !past && model.neverOver !== true && (model.over === true || total > capacity);
+  const tone =
+    past || estimated || model.neverOver === true || model.noRoom === true || capacity <= 0
+      ? undefined
+      : model.tone;
   const scale = past ? total : Math.max(model.sprintCapacity ?? 0, capacity);
   // No capacity: any load is full.
   const ratio = capacity > 0 ? total / capacity : Number(total > 0);
@@ -144,6 +150,8 @@ export function LoadMeter({ model, size = "thin" }: LoadMeterProps) {
         s[size],
         compact && s.compact,
         over && s.over,
+        !over && tone === "fits" && s.toneFits,
+        !over && tone === "full" && s.toneFull,
         total === 0 && s.empty,
         estimated && !past && s.estimated,
         model.noRoom && !past && total > 0 && capacity <= 0 && s.zero,

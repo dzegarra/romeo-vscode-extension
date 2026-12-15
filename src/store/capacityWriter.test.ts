@@ -17,6 +17,7 @@ function setup(state: Record<string, Entry>, fail: Record<string, number> = {}) 
   const patched: string[] = [];
   const bodies: unknown[] = [];
   const puts: string[][] = [];
+  const calls: string[] = [];
   const { gateway } = makeGateway((url, init) => {
     const path = decodeURIComponent(url.pathname);
     const m =
@@ -29,6 +30,7 @@ function setup(state: Record<string, Entry>, fail: Record<string, number> = {}) 
     if (!m) throw new Error(`unexpected ${path}`);
     const [team, sprint, kind, person] =
       m.length === 5 ? [m[1], m[2], m[3], m[4]] : [m[2], m[3], m[4], m[5]];
+    calls.push(`${init.method ?? "GET"} ${String(kind)}`);
     if (kind === "teamdaysoff") return { body: { daysOff: [] } };
     if (init.method === "PUT") {
       const prefix = `${team}/${sprint}/`;
@@ -92,7 +94,7 @@ function setup(state: Record<string, Entry>, fail: Record<string, number> = {}) 
     now: () => 1000,
     newId: () => "g1",
   });
-  return { writer, state, patched, bodies, puts };
+  return { writer, state, patched, bodies, puts, calls };
 }
 
 const entry = (activities: Record<string, number>): Entry => ({ activities, daysOff: [] });
@@ -404,5 +406,149 @@ describe("samePerson", () => {
     };
     expect(samePerson(a, b)).toBe(true);
     expect(samePerson(a, { ...b, activities: { B: 2 } })).toBe(false);
+  });
+});
+
+describe("write (051/FR-010, FR-011, FR-016)", () => {
+  const sp = (sprintId: string, people: EditSprint["people"], teamId = "A"): EditSprint => ({
+    teamId,
+    sprintId,
+    start: parseDay("2026-12-14")!,
+    end: parseDay("2026-12-25")!,
+    people,
+  });
+  const held = (n: number) => ({ activities: { Dev: n }, daysOff: [] });
+  const counts = (calls: string[]) => ({
+    gets: calls.filter((c) => c.startsWith("GET")).length,
+    writes: calls.filter((c) => !c.startsWith("GET")).length,
+  });
+  const today = parseDay("2026-12-14")!;
+  const none = { hours: {}, daysOff: {}, join: [], leave: [] };
+
+  it("one bar, one sprint: 2 reads + 1 write, one group, a page to hold", async () => {
+    const s = setup({ "A/s1/ana": entry({ Dev: 2 }) });
+    const r = await s.writer.write({
+      request: R,
+      sprints: [sp("s1", { ana: held(2) })],
+      edits: { ...none, hours: { ana: { "A/s1": { Dev: 5 } } } },
+      base: { ana: { "A/s1": held(2) } },
+      today,
+    });
+    expect(counts(s.calls)).toEqual({ gets: 2, writes: 1 });
+    expect(r.results["ana|A|s1"]).toMatchObject({ status: "written" });
+    expect(r.group.lines).toHaveLength(1);
+    expect(r.pages[0]?.page.capacity?.teamMembers[0]?.activities).toEqual([
+      { name: "Dev", capacityPerDay: 5 },
+    ]);
+  });
+
+  it("three sprints: 6 reads + 3 writes", async () => {
+    const s = setup({
+      "A/s1/ana": entry({ Dev: 2 }),
+      "A/s2/ana": entry({ Dev: 2 }),
+      "A/s3/ana": entry({ Dev: 2 }),
+    });
+    const ids = ["s1", "s2", "s3"];
+    await s.writer.write({
+      request: R,
+      sprints: ids.map((i) => sp(i, { ana: held(2) })),
+      edits: {
+        ...none,
+        hours: { ana: Object.fromEntries(ids.map((i) => [`A/${i}`, { Dev: 4 }])) },
+      },
+      base: { ana: Object.fromEntries(ids.map((i) => [`A/${i}`, held(2)])) },
+      today,
+    });
+    expect(counts(s.calls)).toEqual({ gets: 6, writes: 3 });
+  });
+
+  it("two teams, two sprints each: 8 reads + 4 writes", async () => {
+    const state: Record<string, Entry> = {};
+    const sprints: EditSprint[] = [];
+    const hours: Record<string, { Dev: number }> = {};
+    const base: Record<string, ReturnType<typeof held>> = {};
+    for (const t of ["A", "B"])
+      for (const i of ["s1", "s2"]) {
+        state[`${t}/${i}/ana`] = entry({ Dev: 2 });
+        sprints.push(sp(i, { ana: held(2) }, t));
+        hours[`${t}/${i}`] = { Dev: 3 };
+        base[`${t}/${i}`] = held(2);
+      }
+    const s = setup(state);
+    await s.writer.write({
+      request: R,
+      sprints,
+      edits: { ...none, hours: { ana: hours } },
+      base: { ana: base },
+      today,
+    });
+    expect(counts(s.calls)).toEqual({ gets: 8, writes: 4 });
+  });
+
+  it("a person changed meanwhile is not written; the result carries the values read", async () => {
+    const s = setup({ "A/s1/ana": entry({ Dev: 7 }), "A/s1/bob": entry({ Dev: 2 }) });
+    const r = await s.writer.write({
+      request: R,
+      sprints: [sp("s1", { ana: held(2), bob: held(2) })],
+      edits: { ...none, hours: { ana: { "A/s1": { Dev: 5 } }, bob: { "A/s1": { Dev: 5 } } } },
+      base: { ana: { "A/s1": held(2) }, bob: { "A/s1": held(2) } },
+      today,
+    });
+    expect(r.results["ana|A|s1"]).toEqual({ status: "conflict", now: held(7) });
+    expect(r.results["bob|A|s1"]).toMatchObject({ status: "written" });
+    expect(s.patched).toEqual(["A/s1/bob"]);
+    expect(s.state["A/s1/ana"]).toEqual(entry({ Dev: 7 }));
+    expect(counts(s.calls)).toEqual({ gets: 2, writes: 1 });
+  });
+
+  it("a join and its hours in one write: the entry gets the hours, not 0", async () => {
+    const s = setup({ "A/s1/ana": entry({ Dev: 2 }) });
+    const r = await s.writer.write({
+      request: R,
+      sprints: [sp("s1", {})],
+      edits: {
+        ...none,
+        hours: { bob: { "A/s1": { Dev: 3 } } },
+        join: [{ personId: "bob", teamId: "A", fromSprintId: "s1", onlyThis: true }],
+      },
+      base: {},
+      membership: {
+        edits: {
+          join: [{ personId: "bob", teamId: "A", fromSprintId: "s1", onlyThis: true }],
+          leave: [],
+        },
+        sprintIds: () => ["s1"],
+      },
+      today,
+    });
+    expect(r.results["bob|A|s1"]).toMatchObject({ status: "written" });
+    expect(s.state["A/s1/bob"]).toEqual(entry({ Dev: 3 }));
+  });
+
+  it("hours for a person not on the sprint are a failure, not a silent no-op", async () => {
+    const s = setup({ "A/s1/ana": entry({ Dev: 2 }) });
+    const r = await s.writer.write({
+      request: R,
+      sprints: [sp("s1", {})],
+      edits: { ...none, hours: { bob: { "A/s1": { Dev: 3 } } } },
+      base: {},
+      today,
+    });
+    expect(r.results["bob|A|s1"]).toMatchObject({ status: "failed" });
+    expect(s.patched).toEqual([]);
+  });
+
+  it("a failed PATCH is reported per key and the group fails", async () => {
+    const s = setup({ "A/s1/ana": entry({ Dev: 2 }) }, { "A/s1/ana": 400 });
+    const r = await s.writer.write({
+      request: R,
+      sprints: [sp("s1", { ana: held(2) })],
+      edits: { ...none, hours: { ana: { "A/s1": { Dev: 5 } } } },
+      base: { ana: { "A/s1": held(2) } },
+      today,
+    });
+    expect(r.results["ana|A|s1"]?.status).toBe("failed");
+    expect(r.group.lines).toHaveLength(0);
+    expect(r.group.error).toBeDefined();
   });
 });

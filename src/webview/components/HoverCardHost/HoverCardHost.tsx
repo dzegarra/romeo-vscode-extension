@@ -180,6 +180,7 @@ export function HoverCardHost({
           align="start"
           sideOffset={6}
           collisionPadding={VIEW_MARGIN}
+          avoidCollisions
           aria-label={drawn.label}
           data-hover-popover=""
           // Radix lifts its wrapper to the Content's z-index; the card's own layer (Popover's 50)
@@ -197,7 +198,9 @@ export function HoverCardHost({
           onPointerLeave={hideSoon}
           onClick={(e) => e.stopPropagation()}
         >
-          <PopoverCard width={width}>{drawn.content}</PopoverCard>
+          <PopoverCard width={width} scrollable>
+            {drawn.content}
+          </PopoverCard>
         </RadixPopover.Content>
       </RadixPopover.Portal>
     </RadixPopover.Root>

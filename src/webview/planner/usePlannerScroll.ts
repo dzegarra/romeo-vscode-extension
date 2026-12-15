@@ -110,6 +110,92 @@ export const todayHidden = (
   today !== undefined &&
   spanOutOfView({ from: today, to: today + 1 }, box, releaseStart, pxPerWeek);
 
+/** A drag on the empty background of a scrolling area pans it in both directions; a press that does not move stays a click.
+ * `ignore` adds selectors whose presses are left alone (bars, handles). Returns the cleanup. */
+export function attachPan(
+  area: HTMLElement,
+  onBackgroundClick: () => (() => void) | undefined = () => undefined,
+  ignore = "",
+): () => void {
+  let drag:
+    | {
+        x: number;
+        y: number;
+        left: number;
+        top: number;
+        id: number;
+        moved: boolean;
+        empty: boolean;
+      }
+    | undefined;
+  const onPointerDown = (event: PointerEvent): void => {
+    const box = area.getBoundingClientRect();
+    const onBar =
+      event.clientX > box.left + area.clientWidth || event.clientY > box.top + area.clientHeight;
+    const target = event.target instanceof Element ? event.target : undefined;
+    if (
+      event.button !== 0 ||
+      event.pointerType !== "mouse" ||
+      onBar ||
+      target?.closest(
+        `button, a, input, select, textarea, [contenteditable], [role="button"], [role="dialog"], [role="separator"], [data-nopan]${ignore ? `, ${ignore}` : ""}`,
+      )
+    )
+      return;
+    drag = {
+      x: event.clientX,
+      y: event.clientY,
+      left: area.scrollLeft,
+      top: area.scrollTop,
+      id: event.pointerId,
+      moved: false,
+      empty: !target?.closest("[data-tip], [data-id]"),
+    };
+  };
+  const onPointerMove = (event: PointerEvent): void => {
+    if (!drag) return;
+    if (
+      !drag.moved &&
+      Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >= PAN_THRESHOLD
+    ) {
+      drag.moved = true;
+      area.setPointerCapture(drag.id);
+      area.dataset["panning"] = "";
+      // A selection begun by the press (before it moved) goes: a pan selects no text.
+      window.getSelection()?.removeAllRanges();
+    }
+    if (drag.moved) {
+      area.scrollLeft = drag.left - (event.clientX - drag.x);
+      area.scrollTop = drag.top - (event.clientY - drag.y);
+    }
+  };
+  const onPointerEnd = (): void => {
+    drag = undefined;
+    delete area.dataset["panning"];
+  };
+  const onPointerUp = (): void => {
+    const click = drag && !drag.moved && drag.empty;
+    onPointerEnd();
+    if (click) onBackgroundClick()?.();
+  };
+  // A press that may pan starts no text selection (the rows' names and dates stay unselected).
+  const onSelectStart = (event: Event): void => {
+    if (drag) event.preventDefault();
+  };
+  area.addEventListener("pointerdown", onPointerDown);
+  area.addEventListener("selectstart", onSelectStart);
+  area.addEventListener("pointermove", onPointerMove);
+  area.addEventListener("pointerup", onPointerUp);
+  area.addEventListener("pointercancel", onPointerEnd);
+  return () => {
+    area.removeEventListener("pointerdown", onPointerDown);
+    area.removeEventListener("selectstart", onSelectStart);
+    area.removeEventListener("pointermove", onPointerMove);
+    area.removeEventListener("pointerup", onPointerUp);
+    area.removeEventListener("pointercancel", onPointerEnd);
+  };
+}
+
 /**
  * Binds the scrolling area: measures it into the store; scrolls once per release to today (in the middle of what
  * the labels leave visible); ← and → move, Home goes to today; a drag on the empty background pans; Ctrl + wheel (or
@@ -256,70 +342,7 @@ export function usePlannerScroll(
     };
     area.addEventListener("wheel", onWheel, { passive: false });
 
-    // A drag on the empty background pans in both directions; a press that does not move stays a click.
-    let drag:
-      | {
-          x: number;
-          y: number;
-          left: number;
-          top: number;
-          id: number;
-          moved: boolean;
-          empty: boolean;
-        }
-      | undefined;
-    const onPointerDown = (event: PointerEvent): void => {
-      const box = area.getBoundingClientRect();
-      const onBar =
-        event.clientX > box.left + area.clientWidth || event.clientY > box.top + area.clientHeight;
-      const target = event.target instanceof Element ? event.target : undefined;
-      if (
-        event.button !== 0 ||
-        event.pointerType !== "mouse" ||
-        onBar ||
-        target?.closest(
-          'button, a, input, select, [role="button"], [role="dialog"], [role="separator"], [data-nopan]',
-        )
-      )
-        return;
-      drag = {
-        x: event.clientX,
-        y: event.clientY,
-        left: area.scrollLeft,
-        top: area.scrollTop,
-        id: event.pointerId,
-        moved: false,
-        empty: !target?.closest("[data-tip], [data-id]"),
-      };
-    };
-    const onPointerMove = (event: PointerEvent): void => {
-      if (!drag) return;
-      if (
-        !drag.moved &&
-        Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >= PAN_THRESHOLD
-      ) {
-        drag.moved = true;
-        area.setPointerCapture(drag.id);
-        area.dataset["panning"] = "";
-      }
-      if (drag.moved) {
-        area.scrollLeft = drag.left - (event.clientX - drag.x);
-        area.scrollTop = drag.top - (event.clientY - drag.y);
-      }
-    };
-    const onPointerEnd = (): void => {
-      drag = undefined;
-      delete area.dataset["panning"];
-    };
-    const onPointerUp = (): void => {
-      const click = drag && !drag.moved && drag.empty;
-      onPointerEnd();
-      if (click) live.current.onBackgroundClick?.();
-    };
-    area.addEventListener("pointerdown", onPointerDown);
-    area.addEventListener("pointermove", onPointerMove);
-    area.addEventListener("pointerup", onPointerUp);
-    area.addEventListener("pointercancel", onPointerEnd);
+    const detachPan = attachPan(area, () => live.current.onBackgroundClick);
 
     // Home goes to today.
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -333,10 +356,7 @@ export function usePlannerScroll(
     return () => {
       area.removeEventListener("scroll", onScroll);
       area.removeEventListener("wheel", onWheel);
-      area.removeEventListener("pointerdown", onPointerDown);
-      area.removeEventListener("pointermove", onPointerMove);
-      area.removeEventListener("pointerup", onPointerUp);
-      area.removeEventListener("pointercancel", onPointerEnd);
+      detachPan();
       area.removeEventListener("keydown", onKeyDown);
       observer?.disconnect();
       window.clearTimeout(reset);

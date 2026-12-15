@@ -1,3 +1,4 @@
+import { useEffect, useRef, type ReactElement, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { T } from "../../../../design/data.ts";
@@ -9,6 +10,7 @@ import type { PlanItemModel } from "../PlanCard/planCardTypes.ts";
 import {
   PeopleBoard,
   type PeopleBoardLabels,
+  type PeopleBoardProps,
   type PeopleCellModel,
   type PeopleGroupModel,
   type PeopleLaneModel,
@@ -158,6 +160,77 @@ export const Everyone: Story = {
     ],
   },
 };
+const bar = (x: number, planned: number): NonNullable<PeopleGroupModel["meters"]>[number] => ({
+  key: String(x),
+  x,
+  w: 180,
+  meter: { planned, capacity: 40, unit: "h" },
+});
+
+/** An activity group that folds (051/FR-001): a click anywhere in the header row, Enter or Space on its label. */
+export const UnfoldedActivity: Story = {
+  args: {
+    columns,
+    labels,
+    groups: [
+      group(rows(false), {
+        sub: "2",
+        folded: false,
+        onToggle: () => undefined,
+        meters: [bar(0, 22), bar(180, 38)],
+      }),
+    ],
+  },
+};
+
+/** Folded: its header row only (name, count, bars); its lanes are not built. */
+export const FoldedActivity: Story = {
+  args: {
+    columns,
+    labels,
+    groups: [
+      group(rows(false), { sub: "2", folded: false, onToggle: () => undefined }),
+      group([], {
+        key: "g2",
+        name: "TESTING",
+        sub: "2",
+        folded: true,
+        onToggle: () => undefined,
+        meters: [bar(0, 22), bar(180, 38)],
+      }),
+      group([], { key: "g3", name: "DESIGN", sub: "0", folded: false }),
+    ],
+  },
+};
+
+/** A folded person (By person, 051/FR-002): the section header with its thick meters, no team lanes. */
+export const FoldedPerson: Story = {
+  args: {
+    columns,
+    labels,
+    groups: [
+      group([], {
+        key: "person|you",
+        section: true,
+        name: "You",
+        sub: "2 teams",
+        folded: true,
+        onToggle: () => undefined,
+        meters: [bar(0, 22), bar(180, 38)],
+      }),
+      group(rows(false), {
+        key: "person|u2",
+        section: true,
+        name: "User 2",
+        sub: "1 team",
+        folded: false,
+        onToggle: () => undefined,
+        meters: [bar(0, 30)],
+      }),
+    ],
+  },
+};
+
 /** Capacity Off: cells carry cards and no meter. */
 export const NoMeters: Story = {
   args: {
@@ -239,5 +312,213 @@ export const TimelineHeader: Story = {
       ]),
     ],
     labels,
+  },
+};
+
+/** By person with a long name in a wider, resizable label column: the name is cropped, the caret stays at the right. */
+export const LongNameWideColumn: Story = {
+  args: {
+    ...TimelineHeader.args,
+    labelWidth: 280,
+    onLabelWidth: () => undefined,
+    groups: [
+      group([person("u2", "User 2", [cell(0, under, cards(100, 2, "User 2"))])], {
+        key: "person|long",
+        section: true,
+        name: "Bartholomew Maximilian Featherstonehaugh-Cholmondeley",
+        sub: "2 teams",
+        folded: false,
+        onToggle: () => undefined,
+        meters: [bar(0, 30)],
+      }),
+    ],
+  },
+};
+
+// The team column (051/FR-006): By team, a cell left of the labels per team, its first row the Team sprints line.
+const TEAM_COLUMNS = columns.map((c, i) => ({
+  ...c,
+  sub: SPRINT_DATES[i] ?? "",
+  x: i * 180,
+  w: 180,
+  ...(i === 1 ? { current: true } : {}),
+}));
+const teamArgs = {
+  columns,
+  colW: 180,
+  teamColumn: true,
+  axisLabel: "1 team",
+  axisRows: [{ key: "a", teams: ["Team Alpha"], columns: TEAM_COLUMNS }],
+  dates: { start: START, end: START + 41, today: START + 17 },
+  labels,
+} satisfies Partial<PeopleBoardProps>;
+const startsOf = (
+  names: readonly string[],
+  withPeople: boolean,
+): NonNullable<PeopleGroupModel["starts"]> =>
+  names.map((label, i) => ({
+    key: String(i),
+    x: i * 180,
+    w: 180,
+    label,
+    ...(i === 1 ? { note: "7 days left", noteTitle: "7 of 10 working days left" } : {}),
+    ...(withPeople
+      ? {
+          people: {
+            model: {
+              team: "Team Alpha",
+              sprint: label,
+              taking: [{ key: "u2", name: "User 2", hours: "6 h/day" }],
+              notTaking: [],
+              outside: 0,
+            },
+          },
+        }
+      : {}),
+  }));
+const team = (
+  name: string,
+  sub: string,
+  starts: PeopleGroupModel["starts"],
+  lanes: PeopleLaneModel[],
+): PeopleGroupModel => ({
+  key: `team|${name}`,
+  section: true,
+  name,
+  sub,
+  ...(starts ? { starts } : {}),
+  lanes,
+});
+const activity = (key: string, name: string, lanes: PeopleLaneModel[]): PeopleGroupModel => ({
+  key,
+  name,
+  folded: false,
+  lanes,
+  meters: [0, 1, 2].map((i) => bar(i * 180, 6 + i * 2)),
+});
+const people = (from: number, n: number): PeopleLaneModel[] =>
+  Array.from({ length: n }, (_, i) =>
+    person(`p${String(from + i)}`, `User ${String(from + i)}`, [
+      cell(0, under, cards(from * 10 + i * 3, 2)),
+      cell(1, over, cards(from * 10 + i * 3 + 100, 1)),
+      cell(2, { planned: 3, capacity: 8 }, []),
+    ]),
+  );
+const wrap = (Story: () => ReactElement) => (
+  <div style={{ width: 760, height: 520, overflow: "auto" }}>
+    <Story />
+  </div>
+);
+
+/** Scrolled down the first team, so the next team is pushing its cell out. */
+function ScrolledBox({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  // After layout, a frame later: the board has its rows by then.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      if (box.current) box.current.scrollTop = 400;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return (
+    <div ref={box} style={{ width: 760, height: 520, overflow: "auto" }}>
+      {children}
+    </div>
+  );
+}
+const wrapScrolled = (Story: () => ReactElement) => (
+  <ScrolledBox>
+    <Story />
+  </ScrolledBox>
+);
+
+/** A tall team: the cell's content stays under the axis while the rows scroll; the next team pushes it out. */
+export const TeamColumnTall: Story = {
+  decorators: [wrapScrolled],
+  args: {
+    ...teamArgs,
+    groups: [
+      team(
+        "Platform Engineering and Delivery",
+        "6 people",
+        startsOf(["Sprint 41", "Sprint 42", "Sprint 43"], true),
+        [],
+      ),
+      activity("a1", "Development", people(2, 3)),
+      activity("a2", "Testing", people(8, 1)),
+      team("Team Beta", "2 people", startsOf(["Sprint 41", "Sprint 42", "Sprint 43"], true), []),
+      activity("b1", "Development", people(12, 2)),
+    ],
+  },
+};
+
+/** Capacity Off: the cell spans the people; the Team sprints line has no people count. */
+export const TeamColumnCapacityOff: Story = {
+  decorators: [wrap],
+  args: {
+    ...teamArgs,
+    groups: [
+      team("Team Alpha", "3 people", startsOf(["Sprint 41", "Sprint 42", "Sprint 43"], false), [
+        person("u2", "User 2", [cell(0, undefined, cards(100, 2, "User 2"))]),
+        person("u3", "User 3", [cell(1, undefined, cards(110, 1, "User 3"))]),
+      ]),
+    ],
+  },
+};
+
+/** A short team: the badge and the count on one line. */
+export const TeamColumnShort: Story = {
+  decorators: [wrap],
+  args: {
+    ...teamArgs,
+    groups: [
+      team("Team Alpha", "1 person", startsOf(["Sprint 41", "Sprint 42", "Sprint 43"], true), []),
+    ],
+  },
+};
+
+/** Long sprint names end in an ellipsis before the days left and the people count, in the line and in the axis. */
+export const TeamColumnLongSprintName: Story = {
+  decorators: [wrap],
+  args: {
+    ...teamArgs,
+    axisRows: [
+      {
+        key: "a",
+        teams: ["Team Alpha"],
+        columns: TEAM_COLUMNS.map((c) => ({
+          ...c,
+          label: `${c.label} of the long migration project`,
+        })),
+      },
+    ],
+    groups: [
+      team(
+        "Team Alpha",
+        "4 people",
+        startsOf(
+          [41, 42, 43].map((n) => `Sprint ${String(n)} of the long migration project`),
+          true,
+        ),
+        [],
+      ),
+      activity("a1", "Development", people(2, 2)),
+    ],
+  },
+};
+
+export const TeamColumnLoading: Story = {
+  args: { ...teamArgs, groups: [], loading: true },
+};
+
+export const TeamColumnEmpty: Story = {
+  args: {
+    ...teamArgs,
+    groups: [],
+    note: {
+      kind: "empty",
+      title: "No people to show",
+      text: "No one has capacity or items in this release.",
+    },
   },
 };

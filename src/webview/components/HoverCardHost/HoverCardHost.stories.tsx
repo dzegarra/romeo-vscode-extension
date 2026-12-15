@@ -27,7 +27,8 @@ const story = { name: "User Story", color: "#009ccc", icon: "icon_book" };
 const active = { name: "Active", category: "InProgress" as const, color: "#007acc" };
 
 /** A board area with one PBI bar; the card shows after the pointer rests on it (or on focus). */
-function Board(props: Omit<HoverCardHostProps, "area" | "render">) {
+function Board(props: Omit<HoverCardHostProps, "area" | "render"> & { tall?: boolean }) {
+  const { tall, ...host } = props;
   const area = useRef<HTMLDivElement>(null);
   return (
     <div ref={area} style={{ minHeight: 260, padding: 24 }}>
@@ -47,7 +48,7 @@ function Board(props: Omit<HoverCardHostProps, "area" | "render">) {
         Pay with a saved card
       </button>
       <HoverCardHost
-        {...props}
+        {...host}
         area={area}
         render={(t) => ({
           label: `Work item ${t.id}`,
@@ -57,7 +58,11 @@ function Board(props: Omit<HoverCardHostProps, "area" | "render">) {
               type={story}
               state={active}
               title="Pay with a saved card"
-              rows={[{ k: "Sprint", v: "Sprint 4" }]}
+              rows={
+                tall
+                  ? Array.from({ length: 30 }, (_, i) => ({ k: `Row ${i + 1}`, v: "Sprint 4" }))
+                  : [{ k: "Sprint", v: "Sprint 4" }]
+              }
             />
           ),
         })}
@@ -79,6 +84,15 @@ export const OnFocus: Story = {
 export const Disabled: Story = {
   args: {} as never,
   render: () => <Board enabled={false} />,
+  play: async ({ canvasElement }) => {
+    canvasElement.querySelector<HTMLElement>("[data-tip]")?.focus();
+  },
+};
+
+/** A card taller than the viewport: limited to the room available, its content scrolls inside. */
+export const TallCard: Story = {
+  args: {} as never,
+  render: () => <Board tall />,
   play: async ({ canvasElement }) => {
     canvasElement.querySelector<HTMLElement>("[data-tip]")?.focus();
   },

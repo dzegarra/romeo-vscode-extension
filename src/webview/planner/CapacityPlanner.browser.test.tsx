@@ -155,33 +155,36 @@ describe("Capacity planner card motion", () => {
 });
 
 describe("Capacity planner header rows", () => {
-  it("team rows are taller and tinted, activity rows in capitals; both stay under the axis while the lanes scroll", async () => {
+  it("the Team sprints line is tinted, activity rows in capitals; both stay under the axis while the lanes scroll", async () => {
     await mount(false);
     host!.style.height = "320px";
     const board = host!.querySelector<HTMLElement>(".pl-capacity-board")!;
     const rails = [...board.querySelectorAll<HTMLElement>("div")].filter(
-      (el) => getComputedStyle(el).position === "sticky" && el.style.top !== "",
+      (el) =>
+        getComputedStyle(el).position === "sticky" && el.style.top !== "" && el.style.height !== "",
     );
     expect(rails.length).toBeGreaterThan(1);
     const [team, activity] = rails;
-    expect(team!.getBoundingClientRect().height).toBe(40);
+    expect(team!.getBoundingClientRect().height).toBe(24);
     expect(activity!.getBoundingClientRect().height).toBe(32);
     expect(getComputedStyle(team!).backgroundColor).not.toBe(
       getComputedStyle(activity!).backgroundColor,
     );
     const name = (rail: HTMLElement) =>
-      [...rail.querySelectorAll<HTMLElement>("span")].find((el) => el.textContent !== "")!;
+      [...rail.querySelectorAll<HTMLElement>("span:not([aria-hidden])")].find(
+        (el) => el.textContent !== "",
+      )!;
     expect(getComputedStyle(name(activity!)).textTransform).toBe("uppercase");
-    expect(getComputedStyle(name(team!)).textTransform).toBe("none");
+    expect(name(team!).textContent).toBe("Team sprints");
     const axisH = parseFloat(team!.style.top);
-    expect(parseFloat(activity!.style.top)).toBe(axisH + 40);
+    expect(parseFloat(activity!.style.top)).toBe(axisH + 24);
     expect(board.scrollHeight).toBeGreaterThan(board.clientHeight);
     await act(async () => {
       board.scrollTop = 120;
     });
     const top = board.getBoundingClientRect().top;
     expect(team!.getBoundingClientRect().top).toBeCloseTo(top + axisH, 0);
-    expect(activity!.getBoundingClientRect().top).toBeCloseTo(top + axisH + 40, 0);
+    expect(activity!.getBoundingClientRect().top).toBeCloseTo(top + axisH + 24, 0);
   });
 
   it("cards show no avatar (the lane is the person's), and the activity carries its name as a tooltip", async () => {

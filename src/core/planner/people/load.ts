@@ -26,7 +26,7 @@ export interface Meter {
 
 const round1 = (value: number): number => Math.round(value * 10) / 10;
 
-/** The meter of a set of items against a capacity. Removed items do not count; "over" looks only at open work. */
+/** The meter of a set of items against a capacity. Removed items do not count; "over" looks at the total, done included. */
 export function meterOf(
   items: readonly LoadItem[],
   capacity: number | undefined,
@@ -55,7 +55,7 @@ export function meterOf(
     inProgress,
     notStarted,
     ...(capacity === undefined ? {} : { capacity: round1(capacity) }),
-    over: capacity !== undefined && inProgress + notStarted > round1(capacity),
+    over: capacity !== undefined && done + inProgress + notStarted > round1(capacity),
     notEstimated,
     unit,
   };

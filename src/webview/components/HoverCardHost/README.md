@@ -10,6 +10,7 @@ The one hover card of the Release planner (032 FR-017, PLANNER-41), a port of th
 
 - Targets are elements marked `data-tip="item|feature|epic"` and `data-id` (and `data-lane` for an Epic), or `data-tip="capacity"` and `data-key` (a load meter: the target has `kind: "capacity"` and `key`, which the page resolves to the card); one card shows at a time, under the element, or above when there is no room.
 - 300 px wide (400 px with `wide`: a PBI with a chain), shrunk to the view with an 8 px margin. Surface, border and shadow are `PopoverCard`'s.
+- Taller than the viewport: the card is limited to the room Radix leaves (`--radix-popover-content-available-height`, 8 px margin) and its content scrolls inside it (thin scrollbar, `overscroll-behavior: contain`); scrolling the card does not hide it nor move the board.
 - Drawn in the themed ancestor, as `HoverPopover` does, so Storybook and the page share the tokens.
 
 ## Behaviour

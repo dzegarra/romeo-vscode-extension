@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "../../tokens.css";
 import * as stories from "./DaysOffCalendar.stories.tsx";
 
-const { RangeSelected } = composeStories(stories);
+const { Default, TogglesHeld } = composeStories(stories);
 
 let root: Root | undefined;
 let host: HTMLDivElement | undefined;
@@ -16,36 +16,51 @@ afterEach(async () => {
   host = undefined;
 });
 
-async function draw(onChange: () => void) {
+async function draw(node: React.ReactElement) {
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
-  await act(async () => root!.render(<RangeSelected onChange={onChange} />));
+  await act(async () => root!.render(node));
   return host;
 }
 
-const removeShown = (h: HTMLElement) =>
-  [...h.querySelectorAll("button")].some((b) => b.textContent?.trim() === "Remove");
+const button = (h: HTMLElement, name: string) =>
+  [...h.querySelectorAll("button")].find((b) => b.textContent?.trim() === name);
+const cell = (h: HTMLElement, date: string) =>
+  [...h.querySelectorAll<HTMLElement>("[data-day]")].find(
+    (c) => c.textContent === date && c.dataset.out !== "true",
+  );
 
-async function click(el: Element) {
-  const r = el.getBoundingClientRect();
-  const at = { bubbles: true, button: 0, pointerId: 1, clientX: r.x + 2, clientY: r.y + 2 };
-  await act(async () => el.dispatchEvent(new PointerEvent("pointerdown", at)));
-  await act(async () => el.dispatchEvent(new PointerEvent("pointerup", at)));
-}
+describe("DaysOffCalendar", () => {
+  it("saves the clicked days; clicking again undoes; Save is off with no toggles", async () => {
+    const onSave = vi.fn();
+    const h = await draw(<Default onSave={onSave} />);
+    expect(button(h, "Save")?.disabled).toBe(true);
+    const target = [...h.querySelectorAll<HTMLElement>("[data-day]")].find(
+      (c) => c.dataset.out !== "true",
+    )!;
+    await act(async () => target.click());
+    expect(button(h, "Save")?.disabled).toBe(false);
+    expect(h.textContent).toContain("1 day changed");
+    await act(async () => target.click());
+    expect(button(h, "Save")?.disabled).toBe(true);
+    await act(async () => target.click());
+    await act(async () => button(h, "Save")!.click());
+    expect(onSave).toHaveBeenCalledWith([expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)]);
+  });
 
-describe("DaysOffCalendar: a click on the selected range", () => {
-  for (const which of ["first", "last", "middle"] as const) {
-    it(`on its ${which} day unselects it, with no change`, async () => {
-      const onChange = vi.fn();
-      const h = await draw(onChange);
-      expect(removeShown(h)).toBe(true);
-      const days = [...h.querySelectorAll<HTMLElement>("[data-day]")].filter((c) =>
-        c.className.includes("sel"),
-      );
-      const cell = which === "first" ? days[0] : which === "last" ? days.at(-1) : days[1];
-      await click(cell!);
-      expect(onChange).not.toHaveBeenCalled();
-      expect(removeShown(h)).toBe(false);
-    });
-  }
+  it("Cancel and Esc call onCancel without saving", async () => {
+    const onSave = vi.fn();
+    const onCancel = vi.fn();
+    const h = await draw(<TogglesHeld onSave={onSave} onCancel={onCancel} />);
+    expect(h.textContent).toContain("2 days changed");
+    await act(async () => button(h, "Cancel")!.click());
+    await act(async () =>
+      h
+        .querySelector("[role=dialog]")!
+        .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+    );
+    expect(onCancel).toHaveBeenCalledTimes(2);
+    expect(onSave).not.toHaveBeenCalled();
+    expect(cell(h, "13")).toBeTruthy();
+  });
 });

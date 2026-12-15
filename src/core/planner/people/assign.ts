@@ -10,7 +10,7 @@ import {
   type WritePlan,
   type WriteStep,
 } from "../writes";
-import { meterAfter, openLoad } from "./candidates";
+import { meterAfter, totalLoad } from "./candidates";
 import type { Meter } from "./load";
 import type { CapacityMode } from "./settings";
 
@@ -117,7 +117,7 @@ export function capacityLine(
   const text =
     meter.capacity === undefined
       ? `${who} has no capacity in ${sprintName}`
-      : `${String(openLoad(meter))}/${cap} → ${String(openLoad(after))}/${cap}${after.over ? ", over" : ""}`;
+      : `${String(totalLoad(meter))}/${cap} → ${String(totalLoad(after))}/${cap}${after.over ? ", over" : ""}`;
   return {
     label: `${who} · ${sprintName}`,
     text,

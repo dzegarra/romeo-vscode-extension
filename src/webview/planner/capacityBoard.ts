@@ -6,6 +6,7 @@ import { workingDaysBetween, type Day } from "../../core/planner/dates.ts";
 import { unitsOfHours } from "../../core/planner/people/conversion.ts";
 import { unitsOf, type CapacityUnits } from "../../core/planner/people/units.ts";
 import { capacitySummary } from "../../core/planner/people/summary.ts";
+import { capacityTone } from "../../core/planner/people/capacityTone.ts";
 import { personMeter as personMeterOf } from "../../core/planner/people/personMeter.ts";
 import {
   daysOffIn,
@@ -99,6 +100,12 @@ export interface CapacityBoardInput {
   today: Day;
   /** The lanes shown whole (all their cards). */
   open: ReadonlySet<string>;
+  /**
+   * The folded groups of the current view (051/FR-001–FR-003): By team, activity groups by key `team|activity`;
+   * By person, people by person key. Keys of no group are ignored.
+   */
+  folded?: ReadonlySet<string>;
+  onToggleFold?: (key: string) => void;
   /** The Unassigned section of By person is open though it has many items. */
   unassignedOpen: boolean;
   onToggleUnassigned?: () => void;
@@ -117,6 +124,8 @@ export interface CapacityBoardModel {
   /** The corner line under the sprint rows: "2 teams". */
   axisLabel: string;
   groups: PeopleGroupModel[];
+  /** By team: each `section` group is a team cell left of the labels, its first row the "Team sprints" line (051/FR-006). */
+  teamColumn: boolean;
   note?: PeopleBoardNote;
   /** How capacity is counted, in words; none: capacity is Off. */
   modeLabel?: string;
@@ -218,6 +227,12 @@ const toModel = (m: Meter, extra: Partial<LoadMeterModel> = {}): LoadMeterModel 
 const asPast = (m: LoadMeterModel): LoadMeterModel => {
   const { tip: _tip, over: _over, sprintCapacity: _scale, daysOff: _off, ...rest } = m;
   return { ...rest, past: true };
+};
+
+/** By person: the colour of the count (051/FR-005). */
+const withTone = (m: LoadMeterModel): LoadMeterModel => {
+  const tone = capacityTone(m);
+  return tone ? { ...m, tone } : m;
 };
 
 /** The Capacity planner's board from the plan and the capacity reads. */
@@ -547,7 +562,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         ),
       };
     });
-  /** The free room of an activity in a sprint: each person with the activity once, their capacity there less their open load (FR-010). */
+  /** The free room of an activity in a sprint: each person with the activity once, their capacity there less their total load, done included (FR-010). */
   const freeRoom = (team: string, sprint: CadenceSprint, activity: string): number => {
     const seen = new Set<string>();
     let room = 0;
@@ -556,9 +571,12 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       if ((a.hours[activity] ?? 0) <= 0 || seen.has(a.person)) continue;
       seen.add(a.person);
       if (!perActivity) {
-        // `total`: their whole capacity there less all their open load, in any activity (FR-022).
+        // `total`: their whole capacity there less all their total load, in any activity (FR-022).
         const { meter } = sprintReads(a.person, team, sprint);
-        room += Math.max(0, (meter.capacity ?? 0) - meter.inProgress - meter.notStarted);
+        room += Math.max(
+          0,
+          (meter.capacity ?? 0) - meter.done - meter.inProgress - meter.notStarted,
+        );
         continue;
       }
       const cap = unitsIn(team, sprint, a.hours[activity] ?? 0) ?? 0;
@@ -567,7 +585,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         undefined,
         unit,
       );
-      room += Math.max(0, cap - mine.inProgress - mine.notStarted);
+      room += Math.max(0, cap - mine.done - mine.inProgress - mine.notStarted);
     }
     return round1(room);
   };
@@ -695,7 +713,10 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     return {
       key: lane.key,
       open: input.open.has(lane.key),
-      cells: cellsOf(lane, (s) => personMeter(person, lane.team, s)?.model),
+      cells: cellsOf(lane, (s) => {
+        const model = personMeter(person, lane.team, s)?.model;
+        return model && byPerson ? withTone(model) : model;
+      }),
       label: byPerson
         ? {
             name: lane.team,
@@ -714,12 +735,13 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     groups: PeopleGroupModel[],
     counts: { unassigned: number; withoutActivity: number },
   ): CapacityBoardModel => {
-    const empty = groups.every((g) => g.lanes.length === 0 && !g.action);
+    const empty = groups.every((g) => g.lanes.length === 0 && !g.action && !g.folded);
     return {
       axisRows,
       axisDates,
       axisLabel: `${String((shown.length ? shown : teams).length)} ${(shown.length ? shown : teams).length === 1 ? "team" : "teams"}`,
       groups,
+      teamColumn: grouping === "team",
       ...(empty
         ? {
             note: {
@@ -864,10 +886,17 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           return {
             key: String(sp.sprint.start),
             x: sp.x,
+            w: sp.w,
             label: sp.sprint.name,
-            ...(mode && current ? { note: `${String(left)} of ${String(all)} days left` } : {}),
+            ...(mode && current
+              ? {
+                  note: `${String(left)} days left`,
+                  noteTitle: `${String(left)} of ${String(all)} working days left`,
+                }
+              : {}),
             ...(() => {
-              const p = peopleOfSprint(section.team, sp.sprint.name);
+              // Capacity Off: nobody's capacity to count, so the line has no people count.
+              const p = mode ? peopleOfSprint(section.team, sp.sprint.name) : undefined;
               if (!p) return {};
               const { teamId, sprintId } = p.ids;
               return {
@@ -895,7 +924,11 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       }
       groups.push(header);
       for (const g of section.groups) {
-        const lanes = g.lanes.map((lane): PeopleLaneModel => {
+        const key = `${section.team}|${g.activity ?? ""}`;
+        // A group with no lanes has nothing to fold; a folded one builds no lane at all (051/FR-001).
+        const foldable = g.lanes.length > 0;
+        const folded = foldable && (input.folded?.has(key) ?? false);
+        const lanes = (folded ? [] : g.lanes).map((lane): PeopleLaneModel => {
           if (lane.kind === "person") return personLane(lane, false);
           laneKeys.push(lane.key);
           const poolActivity = mode === "pbiEstimates" ? lane.activity : undefined;
@@ -984,7 +1017,9 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           .filter((l) => l.kind === "pool")
           .reduce((n, l) => n + l.cells.reduce((m, c) => m + c.cardIds.length, 0), 0);
         groups.push({
-          key: `${section.team}|${g.activity ?? ""}`,
+          key,
+          folded,
+          ...(foldable ? { onToggle: () => input.onToggleFold?.(key) } : {}),
           name: g.activity ?? "No activity",
           sub: [
             ...(members > 0 ? [`${String(members)} ${members === 1 ? "person" : "people"}`] : []),
@@ -1026,6 +1061,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         for (const activity of missing)
           groups.push({
             key: `${section.team}|${activity}`,
+            folded: false,
             name: activity,
             sub: `no one has ${units.time.long}`,
             meters: activityBars(section.team, own, activity),
@@ -1061,7 +1097,10 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     const meters = mode
       ? personPieces(parts).map((piece) => {
           const capacityKey = `piece|${section.person}|${String(piece.start)}`;
-          const shown = { ...pastOf({ end: piece.end }, toModel(piece.meter)), capacityKey };
+          const shown = withTone({
+            ...pastOf({ end: piece.end }, toModel(piece.meter)),
+            capacityKey,
+          });
           capacityTips.set(capacityKey, () => ({
             text: meterTip(shown),
             meter: shown,
@@ -1080,14 +1119,19 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           };
         })
       : [];
+    const foldable = section.lanes.length > 0;
+    const folded = foldable && (input.folded?.has(section.person) ?? false);
     return {
       key: `person|${section.person}`,
       section: true,
+      folded,
+      ...(foldable ? { onToggle: () => input.onToggleFold?.(section.person) } : {}),
       name: section.name,
       sub: `${String(section.lanes.length)} ${section.lanes.length === 1 ? "team" : "teams"}`,
       lead: createElement(Avatar, { name: section.name, size: "sm", card: false }),
       ...(meters.length ? { meters } : {}),
-      lanes: section.lanes.map((lane) => personLane(lane, true)),
+      // A folded person keeps the thick meters; no lane is built, so no drop target (051/FR-002).
+      lanes: folded ? [] : section.lanes.map((lane) => personLane(lane, true)),
     };
   });
   const un = layout.unassigned;

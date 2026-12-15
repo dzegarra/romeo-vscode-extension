@@ -9,12 +9,12 @@ export const LABEL_WIDTH_STEP = 16;
 const MAX_RATIO = 0.6;
 
 /** The widest the column may be in a panel of `panelWidth` px: 60%, but never under the minimum. */
-export const maxLabelWidth = (panelWidth: number): number =>
-  Math.max(MIN_LABEL_WIDTH, Math.floor(panelWidth * MAX_RATIO));
+export const maxLabelWidth = (panelWidth: number, min = MIN_LABEL_WIDTH): number =>
+  Math.max(min, Math.floor(panelWidth * MAX_RATIO));
 
 /** `width` kept between the minimum and the maximum of the panel (the minimum wins in a tiny panel). */
-export function clampLabelWidth(width: number, panelWidth: number): number {
-  return Math.min(Math.max(Math.round(width), MIN_LABEL_WIDTH), maxLabelWidth(panelWidth));
+export function clampLabelWidth(width: number, panelWidth: number, min = MIN_LABEL_WIDTH): number {
+  return Math.min(Math.max(Math.round(width), min), maxLabelWidth(panelWidth, min));
 }
 
 /** A stored or posted value as a usable width, else the default. */
@@ -32,18 +32,19 @@ export function widthAfterKey(
   key: string,
   current: number,
   panelWidth: number,
+  min = MIN_LABEL_WIDTH,
 ): number | undefined {
   switch (key) {
     case "ArrowLeft":
-      return clampLabelWidth(current - LABEL_WIDTH_STEP, panelWidth);
+      return clampLabelWidth(current - LABEL_WIDTH_STEP, panelWidth, min);
     case "ArrowRight":
-      return clampLabelWidth(current + LABEL_WIDTH_STEP, panelWidth);
+      return clampLabelWidth(current + LABEL_WIDTH_STEP, panelWidth, min);
     case "Home":
-      return MIN_LABEL_WIDTH;
+      return min;
     case "End":
-      return maxLabelWidth(panelWidth);
+      return maxLabelWidth(panelWidth, min);
     case "Enter":
-      return clampLabelWidth(DEFAULT_LABEL_WIDTH, panelWidth);
+      return clampLabelWidth(DEFAULT_LABEL_WIDTH, panelWidth, min);
     default:
       return undefined;
   }

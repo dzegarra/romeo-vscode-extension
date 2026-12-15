@@ -24,7 +24,9 @@ function setup(
     ana: [{ name: "Dev", capacityPerDay: 2 }],
   };
   const patched: string[] = [];
+  let reads = 0;
   const { gateway } = makeGateway((url, init) => {
+    if (init.method !== "PATCH") reads++;
     const path = url.pathname;
     if (path.endsWith("/teamdaysoff")) return { body: { daysOff: [] } };
     if (init.method === "PATCH") {
@@ -82,12 +84,23 @@ function setup(
     group: (id) => groups.find((g) => g.id === id),
     post: (m) => posted.push(m),
     settings: () => settings,
-    afterWrite: () => written.push("cleared"),
+    afterWrite: () => written.push("rebuilt"),
     ...(extra.members
       ? { members: () => Promise.resolve({ members: extra.members!, names: extra.names ?? {} }) }
       : {}),
   });
-  return { shared, posted, groups, patched, state, written, settings };
+  return {
+    shared,
+    posted,
+    groups,
+    patched,
+    state,
+    written,
+    settings,
+    store,
+    request: base.request,
+    reads: () => reads,
+  };
 }
 
 const edits = {
@@ -152,59 +165,69 @@ describe("SharedCapacity (045)", () => {
     ]);
   });
 
-  it("a join and a leave in the edits reach the preview as an entry from nothing and a removal", async () => {
+  it("a join and a leave in the edits are written as an entry from nothing and a removal", async () => {
     const t = setup();
-    await t.shared.preview({
-      ...edits,
-      hours: {},
-      join: [{ personId: "cy", teamId: "A", fromSprintId: "s1", onlyThis: false }],
-      leave: [{ personId: "ana", teamId: "A", fromSprintId: "s1" }],
-    });
-    const preview = t.posted.find((m) => m.type === "applyPreview");
-    const diffs = preview?.type === "applyPreview" ? preview.diffs : [];
-    expect(diffs.find((d) => d.personId === "cy")).toMatchObject({ old: { activities: {} } });
-    expect(diffs.find((d) => d.personId === "ana")).toMatchObject({ remove: true });
-    expect(t.patched).toEqual([]);
+    await t.shared.write(
+      1,
+      {
+        ...edits,
+        hours: {},
+        join: [{ personId: "cy", teamId: "A", fromSprintId: "s1", onlyThis: false }],
+        leave: [{ personId: "ana", teamId: "A", fromSprintId: "s1" }],
+      },
+      {},
+    );
+    const m = t.posted.find((x) => x.type === "sharedWritten");
+    expect(m?.type === "sharedWritten" && m.written.sort()).toEqual(["ana|A|s1", "cy|A|s1"]);
   });
 
-  it("previews without writing, confirm writes, records the group and answers; undo restores", async () => {
+  it("writes, holds the page, records one group, answers; undo restores", async () => {
     const t = setup();
-    await t.shared.preview(edits);
-    const preview = t.posted.find((m) => m.type === "applyPreview");
-    expect(preview).toBeDefined();
-    expect(t.patched).toEqual([]);
-    await t.shared.confirm();
-    const result = t.posted.find((m) => m.type === "applyResult");
-    expect(result?.type === "applyResult" && result.written.length).toBe(1);
-    expect(t.posted.filter((m) => m.type === "applyProgress")).toEqual([
-      {
-        type: "applyProgress",
-        teamId: expect.any(String),
-        sprintId: expect.any(String),
-        personId: "ana",
-      },
-    ]);
+    await t.shared.write(7, edits, { ana: { "A/s1": { activities: { Dev: 2 }, daysOff: [] } } });
+    const m = t.posted.find((x) => x.type === "sharedWritten");
+    expect(m).toMatchObject({ seq: 7, written: ["ana|A|s1"], conflicts: [], failed: [] });
+    expect(m?.type === "sharedWritten" && m.capacities[0]?.people["ana"]?.activities).toEqual({
+      Dev: 5,
+    });
     expect(t.state["ana"]).toEqual([{ name: "Dev", capacityPerDay: 5 }]);
     expect(t.groups).toHaveLength(1);
-    expect(t.written).toEqual(["cleared"]);
+    expect(t.groups[0]?.title).toBe("Capacity · ana · Team A · Sprint 1");
+    expect(t.written).toEqual(["rebuilt"]);
+    // The page is held: the next read asks nothing.
+    const reads = t.reads();
+    await t.store.read({
+      ...t.request,
+      teams: [
+        { id: "A", name: "A", areas: [], pages: [{ id: "s1" }], taskPaths: [], pastPaths: [] },
+      ],
+    } as never);
+    expect(t.reads()).toBe(reads);
     expect(t.shared.owns("g")).toBe(true);
+    const before = t.reads();
     await t.shared.undo("g");
+    // Only the conflict-test read: the restored page is held, not read again.
+    expect(t.reads() - before).toBe(2);
     expect(t.state["ana"]).toEqual([{ name: "Dev", capacityPerDay: 2 }]);
     expect(t.groups[0]?.state).toBe("undone");
+    expect(t.written).toEqual(["rebuilt", "rebuilt"]);
   });
 
-  it("cancel drops the preview: confirm then does nothing", async () => {
+  it("a person changed in Azure DevOps meanwhile is a conflict with the values read, not written", async () => {
     const t = setup();
-    await t.shared.preview(edits);
-    t.shared.cancel();
-    await t.shared.confirm();
+    await t.shared.write(2, edits, { ana: { "A/s1": { activities: { Dev: 9 }, daysOff: [] } } });
+    const m = t.posted.find((x) => x.type === "sharedWritten");
+    expect(m).toMatchObject({
+      written: [],
+      conflicts: [{ key: "ana|A|s1", now: { activities: { Dev: 2 } } }],
+    });
     expect(t.patched).toEqual([]);
-    expect(t.posted.some((m) => m.type === "applyResult")).toBe(false);
+    expect(t.groups).toEqual([]);
+    expect(t.written).toEqual([]);
   });
 
-  it("with no plan loaded, Apply is answered with an error, not left waiting", async () => {
+  it("with no plan loaded, a write is answered with an error, not left waiting", async () => {
     const t = setup({ noPlan: true });
-    await t.shared.preview(edits);
+    await t.shared.write(1, edits, {});
     expect(t.posted).toEqual([
       { type: "error", message: "Save could not start: the plan is not loaded." },
     ]);

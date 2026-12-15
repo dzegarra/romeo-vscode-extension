@@ -16,7 +16,7 @@ The brief names: the task id and spec folder, what to design, its path (new desi
    - Mount the real components from the installed Boards UI wherever one exists.
    - Draw new parts in plain markup using token values only.
    - Show every relevant state: loading, empty, error, disabled.
-   - Draw at 300 px only. Add 260 or 340 px only when the brief says the layout at that width is the question.
+   - One width: 300 px for the main sidebar, 700 px for UI in its own panel (Sprint timeline, Capacity planner, Work item details…). Add another width only when the brief says the layout at that width is the question.
    - Dark theme only: one file per board, written with token variables. No light copy, no theme switch, no `-dark`/`-light` file pairs (stories and ui-check cover the light theme).
    - Keep each board file under about 30 KB: one board per screen or component, not one per spec. Use generic data only ("You", "User 2", example-org).
    - Read only the canvas files you change. Do not read the whole canvas.

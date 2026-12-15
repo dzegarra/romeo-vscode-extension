@@ -37,14 +37,15 @@ export const activitiesOf = (a: Pick<Availability, "hours">): string[] =>
     .filter(([name, hours]) => name !== "" && hours > 0)
     .map(([name]) => name);
 
-/** The open load of a meter: in progress plus not started. */
-export const openLoad = (meter: Meter): number => round1(meter.inProgress + meter.notStarted);
+/** The total load of a meter: done, in progress and not started. */
+export const totalLoad = (meter: Meter): number =>
+  round1(meter.done + meter.inProgress + meter.notStarted);
 
-/** Free room (FR-010): max(0, capacity - open load); none when the meter has no capacity. */
+/** Free room (FR-010): max(0, capacity - total load); none when the meter has no capacity. */
 export function freeRoom(meter: Meter): number | undefined {
   return meter.capacity === undefined
     ? undefined
-    : round1(Math.max(0, meter.capacity - openLoad(meter)));
+    : round1(Math.max(0, meter.capacity - totalLoad(meter)));
 }
 
 /** The meter if `estimate` more not-started work were added (the preview on a row); the same meter without one. */
@@ -54,7 +55,9 @@ export function meterAfter(meter: Meter, estimate: number | undefined): Meter {
   return {
     ...meter,
     notStarted,
-    over: meter.capacity !== undefined && round1(meter.inProgress + notStarted) > meter.capacity,
+    over:
+      meter.capacity !== undefined &&
+      round1(meter.done + meter.inProgress + notStarted) > meter.capacity,
   };
 }
 
