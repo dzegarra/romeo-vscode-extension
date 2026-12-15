@@ -80,7 +80,7 @@ export function alertFixes(
       return f.itemId !== undefined
         ? [choice(`Change the state of #${f.itemId}`, { kind: "changeState", id: f.itemId })]
         : [];
-    if (alert.rule === "duplicates" && f.itemId !== undefined)
+    if ((alert.rule === "duplicates" || alert.rule === "notInSprintPlan") && f.itemId !== undefined)
       return [choice(`Show #${f.itemId}`, { kind: "openItem", id: f.itemId })];
     if (f.taskIds)
       return f.taskIds.map((taskId) =>

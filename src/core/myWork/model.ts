@@ -42,6 +42,9 @@ export interface TaskRow {
   pullRequestRefs?: PullRequestRef[];
   /** The branches linked to this row itself (021 FR-014); absent: none. */
   branchRefs?: BranchRef[];
+  /** For 025's notInSprintPlan rule: the row's own area and iteration. */
+  areaPath?: string;
+  iterationPath?: string;
 }
 
 export interface BoardMarker {

@@ -353,8 +353,18 @@ describe("findAlerts", () => {
     it("flags an iteration that no owner team selected", () => {
       const [a] = findAlerts(at("P\\R\\S2"), r);
       expect(a?.rule).toBe("notInSprintPlan");
-      expect(a?.message).toContain("Iteration S2 is not in the sprint plan of Team A");
-      expect(a?.message).toContain(`(area ${AREA})`);
+      expect(a?.message).toBe(
+        "Is in S2, a sprint Team A does not use, so no sprint board shows it. Move it to a sprint of Team A, or change its area.",
+      );
+    });
+    it("names only the closest owners of the area", () => {
+      const parent: TeamPlan = {
+        name: "Parent team",
+        areas: [{ value: "P", includeChildren: true }],
+        sprintPaths: ["P\\R\\S0"],
+      };
+      const [a] = findAlerts(at("P\\R\\S2", { teamPlans: [...plans, parent] }), r);
+      expect(a?.message).toContain("a sprint Team A does not use");
     });
     it("is silent when selected, for a root or a folder, no owner, or unread data", () => {
       expect(rulesOf(at("P\\R\\S1"), r)).toEqual([]);
@@ -370,6 +380,40 @@ describe("findAlerts", () => {
       expect(rulesOf(at("P\\R\\S2", { areaPath: undefined }), r)).toEqual([]);
       const unreadTeam: TeamPlan[] = [{ name: "T" }];
       expect(rulesOf(at("P\\R\\S2", { teamPlans: unreadTeam }), r)).toEqual([]);
+    });
+    it("flags a task planned in another team's sprint, done ones too, with a fix that shows it", () => {
+      const t = (id: number, iterationPath: string, category: Classified = "InProgress") => ({
+        ...task(id, `T${id}`, "Active", category),
+        type: "Task",
+        areaPath: AREA,
+        iterationPath,
+      });
+      const alerts = findAlerts(
+        at("P\\R\\S1", {
+          tasks: [
+            t(7, "P\\R\\S1"),
+            t(8, "P\\B\\S9"),
+            t(9, "P\\B\\S9", "Completed"),
+            t(10, "P\\B\\S9", "Removed"),
+          ],
+        }),
+        r,
+      );
+      const line = (id: number) => ({
+        rule: "notInSprintPlan",
+        message: `Task ${id} "T${id}" is in S9, a sprint Team A does not use, so no sprint board shows it. Move it to S1, like its parent, or change its area.`,
+        fix: { itemId: id },
+      });
+      expect(alerts).toEqual([line(8), line(9)]);
+      // Another area: the parent's sprint is no answer.
+      const elsewhere = findAlerts(
+        at("P\\R\\S1", { tasks: [{ ...t(8, "P\\B\\S9"), areaPath: "P\\Team A\\x" }] }),
+        r,
+      );
+      expect(elsewhere[0]?.message).toContain("Move it to a sprint of Team A, or change its area.");
+      // A closed item's history is left alone.
+      const closed = at("P\\R\\S1", { category: "Completed", tasks: [t(8, "P\\B\\S9")] });
+      expect(findAlerts(closed, r)).toEqual([]);
     });
   });
 

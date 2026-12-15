@@ -40,6 +40,11 @@ export interface BuildListInput {
   resolvedCountsAsDone?: boolean;
   /** 004 story 5: computed by boardVisibility.ts; undefined = no marker. */
   boardMarker?: (item: WorkItem, group: SprintGroup) => BoardMarker | undefined;
+  /**
+   * Each item is a card in one sprint only: a parent whose tasks of mine sit in several sprints goes
+   * to its own sprint when listed, else the first, with my rows of every sprint. Off: one card per sprint.
+   */
+  oneCardPerItem?: boolean;
 }
 
 type Level = LevelKind | "other";
@@ -93,7 +98,8 @@ export function buildList(input: BuildListInput): MyWorkList {
   const mineSet = new Set(input.mine);
   const isMine = (w: WorkItem) => person(w, "System.AssignedTo")?.id === meId;
 
-  const groups: MyWorkGroup[] = input.groups.map((group) => {
+  // Where each card goes, sprint by sprint: the card ids, my task rows inside them, their backlog.
+  const placed = input.groups.map((group) => {
     // The card id of every item of mine in this sprint, and which of my task-level items go inside.
     const cardIds = new Map<number, Level>();
     const myRowsOf = new Map<number, Set<number>>();
@@ -136,7 +142,11 @@ export function buildList(input: BuildListInput): MyWorkList {
         cardIds.set(w.id, "task");
       }
     }
+    return { group, cardIds, myRowsOf, backlogOf };
+  });
+  if (input.oneCardPerItem) oneCardPerItem(placed, items);
 
+  const groups: MyWorkGroup[] = placed.map(({ group, cardIds, myRowsOf, backlogOf }) => {
     const cards: WorkItemCard[] = [];
     const others: WorkItemCard[] = [];
     for (const [id, level] of cardIds) {
@@ -304,7 +314,35 @@ export function buildList(input: BuildListInput): MyWorkList {
       depth,
       ...(pullRequestRefs.length ? { pullRequestRefs } : {}),
       ...(branchRefs.length ? { branchRefs } : {}),
+      areaPath: str(c, "System.AreaPath"),
+      iterationPath: str(c, "System.IterationPath"),
     };
+  }
+}
+
+interface Placement {
+  group: SprintGroup;
+  cardIds: Map<number, Level>;
+  myRowsOf: Map<number, Set<number>>;
+  backlogOf: Map<number, TeamBacklogModel | undefined>;
+}
+
+/** Keeps each card in one sprint: its own when listed, else the first; my rows move with it. */
+function oneCardPerItem(placed: Placement[], items: ReadonlyMap<number, WorkItem>): void {
+  const where = new Map<number, Placement[]>();
+  for (const p of placed)
+    for (const id of p.cardIds.keys()) where.set(id, [...(where.get(id) ?? []), p]);
+  for (const [id, list] of where) {
+    if (list.length < 2) continue;
+    const path = items.get(id) ? str(items.get(id)!, "System.IterationPath") : "";
+    const home = list.find((p) => samePath(path, p.group.sprint.path)) ?? list[0]!;
+    for (const p of list) {
+      if (p === home) continue;
+      const rows = p.myRowsOf.get(id);
+      if (rows) home.myRowsOf.set(id, new Set([...(home.myRowsOf.get(id) ?? []), ...rows]));
+      p.cardIds.delete(id);
+      p.myRowsOf.delete(id);
+    }
   }
 }
 

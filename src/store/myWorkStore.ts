@@ -932,6 +932,7 @@ export class MyWorkStore {
       process,
       doneForDependencies: this.deps.doneForDependencies(),
       resolvedCountsAsDone: this.deps.resolvedCountsAsDone?.() === true,
+      oneCardPerItem: true,
       ...(plans
         ? {
             boardMarker: (w: WorkItem, g: SprintGroup) =>

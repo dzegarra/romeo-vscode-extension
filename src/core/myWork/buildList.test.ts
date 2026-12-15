@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listOf, shape } from "../../../test/support/myWorkFixtures";
+import { listOf, ME, shape } from "../../../test/support/myWorkFixtures";
 import { teamBacklogOf } from "../../../test/support/processFixtures";
 import { fold, taskSummary } from "./buildList";
 import type { WorkItemCard } from "./model";
@@ -8,6 +8,33 @@ const card = (list: ReturnType<typeof listOf>, id: number): WorkItemCard =>
   list.groups
     .flatMap((g) => [...g.cards.open, ...g.cards.closed, ...g.other.open, ...g.other.closed])
     .find((c) => c.id === id)!;
+
+describe("buildList: one card per item", () => {
+  // Task #25 of PBI #24 (Sprint 2) is planned in Team B's sprint.
+  const split = (oneCardPerItem: boolean) =>
+    listOf("scrum", ["My Scrum project Team", "Team B"], {
+      oneCardPerItem,
+      edit: (items) => {
+        const t = items.get(25)!;
+        t.fields["System.IterationPath"] = items.get(46)!.fields["System.IterationPath"];
+        t.fields["System.AssignedTo"] = { id: ME, displayName: "me" };
+      },
+    });
+  it("off: the parent is a card in each sprint that holds a task of mine", () => {
+    expect(shape(split(false))[1]).toBe("B Sprint 1: #24[25,26,27] #46 #47 | closed ");
+  });
+  it("on: the parent is a card in its own sprint only", () => {
+    expect(shape(split(true))).toEqual([
+      "Sprint 2: #24[25,26,27] #28 #32 #33 #48 | closed #31",
+      "B Sprint 1: #46 #47 | closed ",
+    ]);
+  });
+  it("on: a task row carries its own iteration (025 notInSprintPlan)", () => {
+    const list = split(true);
+    const row = list.groups[0]!.cards.open.find((c) => c.id === 24)!.rows[0]!;
+    expect(row.iterationPath).toBe(list.groups[1]!.sprint.path);
+  });
+});
 
 describe("buildList: cards and rows (004/FR-003, FR-005; SC-001 on the recorded data)", () => {
   it("Agile: requirement cards with their tasks; a bug-as-task with no parent is its own card (#20); closed folded", () => {

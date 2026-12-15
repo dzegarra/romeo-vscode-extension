@@ -19,6 +19,7 @@ export function listOf(
   opts: {
     boardVisibility?: boolean;
     resolvedCountsAsDone?: boolean;
+    oneCardPerItem?: boolean;
     edit?: (items: Map<number, WorkItem>) => void;
   } = {},
 ): MyWorkList {
@@ -49,6 +50,7 @@ export function listOf(
     groups,
     backlogs,
     ...(opts.resolvedCountsAsDone ? { resolvedCountsAsDone: true } : {}),
+    ...(opts.oneCardPerItem ? { oneCardPerItem: true } : {}),
     process: processModelOf(slug),
     ...(opts.boardVisibility
       ? {

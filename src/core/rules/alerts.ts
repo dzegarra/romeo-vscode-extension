@@ -52,6 +52,11 @@ export interface AlertTask {
   pullRequestIds: number[];
   /** The branches linked to the task itself (names). */
   branches: string[];
+  /** The task's type, for the texts; absent: the id alone. */
+  type?: string;
+  /** For notInSprintPlan; absent: unknown, the task is not checked. */
+  areaPath?: string;
+  iterationPath?: string;
 }
 
 export interface AlertIteration {
@@ -284,30 +289,84 @@ function duplicateAlerts(input: AlertInput): Alert[] {
 
 const lastSegment = (path: string): string => path.split("\\").filter(Boolean).pop() ?? path;
 
+const depth = (path: string): number => path.split("\\").filter(Boolean).length;
+
 /**
- * The iteration is not in the sprint plan of any team owning the area: the item shows on no sprint
+ * The teams owning `areaPath` that did not select `iterationPath`: the item shows on no sprint
  * board (004 FR-009's check). Only a sprint counts: not the project root, nor a folder that holds
- * the teams' sprints. Unknown plans, area or iteration: nothing.
+ * the teams' sprints. Unknown plans, area or iteration: undefined. `teams` names only the closest
+ * owners (the deepest area that matches), as a parent area's team is rarely the one meant.
  */
-function sprintPlanAlerts(input: AlertInput): Alert[] {
-  const { iteration, areaPath, teamPlans } = input;
-  if (!iteration || !areaPath || !teamPlans) return [];
-  if (iteration.path.split("\\").filter(Boolean).length < 2) return [];
+function notOnBoard(
+  areaPath: string | undefined,
+  iteration: AlertIteration | undefined,
+  teamPlans: readonly TeamPlan[] | undefined,
+): { teams: string[]; sprint: string } | undefined {
+  if (!iteration || !areaPath || !teamPlans) return undefined;
+  if (depth(iteration.path) < 2) return undefined;
   const holdsSprints = teamPlans.some((p) =>
     (p.sprintPaths ?? []).some(
       (s) => pathIsUnder(s, iteration.path, true) && !samePath(s, iteration.path),
     ),
   );
-  if (holdsSprints) return [];
+  if (holdsSprints) return undefined;
   const sprint = iteration.name ?? lastSegment(iteration.path);
   const marker = boardMarker(areaPath, iteration.path, sprint, teamPlans);
-  if (!marker) return [];
-  return [
-    {
+  if (!marker) return undefined;
+  const closeness = (p: TeamPlan): number =>
+    Math.max(
+      0,
+      ...(p.areas ?? [])
+        .filter((a) => pathIsUnder(areaPath, a.value, a.includeChildren))
+        .map((a) => depth(a.value)),
+    );
+  const owners = teamPlans.filter((p) => marker.teams.includes(p.name));
+  const best = Math.max(...owners.map(closeness));
+  return { teams: owners.filter((p) => closeness(p) === best).map((p) => p.name), sprint };
+}
+
+/** "A", "A and B", "A, B and C". */
+const listOf = (names: readonly string[]): string =>
+  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+const doesNotUse = (teams: readonly string[]): string =>
+  `a sprint ${listOf(teams)} ${teams.length === 1 ? "does" : "do"} not use, so no sprint board shows it`;
+
+/**
+ * The item, or one of its tasks (not removed), is in a sprint that no team owning its area uses,
+ * e.g. a task planned in another team's sprint. The task's fix: the item's sprint, when it is fine.
+ */
+function sprintPlanAlerts(input: AlertInput): Alert[] {
+  const { iteration, areaPath, teamPlans } = input;
+  const own = notOnBoard(areaPath, iteration, teamPlans);
+  const out: Alert[] = own
+    ? [
+        {
+          rule: "notInSprintPlan",
+          message: `Is in ${own.sprint}, ${doesNotUse(own.teams)}. Move it to a sprint of ${listOf(own.teams)}, or change its area.`,
+        },
+      ]
+    : [];
+  const parentSprint =
+    iteration && !own && depth(iteration.path) >= 2
+      ? (iteration.name ?? lastSegment(iteration.path))
+      : undefined;
+  // A done task counts in the other team's sprint too; a closed item's history is left alone.
+  for (const t of isClosed(input.category) ? [] : input.tasks) {
+    if (t.category === "Removed" || !t.iterationPath) continue;
+    const off = notOnBoard(t.areaPath, { path: t.iterationPath }, teamPlans);
+    if (!off) continue;
+    const move =
+      parentSprint && t.areaPath && areaPath && samePath(t.areaPath, areaPath)
+        ? `Move it to ${parentSprint}, like its parent`
+        : `Move it to a sprint of ${listOf(off.teams)}`;
+    out.push({
       rule: "notInSprintPlan",
-      message: `Iteration ${sprint} is not in the sprint plan of ${marker.teams.join(", ")}: the item will not show on their sprint board (area ${areaPath}). Change the iteration or the area.`,
-    },
-  ];
+      message: `${t.type ? `${t.type} ` : ""}${t.id} "${t.title}" is in ${off.sprint}, ${doesNotUse(off.teams)}. ${move}, or change its area.`,
+      fix: { itemId: t.id },
+    });
+  }
+  return out;
 }
 
 const isEmpty = (v: unknown): boolean =>

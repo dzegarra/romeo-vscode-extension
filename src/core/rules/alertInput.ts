@@ -207,6 +207,9 @@ export function alertInputOf(card: WorkItemCard, ctx: AlertContext): AlertInput 
       category: doneCategory(r.category, done),
       pullRequestIds: (r.pullRequestRefs ?? []).map((p) => p.id),
       branches: (r.branchRefs ?? []).map((b) => b.branch),
+      type: r.type,
+      ...(r.areaPath ? { areaPath: r.areaPath } : {}),
+      ...(r.iterationPath ? { iterationPath: r.iterationPath } : {}),
     })),
     // The children of the item are all read, or the item's relations are not there at all.
     tasksKnown: card.unreadableChildren === 0 && card.ownBranchRefs !== undefined,

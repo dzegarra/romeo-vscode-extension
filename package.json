@@ -2305,7 +2305,7 @@
             "type": "boolean",
             "default": false,
             "scope": "window",
-            "markdownDescription": "Flag an item whose iteration is not among the sprints of the teams that own its area. Reads each owner team's sprints.",
+            "markdownDescription": "Flag an item, or one of its tasks, whose iteration is not among the sprints of the teams that own its area (for example a task planned in another team's sprint). Reads each owner team's sprints.",
             "order": 8
           },
           "romeo-azdo.rules.requiredFields": {
