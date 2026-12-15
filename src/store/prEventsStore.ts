@@ -1,6 +1,7 @@
 import type { PullRequestAnswer } from "../core/answers";
 import { Emitter } from "../core/emitter";
 import {
+  isCardEvent,
   moveMark,
   pollSignals,
   pruneRecords,
@@ -94,7 +95,9 @@ export class PrEventsStore {
   /** The notes of one PR for its card; undefined: none. */
   cardSignalsOf(key: string): PrSignals | undefined {
     const s = this.cards.get(key.toLowerCase());
-    return s && (s.events.length > 0 || s.states.length > 0) ? s : undefined;
+    // Only what a card draws: needsMe, toReview, readyToMerge… go to the badges and notifications.
+    const waiting = (k: string) => k === "waitingForFeedback" || k === "waitingForReviewers";
+    return s && (s.events.some(isCardEvent) || s.states.some(waiting)) ? s : undefined;
   }
 
   get settings(): PrEventsSettings {

@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { loadFixture } from "../../../test/fixtures";
 import type { PullRequestAnswer, PullRequestIteration, PullRequestThread } from "../answers";
 import {
+  localDay,
   markOf,
+  mergedEvent,
+  needsMeReasons,
+  reviewDigest,
+  isCardEvent,
   moveMark,
   myComments,
   latestVoteMoment,
@@ -10,6 +15,8 @@ import {
   prEvents,
   pruneRecords,
   type PrInput,
+  type PrEvent,
+  type ReviewInput,
 } from "./events";
 
 const REV = "agile/reviews";
@@ -249,7 +256,9 @@ describe("my PR (FR-003, US1)", () => {
 
   describe("waiting for reviewers", () => {
     const waits = (threads: PullRequestThread[] | undefined, pr = mine()) =>
-      prEvents(inputMine(threads, pr), markOf(inputMine(threads, pr), AT)).states;
+      prEvents(inputMine(threads, pr), markOf(inputMine(threads, pr), AT)).states.filter(
+        (s) => s !== "needsMe",
+      );
 
     it("scenario 3: every open thread ends with my reply", () => {
       const t = [
@@ -426,5 +435,289 @@ describe("myComments", () => {
     expect(myComments(t, ME1)).toEqual({ open: 1 });
     expect(myComments(undefined, ME1)).toBeUndefined();
     expect(myComments([t[1]!], ME1)).toBeUndefined();
+  });
+});
+
+describe("my PR needs me and is ready (FR-006, US3)", () => {
+  const rv = (id: string, vote: number, name = id) => ({
+    id,
+    displayName: name,
+    vote,
+    isRequired: true,
+  });
+  const open = (id: number) => text(id, "active", [{ id: 1, by: "ana" }]);
+  const withReviewers = (...r: ReturnType<typeof rv>[]) => mine({ reviewers: r });
+  const ready = (extra: Partial<PullRequestAnswer> = {}) =>
+    mine({
+      reviewers: [rv("a", 10)],
+      lastMergeSourceCommit: { commitId: "abc" },
+      ...extra,
+    });
+  const readyInput = (pr = ready(), threads: PullRequestThread[] | undefined = []): PrInput => ({
+    pr,
+    meId: ME2,
+    threads,
+    evaluations: [],
+  });
+
+  it("the reasons come in order, with names and counts", () => {
+    const pr = withReviewers(rv("a", -10, "Ana"), rv("b", -5, "Bo"), rv("c", -5, "Cy"));
+    const input: PrInput = {
+      ...inputMine([open(1), open(2)], { ...pr, mergeStatus: "conflicts" }),
+      ci: "failed",
+    };
+    expect(needsMeReasons(input)).toEqual([
+      { kind: "rejected", names: ["Ana"] },
+      { kind: "waitingForAuthor", names: ["Bo", "Cy"] },
+      { kind: "conflicts" },
+      { kind: "ciFailed" },
+      { kind: "unresolved", count: 2 },
+    ]);
+    expect(prEvents(input, markOf(input, AT)).states).toContain("needsMe");
+  });
+
+  it("CI partly failed counts; running, queued and unknown do not; evaluations give the CI too", () => {
+    const base = inputMine([]);
+    expect(needsMeReasons({ ...base, ci: "partial" })).toEqual([{ kind: "ciPartial" }]);
+    for (const ci of ["running", "queued", "unknown", "succeeded"] as const)
+      expect(needsMeReasons({ ...base, ci })).toEqual([]);
+  });
+
+  it("unknown threads give no unresolved reason; draft, closed and not mine give none at all", () => {
+    expect(needsMeReasons(inputMine(undefined))).toEqual([]);
+    const bad = withReviewers(rv("a", -10));
+    expect(needsMeReasons(inputMine([open(1)], { ...bad, isDraft: true }))).toEqual([]);
+    expect(needsMeReasons(inputMine([open(1)], { ...bad, status: "completed" }))).toEqual([]);
+    expect(needsMeReasons({ ...inputMine([open(1)], bad), meId: ME1 })).toEqual([]);
+  });
+
+  it("no reason, nothing in the state", () => {
+    expect(prEvents(inputMine([]), markOf(inputMine([]), AT)).states).not.toContain("needsMe");
+  });
+
+  it("readyToMerge fires on entering ready, with the poll's source commit, once", () => {
+    const base = markOf({ ...readyInput(), evaluations: undefined }, AT);
+    expect(base.ready).toBe(false);
+    const now = readyInput();
+    expect(markOf(now, AT).ready).toBe(true);
+    expect(prEvents(now, base).events).toContainEqual({
+      kind: "readyToMerge",
+      sourceCommit: "abc",
+    });
+    expect(kinds(now, markOf(now, AT))).not.toContain("readyToMerge");
+  });
+
+  it("not with auto-complete set, nor with an unresolved comment, nor with evaluations unknown", () => {
+    const base = markOf(inputMine([]), AT);
+    const auto = ready({ autoCompleteSetBy: { id: ME2 } });
+    expect(kinds(readyInput(auto), base)).not.toContain("readyToMerge");
+    expect(kinds(readyInput(ready(), [open(1)]), base)).not.toContain("readyToMerge");
+    expect(kinds({ ...readyInput(), evaluations: undefined }, base)).not.toContain("readyToMerge");
+  });
+
+  it("evaluations not read this time keep the earlier ready: no event when they come back", () => {
+    const wasReady = markOf(readyInput(), AT);
+    const unknown = markOf({ ...readyInput(), evaluations: undefined }, AT, wasReady);
+    expect(unknown.ready).toBe(true);
+    expect(kinds(readyInput(), unknown)).not.toContain("readyToMerge");
+  });
+
+  it("first poll: no event, the state of needs me holds", () => {
+    const pr = withReviewers(rv("a", -10));
+    const s = pollSignals(undefined, inputMine([], pr), AT);
+    expect(s.notified).toEqual({ events: [], states: ["needsMe"] });
+    expect(pollSignals(undefined, readyInput(), AT).notified.events).toEqual([]);
+  });
+
+  it("readyToMerge and merged are not card notes", () => {
+    expect(isCardEvent({ kind: "readyToMerge" })).toBe(false);
+    expect(isCardEvent({ kind: "merged" })).toBe(false);
+    expect(isCardEvent({ kind: "overdue", leftMs: 0, reminder: false })).toBe(false);
+    expect(isCardEvent({ kind: "newCommits" })).toBe(true);
+  });
+});
+
+describe("merged (FR-007)", () => {
+  const record = pollSignals(undefined, inputMine([]), AT).record;
+  const done = (extra: Partial<PullRequestAnswer> = {}) =>
+    mine({ status: "completed", lastMergeSourceCommit: { commitId: "def" }, ...extra });
+
+  it("a PR of mine known as active that is now completed", () => {
+    expect(mergedEvent(record, done(), ME2)).toEqual({ kind: "merged", sourceCommit: "def" });
+  });
+
+  it("not without a record, for an abandoned PR, someone else's PR or a PR not active before", () => {
+    expect(mergedEvent(undefined, done(), ME2)).toBeUndefined();
+    expect(mergedEvent(record, undefined, ME2)).toBeUndefined();
+    expect(mergedEvent(record, done({ status: "abandoned" }), ME2)).toBeUndefined();
+    expect(mergedEvent(record, done(), ME1)).toBeUndefined();
+    const was = { ...record, notified: { ...record.notified, status: "completed" as const } };
+    expect(mergedEvent(was, done(), ME2)).toBeUndefined();
+  });
+});
+
+describe("review requests (FR-008, US4)", () => {
+  const HOUR = 3_600_000;
+  const T0 = Date.parse("2026-11-16T08:00:00Z");
+  const ALL_DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+  // 2 days to review, due soon at 6 h left; the PR was published at T0.
+  const review = (hours: number, extra: Partial<ReviewInput> = {}): ReviewInput => ({
+    publishedAt: T0,
+    now: T0 + hours * HOUR,
+    rules: { overdueAfterDays: 2, workingDays: ALL_DAYS },
+    includeOptional: false,
+    remindOverdueEveryHours: 4,
+    ...extra,
+  });
+  const asked = (vote: number, isRequired: boolean, o: object = {}) => ({
+    ...recordedPr(),
+    reviewers: [{ id: ME1, displayName: "Me", vote, isRequired, ...o }],
+  });
+  const input = (hours: number, pr = asked(0, true), extra: Partial<PrInput> = {}): PrInput => ({
+    ...inputRev(before(), pr),
+    review: review(hours),
+    ...extra,
+  });
+  const before = () => list<PullRequestThread>("vote-then-push/threads-before-push.json");
+  const evs = (i: PrInput, b: ReturnType<typeof markOf> | undefined) =>
+    prEvents(i, b).events.filter((e) => ["requested", "dueSoon", "overdue"].includes(e.kind));
+
+  it("requested: a review shown that was not in the baseline, required or optional", () => {
+    const none = markOf({ ...input(1), pr: mine({ reviewers: [] }) }, AT);
+    expect(evs(input(1), none)).toEqual([{ kind: "requested", required: true }]);
+    const opt = asked(0, false);
+    expect(evs(input(1, opt), none)).toEqual([]);
+    const withOpt = { ...input(1, opt), review: review(1, { includeOptional: true }) };
+    expect(evs(withOpt, none)).toEqual([{ kind: "requested", required: false }]);
+    // Once marked, not again.
+    expect(evs(input(2), markOf(input(1), AT))).toEqual([]);
+  });
+
+  it("requested replaces the clock event of an already late review (REVIEW-NOTIF-2)", () => {
+    const none = markOf({ ...input(60), pr: mine({ reviewers: [] }) }, AT);
+    expect(evs(input(60), none)).toEqual([{ kind: "requested", required: true }]);
+    const marked = markOf(input(60), AT, none);
+    expect(marked.clock?.stage).toBe("overdue");
+    expect(evs(input(61), marked)).toEqual([]);
+  });
+
+  it("a review that was approved or declined and is asked again is requested again", () => {
+    const approved = markOf(input(1, asked(10, true)), AT);
+    expect(evs(input(1), approved)).toEqual([{ kind: "requested", required: true }]);
+  });
+
+  it("dueSoon once when 6 working hours or fewer are left", () => {
+    const base = markOf(input(10), AT);
+    expect(evs(input(20), base)).toEqual([]);
+    const soon = evs(input(43), base);
+    expect(soon).toEqual([{ kind: "dueSoon", leftMs: 5 * HOUR }]);
+    expect(evs(input(44), markOf(input(43), AT, base))).toEqual([]);
+  });
+
+  it("overdue once, then no reminder before the interval (4 working hours)", () => {
+    const base = markOf(input(43), AT);
+    const late = input(49);
+    expect(evs(late, base)).toEqual([{ kind: "overdue", leftMs: -HOUR, reminder: false }]);
+    const noted = markOf(late, AT, base);
+    expect(noted.clock).toEqual({ stage: "overdue", at: new Date(T0 + 49 * HOUR).toISOString() });
+    expect(evs(input(52), noted)).toEqual([]);
+    // The mark moves with each poll but keeps the moment of the last notification.
+    const later = markOf(input(52), AT, noted);
+    expect(later.clock?.at).toBe(noted.clock?.at);
+    expect(evs(input(53), later)).toEqual([{ kind: "overdue", leftMs: -5 * HOUR, reminder: true }]);
+    // The reminder moves the moment on.
+    expect(markOf(input(53), AT, later).clock?.at).toBe(new Date(T0 + 53 * HOUR).toISOString());
+  });
+
+  it("the reminder counts working time only, and 0 means once", () => {
+    // Published Friday 2026-11-20 17:00 UTC-ish; weekdays only: the weekend does not count.
+    const weekdays = ["monday", "tuesday", "wednesday", "thursday", "friday"];
+    const noted = {
+      ...markOf(input(49), AT),
+      clock: { stage: "overdue" as const, at: "2026-11-20T12:00:00" },
+    };
+    const at = (iso: string, every: number): PrInput => ({
+      ...input(49),
+      review: {
+        ...review(49),
+        now: Date.parse(iso),
+        remindOverdueEveryHours: every,
+        rules: { overdueAfterDays: 2, workingDays: weekdays },
+        publishedAt: Date.parse("2026-11-10T08:00:00"),
+      },
+    });
+    // Friday noon to Saturday noon: 12 working hours only up to Friday midnight (12 h), then none.
+    expect(evs(at("2026-11-21T12:00:00", 13), noted)).toEqual([]);
+    expect(evs(at("2026-11-21T12:00:00", 12), noted).map((e) => e.kind)).toEqual(["overdue"]);
+    expect(evs(at("2026-11-30T12:00:00", 0), noted)).toEqual([]);
+  });
+
+  it("no clock for an optional review, with 0 days, while CI runs or when not shown", () => {
+    const old = markOf(input(1), AT);
+    expect(evs(input(60, asked(0, false)), old)).toEqual([]);
+    const noClock = {
+      ...input(60),
+      review: { ...review(60), rules: { overdueAfterDays: 0, workingDays: ALL_DAYS } },
+    };
+    expect(evs(noClock, old)).toEqual([]);
+    expect(evs({ ...input(60), ci: "running" }, old)).toEqual([]);
+    // CI going keeps the clock the mark held.
+    const marked = markOf(input(43), AT);
+    expect(markOf({ ...input(60), ci: "running" }, AT, marked).clock).toEqual(marked.clock);
+    expect(evs(input(60, asked(10, true)), old)).toEqual([]);
+    expect(evs(input(60, asked(0, true, { hasDeclined: true })), old)).toEqual([]);
+  });
+
+  it("the first poll holds the clock with no event; threads unknown still give the events", () => {
+    const first = pollSignals(undefined, input(60), AT);
+    expect(first.notified.events).toEqual([]);
+    expect(first.record.notified.clock?.stage).toBe("overdue");
+    const base = markOf(input(10), AT);
+    expect(evs(input(60, asked(0, true), { threads: undefined }), base)).toHaveLength(1);
+  });
+
+  it("toReview: every review shown and not approved; optional only with includeOptional", () => {
+    const base = markOf(input(1), AT);
+    expect(prEvents(input(1), base).states).toContain("toReview");
+    expect(prEvents(input(1, asked(0, false)), base).states).not.toContain("toReview");
+    const withOpt = { ...input(1, asked(0, false)), review: review(1, { includeOptional: true }) };
+    expect(prEvents(withOpt, base).states).toContain("toReview");
+    expect(prEvents(input(1, asked(10, true)), base).states).not.toContain("toReview");
+    expect(prEvents({ ...input(1), review: undefined }, base).states).not.toContain("toReview");
+    expect(pollSignals(undefined, input(1), AT).notified.states).toContain("toReview");
+  });
+
+  describe("digest, first poll of a local day (REVIEW-NOTIF-6)", () => {
+    const polls = [
+      {
+        key: "r/1",
+        events: [
+          { kind: "requested", required: true },
+          { kind: "replied", count: 1 },
+        ],
+      },
+      { key: "r/2", events: [{ kind: "overdue", leftMs: 0, reminder: false }] },
+    ] as { key: string; events: PrEvent[] }[];
+
+    it("replaces the request notifications and keeps the other events", () => {
+      const out = reviewDigest(polls, ["r/1", "r/2"], "2026-11-16", "2026-11-15");
+      expect(out.digest).toEqual({ kind: "digest", keys: ["r/1", "r/2"] });
+      expect(out.polls).toEqual([
+        { key: "r/1", events: [{ kind: "replied", count: 1 }] },
+        { key: "r/2", events: [] },
+      ]);
+    });
+
+    it("shows on the first check ever, not twice the same day, not with no review shown", () => {
+      expect(reviewDigest(polls, ["r/1"], "2026-11-16", undefined).digest).toBeDefined();
+      const same = reviewDigest(polls, ["r/1", "r/2"], "2026-11-16", "2026-11-16");
+      expect(same.digest).toBeUndefined();
+      expect(same.polls[0]?.events).toHaveLength(2);
+      expect(reviewDigest(polls, [], "2026-11-16", "2026-11-15").digest).toBeUndefined();
+    });
+
+    it("localDay is the local calendar date", () => {
+      expect(localDay(new Date(2026, 10, 5, 23, 59).getTime())).toBe("2026-11-05");
+    });
   });
 });

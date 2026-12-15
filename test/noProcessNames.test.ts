@@ -114,6 +114,8 @@ const UI_COPY = new Set([
   '"Open Changes"',
   // 052: the notification button that opens the pull request: the action, not a state.
   '"Open PR"',
+  // 052 FR-007: the merged offer's button that opens the linked task: the generic word, not a type or state name.
+  '"Open task"',
   // 052: words of a pull request card's event notes: comments "open", "new" comments, replies and commits.
   "`Open comments ${n.from} → ${n.to}`",
   "`New replies in ${n.count} of your comments`",

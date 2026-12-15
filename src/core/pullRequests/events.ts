@@ -4,6 +4,9 @@ import type {
   PullRequestIteration,
   PullRequestThread,
 } from "../answers";
+import { reviewUrgency, timeLeftMs, type ReviewRules } from "../reviews/clock";
+import { workingMsBetween } from "../reviews/waiting";
+import type { CiStatus } from "../sidebar/inputs";
 import { prStatus } from "./status";
 
 // What changed on a PR since a mark (052 FR-001 to FR-005), from its threads, the PR answer, the
@@ -66,7 +69,25 @@ export type PrEvent =
   | { kind: "reviewers"; changes: ReviewerChange[] }
   | { kind: "replied"; count: number }
   | { kind: "resolved"; count: number }
-  | { kind: "newCommits" };
+  | { kind: "newCommits" }
+  /** 020's ready, no auto-complete; `sourceCommit` is the poll's head, for Complete… (FR-006). */
+  | { kind: "readyToMerge"; sourceCommit?: string }
+  /** A PR of mine left the active list as completed (FR-007). */
+  | { kind: "merged"; sourceCommit?: string }
+  /** A review shown by 020/FR-005 that was not there before (FR-008). */
+  | { kind: "requested"; required: boolean }
+  | { kind: "dueSoon"; leftMs: number }
+  /** `reminder`: it was already notified as overdue; `leftMs` is negative or 0. */
+  | { kind: "overdue"; leftMs: number; reminder: boolean };
+
+/** The events a card draws as notes (FR-003, FR-004); the others only notify or badge. */
+export type CardEvent = Exclude<
+  PrEvent,
+  { kind: "readyToMerge" | "merged" | "requested" | "dueSoon" | "overdue" }
+>;
+
+const NOTIFY_ONLY = new Set<string>(["readyToMerge", "merged", "requested", "dueSoon", "overdue"]);
+export const isCardEvent = (e: PrEvent): e is CardEvent => !NOTIFY_ONLY.has(e.kind);
 
 export interface PrSignals {
   events: PrEvent[];
@@ -81,12 +102,36 @@ export interface PrInput {
   threads?: readonly PullRequestThread[] | undefined;
   iterations?: readonly PullRequestIteration[] | undefined;
   evaluations?: readonly PolicyEvaluation[] | undefined;
+  /** CI from 024's runs (failed, partial…); absent: the evaluations' reading. */
+  ci?: CiStatus | undefined;
+  /** What the review clock needs (FR-008); absent: no review event, no toReview state. */
+  review?: ReviewInput | undefined;
 }
+
+export interface ReviewInput {
+  /** When the review waited from: the PR's publication (020/FR-005). */
+  publishedAt: string | number;
+  /** Epoch ms. */
+  now: number;
+  /** The clock's rules: `overdueAfterDays`, the team's working days (009), `dueSoonHours`. */
+  rules: ReviewRules;
+  /** `romeo-azdo.reviews.includeOptional`. */
+  includeOptional: boolean;
+  /** `romeo-azdo.reviews.remindOverdueEveryHours` (working hours; 0 = once). */
+  remindOverdueEveryHours: number;
+}
+
+export type NeedsMeReason =
+  | { kind: "rejected" | "waitingForAuthor"; names: string[] }
+  | { kind: "conflicts" | "ciFailed" | "ciPartial" }
+  | { kind: "unresolved"; count: number };
 
 const OPEN = new Set(["active", "pending"]);
 const RESOLVED = new Set(["fixed", "closed", "wontFix", "byDesign"]);
 const APPROVED = 5;
 const REJECTED = -10;
+const WAITING_FOR_AUTHOR = -5;
+const HOUR_MS = 3_600_000;
 
 const threadType = (t: PullRequestThread) => t.properties?.["CodeReviewThreadType"]?.$value;
 const time = (d: string | undefined) => (d === undefined ? NaN : Date.parse(d));
@@ -145,6 +190,71 @@ const unresolved = (threads: readonly PullRequestThread[]) =>
 const reviewersOf = (pr: PullRequestAnswer) =>
   (pr.reviewers ?? []).filter((r) => r.isContainer !== true);
 
+/**
+ * Why my PR needs me (FR-006, STATUSBAR-MYPR-2), in order: rejected, waiting for author, conflicts,
+ * CI failed or partly failed, unresolved comments. Unknown threads or CI give no reason. Empty for
+ * a PR not mine, a draft or a closed one.
+ */
+export function needsMeReasons(input: PrInput): NeedsMeReason[] {
+  const { pr, meId, threads } = input;
+  if (pr.status !== "active" || pr.isDraft === true || pr.createdBy.id !== meId) return [];
+  const people = reviewersOf(pr);
+  const named = (vote: number) => people.filter((r) => r.vote === vote).map((r) => r.displayName);
+  const rejected = named(REJECTED);
+  const waiting = named(WAITING_FOR_AUTHOR);
+  const ci = input.ci ?? (input.evaluations ? prStatus(pr, input.evaluations).ci : undefined);
+  const open = threads ? unresolved(threads) : 0;
+  return [
+    ...(rejected.length ? [{ kind: "rejected" as const, names: rejected }] : []),
+    ...(waiting.length ? [{ kind: "waitingForAuthor" as const, names: waiting }] : []),
+    ...(pr.mergeStatus === "conflicts" ? [{ kind: "conflicts" as const }] : []),
+    ...(ci === "failed" ? [{ kind: "ciFailed" as const }] : []),
+    ...(ci === "partial" ? [{ kind: "ciPartial" as const }] : []),
+    ...(open > 0 ? [{ kind: "unresolved" as const, count: open }] : []),
+  ];
+}
+
+/** 020's ready, no auto-complete and no reason left (FR-006); false while the evaluations are unknown. */
+function isReady(input: PrInput): boolean {
+  const { pr } = input;
+  return (
+    pr.status === "active" &&
+    pr.isDraft !== true &&
+    !pr.autoCompleteSetBy &&
+    input.evaluations !== undefined &&
+    prStatus(pr, input.evaluations).statusId === "ready" &&
+    needsMeReasons(input).length === 0
+  );
+}
+
+/**
+ * The review clock now: `stage` is dueSoon, overdue or undefined (fresh, optional, no clock);
+ * `reminder` when the overdue stage was notified at least `remindOverdueEveryHours` working hours
+ * ago. Undefined when unknown (no review input, CI going): the mark keeps its clock.
+ */
+function clockOf(
+  input: PrInput,
+  previous: PrMark["clock"],
+): { stage: "dueSoon" | "overdue" | undefined; reminder: boolean; leftMs: number } | undefined {
+  const r = input.review;
+  if (!r) return undefined;
+  const me = reviewing(input.pr, input.meId);
+  const none = { stage: undefined, reminder: false, leftMs: Infinity };
+  if (!me || me.isRequired !== true || r.rules.overdueAfterDays <= 0) return none;
+  const ci = input.ci ?? (input.evaluations ? prStatus(input.pr, input.evaluations).ci : undefined);
+  if (ci === "queued" || ci === "running") return undefined;
+  const urgency = reviewUrgency(r.publishedAt, r.now, r.rules);
+  const leftMs = timeLeftMs(r.publishedAt, r.now, r.rules);
+  if (urgency === "fresh") return { ...none, leftMs };
+  const every = r.remindOverdueEveryHours;
+  const reminder =
+    urgency === "overdue" &&
+    previous?.stage === "overdue" &&
+    every > 0 &&
+    workingMsBetween(Date.parse(previous.at), r.now, r.rules.workingDays) >= every * HOUR_MS;
+  return { stage: urgency, reminder, leftMs };
+}
+
 /** The mark of a PR now. `previous` fills the thread parts in when the threads were not read. */
 export function markOf(input: PrInput, at: string, previous?: PrMark): PrMark {
   const { pr, threads, meId } = input;
@@ -158,17 +268,22 @@ export function markOf(input: PrInput, at: string, previous?: PrMark): PrMark {
       name: r.displayName,
     };
   }
-  const ready =
-    pr.status === "active" &&
-    !pr.autoCompleteSetBy &&
-    input.evaluations !== undefined &&
-    prStatus(pr, input.evaluations).statusId === "ready";
+  // Evaluations not read: the earlier answer stands, so a later read does not look like a change.
+  const ready = input.evaluations === undefined && previous ? previous.ready : isReady(input);
+  const c = clockOf(input, previous?.clock);
+  const clock = !c
+    ? previous?.clock
+    : c.stage === undefined
+      ? undefined
+      : previous?.clock?.stage === c.stage && !c.reminder
+        ? previous.clock
+        : { stage: c.stage, at: new Date(input.review?.now ?? Date.parse(at)).toISOString() };
   const base = {
     votes,
     ...(pr.lastMergeSourceCommit ? { sourceCommit: pr.lastMergeSourceCommit.commitId } : {}),
     status: pr.status,
     ready,
-    ...(previous?.clock ? { clock: previous.clock } : {}),
+    ...(clock ? { clock } : {}),
     at,
   };
   if (!threads) {
@@ -311,6 +426,13 @@ function mineEvents(input: PrInput, base: PrMark): PrSignals {
   const changes = update?.found ? update.changes : reviewersDiff(pr, base, meId);
   if (changes.length) events.push({ kind: "reviewers", changes });
 
+  if (isReady(input) && !base.ready)
+    events.push({
+      kind: "readyToMerge",
+      ...(pr.lastMergeSourceCommit ? { sourceCommit: pr.lastMergeSourceCommit.commitId } : {}),
+    });
+  if (needsMeReasons(input).length) states.push("needsMe");
+
   if (known) {
     const text = threads.filter(isTextThread);
     const open = text.filter((t) => OPEN.has(t.status ?? ""));
@@ -355,10 +477,46 @@ function reviewing(pr: PullRequestAnswer, meId: string) {
   return me;
 }
 
-function reviewEvents(input: PrInput, base: PrMark, me: { vote: number }): PrSignals {
-  const { pr, meId, threads, iterations } = input;
+/** Whether the baseline held the review as 020/FR-005 shows it (not approved, rejected or declined). */
+function wasShown(base: PrMark, meId: string, includeOptional: boolean): boolean {
+  const was = base.votes[meId];
+  return (
+    base.status === "active" &&
+    was !== undefined &&
+    was.declined !== true &&
+    was.vote < APPROVED &&
+    was.vote !== REJECTED &&
+    (was.required || includeOptional)
+  );
+}
+
+/** requested, dueSoon and overdue (FR-008) and the toReview state of a review shown. */
+function requestSignals(input: PrInput, base: PrMark, me: { isRequired?: boolean }): PrSignals {
+  const r = input.review;
   const events: PrEvent[] = [];
   const states: StateKind[] = [];
+  if (!r || (me.isRequired !== true && !r.includeOptional)) return { events, states };
+  states.push("toReview");
+  if (!wasShown(base, input.meId, r.includeOptional)) {
+    events.push({ kind: "requested", required: me.isRequired === true });
+    return { events, states };
+  }
+  const c = clockOf(input, base.clock);
+  const was = base.clock?.stage;
+  if (c?.stage === "dueSoon" && was === undefined)
+    events.push({ kind: "dueSoon", leftMs: c.leftMs });
+  if (c?.stage === "overdue" && (was !== "overdue" || c.reminder))
+    events.push({ kind: "overdue", leftMs: c.leftMs, reminder: was === "overdue" });
+  return { events, states };
+}
+
+function reviewEvents(
+  input: PrInput,
+  base: PrMark,
+  me: NonNullable<ReturnType<typeof reviewing>>,
+): PrSignals {
+  const { pr, meId, threads, iterations } = input;
+  const { events, states } = requestSignals(input, base, me);
   if (threads === undefined || base.threadsKnown === false) {
     // The list's source commit stands in, for a reviewer who voted (FR-005).
     if (me.vote !== 0 && base.sourceCommit && pr.lastMergeSourceCommit)
@@ -486,4 +644,64 @@ export function pruneRecords(
   checked: ReadonlySet<string>,
 ): Record<string, PrRecord> {
   return Object.fromEntries(Object.entries(records).filter(([key]) => checked.has(key)));
+}
+
+/**
+ * The merged event (FR-007): a PR of mine the record knew as active (the notified mark) that the
+ * completed read now reports as completed. `completed` is that read's answer; no record (never
+ * polled) or a PR that was not active gives nothing.
+ */
+export function mergedEvent(
+  record: PrRecord | undefined,
+  completed: PullRequestAnswer | undefined,
+  meId: string,
+): PrEvent | undefined {
+  if (!record || record.notified.status !== "active") return undefined;
+  if (!completed || completed.status !== "completed" || completed.createdBy.id !== meId)
+    return undefined;
+  return {
+    kind: "merged",
+    ...(completed.lastMergeSourceCommit
+      ? { sourceCommit: completed.lastMergeSourceCommit.commitId }
+      : {}),
+  };
+}
+
+/** One notification of every review shown, on the first poll of a local day (FR-008). */
+export interface DigestEvent {
+  kind: "digest";
+  /** The PR keys of the reviews shown. */
+  keys: string[];
+}
+
+const REQUEST_KINDS = new Set<string>(["requested", "dueSoon", "overdue"]);
+
+/** The local calendar day of a moment, `YYYY-MM-DD` (what `PrRecord.lastDigestDay` holds). */
+export function localDay(ms: number): string {
+  const d = new Date(ms);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+
+/**
+ * The digest of a poll (REVIEW-NOTIF-6): when `lastDay` is not today and a review is shown, one
+ * digest of all the shown reviews replaces this poll's requested, dueSoon and overdue events.
+ * `lastDay` is the latest `lastDigestDay` of the records; the caller stamps `day` on them when
+ * `digest` is set. The other events (replied, resolved, newCommits) stay.
+ */
+export function reviewDigest<T extends { key: string; events: readonly PrEvent[] }>(
+  polls: readonly T[],
+  shown: readonly string[],
+  day: string,
+  lastDay: string | undefined,
+): { digest?: DigestEvent; polls: { key: string; events: PrEvent[] }[] } {
+  const kept = polls.map((p) => ({ key: p.key, events: [...p.events] }));
+  if (lastDay === day || shown.length === 0) return { polls: kept };
+  return {
+    digest: { kind: "digest", keys: [...shown] },
+    polls: kept.map((p) => ({
+      key: p.key,
+      events: p.events.filter((e) => !REQUEST_KINDS.has(e.kind)),
+    })),
+  };
 }

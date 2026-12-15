@@ -16,7 +16,7 @@ import type { SprintGroupHeaderProps } from "./components/SprintGroupHeader/Spri
 import type { MarkerProps } from "./components/Marker/Marker.tsx";
 import type { Category, CrumbItem, Predecessor, StateInfo, TypeInfo } from "./components/types.ts";
 import type { RunFoot } from "../core/ci/runFoot.ts";
-import type { PrEvent } from "../core/pullRequests/events.ts";
+import type { CardEvent } from "../core/pullRequests/events.ts";
 import type { MenuLevel } from "../core/menu/target.ts";
 import type { Alert } from "../core/rules/alerts.ts";
 import type { ViewStateProps } from "./components/ViewState/ViewState.tsx";
@@ -170,7 +170,7 @@ export interface FilterPanelModel {
 }
 
 /** One note of a PR's events (052 FR-014): the kind and the values its text needs, no wording. */
-export type EventNote = PrEvent | { kind: "waitingForFeedback" | "waitingForReviewers" };
+export type EventNote = CardEvent | { kind: "waitingForFeedback" | "waitingForReviewers" };
 
 export interface PullRequestCardModel {
   /** The card as the shared PullRequestCard draws it (018 FR-005); the fields below are the older reading. */

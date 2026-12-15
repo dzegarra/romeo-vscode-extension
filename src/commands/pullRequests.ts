@@ -167,8 +167,10 @@ export function registerPullRequestCommands(
     vscode.commands.registerCommand("romeo-azdo.publishPullRequest", (arg?: unknown) =>
       publishFlow(deps, menuTargetKey(arg)),
     ),
-    vscode.commands.registerCommand("romeo-azdo.completePullRequest", (arg?: unknown) =>
-      completeFlow(deps, menuTargetKey(arg), false),
+    vscode.commands.registerCommand(
+      "romeo-azdo.completePullRequest",
+      (arg?: unknown, seen?: unknown) =>
+        completeFlow(deps, menuTargetKey(arg), false, typeof seen === "string" ? seen : undefined),
     ),
     vscode.commands.registerCommand("romeo-azdo.autoCompletePullRequest", (arg?: unknown) =>
       completeFlow(deps, menuTargetKey(arg), true),

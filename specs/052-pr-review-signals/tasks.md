@@ -62,9 +62,9 @@ No setup: no new dependency, the files are listed in plan Project Structure.
 
 **Independent Test**: spec US3.
 
-- [ ] T014 [US3] Pure in events.ts: the needsMe reasons in order (rejected, waiting for author, conflicts, CI failed or partial from 024's runs, unresolved comments) and the readyToMerge event on entering 020's `ready` with no auto-complete; the merged event when a PR of mine left the active list as completed (FR-006, FR-007). Unit test.
-- [ ] T015 [US3] Buttons in src/vscode/prNotifier.ts: Complete… calls `romeo-azdo.completePullRequest` with the PR key and the poll's source commit (008/FR-004 refusal applies). Unit test.
-- [ ] T016 [US3] Merged offer in prNotifier.ts: linked items from `pullRequestWorkItemIds` read on the button press only; tasks = category `Microsoft.TaskCategory` not in Completed or Removed, moved to the first state of the Completed category of their type through the work item writer with its revision test; "Delete branch" only when deletable (007 story 4); buttons "Complete tasks + delete branch", "Only complete tasks", "Open task" (MYPR-OFFER-1 to 4). Unit test.
+- [x] T014 [US3] Pure in events.ts: the needsMe reasons in order (rejected, waiting for author, conflicts, CI failed or partial from 024's runs, unresolved comments) and the readyToMerge event on entering 020's `ready` with no auto-complete; the merged event when a PR of mine left the active list as completed (FR-006, FR-007). Unit test.
+- [x] T015 [US3] Buttons in src/vscode/prNotifier.ts: Complete… calls `romeo-azdo.completePullRequest` with the PR key and the poll's source commit (008/FR-004 refusal applies). Unit test.
+- [x] T016 [US3] Merged offer in prNotifier.ts: linked items from `pullRequestWorkItemIds` read on the button press only; tasks = category `Microsoft.TaskCategory` not in Completed or Removed, moved to the first state of the Completed category of their type through the work item writer with its revision test; "Delete branch" only when deletable (007 story 4); buttons "Complete tasks + delete branch", "Only complete tasks", "Open task" (MYPR-OFFER-1 to 4). Unit test.
 
 **Checkpoint**: Checks 3 and 4 of the plan.
 
@@ -76,8 +76,8 @@ No setup: no new dependency, the files are listed in plan Project Structure.
 
 **Independent Test**: spec US4.
 
-- [ ] T017 [US4] Pure in events.ts: requested, dueSoon, overdue with the reminder after `reviews.remindOverdueEveryHours` working hours (0 = once, team working time from 009), digest on the first poll of a local day replacing that poll's review notifications (`lastDigestDay`), state toReview (FR-008, REVIEW-NOTIF-2 to 9). Unit test US4's scenarios.
-- [ ] T018 [US4] Buttons in prNotifier.ts: Open PR, Checkout on dueSoon and on requested when the PR's repository is the open one; digest text; add `reviews.remindOverdueEveryHours` (4) to package.json. Unit test.
+- [x] T017 [US4] Pure in events.ts: requested, dueSoon, overdue with the reminder after `reviews.remindOverdueEveryHours` working hours (0 = once, team working time from 009), digest on the first poll of a local day replacing that poll's review notifications (`lastDigestDay`), state toReview (FR-008, REVIEW-NOTIF-2 to 9). Unit test US4's scenarios.
+- [x] T018 [US4] Buttons in prNotifier.ts: Open PR, Checkout on dueSoon and on requested when the PR's repository is the open one; digest text; add `reviews.remindOverdueEveryHours` (4) to package.json. Unit test.
 
 **Checkpoint**: Check 5 of the plan.
 

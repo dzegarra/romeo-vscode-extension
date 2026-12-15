@@ -577,6 +577,12 @@ describe("completePullRequest: the quick pick of three steps (008 FR-004)", () =
     expect(t.log).toContain("close steps");
     expect(t.messages).toContain("info: !4 is completed.");
   });
+  it("completes at the commit the caller saw instead of the live one", async () => {
+    const t = make();
+    t.answers.steps.push(next("squash"), next(), next("confirm"));
+    await completePullRequest(t.deps, "r1/4", false, "seen123");
+    expect(t.api.complete.mock.calls[0]![3]).toBe("seen123");
+  });
   it("offers only the strategies the policy allows, and skips the step when there is one", async () => {
     const policies = [
       {

@@ -1517,6 +1517,13 @@
             "scope": "window",
             "markdownDescription": "A review counts as \"due soon\" when this many working hours or fewer are left."
           },
+          "romeo-azdo.reviews.remindOverdueEveryHours": {
+            "type": "number",
+            "default": 4,
+            "minimum": 0,
+            "scope": "window",
+            "markdownDescription": "An overdue review is notified again after this many working hours. 0: only once."
+          },
           "romeo-azdo.reviews.includeOptional": {
             "type": "boolean",
             "default": false,

@@ -14,7 +14,7 @@ import {
   prHereKind,
   type PullRequestCardInput,
 } from "../cards/pullRequestCard";
-import type { PrSignals } from "../pullRequests/events";
+import { isCardEvent, type PrSignals } from "../pullRequests/events";
 import { prNotes, type PrNotes, type PrNoteSource } from "../pullRequests/notes";
 import { pullRequestPhases, phasesModel } from "../pullRequests/phases";
 import type { PullRequestThread } from "../answers";
@@ -88,7 +88,7 @@ export function eventsOf(key: string, clock: CardClock): PullRequestCardModel["e
   const signals = clock.events?.of(key);
   if (!signals) return undefined;
   const notes: EventNote[] = [
-    ...signals.events,
+    ...signals.events.filter(isCardEvent),
     ...signals.states.flatMap((kind): EventNote[] =>
       kind === "waitingForFeedback" || kind === "waitingForReviewers" ? [{ kind }] : [],
     ),
