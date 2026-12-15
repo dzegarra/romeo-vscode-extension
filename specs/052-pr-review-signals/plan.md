@@ -1,4 +1,4 @@
-# Implementation Plan: PR review signals
+# Implementation Plan: PR review events
 
 **Branch**: `052-pr-review-signals` | **Date**: 2026-12-15 | **Spec**: [spec.md](spec.md)
 
@@ -20,7 +20,7 @@ Shared stack: docs/architecture.md. No new dependency.
 - II Unknown means silent: no threads means no comment or waiting event; evaluations unknown means no ready event; a PR's first poll sets the record with no event. Pass.
 - III Read first: writes only from notification buttons (Complete… through 008's confirmed flow; complete tasks and delete branch with a revision test). Pass.
 - IV Request budget: **exception**: the poll runs while the sidebar is hidden (Complexity Tracking). Its visible surfaces are the activity badge and the status bar.
-- V Verified facts: API-PR-4, 7, 12, 13. Not verified: force-push `RefUpdate`; the `ReviewersUpdate` thread properties that say added, removed or required changed (the old notifier read them; re-record on the test organization and add to API-PR-12).
+- V Verified facts: API-PR-4, 7, 12, 13. The `ReviewersUpdate` properties (added, removed, declined, required changed: API-PR-12) and the force push (API-PR-13: iteration `reason: push`, a `RefUpdate` thread with `CodeReviewRefNewCommitsCount` 0) are recorded in `test/fixtures/agile/reviews/`. Not verified: a normal push's `CodeReviewRefNewCommitsCount`.
 - VI Pure logic: `src/core/pullRequests/events.ts` and `routing.ts`, tested with recorded threads (`test/fixtures/agile/reviews/`) plus new recordings.
 - VII Secrets: the record holds ids, counts, statuses, votes, a commit id and dates; no comment text. Pass.
 - IX UI: two webview variants with a blocking design task (`/ui-design`, owner approval); the status bar items are a faithful `[UI:port]`.
@@ -34,7 +34,7 @@ src/
 ├── core/pullRequests/statusBarModels.ts # NEW pure, port of the two old status bar models (+ test)
 ├── core/sidebar/prs.ts                  # card notes; tab count
 ├── store/pullRequestStore.ts            # NEW poll(): list, threads of covered PRs, evaluations on key change, completed on leave
-├── store/prSignalsStore.ts              # NEW records (global state), timer, open / dismiss, events per poll (+ test)
+├── store/prEventsStore.ts              # NEW records (global state), timer, open / dismiss, events per poll (+ test)
 ├── vscode/prNotifier.ts                 # NEW notifications, summary picker, buttons (+ test)
 ├── vscode/prStatusBar.ts                # NEW port of myPullRequestsStatusBar + reviewStatusBar (+ test)
 ├── commands/menu.ts, pullRequests.ts    # mark opened; Complete… from a notification; dismiss command
@@ -61,16 +61,16 @@ specs/019b…, specs/006…, specs/README.md # FR-016 edits
 
 - **Poll path**: `PullRequestStore.poll(covered)` reads the active list, the threads past the poll age of the covered PRs, the evaluations of my PRs whose policy key moved, and 019b/FR-008's completed read; all into the same held parts, so the cards use them at once. Rejected: running the sidebar refresh while hidden (work items, age-driven evaluations).
 - **Tab-shown re-read**: while `pollMinutes > 0`, the store's 10-minute thread TTL under `prsTabVisible` is off and the poll is the only age-driven thread re-read; at 0 the 019b behaviour stays.
-- **Timer**: one `setInterval` in `prSignalsStore`, started on connect, restarted on a `pollMinutes` change, paused while the gateway reports throttling. Focus ignored (owner).
-- **Records**: `prSignals:<org>` in the global state, a map `"<repoId>/<prId>"` → record, lowercase like `seenKey`. Read just before comparing and written right after (as the old notifier did), so a write failure only delays events to the next poll. No cross-window lease (FR-013).
+- **Timer**: one `setInterval` in `prEventsStore`, started on connect, restarted on a `pollMinutes` change, paused while the gateway reports throttling. Focus ignored (owner).
+- **Records**: `prEvents:<org>` in the global state, a map `"<repoId>/<prId>"` → record, lowercase like `seenKey`. Read just before comparing and written right after (as the old notifier did), so a write failure only delays events to the next poll. No cross-window lease (FR-013).
 - **Two marks**: events for the cards are computed against `card`; events to notify against `notified`. A poll moves `notified` to the current state after routing; `card` moves on open, dismiss or (with `nextRead`) each poll.
-- **"Opened"**: `romeo-azdo.openPullRequest`, Open in browser on a PR target, opening a PR in Details and the notification's Open PR call `prSignals.opened(key)`.
+- **"Opened"**: `romeo-azdo.openPullRequest`, Open in browser on a PR target, opening a PR in Details and the notification's Open PR call `prEvents.opened(key)`.
 - **Ready event**: fires on the transition to 020's `ready` (status.ts `statusId: "ready"`) with no auto-complete; Complete… calls `romeo-azdo.completePullRequest` with the PR key and the source commit of the poll, so 008/FR-004's "head the user saw" refusal applies.
 - **Merged offer**: the linked work items come from `pullRequestWorkItemIds` (one read, on the button press only) and the states from the process model already held (002); the state write goes through the existing work item writer with its revision test.
 - **Reviewers event**: from new `ReviewersUpdate` threads not by me (MYPR-NOTIF-4); with no thread explaining it, a reviewer list different from the record.
 - **Badge**: `ActivityBadge.set("prs", count, lines)` next to 024's `branches` and 025's `rules`; a PR counts once (FR-010).
 - **Summary**: more than 3 notifications in a poll → one notification with "Show" opening a QuickPick of the events (MYPR-NOTIF-7).
-- **Compact card**: one dot with the notes in its tooltip; dismiss through the card menu's "Dismiss signals".
+- **Compact card**: one dot with the notes in its native tooltip (`title`: a webview tooltip cannot leave the sidebar); dismiss through the card menu's "Dismiss events".
 
 ## Data
 
@@ -111,13 +111,13 @@ interface PrRecord {
 }
 ```
 
-Card model: `PullRequestCardModel.signals?: { notes: SignalNote[]; dismissible: boolean }`; `reviewNotes.myComments.replied` goes (replaced by the `replied` note).
+Card model: `PullRequestCardModel.events?: { notes: EventNote[]; dismissible: boolean }`; `reviewNotes.myComments.replied` goes (replaced by the `replied` note).
 
 ## Messages
 
-- Page → host: `{ type: "dismissPrSignals", key }`. Host → page: `SidebarViewModel.prs.signalCount`.
-- Settings: `romeo-azdo.pullRequests.signals.clearWhen` (`openOrDismiss` | `dismiss` | `nextRead`); `romeo-azdo.pullRequests.signals.pollMinutes` (10, min 5, 0 = off); `romeo-azdo.pullRequests.alerts` (object kind → route, FR-009 defaults); `romeo-azdo.pullRequests.showInStatusBar` (true); `romeo-azdo.reviews.showInStatusBar` (true); `romeo-azdo.reviews.remindOverdueEveryHours` (4, 0 = once).
-- Command: `romeo-azdo.pullRequests.dismissSignals` (card menu, PR target).
+- Page → host: `{ type: "dismissPrEvents", key }`. Host → page: `SidebarViewModel.prs.eventCount`.
+- Settings: `romeo-azdo.pullRequests.events.clearWhen` (`openOrDismiss` | `dismiss` | `nextRead`); `romeo-azdo.pullRequests.events.pollMinutes` (10, min 5, 0 = off); `romeo-azdo.pullRequests.alerts` (object kind → route, FR-009 defaults); `romeo-azdo.pullRequests.showInStatusBar` (true); `romeo-azdo.reviews.showInStatusBar` (true); `romeo-azdo.reviews.remindOverdueEveryHours` (4, 0 = once).
+- Command: `romeo-azdo.pullRequests.dismissEvents` (card menu, PR target).
 
 ## Checks
 
@@ -130,6 +130,6 @@ Card model: `PullRequestCardModel.signals?: { notes: SignalNote[]; dismissible: 
 
 ## Complexity Tracking
 
-| Violation                                            | Why Needed                                                                                          | Simpler Alternative Rejected Because                                                                    |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| IV: reads while no view is visible (also 006/FR-006) | Signals and notifications while working in the editor (US5); badge and status bar are their surface | Reading only while the PRs tab is shown gives no signal when it's needed most; capped at 1 + N per poll |
+| Violation                                            | Why Needed                                                                                         | Simpler Alternative Rejected Because                                                                  |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| IV: reads while no view is visible (also 006/FR-006) | Events and notifications while working in the editor (US5); badge and status bar are their surface | Reading only while the PRs tab is shown shows nothing when it's needed most; capped at 1 + N per poll |

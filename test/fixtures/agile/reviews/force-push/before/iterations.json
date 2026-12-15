@@ -1,0 +1,28 @@
+{
+  "value": [
+    {
+      "id": 1,
+      "description": "t001 b.txt",
+      "author": {
+        "displayName": "Donald Torvalds",
+        "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+        "uniqueName": "donald.torvalds@example.test",
+        "descriptor": "msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+      },
+      "createdDate": "2026-12-15T14:44:46.0940056Z",
+      "updatedDate": "2026-12-15T14:44:46.0940056Z",
+      "sourceRefCommit": {
+        "commitId": "6d7da745504a499050308cf259d317c6be7b27bf"
+      },
+      "targetRefCommit": {
+        "commitId": "ce817ad3ed668c995b079e4ec23cf1afb7cb00ab"
+      },
+      "commonRefCommit": {
+        "commitId": "ce817ad3ed668c995b079e4ec23cf1afb7cb00ab"
+      },
+      "hasMoreCommits": false,
+      "reason": "push"
+    }
+  ],
+  "count": 1
+}

@@ -1,0 +1,72 @@
+{
+  "count": 1,
+  "value": [
+    {
+      "id": 221,
+      "publishedDate": "2026-12-15T14:44:29.447Z",
+      "lastUpdatedDate": "2026-12-15T14:44:29.447Z",
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "displayName": "Barbara Allen",
+            "id": "6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+            "uniqueName": "",
+            "descriptor": "s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+          },
+          "content": "Donald Turing has declined to review",
+          "publishedDate": "2026-12-15T14:44:29.447Z",
+          "lastUpdatedDate": "2026-12-15T14:44:29.447Z",
+          "lastContentUpdatedDate": "2026-12-15T14:44:29.447Z",
+          "commentType": "system",
+          "usersLiked": []
+        }
+      ],
+      "threadContext": null,
+      "properties": {
+        "CodeReviewThreadType": {
+          "$type": "System.String",
+          "$value": "ReviewersUpdate"
+        },
+        "CodeReviewReviewersUpdatedNumAdded": {
+          "$type": "System.Int32",
+          "$value": 0
+        },
+        "CodeReviewReviewersUpdatedNumChanged": {
+          "$type": "System.Int32",
+          "$value": 0
+        },
+        "CodeReviewReviewersUpdatedNumDeclined": {
+          "$type": "System.Int32",
+          "$value": 1
+        },
+        "CodeReviewReviewersUpdatedNumRemoved": {
+          "$type": "System.Int32",
+          "$value": 0
+        },
+        "CodeReviewReviewersUpdatedChangedDecline": {
+          "$type": "System.String",
+          "$value": "True"
+        },
+        "CodeReviewReviewersUpdatedByIdentity": {
+          "$type": "System.String",
+          "$value": "1"
+        },
+        "CodeReviewReviewersUpdatedChangedIdentity": {
+          "$type": "System.String",
+          "$value": "1"
+        }
+      },
+      "identities": {
+        "1": {
+          "displayName": "Donald Turing",
+          "id": "8260743d-7fc2-42cd-91fc-4cd68cc901c0",
+          "uniqueName": "donald.turing@example.test",
+          "descriptor": "msa.CS2duxzcHYFfXQHg-KHQNQIcCSdwDDmOLiyyutvI4goJRG3L"
+        }
+      },
+      "isDeleted": false
+    }
+  ]
+}

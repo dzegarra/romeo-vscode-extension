@@ -1,0 +1,74 @@
+{
+  "count": 1,
+  "value": [
+    {
+      "id": 217,
+      "publishedDate": "2026-12-15T14:44:20.487Z",
+      "lastUpdatedDate": "2026-12-15T14:44:20.487Z",
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "displayName": "Barbara Allen",
+            "id": "6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+            "uniqueName": "",
+            "descriptor": "s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+          },
+          "content": "Donald Torvalds added Donald Turing as a reviewer",
+          "publishedDate": "2026-12-15T14:44:20.487Z",
+          "lastUpdatedDate": "2026-12-15T14:44:20.487Z",
+          "lastContentUpdatedDate": "2026-12-15T14:44:20.487Z",
+          "commentType": "system",
+          "usersLiked": []
+        }
+      ],
+      "threadContext": null,
+      "properties": {
+        "CodeReviewThreadType": {
+          "$type": "System.String",
+          "$value": "ReviewersUpdate"
+        },
+        "CodeReviewReviewersUpdatedNumAdded": {
+          "$type": "System.Int32",
+          "$value": 1
+        },
+        "CodeReviewReviewersUpdatedNumChanged": {
+          "$type": "System.Int32",
+          "$value": 0
+        },
+        "CodeReviewReviewersUpdatedNumDeclined": {
+          "$type": "System.Int32",
+          "$value": 0
+        },
+        "CodeReviewReviewersUpdatedNumRemoved": {
+          "$type": "System.Int32",
+          "$value": 0
+        },
+        "CodeReviewReviewersUpdatedByIdentity": {
+          "$type": "System.String",
+          "$value": "1"
+        },
+        "CodeReviewReviewersUpdatedAddedIdentity": {
+          "$type": "System.String",
+          "$value": "2"
+        }
+      },
+      "identities": {
+        "1": {
+          "displayName": "Donald Torvalds",
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "descriptor": "msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+        },
+        "2": {
+          "displayName": "Donald Turing",
+          "id": "8260743d-7fc2-42cd-91fc-4cd68cc901c0",
+          "uniqueName": "donald.turing@example.test",
+          "descriptor": "msa.CS2duxzcHYFfXQHg-KHQNQIcCSdwDDmOLiyyutvI4goJRG3L"
+        }
+      },
+      "isDeleted": false
+    }
+  ]
+}
