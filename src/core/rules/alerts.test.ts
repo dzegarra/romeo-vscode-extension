@@ -320,10 +320,48 @@ describe("findAlerts", () => {
       expect(findAlerts(story({ iteration: S122, duplicates: [other("Done")] }), r)).toEqual([
         {
           rule: "duplicates",
-          message: "Is Active but its original #9 is Done (should be the same state)",
+          message: "Is Active but its original #9 is Done (should be in the same state category)",
           fix: { itemId: 9 },
         },
       ]);
+    });
+    it("compares the categories when both are known", () => {
+      const cat = (state: string, category: Classified) => ({
+        ...other(state),
+        category,
+      });
+      // Approved and Committed are both InProgress: the same.
+      expect(
+        rulesOf(
+          story({
+            state: "Approved",
+            iteration: S122,
+            duplicates: [cat("Committed", "InProgress")],
+          }),
+          r,
+        ),
+      ).toEqual([]);
+      const [a] = findAlerts(
+        story({ iteration: S122, duplicates: [cat("Ready-to-Test", "Completed")] }),
+        r,
+      );
+      expect(a?.message).toBe(
+        "Is Active but its original #9 is Ready-to-Test (should be in the same state category)",
+      );
+      // An unknown category on either side: the names are compared.
+      expect(
+        rulesOf(story({ iteration: S122, duplicates: [cat("Committed", "Unknown")] }), r),
+      ).toEqual(["duplicates"]);
+      expect(
+        rulesOf(
+          story({
+            category: "Unknown",
+            iteration: S122,
+            duplicates: [cat("Committed", "InProgress")],
+          }),
+          r,
+        ),
+      ).toEqual(["duplicates"]);
     });
     it("tells the original about each duplicate out of sync", () => {
       const duplicates = [
@@ -332,7 +370,7 @@ describe("findAlerts", () => {
         other("Active", S122, "duplicate", 12),
       ];
       expect(findAlerts(story({ iteration: S122, duplicates }), r).map((a) => a.message)).toEqual([
-        "Is Active but its duplicate #10 is New (should be the same state)",
+        "Is Active but its duplicate #10 is New (should be in the same state category)",
         "Not planned with its duplicate #11: it is in Sprint 123, this one in Sprint 122",
       ]);
     });

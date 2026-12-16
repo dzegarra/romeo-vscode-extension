@@ -69,6 +69,8 @@ export interface AlertIteration {
 export interface AlertDuplicate {
   id: number;
   state: string;
+  /** The category of `state` (the `states.categories` setting applied); absent or Unknown: the state names are compared. */
+  category?: Classified;
   iteration: AlertIteration;
   /** "original": the item is a duplicate of this one; "duplicate": this one duplicates the item. */
   role: "duplicate" | "original";
@@ -265,7 +267,16 @@ function noTasksWhenStarted(input: AlertInput): Alert[] {
 
 const whereIs = (i: AlertIteration): string => (i.name ? `in ${i.name}` : "not planned");
 
-/** A duplicate and its original planned in the same iteration and in the same state; each side is told. */
+/**
+ * Two items in the same state, by category when both are known (Approved and Committed are both
+ * InProgress), else by name.
+ */
+const sameStateAs = (input: AlertInput, other: AlertDuplicate): boolean =>
+  other.category !== undefined && other.category !== "Unknown" && input.category !== "Unknown"
+    ? other.category === input.category
+    : sameName(other.state, input.state);
+
+/** A duplicate and its original planned in the same iteration and in the same state category; each side is told. */
 function duplicateAlerts(input: AlertInput): Alert[] {
   const { iteration } = input;
   return (input.duplicates ?? []).flatMap((other) => {
@@ -277,10 +288,10 @@ function duplicateAlerts(input: AlertInput): Alert[] {
         message: `Not planned with ${label}: it is ${whereIs(other.iteration)}, this one ${whereIs(iteration)}`,
         fix: { itemId: other.id },
       });
-    if (!sameName(other.state, input.state))
+    if (!sameStateAs(input, other))
       out.push({
         rule: "duplicates",
-        message: `Is ${input.state} but ${label} is ${other.state} (should be the same state)`,
+        message: `Is ${input.state} but ${label} is ${other.state} (should be in the same state category)`,
         fix: { itemId: other.id },
       });
     return out;

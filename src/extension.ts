@@ -592,7 +592,7 @@ export function activate(context: vscode.ExtensionContext): void {
       // Through the shared reader (036): the rows land in the layer. Read again each time, as before.
       const reader = readerFor(org, gateway);
       await withFeature("team rules", () =>
-        reader.want(ids, ["System.State", "System.IterationPath"], {
+        reader.want(ids, ["System.State", "System.IterationPath", "System.WorkItemType"], {
           feature: "team rules",
           force: true,
         }),
@@ -601,8 +601,17 @@ export function activate(context: vscode.ExtensionContext): void {
         const row = reader.collections.workItems.get(workItemKey(org, id));
         const state = row?.fields["System.State"];
         const path = row?.fields["System.IterationPath"];
+        const type = row?.fields["System.WorkItemType"];
         return row && typeof state === "string" && typeof path === "string"
-          ? [{ id, rev: row.rev, state, iterationPath: path }]
+          ? [
+              {
+                id,
+                rev: row.rev,
+                state,
+                iterationPath: path,
+                ...(typeof type === "string" ? { type } : {}),
+              },
+            ]
           : [];
       });
     },
