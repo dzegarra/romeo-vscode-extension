@@ -47,10 +47,17 @@ export interface PullRequestRules {
   requiredChanges: RequiredChange[];
 }
 
+/**
+ * Who gets the alerts of an item assigned to someone else that is listed for my tasks in it:
+ * `shared`, all of them; `assignee`, only those about my tasks (an item with no owner is shared).
+ */
+export type AlertOwner = "shared" | "assignee";
+
 export interface RulesSettings {
   workItems: WorkItemRules;
   pullRequests: PullRequestRules;
   alwaysShowAlerts: boolean;
+  alertOwner: AlertOwner;
 }
 
 export type RulesGetter = (key: string) => unknown;
@@ -132,6 +139,7 @@ export function readRulesSettings(get: RulesGetter, log: RulesLogger = () => {})
 
   return {
     alwaysShowAlerts: bool(get("alwaysShowAlerts")),
+    alertOwner: get("alertOwner") === "assignee" ? "assignee" : "shared",
     workItems: {
       tasksOpenWhenFinished: bool(get("tasksOpenWhenFinished")),
       taskBranchNotLinked: bool(get("taskBranchNotLinked")),

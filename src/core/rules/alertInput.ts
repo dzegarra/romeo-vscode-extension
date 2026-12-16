@@ -239,9 +239,30 @@ export function alertInputOf(card: WorkItemCard, ctx: AlertContext): AlertInput 
   };
 }
 
+/** The rules whose alert is about one task (its id in `fix.itemId`), not about the item itself. */
+const TASK_RULES: ReadonlySet<Alert["rule"]> = new Set([
+  "taskBranchNotLinked",
+  "taskPullRequestNotLinked",
+  "pullRequestTask",
+  "notInSprintPlan",
+]);
+
+/**
+ * `rules.alertOwner` `assignee`: on an item someone else owns, listed for my tasks in it, only the
+ * alerts about my tasks. The owner's own card, and an item with no owner, keep every alert.
+ */
+function ownedAlerts(card: WorkItemCard, alerts: Alert[], ctx: AlertContext): Alert[] {
+  if (ctx.settings.alertOwner !== "assignee" || !card.notAssignedToMe || !card.assignee)
+    return alerts;
+  const mine = new Set(card.rows.filter((r) => r.mine).map((r) => r.id));
+  return alerts.filter(
+    (a) => TASK_RULES.has(a.rule) && a.fix?.itemId !== undefined && mine.has(a.fix.itemId),
+  );
+}
+
 /** The alerts of a card: none for an item that is not checked or when no rule is on. */
 export function alertsOfCard(card: WorkItemCard, ctx: AlertContext): Alert[] {
   const on = anyWorkItemRuleOn(ctx.settings) || fillClearOn(ctx.fill?.entries);
   if (!isChecked(card, ctx.process) || !on) return [];
-  return findAlerts(alertInputOf(card, ctx), ctx.settings.workItems);
+  return ownedAlerts(card, findAlerts(alertInputOf(card, ctx), ctx.settings.workItems), ctx);
 }

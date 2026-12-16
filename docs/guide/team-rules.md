@@ -10,6 +10,7 @@ Rules about requirements and bugs (never tasks) show as red lines on the work it
 
 - Alerts on cards: one red line per problem. Tasks unfold by themselves when the alert is about a task. A compact card shows a count, with the messages in its tooltip.
 - Banner: the Work tab says, for example, "2 work items need attention (1 hidden by filters)". **Show only these** lists just the items with alerts; **Show all** brings the rest back. `romeo-azdo.rules.alwaysShowAlerts` lets items with alerts pass your other filters.
+- Whose alerts: a work item assigned to someone else is in your sidebar when one of its tasks is yours. With `romeo-azdo.rules.alertOwner` set to `shared` (the default) you get all its alerts, as its owner does. Set it to `assignee` when each item has a single owner who answers for it: you then get only the alerts about your own tasks in it. An item with no owner stays shared.
 - Badge and status bar: the activity bar badge adds one per item with alerts, and the status bar shows **N to fix**. Select it to open the Work tab with Show only these on. Neither shows when there is nothing to fix.
 
 | Setting                                                       | Flags                                                                                                                          |
@@ -66,6 +67,7 @@ A pull request that changes no file matching `paths` and has no `skipLabel` labe
   ],
   "romeo-azdo.rules.tagGroups": [{ "name": "size", "tags": ["small", "medium", "large"] }],
   "romeo-azdo.rules.alwaysShowAlerts": true,
+  "romeo-azdo.rules.alertOwner": "assignee",
 
   // Pull requests
   "romeo-azdo.rules.pullRequests.titlePattern": "^\\[\\d+\\] .+",

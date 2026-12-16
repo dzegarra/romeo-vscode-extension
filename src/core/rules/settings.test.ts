@@ -10,6 +10,7 @@ describe("readRulesSettings", () => {
   it("has every rule off when nothing is set (FR-001)", () => {
     const s = readRulesSettings(from({}));
     expect(s.alwaysShowAlerts).toBe(false);
+    expect(s.alertOwner).toBe("shared");
     expect(s.workItems).toMatchObject({
       tasksOpenWhenFinished: false,
       taskBranchNotLinked: false,
@@ -103,5 +104,9 @@ describe("requiredFields renamed key", () => {
     readRulesSettings(get, log);
     expect(log).toHaveBeenCalledTimes(1);
     expect(log.mock.calls[0]![0]).toContain('"fields", which is now "referenceNames"');
+  });
+  it("reads alertOwner: only `assignee` changes it, anything else is shared", () => {
+    expect(readRulesSettings(from({ alertOwner: "assignee" })).alertOwner).toBe("assignee");
+    expect(readRulesSettings(from({ alertOwner: "nobody" })).alertOwner).toBe("shared");
   });
 });

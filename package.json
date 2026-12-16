@@ -2369,6 +2369,21 @@
             "markdownDescription": "Items with alerts pass the sidebar filters.",
             "order": 11
           },
+          "romeo-azdo.rules.alertOwner": {
+            "type": "string",
+            "enum": [
+              "shared",
+              "assignee"
+            ],
+            "enumDescriptions": [
+              "The item's owner and everyone with a task in it get all its alerts.",
+              "Only the item's owner gets all its alerts; someone with a task in it gets only the alerts about their own tasks. An item with no owner is shared."
+            ],
+            "default": "shared",
+            "scope": "window",
+            "markdownDescription": "Who answers for the alerts of a work item assigned to someone else that is in your sidebar because one of its tasks is yours. See [Team rules](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/team-rules.md#work-item-alerts).",
+            "order": 11
+          },
           "romeo-azdo.rules.pullRequests.titlePattern": {
             "type": "string",
             "default": "",
