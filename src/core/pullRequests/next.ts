@@ -1,4 +1,5 @@
-import type { PolicyEvaluation, PullRequestAnswer } from "../answers";
+import type { PolicyEvaluation, PullRequestAnswer, PullRequestThread } from "../answers";
+import { answeredWaits } from "./answered";
 import { BUILD_POLICY, MERGE_STRATEGY_POLICY, MIN_REVIEWERS_POLICY } from "./status";
 
 // Next (020 FR-001): what stands between my PR and its merge, in one line. Only from what Azure
@@ -28,14 +29,18 @@ export function countApprovals(pr: Source, creatorVoteCounts: boolean): number {
 /**
  * The reviewers who sent the PR back (waiting for the author, rejected): policies do not count these
  * votes, so without them a PR could look ready. People are named; a group only when no member of it
- * has the same vote, since a group votes through its members.
+ * has the same vote, since a group votes through its members. An answered -5 (answered.ts) is left
+ * out, and a group's vote with it.
  */
-export function feedbackReviewers(pr: Source): string[] {
+export function feedbackReviewers(pr: Source, threads?: readonly PullRequestThread[]): string[] {
   const voters = (pr.reviewers ?? []).filter(
     (r) => r.id !== pr.createdBy.id && r.hasDeclined !== true && r.vote <= VOTE_WAITING_FOR_AUTHOR,
   );
   const people = voters.filter((r) => r.isContainer !== true);
-  return (people.length ? people : voters).map((r) => r.displayName);
+  const answered = answeredWaits(pr, threads);
+  const open = people.filter((r) => !answered.has(r.id));
+  if (people.length) return open.map((r) => r.displayName);
+  return voters.map((r) => r.displayName);
 }
 
 const typeOf = (e: PolicyEvaluation) => e.configuration.type.id.toLowerCase();
@@ -86,12 +91,14 @@ const rank = (e: PolicyEvaluation) => (e.status === "rejected" || e.status === "
 export function nextStep(
   pr: PullRequestAnswer,
   evaluations: readonly PolicyEvaluation[] | undefined,
+  /** The PR's threads, when read: an answered -5 asks for nothing (answered.ts). */
+  threads?: readonly PullRequestThread[],
 ): string | undefined {
   if (!evaluations || pr.status !== "active" || pr.autoCompleteSetBy) return undefined;
   const steps: string[] = [];
   if (pr.isDraft === true) steps.push("Publish the draft");
   if (pr.mergeStatus === "conflicts") steps.push("Resolve the conflicts");
-  const feedback = feedbackReviewers(pr);
+  const feedback = feedbackReviewers(pr, threads);
   steps.push(...feedback.map((name) => `Answer ${name}'s feedback`));
   const blocking = evaluations
     .filter(

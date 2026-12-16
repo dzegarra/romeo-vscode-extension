@@ -95,6 +95,24 @@ describe("the helpers", () => {
       "User 2",
     ]);
   });
+
+  it("feedbackReviewers: an answered -5 (and its group's vote) asks for nothing", () => {
+    const group = { id: "g", displayName: "Team", vote: -5, isContainer: true };
+    const person = { id: "b", displayName: "User 2", vote: -5 };
+    const sys = (id: number, type: string, at: string, by: string) => ({
+      id,
+      publishedDate: at,
+      properties: { CodeReviewThreadType: { $value: type } },
+      comments: [{ id: 1, commentType: "system", author: { id: by } }],
+    });
+    const threads = [
+      sys(1, "VoteUpdate", "2026-12-03T17:00:00Z", "b"),
+      sys(2, "RefUpdate", "2026-12-15T11:00:00Z", "tfs"),
+    ];
+    expect(feedbackReviewers({ createdBy: author, reviewers: [group, person] }, threads)).toEqual(
+      [],
+    );
+  });
 });
 
 describe("the merge strategy policy (021 FR-012)", () => {

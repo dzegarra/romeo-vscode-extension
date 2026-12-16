@@ -1,5 +1,6 @@
-import type { PolicyEvaluation, PullRequestAnswer } from "../answers";
+import type { PolicyEvaluation, PullRequestAnswer, PullRequestThread } from "../answers";
 import type { CiStatus } from "../sidebar/inputs";
+import { changesRequestedBy } from "./answered";
 
 // The status of a pull request (008 story 1, FR-002, FR-006; research R5): only from what Azure
 // DevOps reports (draft flag, merge status, votes, blocking policy evaluations), never from a
@@ -100,10 +101,12 @@ function approvalsOf(
 export function prStatus(
   pr: PullRequestAnswer,
   evaluations: readonly PolicyEvaluation[] | undefined,
+  /** The PR's threads, when read: they tell an answered -5 (answered.ts). */
+  threads?: readonly PullRequestThread[],
 ): PrStatus {
   const ci = ciOf(evaluations);
   const conflicts = pr.mergeStatus === "conflicts";
-  const changesRequested = (pr.reviewers ?? []).some((r) => r.vote <= -5);
+  const changesRequested = changesRequestedBy(pr, threads);
   const autoComplete = pr.autoCompleteSetBy !== undefined;
   const approvals = approvalsOf(pr, evaluations);
   const base = {

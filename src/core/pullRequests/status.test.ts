@@ -95,6 +95,22 @@ describe("prStatus: order and edge cases (research R5)", () => {
     ).toBe("changesRequested");
   });
 
+  it("a -5 answered by a later push, its threads resolved: no longer changes requested", () => {
+    const sys = (id: number, type: string, at: string, by: string) => ({
+      id,
+      publishedDate: at,
+      properties: { CodeReviewThreadType: { $value: type } },
+      comments: [{ id: 1, commentType: "system", author: { id: by } }],
+    });
+    const waiting = pr({ reviewers: [{ id: "u2", displayName: "User 2", vote: -5 }] });
+    const threads = [
+      sys(1, "VoteUpdate", "2026-12-03T17:00:00Z", "u2"),
+      sys(2, "RefUpdate", "2026-12-15T11:00:00Z", "tfs"),
+    ];
+    expect(prStatus(waiting, [], threads).changesRequested).toBe(false);
+    expect(prStatus(waiting, []).changesRequested).toBe(true);
+  });
+
   it("non-blocking and disabled evaluations do not block", () => {
     const s = prStatus(pr(), [
       ev("queued", "Comment requirements", { isBlocking: false }),

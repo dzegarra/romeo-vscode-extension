@@ -39,7 +39,7 @@ The user opens the sidebar and sees a strip for the current sprint, with its nam
 The Now tab lists everything that waits for the user, one entry per thing, grouped by what the user has to do:
 
 - **review**: a pull request waiting for their review (009).
-- **unblock**: one of their published pull requests is held by them. A reviewer asked for changes, there are conflicts, the CI failed, or comments are unresolved (008).
+- **unblock**: one of their published pull requests is held by them. A reviewer asked for changes, there are conflicts, the CI failed, or comments are unresolved (008). A "waiting for author" vote (-5) no longer holds it once it is answered: a push came after that reviewer's latest vote and no thread that reviewer started is active or pending (threads read; a -10 never is). A group's -5 counts only when no person reviewer has -5.
 - **finish**: a work item whose pull requests are all completed and whose tasks are all closed, but which is still in a `Proposed` or `InProgress` state.
 - **ship**: one of their pull requests that nothing blocks and that has no auto-complete, so it waits for the user to complete it.
 - **clean**: one row that counts the merged branches that can be deleted (007 story 4).
