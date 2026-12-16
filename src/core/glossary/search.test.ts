@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { GlossaryField, GlossaryType } from "./model";
-import { filterTags, filterTypeBlocks, normalise } from "./search";
+import type { GlossaryField, GlossaryModel, GlossaryType } from "./model";
+import { filterTags, filterTypeBlocks, normalise, searchHints } from "./search";
 
 const field = (label: string, ref: string, extra: Partial<GlossaryField> = {}): GlossaryField => ({
   label,
@@ -95,5 +95,38 @@ describe("filterTags", () => {
     expect(filterTags("cafe", tags)).toEqual(["Café"]);
     expect(filterTags("BLOCK", tags)).toEqual(["blocked"]);
     expect(filterTags("zzz", tags)).toEqual([]);
+  });
+});
+
+describe("searchHints (constitution I)", () => {
+  it("takes the hints from the model, not from a process", () => {
+    const model: GlossaryModel = {
+      project: "P",
+      types: {
+        state: "ready",
+        items: [
+          { name: "Hidden", hidden: true, disabled: false, states: [] },
+          {
+            name: "Bug",
+            hidden: false,
+            disabled: false,
+            states: [
+              { name: "Proposed", category: "Proposed" },
+              { name: "Triage", category: "Proposed" },
+            ],
+          },
+        ],
+      },
+      fields: {
+        Bug: { state: "ready", items: [field("Severity", "X.Severity"), field("Area", "X.Area")] },
+      },
+      tags: { state: "loading" },
+      teams: { state: "loading" },
+    };
+    expect(searchHints(model)).toEqual(["Severity", "Bug", "Triage", "InProgress", "X.Area"]);
+  });
+
+  it("keeps only the category hint while nothing is loaded", () => {
+    expect(searchHints(undefined)).toEqual(["InProgress"]);
   });
 });

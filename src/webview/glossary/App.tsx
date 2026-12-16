@@ -9,7 +9,12 @@ import {
   TypeMarker,
   ViewState,
 } from "../components";
-import { filterTags, filterTypeBlocks, type TypeBlockRows } from "../../core/glossary/search.ts";
+import {
+  filterTags,
+  filterTypeBlocks,
+  searchHints,
+  type TypeBlockRows,
+} from "../../core/glossary/search.ts";
 import { statesByCategory } from "../../core/glossary/types.ts";
 import type {
   GlossaryField,
@@ -371,18 +376,7 @@ function GlossaryPage({
           {model.process ? <p className="gl-process">{processLine(model.process)}</p> : null}
         </div>
         <div className="gl-search">
-          <SearchBox
-            value={query}
-            onChange={setQuery}
-            placeholders={[
-              "Story Points",
-              "Repro Steps",
-              "Active",
-              "InProgress",
-              "User Story",
-              "AreaPath",
-            ]}
-          />
+          <SearchBox value={query} onChange={setQuery} placeholders={searchHints(model)} />
         </div>
         <RefreshButton busy={busy} onRefresh={() => send({ type: "refresh" })} />
         <p className="gl-status" role="status">
