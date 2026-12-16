@@ -8,16 +8,15 @@ import { Emitter } from "../core/emitter";
 import { parseRelations } from "../core/links/parseRelations";
 import { missingAncestors } from "../core/myWork/breadcrumbs";
 import { buildList } from "../core/myWork/buildList";
-import { parentOf, str } from "../core/myWork/fields";
+import { parentOf } from "../core/myWork/fields";
 import type { MyWorkList, WorkItem } from "../core/myWork/model";
-import { foldCounts, myWorkQuery, sprintCountQuery } from "../core/myWork/query";
+import { foldCounts, myWorkQuery, scopesOf, sprintCountQuery } from "../core/myWork/query";
 import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
 import { groupCurrentSprints } from "../core/sprints/group";
 import type { AreaValue, SprintCounts, SprintGroup, Team } from "../core/sprints/model";
 import type { ProcessStore } from "./processStore";
 import type { Connection, Me } from "./connectionStore";
 import type { TeamStore } from "./teamStore";
-import { boardMarker, type TeamPlan } from "../core/myWork/boardVisibility";
 import type { SharedFetch } from "../core/freshness/sharedFetch";
 import type { SharedRecord, SharedRecords } from "../core/freshness/sharedRecord";
 import type { WorkItemRow } from "../core/data/types";
@@ -101,15 +100,6 @@ export interface MyWorkDeps {
   doneForDependencies: () => readonly StateCategory[];
   /** `romeo-azdo.resolvedCountsAsDone`; unset: off. */
   resolvedCountsAsDone?: () => boolean;
-  /**
-   * Story 5 (FR-009): the plans of every team of the project, for the "not on any sprint board"
-   * marker. Read with the context (cold load and slow cycle, never the fast one); the team store
-   * keeps them an hour. Without it, or switched off, no marker.
-   */
-  boardVisibility?: {
-    enabled: () => boolean;
-    plans: (key: { org: string; project: string; projectId: string }) => Promise<TeamPlan[]>;
-  };
   /**
    * 019 FR-011: the count of a whole sprint's work items per state category (Analytics, one request
    * per sprint). Throws `AnalyticsRefused` on 401/403: the store then counts with WIQL. Without it,
@@ -352,8 +342,6 @@ interface ListContext {
   shape: string;
   /** Whole-sprint counts by lower-case sprint path; a sprint without an entry has none (II). */
   counts?: ReadonlyMap<string, SprintCounts>;
-  /** Every project team's areas and sprints; undefined = not asked or not readable (silent). */
-  plans?: TeamPlan[];
 }
 
 /** What the next cycle starts from: the last list that was read without failing. */
@@ -638,14 +626,12 @@ export class MyWorkStore {
       .map((g) => g.sprint.path.toLowerCase())
       .sort()
       .join("\n");
-    const plans = await this.boardPlans(key);
     const counts = await this.sprintCountsOf(connection, groups, process, taskTypesOf(backlogs));
     return {
       groups,
       process,
       backlogs,
       shape,
-      ...(plans ? { plans } : {}),
       ...(counts ? { counts } : {}),
     };
   }
@@ -728,19 +714,8 @@ export class MyWorkStore {
     }
   }
 
-  private async boardPlans(key: {
-    org: string;
-    project: string;
-    projectId: string;
-  }): Promise<TeamPlan[] | undefined> {
-    const bv = this.deps.boardVisibility;
-    if (!bv?.enabled()) return undefined;
-    // Unknown means silent (constitution II): a failed read shows no marker, never an error.
-    return bv.plans(key).catch(() => undefined);
-  }
-
   private async queryMine(connection: Connection, context: ListContext): Promise<WiqlAnswer> {
-    const wiql = myWorkQuery(context.groups.map((g) => g.sprint.path));
+    const wiql = myWorkQuery(scopesOf(context.groups));
     if (!wiql) return { ids: [], asOf: "" };
     return this.deps.query(connection.org, connection.project, wiql, {});
   }
@@ -922,7 +897,7 @@ export class MyWorkStore {
       },
     ]);
     basis.items.mark();
-    const { groups, process, backlogs, plans, counts } = basis.context;
+    const { groups, process, backlogs, counts } = basis.context;
     const list = buildList({
       meId: basis.me.id,
       mine: basis.mine,
@@ -933,17 +908,6 @@ export class MyWorkStore {
       doneForDependencies: this.deps.doneForDependencies(),
       resolvedCountsAsDone: this.deps.resolvedCountsAsDone?.() === true,
       oneCardPerItem: true,
-      ...(plans
-        ? {
-            boardMarker: (w: WorkItem, g: SprintGroup) =>
-              boardMarker(
-                str(w, "System.AreaPath"),
-                str(w, "System.IterationPath"),
-                g.sprint.name,
-                plans,
-              ),
-          }
-        : {}),
     });
     return {
       basis,

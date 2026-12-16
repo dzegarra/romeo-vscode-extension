@@ -139,13 +139,6 @@ function markers(card: WorkItemCard): MarkerProps[] {
     });
   if (card.duplicateOf !== undefined) out.push({ kind: "duplicateOf", ids: [card.duplicateOf] });
   if (card.duplicates.length) out.push({ kind: "hasDuplicates", ids: card.duplicates });
-  if (card.boardMarker) {
-    const m = card.boardMarker;
-    out.push({
-      kind: "notOnBoard",
-      text: `On no sprint board: ${m.teams.join(", ")} did not select ${m.sprint}`,
-    });
-  }
   return out;
 }
 

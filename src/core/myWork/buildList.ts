@@ -8,7 +8,6 @@ import { pathIsUnder, samePath } from "../sprints/paths";
 import { breadcrumb } from "./breadcrumbs";
 import { num, parentOf, person, stateOf, str, tagsOf, typeOf } from "./fields";
 import type {
-  BoardMarker,
   BranchRef,
   CardDeps,
   DepItem,
@@ -38,8 +37,6 @@ export interface BuildListInput {
   doneForDependencies?: readonly StateCategory[];
   /** `romeo-azdo.resolvedCountsAsDone`: Resolved items are classified as Completed. Off by default. */
   resolvedCountsAsDone?: boolean;
-  /** 004 story 5: computed by boardVisibility.ts; undefined = no marker. */
-  boardMarker?: (item: WorkItem, group: SprintGroup) => BoardMarker | undefined;
   /**
    * Each item is a card in one sprint only: a parent whose tasks of mine sit in several sprints goes
    * to its own sprint when listed, else the first, with my rows of every sprint. Off: one card per sprint.
@@ -95,7 +92,6 @@ export function buildList(input: BuildListInput): MyWorkList {
     if (known || !path.includes("\\")) return known;
     return { name: path.split("\\").at(-1) ?? path };
   };
-  const mineSet = new Set(input.mine);
   const isMine = (w: WorkItem) => person(w, "System.AssignedTo")?.id === meId;
 
   // Where each card goes, sprint by sprint: the card ids, my task rows inside them, their backlog.
@@ -154,10 +150,6 @@ export function buildList(input: BuildListInput): MyWorkList {
       if (!w) continue;
       const backlog = backlogOf.get(id);
       const card = buildCard(w, level, backlog, myRowsOf.get(id));
-      if (input.boardMarker && mineSet.has(id)) {
-        const marker = input.boardMarker(w, group);
-        if (marker) card.boardMarker = marker;
-      }
       (level === "portfolio" || level === "other" ? others : cards).push(card);
     }
     const sortKey = (c: WorkItemCard) => c.order ?? Number.POSITIVE_INFINITY;

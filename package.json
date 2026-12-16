@@ -1210,13 +1210,6 @@
             "uniqueItems": true,
             "markdownDescription": "State categories in which a predecessor no longer blocks: \"Waiting for N\" counts only predecessors outside these."
           },
-          "romeo-azdo.myWork.boardVisibilityCheck": {
-            "type": "boolean",
-            "default": true,
-            "order": 2,
-            "scope": "window",
-            "markdownDescription": "Mark items that no team's sprint board shows (their area belongs to a team that did not select their sprint). Reads the areas and sprints of every team of the project, at most once an hour."
-          },
           "romeo-azdo.resolvedCountsAsDone": {
             "type": "boolean",
             "default": false,

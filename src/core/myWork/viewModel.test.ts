@@ -76,7 +76,7 @@ describe("buildViewModel (004 T012)", () => {
     const vm = buildViewModel({ ...two, ungrouped: true });
     expect(vm.groups.map((x) => x.key)).toEqual(["all"]);
     // In progress before proposed across sprints; equal cards keep the sprints' order.
-    expect(vm.groups[0]!.cards.map((c) => c.id)).toEqual([32, 24, 33, 48, 28]);
+    expect(vm.groups[0]!.cards.map((c) => c.id)).toEqual([32, 24, 33, 28]);
     expect(vm.groups[0]!.closed.map((c) => c.id)).toEqual(g.cards.closed.map((c) => c.id));
   });
 
@@ -96,11 +96,11 @@ describe("buildViewModel (004 T012)", () => {
       };
     };
     const open = (vm: ViewModelInput) => buildViewModel(vm).groups[0]!.cards.map((c) => c.id);
-    // #28, #33 and #48 are not started, in one state: the list order, then the priority field
+    // #28 and #33 are not started, in one state: the list order, then the priority field
     // (numbers ascending, no value last).
     const plain = open(input("scrum", "2026-11-14"));
-    expect(plain).toEqual([24, 32, 28, 33, 48]);
-    expect(open(withPriority({ 33: 3, 48: 1 }))).toEqual([24, 32, 48, 33, 28]);
+    expect(plain).toEqual([24, 32, 28, 33]);
+    expect(open(withPriority({ 33: 1 }))).toEqual([24, 32, 33, 28]);
     // Without the setting the field plays no part.
     const off = withPriority({ 33: 3, 48: 1 });
     expect(open({ ...off, priorityField: "" })).toEqual(plain);

@@ -9,8 +9,7 @@ export type MarkerProps =
   | { kind: "notAssigned"; assignee: string; personKey?: PersonKey }
   | { kind: "waiting"; ids: number[]; unreadable?: number }
   | { kind: "duplicateOf"; ids: number[] }
-  | { kind: "hasDuplicates"; ids: number[] }
-  | { kind: "notOnBoard"; text: string };
+  | { kind: "hasDuplicates"; ids: number[] };
 
 function Ids({ ids, onSelectId }: { ids: number[]; onSelectId?: (id: number) => void }) {
   return (
@@ -59,10 +58,6 @@ export function Marker(props: MarkerProps & { onSelectId?: (id: number) => void 
           Has duplicate <Ids ids={props.ids} onSelectId={onSelectId} />
         </>
       );
-      break;
-    case "notOnBoard":
-      lead = <Glyph name="eye-off" size={12} />;
-      text = props.text;
       break;
   }
   return (

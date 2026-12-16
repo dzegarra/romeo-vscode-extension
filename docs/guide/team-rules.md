@@ -12,16 +12,16 @@ Rules about requirements and bugs (never tasks) show as red lines on the work it
 - Banner: the Work tab says, for example, "2 work items need attention (1 hidden by filters)". **Show only these** lists just the items with alerts; **Show all** brings the rest back. `romeo-azdo.rules.alwaysShowAlerts` lets items with alerts pass your other filters.
 - Badge and status bar: the activity bar badge adds one per item with alerts, and the status bar shows **N to fix**. Select it to open the Work tab with Show only these on. Neither shows when there is nothing to fix.
 
-| Setting                                                       | Flags                                                                                         |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `rules.tasksOpenWhenFinished`                                 | A finished requirement or bug that still has open tasks.                                      |
-| `rules.noTasksWhenStarted`                                    | A started requirement with no tasks.                                                          |
-| `rules.taskBranchNotLinked`, `rules.taskPullRequestNotLinked` | An open task with no branch, or a branch whose pull request is not linked.                    |
-| `rules.pullRequestTask.enabled`                               | A pull request whose task is not in progress while it is active, or not completed once it is. |
-| `rules.duplicates`                                            | A duplicate whose original is in another sprint or finished (reads the original).             |
-| `rules.notInSprintPlan`                                       | An item whose iteration is not a sprint of the teams that own its area (reads the teams).     |
-| `rules.requiredFields`                                        | A field that is empty.                                                                        |
-| `rules.tagGroups`                                             | Two tags of a group, or a title and a tag that do not go together.                            |
+| Setting                                                       | Flags                                                                                                                          |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `rules.tasksOpenWhenFinished`                                 | A finished requirement or bug that still has open tasks.                                                                       |
+| `rules.noTasksWhenStarted`                                    | A started requirement with no tasks.                                                                                           |
+| `rules.taskBranchNotLinked`, `rules.taskPullRequestNotLinked` | An open task with no branch, or a branch whose pull request is not linked.                                                     |
+| `rules.pullRequestTask.enabled`                               | A pull request whose task is not in progress while it is active, or not completed once it is.                                  |
+| `rules.duplicates`                                            | A duplicate whose original is in another sprint or finished (reads the original).                                              |
+| `rules.notInSprintPlan`                                       | A task of an item planned in a sprint the teams that own its area do not use, such as another team's sprint (reads the teams). |
+| `rules.requiredFields`                                        | A field that is empty.                                                                                                         |
+| `rules.tagGroups`                                             | Two tags of a group, or a title and a tag that do not go together.                                                             |
 
 Romeo says nothing about a rule when it has not read what the rule needs yet.
 

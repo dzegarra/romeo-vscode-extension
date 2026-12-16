@@ -136,7 +136,6 @@ export interface WorkItemCard {
   /** Those linked to the item itself, not to its task rows (025: "linked to the item" rules). */
   ownBranchRefs?: BranchRef[];
   ownPullRequestRefs?: PullRequestRef[];
-  boardMarker?: BoardMarker;
   /** The fields of the batch read, for the card's setting-named fields (018 FR-012); never named in code. */
   fields?: Readonly<Record<string, unknown>>;
 }

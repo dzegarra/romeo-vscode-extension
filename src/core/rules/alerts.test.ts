@@ -350,20 +350,21 @@ describe("findAlerts", () => {
     ];
     const at = (path: string, extra: Partial<AlertInput> = {}) =>
       story({ areaPath: AREA, iteration: { path }, teamPlans: plans, ...extra });
-    it("flags an iteration that no owner team selected", () => {
-      const [a] = findAlerts(at("P\\R\\S2"), r);
-      expect(a?.rule).toBe("notInSprintPlan");
-      expect(a?.message).toBe(
-        "Is in S2, a sprint Team A does not use, so no sprint board shows it. Move it to a sprint of Team A, or change its area.",
-      );
+    it("never flags the item itself: the sidebar lists it only where its area's team plans (004/FR-001)", () => {
+      expect(findAlerts(at("P\\R\\S2"), r)).toEqual([]);
     });
-    it("names only the closest owners of the area", () => {
+    it("names only the closest owners of a task's area", () => {
       const parent: TeamPlan = {
         name: "Parent team",
         areas: [{ value: "P", includeChildren: true }],
         sprintPaths: ["P\\R\\S0"],
       };
-      const [a] = findAlerts(at("P\\R\\S2", { teamPlans: [...plans, parent] }), r);
+      const t = {
+        ...task(8, "T8", "Active", "InProgress"),
+        areaPath: AREA,
+        iterationPath: "P\\R\\S2",
+      };
+      const [a] = findAlerts(at("P\\R\\S1", { tasks: [t], teamPlans: [...plans, parent] }), r);
       expect(a?.message).toContain("a sprint Team A does not use");
     });
     it("is silent when selected, for a root or a folder, no owner, or unread data", () => {

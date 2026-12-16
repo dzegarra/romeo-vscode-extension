@@ -31,7 +31,7 @@ Items are grouped by sprint (one group per sprint, with its teams, dates and day
 1. **Given** the user follows two teams with different current sprints, **When** the list loads, **Then** there are two groups, each listing only its sprint's items.
 2. **Given** items of one sprint, **When** they are listed, **Then** they are sorted by the team's Order field (002/FR-007: `BacklogPriority` in Scrum, `StackRank` in the others), items with no value last, then by id.
 3. **Given** a sprint has no item of mine, **When** the list loads, **Then** its group says "Nothing assigned to you in this sprint" and stays visible.
-4. **Given** Scrum Sprint 2 with #24 and #32 Committed, #28, #33 and #48 New, **When** the list loads, **Then** the group shows "In progress 2" (#24, #32) then "Not started 3" (#28, #33, #48), each in backlog order, then "1 closed".
+4. **Given** Scrum Sprint 2 with #24 and #32 Committed, #28 and #33 New, **When** the list loads, **Then** the group shows "In progress 2" (#24, #32) then "Not started 2" (#28, #33), each in backlog order, then "1 closed".
 
 ### User Story 3: Finished work out of the way (Priority: P2)
 
@@ -52,19 +52,6 @@ Each card shows its parents up to the top portfolio level (for example Epic › 
 1. **Given** Agile story #12 (child of Feature #11, child of Epic #10), **When** its card is shown, **Then** the breadcrumb reads "Epic #10 › Feature #11" with their titles on hover.
 2. **Given** a parent the user cannot read (another project, no permission), **When** the card is shown, **Then** the breadcrumb ends where reading stopped, without an error (constitution II).
 
-### User Story 5: Items no sprint board shows (Priority: P3)
-
-The user is told when one of their items is in a sprint but no team's sprint board shows it, because no team that selected the sprint owns its area.
-
-**Why this priority**: it is a frequent and invisible planning mistake, and it is true for every process (Azure DevOps shows an item on a team's sprint board only when the item's area is one of the team's and its sprint is one of the team's, API-TEAM-14).
-
-**Independent Test**: Scrum bug #48 (area Team B, iteration Sprint 2) shows the marker: the default team selected Sprint 2 but does not own area Team B, and Team B owns the area but did not select Sprint 2.
-
-**Acceptance Scenarios**:
-
-1. **Given** an item whose area is covered by some team of the project and none of the covering teams selected its sprint, **When** the list loads, **Then** the card has an information marker "Not on any team's sprint board: area <area> belongs to <teams>, which did not select <sprint>".
-2. **Given** the sprint plans of some covering team could not be read, or no team covers the area, **When** the list loads, **Then** no marker is shown (unknown means silent).
-
 ### Edge Cases
 
 - CMMI assigns new items to their creator (API-WI-10): "assigned to me" there includes items the user created and never assigned; the list shows them like any other.
@@ -79,7 +66,7 @@ The user is told when one of their items is in a sprint but no team's sprint boa
 
 ### Functional Requirements
 
-- **FR-001**: The list MUST contain every work item assigned to the signed-in user (by identity, 001/FR-012) whose iteration is the current sprint of a followed team (003), limited to the connected project ([System.TeamProject] = @project, API-WIQL-1).
+- **FR-001**: The list MUST contain every work item assigned to the signed-in user (by identity, 001/FR-012) whose iteration is the current sprint of a followed team (003) and whose area belongs to one of the followed teams that have that sprint as current (their areas, `includeChildren`, as their sprint board shows it, API-TEAM-14), limited to the connected project ([System.TeamProject] = @project, API-WIQL-1). An item on no team's sprint board is not listed: Scrum bug #48 (area Team B, in Sprint 2 of the default team only), or an item in a release a Kanban team uses as its current iteration (`MVP R3`) whose area is another team's. A team with no area does not limit its sprint.
 - **FR-002**: The items MUST be found with one query per refresh for all current sprints together (iteration paths `IN (…)`), not one query per team.
 - **FR-003**: Each item MUST be placed with the backlog model of its team (002/FR-001, FR-002 and the rule for shared sprints in Edge Cases): requirement-level items and items above are cards, task-level items are rows inside the card of their nearest requirement-level ancestor, task-level items with no such ancestor are cards. An item is one card only: a requirement whose tasks of mine sit in several current sprints is a card in its own sprint when listed, else in the first of them, with all those rows.
 - **FR-004**: For every task-level item of mine whose requirement-level ancestor is not in the list, the ancestor MUST be read and shown as a context card marked "not assigned to you".
@@ -87,7 +74,7 @@ The user is told when one of their items is in a sprint but no team's sprint boa
 - **FR-006**: Items MUST be grouped by sprint (003/FR-004) and sorted by the Order field, then by id (story 2).
 - **FR-007**: Closed items MUST be folded at the end of their group with a count; the fold state is remembered per view.
 - **FR-008**: Each card MUST show its ancestors up to the top portfolio level, read through `System.Parent` (API-WI-3) one level per request at most, and stopping silently at an item that cannot be read.
-- **FR-009**: The "not on any sprint board" marker (story 5) MUST use the areas (`includeChildren`, case-insensitive, on `\` boundaries) and the selected sprints of **all** teams of the project, read at most once an hour, and MUST stay silent whenever any input is unknown. It MAY be turned off by a setting.
+- **FR-009**: Withdrawn: an item on no team's sprint board is not listed (FR-001).
 - **FR-010**: Everything shown MUST use the names, colours and icons of the process (002/FR-006); state badges MUST also carry the category (002/FR-005) for filters and counts.
 - **FR-011**: The list MUST be built by a pure function from the query result, the work items and the team models, tested with the recorded data of the four test projects (constitution VI).
 - **FR-012**: Opening an item (click) MUST open it in the browser (`_workitems/edit/{id}`) in phase one; a details panel is a later spec. _Since 012 (2026-11-27) the card's id, its Open icon and Open in its context menu open the details panel (012/FR-001); a click on the card still unfolds it._

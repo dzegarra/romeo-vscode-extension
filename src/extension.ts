@@ -297,7 +297,6 @@ import {
   affectsAvatars,
   affectsTeamPeople,
   affectsTeams,
-  boardVisibilityCheck,
   connectionSettings,
   detailsSettings,
   doneForDependencies,
@@ -558,11 +557,6 @@ export function activate(context: vscode.ExtensionContext): void {
     followed: followedTeams,
     doneForDependencies,
     resolvedCountsAsDone,
-    boardVisibility: {
-      enabled: boardVisibilityCheck,
-      plans: async (key) =>
-        (await teams.everyTeam(key)).flatMap((t) => teamPlan(t.ref.name, t.loaded?.team) ?? []),
-    },
     shared: {
       fetch: shared.fetch,
       records: shared.records,

@@ -333,22 +333,15 @@ const doesNotUse = (teams: readonly string[]): string =>
   `a sprint ${listOf(teams)} ${teams.length === 1 ? "does" : "do"} not use, so no sprint board shows it`;
 
 /**
- * The item, or one of its tasks (not removed), is in a sprint that no team owning its area uses,
- * e.g. a task planned in another team's sprint. The task's fix: the item's sprint, when it is fine.
+ * One of the item's tasks (not removed) is in a sprint that no team owning its area uses, e.g. a
+ * task planned in another team's sprint. The item itself never is: the sidebar lists an item only
+ * in a sprint of a team that owns its area (004/FR-001). The task's fix: the item's sprint.
  */
 function sprintPlanAlerts(input: AlertInput): Alert[] {
   const { iteration, areaPath, teamPlans } = input;
-  const own = notOnBoard(areaPath, iteration, teamPlans);
-  const out: Alert[] = own
-    ? [
-        {
-          rule: "notInSprintPlan",
-          message: `Is in ${own.sprint}, ${doesNotUse(own.teams)}. Move it to a sprint of ${listOf(own.teams)}, or change its area.`,
-        },
-      ]
-    : [];
+  const out: Alert[] = [];
   const parentSprint =
-    iteration && !own && depth(iteration.path) >= 2
+    iteration && depth(iteration.path) >= 2
       ? (iteration.name ?? lastSegment(iteration.path))
       : undefined;
   // A done task counts in the other team's sprint too; a closed item's history is left alone.

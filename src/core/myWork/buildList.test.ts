@@ -10,13 +10,14 @@ const card = (list: ReturnType<typeof listOf>, id: number): WorkItemCard =>
     .find((c) => c.id === id)!;
 
 describe("buildList: one card per item", () => {
-  // Task #25 of PBI #24 (Sprint 2) is planned in Team B's sprint.
+  // Task #25 of PBI #24 (Sprint 2) is planned in Team B's sprint, in Team B's area.
   const split = (oneCardPerItem: boolean) =>
     listOf("scrum", ["My Scrum project Team", "Team B"], {
       oneCardPerItem,
       edit: (items) => {
         const t = items.get(25)!;
         t.fields["System.IterationPath"] = items.get(46)!.fields["System.IterationPath"];
+        t.fields["System.AreaPath"] = items.get(46)!.fields["System.AreaPath"];
         t.fields["System.AssignedTo"] = { id: ME, displayName: "me" };
       },
     });
@@ -25,7 +26,7 @@ describe("buildList: one card per item", () => {
   });
   it("on: the parent is a card in its own sprint only", () => {
     expect(shape(split(true))).toEqual([
-      "Sprint 2: #24[25,26,27] #28 #32 #33 #48 | closed #31",
+      "Sprint 2: #24[25,26,27] #28 #32 #33 | closed #31",
       "B Sprint 1: #46 #47 | closed ",
     ]);
   });
@@ -50,7 +51,7 @@ describe("buildList: cards and rows (004/FR-003, FR-005; SC-001 on the recorded 
   it("Scrum: a bug child of a PBI (#33 under #24) is its own card with #24 in its breadcrumb", () => {
     const list = listOf("scrum", ["My Scrum project Team", "Team B"]);
     expect(shape(list)).toEqual([
-      "Sprint 2: #24[25,26,27] #28 #32 #33 #48 | closed #31",
+      "Sprint 2: #24[25,26,27] #28 #32 #33 | closed #31",
       "B Sprint 1: #46 #47 | closed ",
     ]);
     expect(card(list, 33).breadcrumb.map((c) => c.id)).toEqual([22, 23, 24]);

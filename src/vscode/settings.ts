@@ -88,8 +88,7 @@ export function countDaysOff(): boolean {
 export function affectsTeams(e: vscode.ConfigurationChangeEvent): boolean {
   return (
     e.affectsConfiguration(`${SECTION}.teams.followed`) ||
-    e.affectsConfiguration(`${SECTION}.sprints.countDaysOff`) ||
-    e.affectsConfiguration(`${SECTION}.myWork.boardVisibilityCheck`)
+    e.affectsConfiguration(`${SECTION}.sprints.countDaysOff`)
   );
 }
 
@@ -239,10 +238,6 @@ export function stateCategories(): unknown {
 
 export function affectsStateCategories(e: vscode.ConfigurationChangeEvent): boolean {
   return e.affectsConfiguration(`${SECTION}.states.categories`);
-}
-
-export function boardVisibilityCheck(): boolean {
-  return config().get<boolean>("myWork.boardVisibilityCheck") ?? true;
 }
 
 /** 006 T012: the fast and slow refresh intervals, checked by `refreshIntervals`. */

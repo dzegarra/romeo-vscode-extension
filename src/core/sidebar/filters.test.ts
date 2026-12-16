@@ -97,7 +97,7 @@ describe("applyFilters: the values present (FR-002, FR-020)", () => {
   it("States come in workflow order (category, then process order), each with its category", () => {
     const r = applyFilters(input("scrum"));
     expect(r.panel.groups.state.map((v) => [v.value, v.category, v.count])).toEqual([
-      ["New", "Proposed", 3],
+      ["New", "Proposed", 2],
       ["Committed", "InProgress", 2],
       ["Done", "Completed", 1],
     ]);
@@ -379,16 +379,14 @@ describe("applyFilters: priority (only with the setting)", () => {
       ["1", 1],
       ["2", 2],
       ["High", 1],
-      ["none", 2],
+      ["none", 1],
     ]);
   });
 
   it("hiding a value, and none", () => {
     const f = (v: string) => hide({ hiddenPriorities: [v] });
     const field = "Example.Priority";
-    expect(passing("scrum", { list, priorityField: field, filters: f("2") })).toEqual([
-      28, 31, 33, 48,
-    ]);
+    expect(passing("scrum", { list, priorityField: field, filters: f("2") })).toEqual([28, 31, 33]);
     expect(passing("scrum", { list, priorityField: field, filters: f("none") })).toEqual([
       24, 28, 32, 33,
     ]);

@@ -210,7 +210,7 @@
    "id": "inProgress",
    "title": "PLANNED",
    "folded": false,
-   "summary": "5 items",
+   "summary": "4 items",
    "rows": [
     {
      "id": "24",
@@ -503,46 +503,6 @@
        }
       },
       "title": "Wrong card brand icon",
-      "state": "New",
-      "abbrev": "Bug",
-      "sprintName": "Sprint 2",
-      "hover": {
-       "assignee": {
-        "name": "User 1",
-        "personKey": "user.subject-1"
-       },
-       "track": {
-        "prs": [],
-        "open": 0,
-        "merged": 0,
-        "more": 0
-       },
-       "sprint": "Sprint 2"
-      }
-     },
-     "spans": [],
-     "marks": [],
-     "expandable": false
-    },
-    {
-     "id": "48",
-     "kind": "item",
-     "label": {
-      "ref": {
-       "kind": "item",
-       "id": 48,
-       "type": {
-        "name": "Bug",
-        "color": "#CC293D",
-        "icon": "icon_insect"
-       },
-       "state": {
-        "name": "New",
-        "category": "Proposed",
-        "color": "#b2b2b2"
-       }
-      },
-      "title": "Team B: misplaced bug (area B, team A sprint)",
       "state": "New",
       "abbrev": "Bug",
       "sprintName": "Sprint 2",

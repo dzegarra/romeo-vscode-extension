@@ -56,7 +56,7 @@ Right-click a card, a task, a branch or a pull request for the actions that appl
 
 By default, **Link branch to a task…** links only the task. To also link the task's parent, turn on `romeo-azdo.branches.alsoLinkToParent`.
 
-Items under "Other items" belong to a sprint that none of your teams' boards shows. A mark such as "On no sprint board" says which team did not select the sprint. Turn this check off with `romeo-azdo.myWork.boardVisibilityCheck`.
+A sprint lists only the items its sprint board shows: those whose area belongs to one of the teams that have it as current sprint. An item assigned to you in a release that a Kanban team uses as its iteration, but in another team's area, is not listed until it is planned in a sprint.
 
 ## Follow pull requests on the PRs tab
 
