@@ -44,7 +44,8 @@ body {
 .gl-status {
   margin: 0;
   /* Reserved width: "Copied <name>" must not resize the search box. */
-  flex: 0 0 28ch;
+  flex: 0 1 28ch;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -67,8 +68,7 @@ body {
   font-weight: 600;
   padding: var(--space-1) 0;
 }
-.gl-toggle:focus-visible,
-.gl-link:focus-visible {
+.gl-toggle:focus-visible {
   outline: var(--ring-width) solid var(--ring);
   outline-offset: 2px;
 }
@@ -79,34 +79,8 @@ body {
 .gl-error {
   color: var(--danger);
 }
-.gl-link {
-  all: unset;
-  cursor: pointer;
-  color: var(--link);
-}
 
-/* Fields (030/US1): the type picker and a plain table. */
-.gl-pick {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-2) 0;
-  color: var(--fg-muted);
-}
-.gl-pick select {
-  min-width: 24ch;
-  font: inherit;
-  color: var(--fg);
-  background: var(--raised);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
-  padding: var(--space-1) var(--space-2);
-}
-.gl-pick select:focus-visible,
-.gl-ref:focus-visible {
-  outline: var(--ring-width) solid var(--ring);
-  outline-offset: 2px;
-}
+/* Work item type blocks (053): plain tables. */
 .gl-table {
   width: 100%;
   border-collapse: collapse;
@@ -118,13 +92,7 @@ body {
   table-layout: fixed;
 }
 .gl-fields thead th:nth-child(1) {
-  width: 30%;
-}
-.gl-fields thead th:nth-child(2) {
-  width: 42%;
-}
-.gl-fields thead th:nth-child(3) {
-  width: 16%;
+  width: 40%;
 }
 .gl-fields td {
   overflow-wrap: anywhere;
@@ -144,11 +112,14 @@ body {
   background: var(--sunken);
   font-weight: 600;
 }
-.gl-ref {
+.gl-code {
   font-family: var(--font-mono);
-  cursor: pointer;
-  color: var(--link);
-  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+.gl-copyable {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 .gl-sr {
   position: absolute;
@@ -160,7 +131,7 @@ body {
 
 /* Storybook only: the editor panel's frame (600 px, plan Decisions). */
 .gl-story-frame {
-  width: 600px;
+  width: 700px;
   max-width: 100%;
   min-height: 420px;
   border: 1px solid var(--hairline);
@@ -181,28 +152,59 @@ body {
   margin: 0;
   padding: 0;
 }
+.gl-level {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+
 .gl-subheading {
   margin: var(--space-3) 0 var(--space-1);
   font-size: var(--text-body-size);
   line-height: var(--text-body-line);
   font-weight: 600;
 }
-/* A board under its team: one level below the team heading. */
-h4.gl-subheading {
-  margin-top: var(--space-2);
-  font-weight: 400;
-  color: var(--fg-muted);
+/* Blocks, Tags and Teams (053). */
+.gl-titles {
+  flex: 0 1 auto;
+  min-width: 0;
 }
-
-/* Tags and unfolded values (030/US4). */
-.gl-chips {
+.gl-process {
+  margin: 0;
+  color: var(--fg-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gl-block {
+  border-top: 1px solid var(--hairline);
+  padding: var(--space-1) 0;
+}
+.gl-block:first-child {
+  border-top: none;
+}
+.gl-block-head {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  gap: var(--space-2);
+}
+.gl-block-body {
+  padding-left: var(--space-4);
+}
+.gl-states thead th:nth-child(1) {
+  width: 40%;
+}
+.gl-category {
+  vertical-align: top;
+  font-weight: 400;
+}
+.gl-lines {
   list-style: none;
   margin: var(--space-1) 0;
   padding: 0;
 }
-.gl-unfold {
-  margin-left: var(--space-2);
+.gl-actions {
+  margin: var(--space-1) 0;
 }

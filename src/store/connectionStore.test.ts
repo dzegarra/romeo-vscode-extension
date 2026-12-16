@@ -62,6 +62,18 @@ describe("connection store (001)", () => {
     });
   });
 
+  it("keeps the process name when the project answers with one (API-ORG-2)", async () => {
+    const named = {
+      ...PROJECT,
+      capabilities: {
+        processTemplate: { ...PROJECT.capabilities.processTemplate, templateName: "Agile" },
+      },
+    };
+    const { s } = store([{ body: ME }, { body: named }]);
+    const state = await s.refresh();
+    expect(state.kind === "ready" && state.connection.templateName).toBe("Agile");
+  });
+
   it("Me carries subjectDescriptor when it is a person key, and none otherwise", async () => {
     for (const [sd, expected] of [
       ["aad.OTk4_-x", { subjectDescriptor: "aad.OTk4_-x" }],

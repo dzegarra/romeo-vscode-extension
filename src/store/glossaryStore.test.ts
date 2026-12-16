@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { GlossaryStore, type GlossaryDeps } from "./glossaryStore";
 import type { Connection } from "./connectionStore";
+import { processModelOf, teamBacklogOf } from "../../test/support/processFixtures";
 
 const conn = (project: string): Connection => ({
   org: "o",
@@ -29,7 +30,6 @@ describe("GlossaryStore skeleton", () => {
       project: "P",
       types: { state: "loading" },
       fields: {},
-      boards: { state: "loading" },
       tags: { state: "loading" },
       teams: { state: "loading" },
     });
@@ -107,17 +107,18 @@ describe("GlossaryStore fields (030 T006)", () => {
     return { store, calls };
   }
 
-  it("reads the first type once, then another on pick, with one project-fields read", async () => {
+  it("reads a type on loadType, once each, with one project-fields read", async () => {
     const { store, calls } = make();
     store.model();
     await tick();
-    expect(store.model()?.chosen).toBe("Bug");
+    expect(store.model()?.fields).toEqual({});
+    store.loadType("Bug");
+    await tick();
     expect(store.model()?.fields["Bug"]?.state).toBe("ready");
-    store.pickType("Task");
+    store.loadType("Task");
     await tick();
-    store.pickType("Bug");
+    store.loadType("Bug");
     await tick();
-    expect(store.model()?.chosen).toBe("Bug");
     expect(store.model()?.fields["Task"]?.state).toBe("ready");
     expect(calls).toEqual({ pf: 1, tf: 2, form: 2 });
   });
@@ -126,7 +127,8 @@ describe("GlossaryStore fields (030 T006)", () => {
     const { store } = make("Task");
     store.model();
     await tick();
-    store.pickType("Task");
+    store.loadType("Task");
+    store.loadType("Bug");
     await tick();
     expect(store.model()?.fields["Task"]).toEqual({ state: "error" });
     expect(store.model()?.fields["Bug"]?.state).toBe("ready");
@@ -163,7 +165,7 @@ describe("GlossaryStore loadAllTypes (030 T011)", () => {
     store.model();
     await tick();
     await tick();
-    expect(read).toEqual(["A"]);
+    expect(read).toEqual([]);
     await store.loadAllTypes();
     expect(peak).toBeLessThanOrEqual(4);
     expect(peak).toBeGreaterThan(1);
@@ -174,123 +176,40 @@ describe("GlossaryStore loadAllTypes (030 T011)", () => {
   });
 });
 
-describe("GlossaryStore boards (030 T009)", () => {
-  const level = (name: string, hidden = false) => ({
-    id: name,
-    name,
-    rank: 0,
-    kind: "requirement",
-    types: [],
-    hidden,
-  });
-  const backlog = {
-    levels: [level("Stories"), level("Epics", true)],
-    bugTypes: [],
-    otherTypes: [],
-  } as never;
-  const process = {
-    types: [{ name: "Bug", states: [], disabled: false }],
-    bugTypes: [],
-    hiddenTypes: [],
-  } as never;
+describe("GlossaryStore teams", () => {
   const tick = () => new Promise((r) => setTimeout(r, 0));
-  const cols = [
-    { name: "New", columnType: "incoming", isSplit: false, stateMappings: { Bug: "New" } },
-  ];
-
-  function make(teams: { id: string; name: string; backlog?: never }[], failBoard = false) {
-    const calls = { boards: 0, board: 0, teams: 0 };
-    const store = new GlossaryStore({
+  const make = (teams: () => Promise<string[]>) =>
+    new GlossaryStore({
       connection: () => conn("P"),
       projectFields: async () => [],
       typeForm: async () => undefined,
       typeFields: async () => [],
-      processModel: async () => process,
-      teams: async () => {
-        calls.teams++;
-        return teams;
-      },
-      boards: async () => {
-        calls.boards++;
-        return [
-          { id: "b1", name: "Stories" },
-          { id: "b2", name: "Epics" },
-        ];
-      },
-      board: async () => {
-        calls.board++;
-        if (failBoard) throw new Error("400");
-        return cols;
-      },
+      teams,
     });
-    return { store, calls };
-  }
 
-  it("says noTeams without chosen teams", async () => {
-    const { store } = make([]);
-    store.model();
+  it("lists every team the reader answers, set up or not (053/FR-007)", async () => {
+    const all = ["My Team", "Past Team", "Future Team", "Gap Team"];
+    const a = make(async () => all);
+    a.model();
     await tick();
-    expect(store.model()?.boards).toEqual({ state: "noTeams" });
-    expect(store.model()?.teams).toEqual({ state: "noTeams" });
+    expect(a.model()?.teams).toEqual({ state: "ready", items: all });
   });
 
-  it("lists the chosen teams' names", async () => {
-    const { store } = make([
-      { id: "t1", name: "Alpha" },
-      { id: "t2", name: "Beta" },
-    ]);
-    store.model();
+  it("lists the teams' names, empty when there are none, error on a failure", async () => {
+    const a = make(async () => ["Alpha", "Beta"]);
+    a.model();
     await tick();
-    expect(store.model()?.teams).toEqual({ state: "ready", items: ["Alpha", "Beta"] });
-  });
-
-  it("reads the visible levels only and builds the blocks", async () => {
-    const { store, calls } = make([{ id: "t1", name: "Alpha", backlog }]);
-    store.model();
+    expect(a.model()?.teams).toEqual({ state: "ready", items: ["Alpha", "Beta"] });
+    const b = make(async () => []);
+    b.model();
     await tick();
-    expect(calls).toMatchObject({ boards: 1, board: 1 });
-    expect(store.model()?.boards).toEqual({
-      state: "ready",
-      items: [
-        {
-          team: "Alpha",
-          board: "Stories",
-          columns: [{ name: "New", kind: "incoming", split: false, states: { Bug: "New" } }],
-        },
-      ],
+    expect(b.model()?.teams).toEqual({ state: "ready", items: [] });
+    const c = make(async () => {
+      throw new Error("500");
     });
-  });
-
-  it("shows a failed board as an error block, and a team without backlog as failed", async () => {
-    const { store } = make(
-      [
-        { id: "t1", name: "Alpha", backlog },
-        { id: "t2", name: "Beta" },
-      ],
-      true,
-    );
-    store.model();
+    c.model();
     await tick();
-    expect(store.model()?.boards).toEqual({
-      state: "ready",
-      items: [
-        { team: "Alpha", board: "Stories", error: true },
-        { team: "Beta", board: "", error: true },
-      ],
-    });
-  });
-
-  it("costs no request on a warm second open", async () => {
-    const { store, calls } = make([{ id: "t1", name: "Alpha", backlog }]);
-    store.model();
-    await tick();
-    const before = { ...calls };
-    store.projectChanged();
-    store.model();
-    await tick();
-    expect(calls.boards).toBe(before.boards);
-    expect(calls.board).toBe(before.board);
-    expect(store.model()?.boards.state).toBe("ready");
+    expect(c.model()?.teams).toEqual({ state: "error" });
   });
 });
 
@@ -337,5 +256,84 @@ describe("GlossaryStore tags (030 T012)", () => {
     c.store.model();
     await tick();
     expect(c.tags).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("GlossaryStore process header (053/FR-002, FR-010)", () => {
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const named = (
+    list: () => Promise<{ typeId: string; name: string; parentProcessTypeId?: string }[]>,
+  ) => {
+    let reads = 0;
+    const store = new GlossaryStore({
+      connection: () => ({ ...conn("P"), templateName: "Agile Custom", templateTypeId: "c" }),
+      projectFields: async () => [],
+      typeForm: async () => undefined,
+      typeFields: async () => [],
+      processList: async () => {
+        reads++;
+        return list();
+      },
+    });
+    return { store, reads: () => reads };
+  };
+
+  it("names the parent of an inherited process, one read of the list", async () => {
+    const { store, reads } = named(async () => [
+      { typeId: "a", name: "Agile", parentProcessTypeId: "0" },
+      { typeId: "c", name: "Agile Custom", parentProcessTypeId: "a" },
+    ]);
+    store.model();
+    await tick();
+    expect(store.model()?.process).toEqual({ name: "Agile Custom", parent: "Agile" });
+    expect(reads()).toBe(1);
+  });
+
+  it("keeps the name alone when the list fails", async () => {
+    const { store } = named(async () => {
+      throw new Error("500");
+    });
+    store.model();
+    await tick();
+    expect(store.model()?.process).toEqual({ name: "Agile Custom" });
+  });
+
+  it("has no process without a name", async () => {
+    const { store } = setup();
+    store.model();
+    await tick();
+    expect(store.model()?.process).toBeUndefined();
+  });
+});
+
+describe("GlossaryStore backlog levels (053/FR-003)", () => {
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const process = processModelOf("agile-custom");
+  const mk = (backlog: GlossaryDeps["backlog"]) =>
+    new GlossaryStore({
+      connection: () => conn("P"),
+      projectFields: async () => [],
+      typeForm: async () => undefined,
+      typeFields: async () => [],
+      processModel: async () => process,
+      backlog,
+    });
+
+  it("groups the types by the default team's levels", async () => {
+    const store = mk(async () => teamBacklogOf("agile-custom"));
+    store.model();
+    await tick();
+    expect(store.model()?.groups?.map((g) => g.name)).toContain("Work items");
+  });
+
+  it("a backlog that cannot be read leaves one group without headings", async () => {
+    const store = mk(async () => {
+      throw new Error("x");
+    });
+    store.model();
+    await tick();
+    const groups = store.model()?.groups;
+    expect(groups).toHaveLength(1);
+    expect(groups?.[0]?.name).toBeUndefined();
   });
 });

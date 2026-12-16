@@ -12,8 +12,7 @@
 //   npm run record-fixtures -- --layouts         (only test/fixtures/<project>/type-layout/: the
 //                                                 form layout of the requirement type)
 //   npm run record-fixtures -- --glossary        (only test/fixtures/<project>/glossary/: field
-//                                                 allowed values, boards of the default team, a
-//                                                 failing board, project tags; spec 030)
+//                                                 allowed values, project tags; spec 030)
 //
 //   npm run record-fixtures -- --out <dir>        (write there instead of test/fixtures, e.g. a dry run)
 //
@@ -528,7 +527,6 @@ async function recordGlossaryOnly() {
   for (const p of targets) {
     console.log(`- ${p.name}`);
     const P = `/${enc(p.name)}`;
-    const project = await get(`/_apis/projects/${enc(p.name)}`);
     const dir = `${p.slug}/glossary`;
     // Allowed values: the answer is cut to a few fields to stay small (shape unchanged).
     const types =
@@ -545,25 +543,6 @@ async function recordGlossaryOnly() {
       }
     }
     files.set(`${dir}/tags.json`, await get(`${P}/_apis/wit/tags`));
-    const teams = (await get(`/_apis/projects/${enc(p.name)}/teams?$top=200`)).value ?? [];
-    for (const team of teams) {
-      const isDefault = team.id === project.defaultTeam?.id;
-      const T = `${P}/${enc(team.name)}`;
-      const boards = await get(`${T}/_apis/work/boards`);
-      const tslug = slugify(team.name);
-      if (boards.$status) {
-        files.set(`${dir}/boards-${tslug}-error.json`, boards); // e.g. TF400499, API-PROCX-26
-        continue;
-      }
-      if (!isDefault) continue;
-      files.set(`${dir}/boards-${tslug}.json`, boards);
-      for (const b of boards.value ?? []) {
-        files.set(
-          `${dir}/board-${tslug}-${slugify(b.name)}.json`,
-          await get(`${T}/_apis/work/boards/${b.id}`),
-        );
-      }
-    }
   }
   const anonymize = anonymizeWith([connection, ...files.values()]);
   for (const [rel, value] of files) {

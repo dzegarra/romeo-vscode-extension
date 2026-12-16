@@ -1,5 +1,6 @@
 import type { Gateway } from "../gateway";
 import type { TypeRule } from "../../core/details/inputs";
+import type { ProcessEntry } from "../../core/glossary/process";
 import type { ListAnswer, ProcessWorkItemType, TypeState } from "../../core/answers";
 
 const enc = encodeURIComponent;
@@ -18,6 +19,23 @@ export async function processTypes(
     apiVersion: "7.1",
   });
   return a.value;
+}
+
+/** The organization's process list (API-PROCX-1), for the parent of an inherited process. */
+export async function processes(gateway: Gateway, org: string): Promise<ProcessEntry[]> {
+  const a = await gateway.json<
+    ListAnswer<{ typeId: string; name: string; parentProcessTypeId?: string | null }>
+  >({
+    org,
+    method: "GET",
+    path: "/_apis/work/processes",
+    apiVersion: "7.1",
+  });
+  return a.value.map((p) => ({
+    typeId: p.typeId,
+    name: p.name,
+    ...(p.parentProcessTypeId ? { parentProcessTypeId: p.parentProcessTypeId } : {}),
+  }));
 }
 
 /** States of one type from the project API (API-PROC-8): the fallback source. */

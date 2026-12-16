@@ -29,6 +29,10 @@ export interface Connection {
   projectId: string;
   /** The process of the project (`capabilities.processTemplate.templateTypeId`), for 002. */
   templateTypeId: string;
+  /** The process name (`capabilities.processTemplate.templateName`, API-ORG-2), for the Glossary header. */
+  templateName?: string;
+  /** The project's default team (API-ORG-2): its backlog configuration names the levels in the Glossary. */
+  defaultTeam?: { id: string; name: string };
   source: "settings" | "remote";
   auth: "microsoft" | "pat";
 }
@@ -130,6 +134,10 @@ export class ConnectionStore {
           project: p.name,
           projectId: p.id,
           templateTypeId: p.capabilities?.processTemplate?.templateTypeId ?? "",
+          ...(p.capabilities?.processTemplate?.templateName
+            ? { templateName: p.capabilities.processTemplate.templateName }
+            : {}),
+          ...(p.defaultTeam ? { defaultTeam: p.defaultTeam } : {}),
           source,
           auth: usesPat ? "pat" : "microsoft",
         },

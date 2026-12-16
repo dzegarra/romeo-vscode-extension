@@ -13,10 +13,10 @@ Settings that name a work item field take its **reference name**, such as `Micro
 To find one:
 
 1. Run **Romeo: Open glossary** from the Command Palette, or choose **Open glossary** in the **…** menu of the Romeo sidebar.
-2. Open **Fields** and pick the work item type. Or type the label you know ("Integrated in Build") in the search box.
-3. The **Label** column shows the name on the form, the **Reference name** column the value to use in settings. Click the reference name to copy it.
+2. Open **Work item types** and unfold the work item type. Or type the label you know ("Integrated in Build") in the search box.
+3. In the **Fields** table, the **Label** column shows the name on the form, the **Reference name** column the value to use in settings. Click the copy button next to the reference name.
 
-The glossary also lists the exact names of your project's types, states, tags and board columns. Romeo's messages and alerts name fields by their label.
+The glossary also lists the process, the exact names of your project's work item types, their states with their state categories, its tags and all its teams. Romeo's messages and alerts name fields by their label.
 
 ## Connection
 
@@ -242,7 +242,7 @@ See [Fill field values](fill-field-values.md) for each source, the placeholders 
 
 ### Examples of the settings that take a list or an object
 
-Generic values to copy and adapt. Names of types, states and tags must be the ones of your project, and fields are named by their reference names. **Romeo: Open glossary** lists them all; click a name to copy it. See [Find reference names](#find-reference-names).
+Generic values to copy and adapt. Names of types, states and tags must be the ones of your project, and fields are named by their reference names. **Romeo: Open glossary** lists them all; use the copy button next to a name. See [Find reference names](#find-reference-names).
 
 ```json
 {

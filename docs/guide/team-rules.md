@@ -84,7 +84,7 @@ A pull request that changes no file matching `paths` and has no `skipLabel` labe
 }
 ```
 
-Names such as `Bug`, `Active`, field reference names and tags must be the ones of your project. `referenceNames` takes reference names such as `Microsoft.VSTS.TCM.ReproSteps`, not form labels: see [Find reference names](settings.md#find-reference-names). A regular expression that is not valid turns its rule off, and Romeo logs it once. **Romeo: Open glossary** lists the exact type, state, field and board-column names of your project; click a name to copy it.
+Names such as `Bug`, `Active`, field reference names and tags must be the ones of your project. `referenceNames` takes reference names such as `Microsoft.VSTS.TCM.ReproSteps`, not form labels: see [Find reference names](settings.md#find-reference-names). A regular expression that is not valid turns its rule off, and Romeo logs it once. **Romeo: Open glossary** lists the exact work item type, state, state category, field, tag and team names of your project; use the copy button next to a name.
 
 ## Related guides
 

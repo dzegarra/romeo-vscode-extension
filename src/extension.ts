@@ -60,10 +60,8 @@ import { personOf, readDescendants, readHeads } from "./azdo/assignReads";
 import { teamBadge } from "./core/actions/assignChoices";
 import { AvatarIcons } from "./vscode/avatarIcons";
 import { project as readProject } from "./azdo/endpoints/core";
-import { typeRules as readTypeRules } from "./azdo/endpoints/process";
+import { processes as readProcessList, typeRules as readTypeRules } from "./azdo/endpoints/process";
 import {
-  board as readBoard,
-  boards as readBoards,
   cardSettings as readCardSettings,
   teamCapacity,
   teamDaysOff,
@@ -2407,28 +2405,24 @@ export function activate(context: vscode.ExtensionContext): void {
       const c = connection.ready?.connection;
       if (!c) return [];
       const key = { org, project, projectId: project === c.project ? c.projectId : "" };
-      const refs = await teams.followedTeams(key, followedTeams(org, project));
-      const mine = new Set((await teams.myTeams(key)).map((t) => t.id));
-      return Promise.all(
-        refs.map(async (ref) => {
-          const loaded = await teams.team(key, ref, mine.has(ref.id));
-          const backlog = await processes.teamBacklog(
-            { org, project, templateTypeId: c.templateTypeId },
-            ref.name,
-            loaded.settings,
-          );
-          return { id: ref.id, name: ref.name, ...(backlog ? { backlog } : {}) };
-        }),
-      );
+      return (await teams.allTeams(key)).map((t) => t.name);
     },
-    boards: (org, project, team) =>
-      withFeature("glossary", () => readBoards(gateway, org, project, team)),
-    board: (org, project, team, id) =>
-      withFeature("glossary", () => readBoard(gateway, org, project, team, id)),
     tags: (org, project) => withFeature("glossary", () => readProjectTags(gateway, org, project)),
+    processList: (org) => withFeature("glossary", () => readProcessList(gateway, org)),
     projectFields: readDetailsProjectFields,
     typeForm: readDetailsTypeForm,
     typeFields: readDetailsTypeFields,
+    backlog: async (org, project) => {
+      const c = connection.ready?.connection;
+      if (!c?.defaultTeam) return undefined;
+      const key = { org, project, projectId: c.projectId };
+      const loaded = await teams.team(key, c.defaultTeam, false);
+      return processes.teamBacklog(
+        { org, project, templateTypeId: c.templateTypeId },
+        c.defaultTeam.name,
+        loaded.settings,
+      );
+    },
     processModel: async (org, project) => {
       const c = connection.ready?.connection;
       if (!c) return undefined;
@@ -2448,13 +2442,11 @@ export function activate(context: vscode.ExtensionContext): void {
     clipboard: vscode.env.clipboard,
     onMessage: (m) => {
       if (m.type === "refresh") glossaryStore.refresh();
-      else if (m.type === "pickType") glossaryStore.pickType(m.name);
+      else if (m.type === "loadType") glossaryStore.loadType(m.name);
       else if (m.type === "loadAllTypes") void glossaryStore.loadAllTypes();
       else if (m.type === "signIn") void vscode.commands.executeCommand("romeo-azdo.signIn");
       else if (m.type === "chooseProject")
         void vscode.commands.executeCommand("romeo-azdo.chooseProject");
-      else if (m.type === "chooseTeams")
-        void vscode.commands.executeCommand("romeo-azdo.chooseTeams");
     },
   });
   context.subscriptions.push(

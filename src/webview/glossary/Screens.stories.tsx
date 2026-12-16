@@ -2,22 +2,31 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import "./page.css";
 import { App } from "./App.tsx";
-import type { BoardColumn, GlossaryHostMessage } from "../glossaryProtocol.ts";
+import type { GlossaryHostMessage } from "../glossaryProtocol.ts";
 
 // Screens: the real Glossary page (App) fed the host's messages. What is drawn here is what ships.
 
-function installApi(): void {
+function installApi(open: string[]): void {
   const g = globalThis as { acquireVsCodeApi?: () => unknown; __vscodeApi?: unknown };
   g.acquireVsCodeApi = () => ({
     postMessage: () => undefined,
-    getState: () => undefined,
+    getState: () => ({ open }),
     setState: <T,>(s: T): T => s,
   });
   delete g.__vscodeApi;
 }
 
-function Screen({ messages, query }: { messages: GlossaryHostMessage[]; query?: string }) {
-  useState(installApi);
+/** `open`: the work item type blocks unfolded at the start (the page's saved fold state). */
+function Screen({
+  messages,
+  query,
+  open = [],
+}: {
+  messages: GlossaryHostMessage[];
+  query?: string;
+  open?: string[];
+}) {
+  useState(() => installApi(open));
   useEffect(() => {
     for (const data of messages) window.dispatchEvent(new MessageEvent("message", { data }));
   }, [messages]);
@@ -45,7 +54,6 @@ const LOADING: GlossaryHostMessage[] = [
       project: "My Agile Project",
       types: { state: "loading" },
       fields: {},
-      boards: { state: "loading" },
       tags: { state: "loading" },
       teams: { state: "loading" },
     },
@@ -58,88 +66,36 @@ export const NoProject: Story = {
   args: { messages: [{ type: "connection", signedIn: true }] },
 };
 
-const TYPES = ["Bug", "Task", "Epic"].map((name) => ({
-  name,
-  hidden: false,
-  disabled: false,
-  states: [],
-}));
-const FIELDS = {
-  state: "ready" as const,
-  items: [
-    {
-      label: "ID",
-      referenceName: "System.Id",
-      kind: "integer",
-      picklist: false,
-      required: false,
-      group: "Header",
-    },
-    {
-      label: "Title",
-      referenceName: "System.Title",
-      kind: "string",
-      picklist: false,
-      required: true,
-      group: "Header",
-    },
-    {
-      label: "Priority",
-      referenceName: "Microsoft.VSTS.Common.Priority",
-      kind: "integer",
-      picklist: true,
-      required: false,
-      group: "Planning",
-    },
-    {
-      label: "Tags",
-      referenceName: "System.Tags",
-      kind: "plainText",
-      picklist: false,
-      required: false,
-    },
-  ],
-};
-const READY = {
-  project: "My Agile Project",
-  chosen: "Bug",
-  types: { state: "ready" as const, items: TYPES },
-  boards: { state: "loading" as const },
-  tags: { state: "loading" as const },
-  teams: { state: "loading" as const },
-};
-
-export const FieldsLoaded: Story = {
-  args: {
-    messages: [
-      { type: "connection", signedIn: true, project: "My Agile Project" },
-      { type: "model", seq: 0, model: { ...READY, fields: { Bug: FIELDS } } },
-      { type: "copied", text: "System.Title" },
-    ],
-  },
-};
-
-export const FieldsError: Story = {
-  args: {
-    messages: [
-      { type: "connection", signedIn: true, project: "My Agile Project" },
-      { type: "model", seq: 0, model: { ...READY, fields: { Bug: { state: "error" } } } },
-    ],
-  },
-};
-
 const TYPES_FULL = [
   {
     name: "Bug",
     referenceName: "Microsoft.VSTS.WorkItemTypes.Bug",
     color: "#cc293d",
     icon: "icon_insect",
-    level: "Bugs",
     hidden: false,
     disabled: false,
     states: [
       { name: "New", category: "Proposed" as const, color: "#b2b2b2" },
+      { name: "Approved", category: "Proposed" as const, color: "#b2b2b2" },
       { name: "Active", category: "InProgress" as const, color: "#007acc" },
+      {
+        name: "Ready",
+        category: "Completed" as const,
+        color: "#339933",
+        categoryOverridden: true as const,
+      },
+      { name: "Closed", category: "Completed" as const, color: "#339933" },
+    ],
+  },
+  {
+    name: "Task",
+    referenceName: "Microsoft.VSTS.WorkItemTypes.Task",
+    color: "#f2cb1d",
+    icon: "icon_clipboard",
+    hidden: false,
+    disabled: false,
+    states: [
+      { name: "New", category: "Proposed" as const, color: "#b2b2b2" },
       { name: "Closed", category: "Completed" as const, color: "#339933" },
     ],
   },
@@ -153,86 +109,87 @@ const TYPES_FULL = [
     states: [{ name: "Design", category: "Proposed" as const, color: "#b2b2b2" }],
   },
 ];
-const COLUMNS: BoardColumn[] = [
-  { name: "New", kind: "incoming", split: false, states: { Bug: "New" } },
-  {
-    name: "Code review",
-    kind: "inProgress",
-    split: true,
-    states: { Bug: "Active", Task: "Active" },
-  },
-  { name: "Done", kind: "outgoing", split: false, states: { Bug: "Closed" } },
-];
-const BOARDS_MODEL = {
-  ...READY,
+const FIELDS = {
+  state: "ready" as const,
+  items: [
+    { label: "ID", referenceName: "System.Id", kind: "integer", picklist: false, required: false },
+    {
+      label: "Title",
+      referenceName: "System.Title",
+      kind: "string",
+      picklist: false,
+      required: true,
+    },
+    {
+      label: "Repro Steps",
+      referenceName: "Microsoft.VSTS.TCM.ReproSteps",
+      kind: "html",
+      picklist: false,
+      required: false,
+    },
+  ],
+};
+const READY = {
+  project: "My Agile Project",
   types: { state: "ready" as const, items: TYPES_FULL },
-  fields: { Bug: FIELDS },
+  tags: { state: "ready" as const, items: ["repro", "high-priority", "ux", "needs-review"] },
+  teams: { state: "ready" as const, items: ["Mobile Apps", "Checkout Team", "Past Team"] },
+};
+const CONNECTED: GlossaryHostMessage = {
+  type: "connection",
+  signedIn: true,
+  project: "My Agile Project",
 };
 
-export const TypesAndBoards: Story = {
+export const Loaded: Story = {
   args: {
+    open: ["Bug"],
     messages: [
-      { type: "connection", signedIn: true, project: "My Agile Project" },
+      CONNECTED,
       {
         type: "model",
         seq: 0,
-        model: {
-          ...BOARDS_MODEL,
-          boards: {
-            state: "ready",
-            items: [
-              { team: "Alpha", board: "Stories", columns: COLUMNS },
-              { team: "Alpha", board: "Epics", columns: COLUMNS.slice(0, 2) },
-              { team: "Beta", board: "Stories", columns: COLUMNS },
-            ],
-          },
-        },
+        model: { ...READY, process: { name: "Agile" }, fields: { Bug: FIELDS } },
+      },
+      { type: "copied", text: "InProgress" },
+    ],
+  },
+};
+
+export const InheritedProcess: Story = {
+  args: {
+    messages: [
+      CONNECTED,
+      {
+        type: "model",
+        seq: 0,
+        model: { ...READY, process: { name: "Agile Custom", parent: "Agile" }, fields: {} },
       },
     ],
   },
 };
 
-export const BoardsTeamInError: Story = {
+export const BlockLoading: Story = {
   args: {
+    open: ["Bug"],
     messages: [
-      { type: "connection", signedIn: true, project: "My Agile Project" },
+      CONNECTED,
       {
         type: "model",
         seq: 0,
-        model: {
-          ...BOARDS_MODEL,
-          boards: {
-            state: "ready",
-            items: [
-              { team: "Alpha", board: "Stories", columns: COLUMNS },
-              { team: "Beta", board: "", error: true },
-            ],
-          },
-        },
+        model: { ...READY, fields: { Bug: { state: "loading" } } },
       },
     ],
   },
 };
 
-export const BoardsNoTeams: Story = {
+export const FieldsError: Story = {
   args: {
+    open: ["Bug"],
     messages: [
-      { type: "connection", signedIn: true, project: "My Agile Project" },
-      { type: "model", seq: 0, model: { ...BOARDS_MODEL, boards: { state: "noTeams" } } },
+      CONNECTED,
+      { type: "model", seq: 0, model: { ...READY, fields: { Bug: { state: "error" } } } },
     ],
-  },
-};
-
-const SEARCH_MODEL = {
-  ...BOARDS_MODEL,
-  fields: {
-    Bug: FIELDS,
-    Task: { state: "ready" as const, items: FIELDS.items.slice(0, 2) },
-    Epic: { state: "loading" as const },
-  },
-  boards: {
-    state: "ready" as const,
-    items: [{ team: "Alpha", board: "Stories", columns: COLUMNS }],
   },
 };
 
@@ -240,62 +197,44 @@ export const SearchNoMatch: Story = {
   args: {
     query: "zzzz",
     messages: [
-      { type: "connection", signedIn: true, project: "My Agile Project" },
-      { type: "model", seq: 0, model: { ...SEARCH_MODEL, fields: { Bug: FIELDS, Task: FIELDS } } },
+      CONNECTED,
+      {
+        type: "model",
+        seq: 0,
+        model: { ...READY, fields: { Bug: FIELDS, Task: FIELDS, "Test Case": FIELDS } },
+      },
     ],
   },
 };
 
-export const SearchMatchingAColumn: Story = {
+export const BacklogLevels: Story = {
   args: {
-    query: "code review",
+    open: ["Bug"],
     messages: [
-      { type: "connection", signedIn: true, project: "My Agile Project" },
-      { type: "model", seq: 0, model: SEARCH_MODEL },
-    ],
-  },
-};
-
-export const TagsAndUnfoldedPicklist: Story = {
-  args: {
-    query: "high",
-    messages: [
-      { type: "connection", signedIn: true, project: "My Agile Project" },
+      CONNECTED,
       {
         type: "model",
         seq: 0,
         model: {
-          ...BOARDS_MODEL,
-          fields: {
-            Bug: {
-              state: "ready",
-              items: [
-                ...FIELDS.items.slice(0, 2),
-                {
-                  label: "Severity",
-                  referenceName: "Microsoft.VSTS.Common.Severity",
-                  kind: "string",
-                  picklist: true,
-                  required: false,
-                  values: ["1 - Critical", "2 - High", "3 - Medium", "4 - Low"],
-                },
-                {
-                  label: "Area",
-                  referenceName: "Custom.Area",
-                  kind: "string",
-                  picklist: true,
-                  required: false,
-                },
-              ],
-            },
-            Task: { state: "loading" },
-            Epic: { state: "loading" },
-          },
-          boards: { state: "noTeams" },
-          tags: { state: "ready", items: ["repro", "high-priority", "ux", "needs-review"] },
-          teams: { state: "ready", items: ["Mobile Apps", "Checkout Team"] },
+          ...READY,
+          process: { name: "Agile Custom", parent: "Agile" },
+          groups: [
+            { name: "Tasks", types: ["Task"], bugs: [] },
+            { name: "Other work item types", types: ["Bug", "Test Case"], bugs: ["Bug"] },
+          ],
+          fields: {},
         },
       },
+    ],
+  },
+};
+
+export const SearchRepro: Story = {
+  args: {
+    query: "repro",
+    messages: [
+      CONNECTED,
+      { type: "model", seq: 0, model: { ...READY, fields: { Bug: FIELDS, Task: FIELDS } } },
     ],
   },
 };

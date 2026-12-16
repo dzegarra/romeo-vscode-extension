@@ -45,6 +45,11 @@ export function visibleStates(type: ProcessWorkItemType): StateInfo[] {
   return out.sort((a, b) => a.order - b.order).map((x) => x.info);
 }
 
+function behaviorOf(t: ProcessWorkItemType): { behavior?: string } {
+  const b = t.behaviors?.find((x) => x.isDefault) ?? t.behaviors?.[0];
+  return b ? { behavior: b.behavior.id } : {};
+}
+
 export interface ProcessSources {
   templateTypeId?: string;
   categories: readonly TypeCategory[];
@@ -63,6 +68,7 @@ export function buildProcessModel(src: ProcessSources): ProcessModel {
       ...(t.color ? { color: t.color } : {}),
       ...(t.icon ? { icon: t.icon } : {}),
       disabled: t.isDisabled === true,
+      ...behaviorOf(t),
       states: visibleStates(t),
     }));
   } else {
