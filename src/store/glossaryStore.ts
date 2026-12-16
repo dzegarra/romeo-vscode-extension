@@ -1,16 +1,10 @@
 import { Emitter } from "../core/emitter";
-import type { BoardBlock, GlossaryModel, GlossaryType } from "../core/glossary/model";
+import type { GlossaryModel, GlossaryType } from "../core/glossary/model";
 import { glossaryFields } from "../core/glossary/fields";
+import { processLabel, type ProcessEntry } from "../core/glossary/process";
 import { glossaryTypes } from "../core/glossary/types";
-import {
-  buildBoardBlocks,
-  failedTeamBlock,
-  type BoardColumnInput,
-  type BoardRead,
-  type BoardRefInput,
-} from "../core/glossary/boards";
-import { sameName } from "../core/process/names";
 import { parseForm } from "../core/details/form";
+import { groupByLevel } from "../core/glossary/levels";
 import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
 import type { ProjectField } from "../azdo/endpoints/wit";
 import { QueryCache } from "./data/queryCache";
@@ -20,7 +14,7 @@ import type { Connection } from "./connectionStore";
 // The Glossary's data (030): the model the page draws, section by section. This is the shell: every
 // section starts `loading`; the sections fill in later tasks. Field lists and forms come through
 // detailsStore's readers (passed in, so the Details panel and the glossary share their cache).
-// Boards and tags are cached with the process-metadata time of 006. Refresh forgets the memory.
+// The process list and tags are cached with the process-metadata time of 006. Refresh forgets the memory.
 
 export interface GlossaryDeps {
   /** The ready connection; undefined: signed out. */
@@ -34,21 +28,15 @@ export interface GlossaryDeps {
   ) => Promise<{ referenceName: string; alwaysRequired: boolean; allowedValues?: string[] }[]>;
   /** The process model of the project (cached by processStore: 0 requests when warm). */
   processModel?: (org: string, project: string) => Promise<ProcessModel | undefined>;
-  /** The chosen teams with their backlog model (cached by teamStore and processStore: 0 requests warm). */
-  teams?: (org: string, project: string) => Promise<GlossaryTeam[]>;
-  /** The team's boards (1 request) and one board's columns (1 request each). */
-  boards?: (org: string, project: string, team: string) => Promise<BoardRefInput[]>;
-  board?: (org: string, project: string, team: string, id: string) => Promise<BoardColumnInput[]>;
+  /** The default team's backlog levels (cached by processStore); a failure leaves the types in one group. */
+  backlog?: (org: string, project: string) => Promise<TeamBacklogModel | undefined>;
+  /** The team names (cached by teamStore: 0 requests warm). */
+  teams?: (org: string, project: string) => Promise<string[]>;
+  /** The organization's process list (1 request, cached), for the parent of an inherited process. */
+  processList?: (org: string) => Promise<ProcessEntry[]>;
   /** The tag names of the project (1 request). */
   tags?: (org: string, project: string) => Promise<string[]>;
   now?: () => number;
-}
-
-export interface GlossaryTeam {
-  id: string;
-  name: string;
-  /** Undefined: the team is not set up (no area). */
-  backlog?: TeamBacklogModel;
 }
 
 /** Types read at the same time by a search (plan "Performance"). */
@@ -59,7 +47,6 @@ export function loadingModel(project: string): GlossaryModel {
     project,
     types: { state: "loading" },
     fields: {},
-    boards: { state: "loading" },
     tags: { state: "loading" },
     teams: { state: "loading" },
   };
@@ -68,13 +55,11 @@ export function loadingModel(project: string): GlossaryModel {
 export class GlossaryStore {
   private current: GlossaryModel | undefined;
   private projectKey: string | undefined;
-  /** The type the Fields section shows; kept for the session (030/US1). */
-  private chosen: string | undefined;
   private loading = new Set<string>();
   private generation = 0;
   private readonly changed = new Emitter<void>();
   readonly onDidChange = this.changed.event;
-  /** Boards and tags of the project, kept for the time of the process metadata. */
+  /** Process list and tags, kept for the time of the process metadata. */
   readonly cache: QueryCache<unknown>;
 
   constructor(private readonly deps: GlossaryDeps) {
@@ -96,14 +81,11 @@ export class GlossaryStore {
     return this.current;
   }
 
-  /** The page picks another type: its rows are read once (cached), the choice is kept. */
-  pickType(name: string): void {
-    this.chosen = name;
+  /** The page unfolds a type: its rows are read once (cached). */
+  loadType(name: string): void {
     const c = this.deps.connection();
     if (!c || !this.current) return;
-    this.current = { ...this.current, chosen: name };
-    this.changed.fire();
-    void this.loadType(c.org, c.project, name, this.generation);
+    void this.readType(c.org, c.project, name, this.generation);
   }
 
   /** The first search: reads the fields and form of every type not read yet, at most 4 at a time. */
@@ -115,7 +97,7 @@ export class GlossaryStore {
     const queue = m.types.items.map((t) => t.name);
     const worker = async (): Promise<void> => {
       for (let n = queue.shift(); n !== undefined; n = queue.shift())
-        await this.loadType(c.org, c.project, n, g);
+        await this.readType(c.org, c.project, n, g);
     };
     await Promise.all(Array.from({ length: Math.min(MAX_PARALLEL, queue.length) }, worker));
   }
@@ -132,7 +114,7 @@ export class GlossaryStore {
 
   private async loadProject(org: string, project: string, g: number): Promise<void> {
     let types: GlossaryType[] | undefined;
-    let teams: GlossaryTeam[] | undefined;
+    let teams: string[] | undefined;
     try {
       teams = (await this.deps.teams?.(org, project)) ?? [];
     } catch {
@@ -140,30 +122,44 @@ export class GlossaryStore {
     }
     try {
       const process = await this.deps.processModel?.(org, project);
-      const firstBacklog = teams?.find((t) => t.backlog)?.backlog;
-      if (process) types = glossaryTypes(process, firstBacklog);
+      if (process) types = glossaryTypes(process);
     } catch {
       types = undefined;
     }
+    let backlog: TeamBacklogModel | undefined;
+    if (types) {
+      try {
+        backlog = await this.deps.backlog?.(org, project);
+      } catch {
+        backlog = undefined;
+      }
+    }
     if (g !== this.generation) return;
-    const first = types?.[0]?.name;
-    const chosen =
-      this.chosen !== undefined && types?.some((t) => t.name === this.chosen) ? this.chosen : first;
+    const groups = types ? groupByLevel(types, backlog) : undefined;
     this.set(g, (m) => ({
       ...m,
+      ...(groups ? { groups } : {}),
       types: types ? { state: "ready", items: types } : { state: "error" },
-      teams: !teams
-        ? { state: "error" }
-        : teams.length === 0
-          ? { state: "noTeams" }
-          : { state: "ready", items: teams.map((t) => t.name) },
-      ...(chosen !== undefined ? { chosen } : {}),
+      teams: teams ? { state: "ready", items: teams } : { state: "error" },
     }));
-    const boards = this.loadBoards(org, project, teams, g);
-    const tags = this.loadTags(org, project, g);
-    if (chosen !== undefined) await this.loadType(org, project, chosen, g);
-    await boards;
-    await tags;
+    await Promise.all([this.loadProcess(org, g), this.loadTags(org, project, g)]);
+  }
+
+  /** The header's process: the project's name, plus its parent when the list answers (FR-010). */
+  private async loadProcess(org: string, g: number): Promise<void> {
+    const c = this.deps.connection();
+    if (!c?.templateName) return;
+    const name = c.templateName;
+    this.set(g, (m) => ({ ...m, process: { name } }));
+    const read = this.deps.processList;
+    if (!read) return;
+    try {
+      const list = await this.cached(org, `processes:${org}`, () => read(org));
+      const process = processLabel(name, c.templateTypeId, list);
+      if (process) this.set(g, (m) => ({ ...m, process }));
+    } catch {
+      // The name stays alone.
+    }
   }
 
   /** The project's tags (1 request, cached); a failure leaves the section in error. */
@@ -179,61 +175,8 @@ export class GlossaryStore {
     }
   }
 
-  /** Per chosen team: the board list (1) and one board per visible level (1 each), cached. */
-  private async loadBoards(
-    org: string,
-    project: string,
-    teams: GlossaryTeam[] | undefined,
-    g: number,
-  ): Promise<void> {
-    if (!teams) {
-      this.set(g, (m) => ({ ...m, boards: { state: "error" } }));
-      return;
-    }
-    if (teams.length === 0 || !this.deps.boards || !this.deps.board) {
-      this.set(g, (m) => ({ ...m, boards: { state: "noTeams" } }));
-      return;
-    }
-    const listBoards = this.deps.boards;
-    const readBoard = this.deps.board;
-    const perTeam = await Promise.all(
-      teams.map(async (t): Promise<BoardBlock[]> => {
-        if (!t.backlog) return [failedTeamBlock(t.name)];
-        let refs: BoardRefInput[];
-        try {
-          refs = await this.cached(org, `boards:${org}/${project}/${t.id}`, () =>
-            listBoards(org, project, t.id),
-          );
-        } catch {
-          return [failedTeamBlock(t.name)];
-        }
-        const levels = t.backlog.levels;
-        const wanted = refs.filter((r) =>
-          levels.some((l) => !l.hidden && sameName(l.name, r.name)),
-        );
-        const reads: Record<string, BoardRead> = {};
-        await Promise.all(
-          wanted.map(async (r) => {
-            try {
-              const columns = await this.cached(
-                org,
-                `board:${org}/${project}/${t.id}/${r.id}`,
-                () => readBoard(org, project, t.id, r.id),
-              );
-              reads[r.id] = { ok: true, columns };
-            } catch {
-              reads[r.id] = { ok: false };
-            }
-          }),
-        );
-        return buildBoardBlocks(t.name, levels, refs, reads);
-      }),
-    );
-    this.set(g, (m) => ({ ...m, boards: { state: "ready", items: perTeam.flat() } }));
-  }
-
   /** One type's rows: the project fields (1 request, cached), the type's fields and form (2). */
-  private async loadType(org: string, project: string, type: string, g: number): Promise<void> {
+  private async readType(org: string, project: string, type: string, g: number): Promise<void> {
     const have = this.current?.fields[type];
     if ((have && have.state !== "error") || this.loading.has(type)) return;
     this.loading.add(type);

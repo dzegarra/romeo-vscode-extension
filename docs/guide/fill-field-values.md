@@ -40,7 +40,7 @@ The names of types, states, feeds and pipelines must be the ones of your project
 
 `referenceName` is the field's **reference name**, such as `Microsoft.VSTS.Build.IntegrationBuild`. It is never the label you see on the work item form: a process can label the same field "Integrated in Build" or anything else, and Romeo does not match labels. Messages, prompts and alerts do show the label, so you read "Integrated in Build" there.
 
-To find a reference name, run **Romeo: Open glossary**, open **Fields**, pick the type (or search for the label you know) and click the value in the **Reference name** column to copy it. See [Find reference names](settings.md#find-reference-names). An entry whose `referenceName` is not a reference name of the type is ignored for that type, and Romeo logs it once in the **Romeo** output channel.
+To find a reference name, run **Romeo: Open glossary**, open **Work item types**, unfold the work item type (or search for the label you know) and use the copy button next to the **Reference name**. See [Find reference names](settings.md#find-reference-names). An entry whose `referenceName` is not a reference name of the type is ignored for that type, and Romeo logs it once in the **Romeo** output channel.
 
 ## The entry
 

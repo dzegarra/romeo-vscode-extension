@@ -30,6 +30,8 @@ export interface WorkItemTypeInfo {
   color?: string;
   icon?: string;
   disabled: boolean;
+  /** The process backlog behavior of the type (API-PROCX-2): its default one, else the first; none for Bug and the like. */
+  behavior?: string;
   /** Visible states, in process order (API-PROC-9). Hidden states are left out (API-PROCX-7). */
   states: StateInfo[];
 }

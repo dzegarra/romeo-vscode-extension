@@ -3,11 +3,10 @@
 // from one place. The host validates every page message.
 
 export type {
-  BoardBlock,
-  BoardColumn,
   GlossaryField,
   GlossaryModel,
   GlossaryType,
+  LevelGroup,
   Section,
 } from "../core/glossary/model";
 
@@ -23,11 +22,10 @@ export type GlossaryHostMessage =
 /** Page → host. */
 export type GlossaryMessage =
   | { type: "ready" }
-  | { type: "pickType"; name: string }
+  | { type: "loadType"; name: string }
   | { type: "loadAllTypes" }
   | { type: "copy"; text: string }
   | { type: "refresh" }
-  | { type: "chooseTeams" }
   | { type: "signIn" }
   | { type: "chooseProject" };
 
@@ -46,12 +44,11 @@ export function parseGlossaryMessage(raw: unknown): GlossaryMessage | undefined 
     case "ready":
     case "loadAllTypes":
     case "refresh":
-    case "chooseTeams":
     case "signIn":
     case "chooseProject":
       return { type: o["type"] };
-    case "pickType":
-      return isName(o["name"]) ? { type: "pickType", name: o["name"] } : undefined;
+    case "loadType":
+      return isName(o["name"]) ? { type: "loadType", name: o["name"] } : undefined;
     case "copy": {
       const text = o["text"];
       return typeof text === "string" && text !== "" && text.length <= MAX_TEXT

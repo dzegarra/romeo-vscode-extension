@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   Badge,
+  Button,
   Fold,
   RefreshButton,
   SearchBox,
@@ -8,30 +9,34 @@ import {
   TypeMarker,
   ViewState,
 } from "../components";
-import { normalise } from "../../core/glossary/search.ts";
-import { filterBoards, filterFields, filterTags, filterTypes } from "../../core/glossary/search.ts";
+import {
+  filterTags,
+  filterTypeBlocks,
+  searchHints,
+  type TypeBlockRows,
+} from "../../core/glossary/search.ts";
+import { statesByCategory } from "../../core/glossary/types.ts";
 import type {
-  BoardBlock,
   GlossaryField,
   GlossaryHostMessage,
   GlossaryMessage,
   GlossaryModel,
   GlossaryType,
+  Section,
 } from "../glossaryProtocol.ts";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
 import { createPageStore, RenderCount, type PageStore } from "../pageStore.ts";
 
-// The Glossary page (030): a header (project, search, refresh, status line) over four folded
-// sections. This is the shell: the sections show their loading and empty states; their content
-// comes with the stories of the spec. The page keeps its fold state with `vscode.setState`.
+// The Glossary page (030, 053): a header (project, process, search, refresh, status line) over three
+// folded sections: work item types (one foldable block each, with its States and Fields), Tags and
+// Teams. Every name a setting takes has a copy button (053/FR-008). Fold state lives in
+// `vscode.setState`.
 
 const send = (m: GlossaryMessage): void => vsCodeApi().postMessage(m);
 
-type SectionId = "fields" | "types" | "boards" | "tags" | "teams";
+type SectionId = "types" | "tags" | "teams";
 const SECTIONS: { id: SectionId; title: string }[] = [
-  { id: "fields", title: "Fields" },
-  { id: "types", title: "Types" },
-  { id: "boards", title: "Board columns" },
+  { id: "types", title: "Work item types" },
   { id: "tags", title: "Tags" },
   { id: "teams", title: "Teams" },
 ];
@@ -42,204 +47,95 @@ interface Connection {
 }
 
 const NO_MATCH = <p className="gl-note">No match</p>;
+const MUTED = "var(--fg-muted)";
 
-/** A picklist row with readable values unfolds to show them; while searching, a value match shows it open. */
-function FieldRow({ f, query }: { f: GlossaryField; query: string }) {
-  const values = f.values ?? [];
-  const q = normalise(query);
-  const matches = q !== "" && values.some((v) => normalise(v).includes(q));
-  const [open, setOpen] = useState(false);
-  const shown = open || matches;
+/** A name with the button that copies it. */
+function Copyable({ text, label = text }: { text: string; label?: string }) {
   return (
-    <>
-      <tr>
-        <td>{f.label}</td>
-        <td>
-          <CopyName text={f.referenceName} />
-        </td>
-        <td>
-          {f.picklist ? `${f.kind} (list)` : f.kind}
-          {values.length > 0 ? (
-            <button
-              type="button"
-              className="gl-link gl-unfold"
-              aria-expanded={shown}
-              onClick={() => setOpen(!shown)}
-            >
-              {shown ? "▾" : "▸"} Values
-            </button>
-          ) : null}
-        </td>
-        <td>{f.required ? "Required" : ""}</td>
-      </tr>
-      {shown && values.length > 0 ? (
-        <tr className="gl-values-row">
-          <td colSpan={4}>
-            <ul className="gl-chips" aria-label={`Values of ${f.label}`}>
-              {values.map((v) => (
-                <li key={v}>
-                  <CopyName text={v} title="Copy the value" />
-                </li>
-              ))}
-            </ul>
-          </td>
-        </tr>
-      ) : null}
-    </>
+    <span className="gl-copyable">
+      <span className="gl-code">{text}</span>
+      <Button
+        variant="icon"
+        icon="copy"
+        label={`Copy ${label}`}
+        onClick={() => send({ type: "copy", text })}
+      />
+    </span>
   );
 }
 
-function fieldsTable(items: GlossaryField[], query = ""): ReactNode {
-  let group: string | undefined;
-  const rows: ReactNode[] = [];
-  for (const f of items) {
-    if (f.group !== group) {
-      group = f.group;
-      if (group !== undefined)
-        rows.push(
-          <tr key={`g:${group}`} className="gl-group">
-            <th colSpan={4} scope="colgroup">
-              {group}
-            </th>
-          </tr>,
-        );
-    }
-    rows.push(<FieldRow key={f.referenceName} f={f} query={query} />);
-  }
+function processLine(p: NonNullable<GlossaryModel["process"]>): string {
+  return p.parent ? `Process: ${p.name} (inherits ${p.parent})` : `Process: ${p.name}`;
+}
+
+function statesTable(t: GlossaryType, states: GlossaryType["states"]): ReactNode {
+  const groups = statesByCategory({ ...t, states });
+  if (groups.length === 0)
+    return states.length < t.states.length ? null : <p className="gl-note">No states.</p>;
+  return (
+    <table className="gl-table gl-states">
+      <thead>
+        <tr>
+          <th scope="col">State category</th>
+          <th scope="col">State name</th>
+        </tr>
+      </thead>
+      <tbody>
+        {groups.flatMap((g) =>
+          g.states.map((st, i) => (
+            <tr key={`${g.category}:${st.name}`}>
+              {i === 0 ? (
+                <th scope="rowgroup" rowSpan={g.states.length} className="gl-category">
+                  <Copyable text={g.category} />
+                </th>
+              ) : null}
+              <td>
+                <span className="gl-name">
+                  <StateMarker
+                    size="sm"
+                    ringOnly
+                    state={{ name: st.name, category: st.category, color: st.color ?? MUTED }}
+                  />
+                  <Copyable text={st.name} />
+                  {st.categoryOverridden ? (
+                    <Badge title="Moved to this category by the setting romeo-azdo.states.categories">
+                      Changed by setting
+                    </Badge>
+                  ) : null}
+                </span>
+              </td>
+            </tr>
+          )),
+        )}
+      </tbody>
+    </table>
+  );
+}
+
+function fieldsBlock(
+  section: Section<GlossaryField[]> | undefined,
+  items: GlossaryField[] | undefined,
+  searching: boolean,
+): ReactNode {
+  if (section?.state === "error")
+    return <p className="gl-note gl-error">Fields could not be read.</p>;
+  if (!section || section.state === "loading" || !items)
+    return <p className="gl-note">Loading fields…</p>;
+  if (items.length === 0) return searching ? null : <p className="gl-note">No fields.</p>;
   return (
     <table className="gl-table gl-fields">
       <thead>
         <tr>
           <th scope="col">Label</th>
           <th scope="col">Reference name</th>
-          <th scope="col">Kind</th>
-          <th scope="col">Required</th>
-        </tr>
-      </thead>
-      <tbody>{rows}</tbody>
-    </table>
-  );
-}
-
-/** While searching: the matches of every loaded type, grouped by type. */
-function searchFieldsBody(model: GlossaryModel, query: string): ReactNode {
-  const types = model.types.state === "ready" ? model.types.items : [];
-  const byType: Record<string, GlossaryField[]> = {};
-  let loading = false;
-  for (const t of types) {
-    const s = model.fields[t.name];
-    if (s?.state === "ready") byType[t.name] = s.items;
-    else if (!s || s.state === "loading") loading = true;
-  }
-  const found = filterFields(query, byType);
-  const names = types.map((t) => t.name).filter((n) => found[n]);
-  return (
-    <>
-      {loading ? <p className="gl-note">Loading fields of all types…</p> : null}
-      {names.map((n) => (
-        <div key={n} className="gl-board">
-          <h3 className="gl-subheading">{n}</h3>
-          {fieldsTable(found[n]!, query)}
-        </div>
-      ))}
-      {names.length === 0 && !loading ? NO_MATCH : null}
-    </>
-  );
-}
-
-function fieldsBody(model: GlossaryModel, query: string): ReactNode {
-  const types = model.types.state === "ready" ? model.types.items : [];
-  if (model.types.state === "loading") return <p className="gl-note">Loading…</p>;
-  if (model.types.state === "error") return <p className="gl-note gl-error">Could not be read.</p>;
-  if (query.trim() !== "") return searchFieldsBody(model, query);
-  const chosen = model.chosen ?? types[0]?.name;
-  const section = chosen !== undefined ? model.fields[chosen] : undefined;
-  let body: ReactNode;
-  if (!section || section.state === "loading") body = <p className="gl-note">Loading…</p>;
-  else if (section.state === "error")
-    body = <p className="gl-note gl-error">Fields could not be read.</p>;
-  else if (section.items.length === 0) body = <p className="gl-note">No fields.</p>;
-  else body = fieldsTable(section.items);
-  return (
-    <>
-      <label className="gl-pick">
-        <span>Type</span>
-        <select value={chosen} onChange={(e) => send({ type: "pickType", name: e.target.value })}>
-          {types.map((t) => (
-            <option key={t.name} value={t.name}>
-              {t.name}
-              {t.disabled ? " (disabled)" : t.hidden ? " (hidden)" : ""}
-            </option>
-          ))}
-        </select>
-      </label>
-      {body}
-    </>
-  );
-}
-
-function CopyName({ text, title = "Copy the reference name" }: { text: string; title?: string }) {
-  return (
-    <span
-      className="gl-ref"
-      role="button"
-      tabIndex={0}
-      title={title}
-      onClick={() => send({ type: "copy", text })}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") send({ type: "copy", text });
-      }}
-    >
-      {text}
-    </span>
-  );
-}
-
-const MUTED = "var(--fg-muted)";
-
-function typesBody(items: GlossaryType[], searching: boolean): ReactNode {
-  if (items.length === 0) return searching ? NO_MATCH : <p className="gl-note">No types.</p>;
-  return (
-    <table className="gl-table">
-      <thead>
-        <tr>
-          <th scope="col">Type</th>
-          <th scope="col">Level</th>
-          <th scope="col">States</th>
         </tr>
       </thead>
       <tbody>
-        {items.map((t) => (
-          <tr key={t.name}>
+        {items.map((f) => (
+          <tr key={f.referenceName}>
+            <td>{f.label}</td>
             <td>
-              <span className="gl-name">
-                <TypeMarker
-                  size="sm"
-                  type={{ name: t.name, color: t.color ?? MUTED, icon: t.icon ?? "" }}
-                />
-                {t.name}
-                {t.disabled ? <Badge>Disabled</Badge> : t.hidden ? <Badge>Hidden</Badge> : null}
-              </span>
-              {t.referenceName ? (
-                <div>
-                  <CopyName text={t.referenceName} />
-                </div>
-              ) : null}
-            </td>
-            <td>{t.level ?? ""}</td>
-            <td>
-              <ul className="gl-list">
-                {t.states.map((st) => (
-                  <li key={st.name} className="gl-name">
-                    <StateMarker
-                      size="sm"
-                      state={{ name: st.name, category: st.category, color: st.color ?? MUTED }}
-                    />
-                    {st.name}
-                    <span className="gl-sub">{st.category}</span>
-                  </li>
-                ))}
-              </ul>
+              <Copyable text={f.referenceName} />
             </td>
           </tr>
         ))}
@@ -248,121 +144,97 @@ function typesBody(items: GlossaryType[], searching: boolean): ReactNode {
   );
 }
 
-function tagsBody(items: string[], searching: boolean): ReactNode {
-  if (items.length === 0)
-    return searching ? NO_MATCH : <p className="gl-note">No tags in this project</p>;
+function TypeBlock({
+  t,
+  open,
+  toggle,
+  rows,
+  section,
+  searching,
+  bug,
+}: {
+  t: GlossaryType;
+  open: boolean;
+  toggle: () => void;
+  rows: TypeBlockRows;
+  section: Section<GlossaryField[]> | undefined;
+  searching: boolean;
+  bug: boolean;
+}) {
   return (
-    <ul className="gl-chips" aria-label="Tags">
+    <div className="gl-block">
+      <div className="gl-block-head">
+        <button type="button" className="gl-toggle" aria-expanded={open} onClick={toggle}>
+          {open ? "▾" : "▸"}{" "}
+          <span className="gl-name">
+            <TypeMarker
+              size="sm"
+              type={{ name: t.name, color: t.color ?? MUTED, icon: t.icon ?? "" }}
+            />
+            {t.name}
+          </span>
+        </button>
+        {t.disabled ? <Badge>Disabled</Badge> : t.hidden ? <Badge>Hidden</Badge> : null}
+        <Button
+          variant="icon"
+          icon="copy"
+          label={`Copy work item type ${t.name}`}
+          onClick={() => send({ type: "copy", text: t.name })}
+        />
+        {t.referenceName ? <Copyable text={t.referenceName} /> : null}
+      </div>
+      <Fold open={open}>
+        <div className="gl-block-body">
+          {bug ? (
+            <p className="gl-note">
+              Its backlog is a team setting (bugs on requirements, on tasks, or off).
+            </p>
+          ) : null}
+          {searching && rows.states.length === 0 ? null : (
+            <>
+              <h3 className="gl-subheading">States</h3>
+              {statesTable(t, rows.states)}
+            </>
+          )}
+          {searching && rows.fields?.length === 0 ? null : (
+            <>
+              <h3 className="gl-subheading">Fields</h3>
+              {fieldsBlock(section, rows.fields, searching)}
+            </>
+          )}
+        </div>
+      </Fold>
+    </div>
+  );
+}
+
+function listBody(items: string[], searching: boolean, empty: string, label: string): ReactNode {
+  if (items.length === 0) return searching ? NO_MATCH : <p className="gl-note">{empty}</p>;
+  return (
+    <ul className="gl-lines" aria-label={label}>
       {items.map((t) => (
         <li key={t}>
-          <CopyName text={t} title="Copy the tag" />
+          <Copyable text={t} />
         </li>
       ))}
     </ul>
   );
 }
 
-function teamsBody(items: string[], searching: boolean): ReactNode {
-  if (items.length === 0) return searching ? NO_MATCH : <p className="gl-note">No teams.</p>;
+/** `all`: every team, which Copy all copies even while a search filters the list (FR-007); hidden when no team matches. */
+function teamsBody(all: string[], items: string[], searching: boolean): ReactNode {
   return (
     <>
-      <p className="gl-note">
-        The names to use in <code>romeo-azdo.teams.colors</code>.
-      </p>
-      <ul className="gl-chips" aria-label="Teams">
-        {items.map((t) => (
-          <li key={t}>
-            <CopyName text={t} title="Copy the team name" />
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-const KIND_LABEL = { incoming: "Incoming", inProgress: "In progress", outgoing: "Outgoing" };
-
-function boardsBody(items: BoardBlock[], searching: boolean): ReactNode {
-  if (items.length === 0) return searching ? NO_MATCH : <p className="gl-note">No boards.</p>;
-  const teams: string[] = [];
-  for (const b of items) if (!teams.includes(b.team)) teams.push(b.team);
-  return (
-    <>
-      {teams.map((team) => (
-        <div key={team} className="gl-team">
-          <h3 className="gl-subheading">{team}</h3>
-          {items
-            .filter((b) => b.team === team)
-            .map((b) =>
-              b.error ? (
-                <p key={b.board} className="gl-note gl-error">
-                  Boards could not be read.
-                </p>
-              ) : (
-                <div key={b.board} className="gl-board">
-                  <h4 className="gl-subheading">{b.board}</h4>
-                  <table className="gl-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">Column</th>
-                        <th scope="col">Kind</th>
-                        <th scope="col">States by type</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(b.columns ?? []).map((c) => (
-                        <tr key={c.name}>
-                          <td>
-                            <span className="gl-name">
-                              <CopyName text={c.name} />
-                              {c.split ? <Badge>Split</Badge> : null}
-                            </span>
-                          </td>
-                          <td>{KIND_LABEL[c.kind]}</td>
-                          <td>
-                            <ul className="gl-list">
-                              {Object.entries(c.states).map(([type, state]) => (
-                                <li key={type}>
-                                  {type}: {state}
-                                </li>
-                              ))}
-                            </ul>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ),
-            )}
+      {all.length > 0 && items.length > 0 ? (
+        <div className="gl-actions">
+          <Button variant="secondary" onClick={() => send({ type: "copy", text: all.join("\n") })}>
+            Copy all
+          </Button>
         </div>
-      ))}
+      ) : null}
+      {listBody(items, searching, "No teams.", "Teams")}
     </>
   );
-}
-
-function sectionBody(id: SectionId, model: GlossaryModel, query: string): ReactNode {
-  if (id === "fields") return fieldsBody(model, query);
-  const searching = query.trim() !== "";
-  const s = model[id];
-  if (s.state === "loading") return <p className="gl-note">Loading…</p>;
-  if (s.state === "error") return <p className="gl-note gl-error">Could not be read.</p>;
-  if (s.state === "noTeams")
-    return (
-      <p className="gl-note">
-        {id === "teams" ? "Choose teams to see their names." : "Choose teams to see their boards."}{" "}
-        <button type="button" className="gl-link" onClick={() => send({ type: "chooseTeams" })}>
-          Choose teams…
-        </button>
-      </p>
-    );
-  if (id === "types")
-    return typesBody(filterTypes(query, (s as { items: GlossaryType[] }).items ?? []), searching);
-  if (id === "boards")
-    return boardsBody(filterBoards(query, (s as { items: BoardBlock[] }).items ?? []), searching);
-  if (id === "teams")
-    return teamsBody(filterTags(query, (s as { items: string[] }).items ?? []), searching);
-  return tagsBody(filterTags(query, (s as { items: string[] }).items ?? []), searching);
 }
 
 /** `initialQuery`: the search text the page starts with (stories). */
@@ -386,7 +258,10 @@ function GlossaryPage({
   const [conn, setConn] = useState<Connection | undefined>();
   const [status, setStatus] = useState("");
   const [query, setQuery] = useState(initialQuery);
-  const [state, update] = useVsCodeState<{ folded: SectionId[] }>({ folded: [] });
+  const [state, update] = useVsCodeState<{ folded: SectionId[]; open: string[] }>({
+    folded: [],
+    open: [],
+  });
 
   useHostMessages(
     useCallback(
@@ -405,9 +280,20 @@ function GlossaryPage({
   }, []);
 
   const searching = query.trim() !== "";
+  const typeNames = model?.types.state === "ready" ? model.types.items.map((t) => t.name) : [];
+  // Blocks left unfolded (restored state included) read their rows; the store reads each once.
+  const openKey = typeNames.filter((n) => state.open.includes(n)).join("\n");
+  useEffect(() => {
+    for (const n of openKey === "" ? [] : openKey.split("\n")) send({ type: "loadType", name: n });
+  }, [openKey]);
   useEffect(() => {
     if (searching) send({ type: "loadAllTypes" });
   }, [searching]);
+  const toggleBlock = (name: string) => {
+    const open = state.open.includes(name);
+    if (!open) send({ type: "loadType", name });
+    update((c) => ({ open: open ? c.open.filter((n) => n !== name) : [...c.open, name] }));
+  };
 
   if (conn && !conn.signedIn)
     return (
@@ -437,15 +323,60 @@ function GlossaryPage({
     );
   }
 
-  const busy = [model.types, model.tags, model.boards, model.teams].some(
-    (s) => s.state === "loading",
-  );
+  const busy = [model.types, model.tags, model.teams].some((s) => s.state === "loading");
+  const body = (id: SectionId): ReactNode => {
+    const section = model[id];
+    if (section.state === "loading") return <p className="gl-note">Loading…</p>;
+    if (section.state === "error") return <p className="gl-note gl-error">Could not be read.</p>;
+    if (id === "types") {
+      const types = (section as { items: GlossaryType[] }).items;
+      const loaded: Record<string, GlossaryField[]> = {};
+      for (const [n, f] of Object.entries(model.fields))
+        if (f.state === "ready") loaded[n] = f.items;
+      const blocks = new Map(filterTypeBlocks(query, types, loaded).map((b) => [b.type.name, b]));
+      if (blocks.size === 0)
+        return searching ? NO_MATCH : <p className="gl-note">No work item types.</p>;
+      const groups = model.groups ?? [{ types: types.map((t) => t.name), bugs: [] }];
+      return groups.flatMap((g) => {
+        const shown = g.types.flatMap((n) => {
+          const rows = blocks.get(n);
+          return rows ? [rows] : [];
+        });
+        if (shown.length === 0) return [];
+        return [
+          <div key={g.name ?? "all"} className="gl-group">
+            {g.name ? <h3 className="gl-level">{g.name}</h3> : null}
+            {shown.map((rows) => (
+              <TypeBlock
+                key={rows.type.name}
+                t={rows.type}
+                open={searching || state.open.includes(rows.type.name)}
+                toggle={() => toggleBlock(rows.type.name)}
+                rows={rows}
+                section={model.fields[rows.type.name]}
+                searching={searching}
+                bug={g.bugs.includes(rows.type.name)}
+              />
+            ))}
+          </div>,
+        ];
+      });
+    }
+    const all = (section as { items: string[] }).items;
+    const items = filterTags(query, all);
+    return id === "teams"
+      ? teamsBody(all, items, searching)
+      : listBody(items, searching, "No tags in this project", "Tags");
+  };
   return (
     <main className="gl-screen">
       <header className="gl-head">
-        <h1 className="gl-title">{model.project}</h1>
+        <div className="gl-titles">
+          <h1 className="gl-title">{model.project}</h1>
+          {model.process ? <p className="gl-process">{processLine(model.process)}</p> : null}
+        </div>
         <div className="gl-search">
-          <SearchBox value={query} onChange={setQuery} placeholders={["repro", "Code review"]} />
+          <SearchBox value={query} onChange={setQuery} placeholders={searchHints(model)} />
         </div>
         <RefreshButton busy={busy} onRefresh={() => send({ type: "refresh" })} />
         <p className="gl-status" role="status">
@@ -470,7 +401,7 @@ function GlossaryPage({
                 {open ? "▾" : "▸"} {title}
               </button>
             </h2>
-            <Fold open={open}>{sectionBody(id, model, query)}</Fold>
+            <Fold open={open}>{body(id)}</Fold>
           </section>
         );
       })}

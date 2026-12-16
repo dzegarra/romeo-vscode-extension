@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { BoardBlock, GlossaryField, GlossaryType } from "./model";
-import { filterBoards, filterFields, filterTags, filterTypes, normalise } from "./search";
+import type { GlossaryField, GlossaryModel, GlossaryType } from "./model";
+import { filterTags, filterTypeBlocks, normalise, searchHints } from "./search";
 
 const field = (label: string, ref: string, extra: Partial<GlossaryField> = {}): GlossaryField => ({
   label,
@@ -18,98 +18,73 @@ describe("normalise (030/FR-010)", () => {
   });
 });
 
-describe("filterFields", () => {
-  const byType = {
-    Bug: [
-      field("Repro Steps", "Microsoft.VSTS.TCM.ReproSteps", { group: "Details" }),
-      field("Severity", "Microsoft.VSTS.Common.Severity", {
-        picklist: true,
-        values: ["1 - Critical", "2 - High"],
-      }),
-    ],
-    Task: [field("Remaining Work", "Microsoft.VSTS.Scheduling.RemainingWork")],
-  };
-
-  it("empty or blank query returns everything", () => {
-    expect(filterFields("", byType)).toEqual(byType);
-    expect(filterFields("   ", byType)).toEqual(byType);
-  });
-
-  it("matches label, reference name, group and values, case and accents ignored", () => {
-    expect(Object.keys(filterFields("REPRO", byType))).toEqual(["Bug"]);
-    expect(filterFields("repro", byType).Bug).toHaveLength(1);
-    expect(filterFields("scheduling", byType).Task).toHaveLength(1);
-    expect(filterFields("detaïls", byType).Bug?.[0]?.label).toBe("Repro Steps");
-    expect(filterFields("critical", byType).Bug?.[0]?.label).toBe("Severity");
-  });
-
-  it("omits types without a match; nothing matching gives an empty result", () => {
-    expect(filterFields("remaining", byType)).not.toHaveProperty("Bug");
-    expect(filterFields("zzz", byType)).toEqual({});
-  });
-});
-
-describe("filterTypes", () => {
+describe("filterTypeBlocks (053/FR-011)", () => {
   const types: GlossaryType[] = [
     {
       name: "Bug",
       referenceName: "Custom.Bug",
       hidden: false,
       disabled: false,
-      states: [{ name: "Code Review", category: "InProgress" }],
+      states: [
+        { name: "New", category: "Proposed" },
+        { name: "Code Review", category: "InProgress" },
+        { name: "Active", category: "InProgress" },
+      ],
     },
     {
       name: "Task",
       hidden: false,
       disabled: false,
-      states: [{ name: "To Do", category: "Proposed" }],
-    },
-  ] as GlossaryType[];
-
-  it("matches name, reference name and state names", () => {
-    expect(filterTypes("", types)).toEqual(types);
-    expect(filterTypes("task", types).map((t) => t.name)).toEqual(["Task"]);
-    expect(filterTypes("custom.", types).map((t) => t.name)).toEqual(["Bug"]);
-    expect(filterTypes("code review", types).map((t) => t.name)).toEqual(["Bug"]);
-    expect(filterTypes("zzz", types)).toEqual([]);
-  });
-});
-
-describe("filterBoards", () => {
-  const blocks: BoardBlock[] = [
-    {
-      team: "Alpha",
-      board: "Stories",
-      columns: [
-        { name: "New", kind: "incoming", split: false, states: { Bug: "New" } },
-        { name: "Code Review", kind: "inProgress", split: false, states: { Bug: "In Review" } },
+      states: [
+        { name: "To Do", category: "Proposed" },
+        { name: "Doing", category: "InProgress" },
       ],
     },
-    { team: "Beta", board: "Epics", columns: [] },
-    { team: "Gamma", board: "", error: true },
   ];
+  const fields = {
+    Bug: [
+      field("Repro Steps", "Microsoft.VSTS.TCM.ReproSteps"),
+      field("Severity", "Microsoft.VSTS.Common.Severity"),
+    ],
+    Task: [field("Remaining Work", "Microsoft.VSTS.Scheduling.RemainingWork")],
+  };
 
-  it("empty query returns everything", () => {
-    expect(filterBoards("", blocks)).toEqual(blocks);
+  it("an empty query keeps every block whole", () => {
+    const out = filterTypeBlocks("  ", types, fields);
+    expect(out.map((b) => b.type.name)).toEqual(["Bug", "Task"]);
+    expect(out[0]?.states).toHaveLength(3);
+    expect(out[0]?.fields).toHaveLength(2);
   });
 
-  it("team or board match keeps the whole block", () => {
-    expect(filterBoards("alpha", blocks)).toEqual([blocks[0]]);
-    expect(filterBoards("epics", blocks)).toEqual([blocks[1]]);
-    expect(filterBoards("gamma", blocks)).toEqual([blocks[2]]);
+  it("a name or reference name match keeps the block whole", () => {
+    const [b] = filterTypeBlocks("custom.", types, fields);
+    expect(b?.type.name).toBe("Bug");
+    expect(b?.states).toHaveLength(3);
+    expect(b?.fields).toHaveLength(2);
+    expect(filterTypeBlocks("TASK", types, fields).map((x) => x.type.name)).toEqual(["Task"]);
   });
 
-  it("column or mapped state match keeps only those columns", () => {
-    const r = filterBoards("code review", blocks);
-    expect(r).toHaveLength(1);
-    expect(r[0]?.columns?.map((c) => c.name)).toEqual(["Code Review"]);
-    expect(filterBoards("in review", blocks)[0]?.columns?.map((c) => c.name)).toEqual([
-      "Code Review",
+  it("otherwise keeps the matching state and field rows, accents and case ignored", () => {
+    const [b] = filterTypeBlocks("REPRO", types, fields);
+    expect(b?.type.name).toBe("Bug");
+    expect(b?.states).toEqual([]);
+    expect(b?.fields?.map((f) => f.label)).toEqual(["Repro Steps"]);
+    const s = filterTypeBlocks("code review", types, fields);
+    expect(s[0]?.states.map((x) => x.name)).toEqual(["Code Review"]);
+  });
+
+  it("a category name matches its states in every block", () => {
+    const out = filterTypeBlocks("inprogress", types, fields);
+    expect(out.map((b) => b.states.map((s) => s.name))).toEqual([
+      ["Code Review", "Active"],
+      ["Doing"],
     ]);
   });
 
-  it("no match gives an empty result", () => {
-    expect(filterBoards("zzz", blocks)).toEqual([]);
+  it("fields not read yet: undefined; blocks without a match are left out", () => {
+    const [b] = filterTypeBlocks("active", types, {});
+    expect(b?.fields).toBeUndefined();
+    expect(filterTypeBlocks("zzz", types, fields)).toEqual([]);
   });
 });
 
@@ -120,5 +95,38 @@ describe("filterTags", () => {
     expect(filterTags("cafe", tags)).toEqual(["Café"]);
     expect(filterTags("BLOCK", tags)).toEqual(["blocked"]);
     expect(filterTags("zzz", tags)).toEqual([]);
+  });
+});
+
+describe("searchHints (constitution I)", () => {
+  it("takes the hints from the model, not from a process", () => {
+    const model: GlossaryModel = {
+      project: "P",
+      types: {
+        state: "ready",
+        items: [
+          { name: "Hidden", hidden: true, disabled: false, states: [] },
+          {
+            name: "Bug",
+            hidden: false,
+            disabled: false,
+            states: [
+              { name: "Proposed", category: "Proposed" },
+              { name: "Triage", category: "Proposed" },
+            ],
+          },
+        ],
+      },
+      fields: {
+        Bug: { state: "ready", items: [field("Severity", "X.Severity"), field("Area", "X.Area")] },
+      },
+      tags: { state: "loading" },
+      teams: { state: "loading" },
+    };
+    expect(searchHints(model)).toEqual(["Severity", "Bug", "Triage", "InProgress", "X.Area"]);
+  });
+
+  it("keeps only the category hint while nothing is loaded", () => {
+    expect(searchHints(undefined)).toEqual(["InProgress"]);
   });
 });

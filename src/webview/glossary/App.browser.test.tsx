@@ -15,170 +15,160 @@ afterEach(async () => {
   host?.remove();
 });
 
-describe("glossary page: Fields (030 T006)", () => {
-  it("copies the reference name on Enter and shows Copied", async () => {
-    const h = installHarness();
-    host = document.createElement("div");
-    document.body.append(host);
-    root = createRoot(host);
-    await act(async () => root!.render(<App />));
-    await act(async () => {
-      h.send({ type: "connection", signedIn: true, project: "P" });
-      h.send({
-        type: "model",
-        seq: 0,
-        model: {
-          project: "P",
-          chosen: "Bug",
-          types: {
-            state: "ready",
-            items: [{ name: "Bug", hidden: false, disabled: false, states: [] }],
-          },
-          fields: {
-            Bug: {
-              state: "ready",
-              items: [
-                {
-                  label: "Title",
-                  referenceName: "System.Title",
-                  kind: "string",
-                  picklist: false,
-                  required: true,
-                },
-              ],
-            },
-          },
-          boards: { state: "loading" },
-          tags: { state: "loading" },
-          teams: { state: "loading" },
-        },
-      });
+const type = (name: string, states: { name: string; category: string }[] = []) => ({
+  name,
+  referenceName: `Custom.${name}`,
+  hidden: false,
+  disabled: false,
+  states,
+});
+const field = (label: string, ref: string) => ({
+  label,
+  referenceName: ref,
+  kind: "string",
+  picklist: false,
+  required: false,
+});
+
+async function mount(model: object) {
+  const h = installHarness();
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => root!.render(<App />));
+  await act(async () => {
+    h.send({ type: "connection", signedIn: true, project: "P" });
+    h.send({ type: "model", seq: 0, model });
+  });
+  return h;
+}
+
+const click = async (el: Element) => {
+  await act(async () => (el as HTMLElement).click());
+};
+
+describe("glossary page (053)", () => {
+  it("shows the process, folds blocks, reads a type on unfold and copies names", async () => {
+    const h = await mount({
+      project: "P",
+      process: { name: "Agile Custom", parent: "Agile" },
+      types: {
+        state: "ready",
+        items: [
+          type("Bug", [
+            { name: "New", category: "Proposed" },
+            { name: "Approved", category: "Proposed" },
+            { name: "Active", category: "InProgress" },
+          ]),
+        ],
+      },
+      fields: { Bug: { state: "ready", items: [field("Title", "System.Title")] } },
+      tags: { state: "ready", items: [] },
+      teams: { state: "ready", items: ["Alpha", "Beta"] },
     });
-    const name = host.querySelector<HTMLElement>(".gl-ref")!;
-    expect(host.textContent).toContain("Required");
-    name.focus();
-    await userEvent.keyboard("{Enter}");
+    expect(host!.textContent).toContain("Process: Agile Custom (inherits Agile)");
+    expect(host!.textContent).not.toContain("System.Title");
+    const toggle = host!.querySelector<HTMLButtonElement>(".gl-block .gl-toggle")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    await click(toggle);
+    expect(h.posted).toContainEqual({ type: "loadType", name: "Bug" });
+    expect(host!.textContent).toContain("System.Title");
+    expect(host!.querySelectorAll("th.gl-category")).toHaveLength(2);
+    expect(host!.querySelector("th.gl-category")!.getAttribute("rowspan")).toBe("2");
+    await click(host!.querySelector('[aria-label="Copy System.Title"]')!);
     expect(h.posted).toContainEqual({ type: "copy", text: "System.Title" });
-    await act(async () => h.send({ type: "copied", text: "System.Title" }));
-    expect(host.querySelector('[role="status"]')?.textContent).toBe("Copied System.Title");
+    await click(host!.querySelector('[aria-label="Copy InProgress"]')!);
+    expect(h.posted).toContainEqual({ type: "copy", text: "InProgress" });
+    expect(host!.textContent).toContain("No tags in this project");
+    await click([...host!.querySelectorAll("button")].find((b) => b.textContent === "Copy all")!);
+    expect(h.posted).toContainEqual({ type: "copy", text: "Alpha\nBeta" });
+    await act(async () => h.send({ type: "copied", text: "InProgress" }));
+    expect(host!.querySelector('[role="status"]')?.textContent).toBe("Copied InProgress");
   });
-});
 
-describe("glossary page: search (030 T011)", () => {
-  it("asks for all types once, groups matches by type and clears back", async () => {
-    const h = installHarness();
-    host = document.createElement("div");
-    document.body.append(host);
-    root = createRoot(host);
-    await act(async () => root!.render(<App />));
-    const field = (label: string, ref: string) => ({
-      label,
-      referenceName: ref,
-      kind: "string",
-      picklist: false,
-      required: false,
+  it("shows a fields error and keeps the states", async () => {
+    await mount({
+      project: "P",
+      types: { state: "ready", items: [type("Bug", [{ name: "New", category: "Proposed" }])] },
+      fields: { Bug: { state: "error" } },
+      tags: { state: "loading" },
+      teams: { state: "loading" },
     });
-    await act(async () => {
-      h.send({ type: "connection", signedIn: true, project: "P" });
-      h.send({
-        type: "model",
-        seq: 0,
-        model: {
-          project: "P",
-          chosen: "Bug",
-          types: {
-            state: "ready",
-            items: ["Bug", "Task"].map((name) => ({
-              name,
-              hidden: false,
-              disabled: false,
-              states: [],
-            })),
-          },
-          fields: {
-            Bug: { state: "ready", items: [field("Title", "System.Title")] },
-            Task: { state: "ready", items: [field("Remaining", "Microsoft.Remaining")] },
-          },
-          boards: { state: "ready", items: [] },
-          tags: { state: "loading" },
-          teams: { state: "loading" },
-        },
-      });
+    await click(host!.querySelector(".gl-block .gl-toggle")!);
+    expect(host!.textContent).toContain("Fields could not be read.");
+    expect(host!.textContent).toContain("Proposed");
+  });
+
+  it("asks for all types once when searching, and says No match", async () => {
+    const h = await mount({
+      project: "P",
+      types: { state: "ready", items: [type("Bug"), type("Task")] },
+      fields: {
+        Bug: { state: "ready", items: [field("Title", "System.Title")] },
+        Task: { state: "ready", items: [field("Remaining", "Microsoft.Remaining")] },
+      },
+      tags: { state: "ready", items: ["repro"] },
+      teams: { state: "ready", items: ["Alpha"] },
     });
-    const input = host.querySelector<HTMLInputElement>("input")!;
+    const input = host!.querySelector<HTMLInputElement>("input")!;
     input.focus();
-    await userEvent.keyboard("remain");
-    expect(h.posted.filter((m) => (m as { type: string }).type === "loadAllTypes")).toHaveLength(1);
-    expect(host.textContent).toContain("Microsoft.Remaining");
-    expect(host.textContent).not.toContain("System.Title");
-    await userEvent.clear(input);
     await userEvent.keyboard("zzzz");
-    expect(host.textContent).toContain("No match");
+    expect(h.posted.filter((m) => (m as { type: string }).type === "loadAllTypes")).toHaveLength(1);
+    expect(host!.textContent).toContain("No match");
     await userEvent.clear(input);
-    expect(host.textContent).toContain("System.Title");
-    expect(host.querySelector("select")?.value).toBe("Bug");
+    expect(host!.textContent).toContain("repro");
   });
-});
 
-describe("glossary page: values and tags (030 T012)", () => {
-  it("unfolds a picklist with values, lists tags, and opens a value match", async () => {
-    const h = installHarness();
-    host = document.createElement("div");
-    document.body.append(host);
-    root = createRoot(host);
-    await act(async () => root!.render(<App />));
-    const row = (label: string, ref: string, values?: string[]) => ({
-      label,
-      referenceName: ref,
-      kind: "string",
-      picklist: true,
-      required: false,
-      ...(values ? { values } : {}),
+  it("groups blocks under level headings and notes Bug", async () => {
+    await mount({
+      project: "P",
+      types: { state: "ready", items: [type("Task"), type("Bug")] },
+      groups: [
+        { name: "Tasks", types: ["Task"], bugs: [] },
+        { name: "Other work item types", types: ["Bug"], bugs: ["Bug"] },
+      ],
+      fields: {},
+      tags: { state: "ready", items: [] },
+      teams: { state: "ready", items: [] },
     });
-    await act(async () => {
-      h.send({ type: "connection", signedIn: true, project: "P" });
-      h.send({
-        type: "model",
-        seq: 0,
-        model: {
-          project: "P",
-          chosen: "Bug",
-          types: {
-            state: "ready",
-            items: [{ name: "Bug", hidden: false, disabled: false, states: [] }],
-          },
-          fields: {
-            Bug: {
-              state: "ready",
-              items: [
-                row("Squad", "Custom.Squad", ["Payments", "Growth"]),
-                row("Area", "Custom.Area"),
-              ],
-            },
-          },
-          boards: { state: "ready", items: [] },
-          tags: { state: "ready", items: ["repro", "ux"] },
-          teams: { state: "ready", items: ["Mobile Apps"] },
-        },
-      });
+    expect([...host!.querySelectorAll(".gl-level")].map((e) => e.textContent)).toEqual([
+      "Tasks",
+      "Other work item types",
+    ]);
+    await click(host!.querySelectorAll(".gl-block .gl-toggle")[1]!);
+    expect(host!.textContent).toContain("backlog is a team setting");
+  });
+
+  it("search keeps matching blocks unfolded and rows, hides the rest, and restores folds", async () => {
+    await mount({
+      project: "P",
+      types: {
+        state: "ready",
+        items: [type("Bug", [{ name: "New", category: "Proposed" }]), type("Task")],
+      },
+      groups: [
+        { name: "Tasks", types: ["Task"], bugs: [] },
+        { name: "Other work item types", types: ["Bug"], bugs: [] },
+      ],
+      fields: {
+        Bug: { state: "ready", items: [field("Repro Steps", "X.ReproSteps"), field("Title", "T")] },
+        Task: { state: "ready", items: [field("Remaining", "Microsoft.Remaining")] },
+      },
+      tags: { state: "ready", items: ["repro"] },
+      teams: { state: "ready", items: ["Alpha"] },
     });
-    const toggles = host.querySelectorAll<HTMLButtonElement>(".gl-unfold");
-    expect(toggles).toHaveLength(1);
-    expect(host.textContent).not.toContain("Payments");
-    toggles[0]!.focus();
-    await userEvent.keyboard("{Enter}");
-    expect(host.textContent).toContain("Payments");
-    expect(host.textContent).toContain("repro");
-    expect(host.textContent).toContain("Mobile Apps");
-    expect(host.textContent).toContain("romeo-azdo.teams.colors");
-    await userEvent.click(host.querySelector<HTMLElement>('[title="Copy the value"]')!);
-    expect(h.posted).toContainEqual({ type: "copy", text: "Payments" });
-    await userEvent.click(toggles[0]!);
-    expect(host.textContent).not.toContain("Payments");
-    const input = host.querySelector<HTMLInputElement>("input")!;
+    const input = host!.querySelector<HTMLInputElement>("input")!;
     input.focus();
-    await userEvent.keyboard("growth");
-    expect(host.textContent).toContain("Growth");
-    expect(host.textContent).toContain("No match");
+    await userEvent.keyboard("repro");
+    expect(host!.querySelectorAll(".gl-block")).toHaveLength(1);
+    expect(host!.querySelectorAll(".gl-level")).toHaveLength(1);
+    expect(host!.textContent).toContain("X.ReproSteps");
+    expect(host!.textContent).not.toContain("Title");
+    expect(host!.querySelector(".gl-block .gl-toggle")!.getAttribute("aria-expanded")).toBe("true");
+    await userEvent.clear(input);
+    expect(host!.querySelectorAll(".gl-block")).toHaveLength(2);
+    expect(host!.querySelector(".gl-block .gl-toggle")!.getAttribute("aria-expanded")).toBe(
+      "false",
+    );
   });
 });

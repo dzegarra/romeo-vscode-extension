@@ -2,7 +2,7 @@
 // raw query and returns the matching subset; an empty result means "No match" for that section.
 // An empty (or blank) query returns the input unchanged. Pure.
 
-import type { BoardBlock, GlossaryField, GlossaryType } from "./model";
+import type { GlossaryField, GlossaryModel, GlossaryType } from "./model";
 
 /** Lowercase, accents and diacritics removed, trimmed. */
 export function normalise(s: string): string {
@@ -16,40 +16,43 @@ export function normalise(s: string): string {
 const hit = (q: string, ...texts: (string | undefined)[]) =>
   texts.some((t) => t !== undefined && normalise(t).includes(q));
 
-/** Fields by type: only the rows matching label, reference name, group or a value; types without a match are left out. */
-export function filterFields(
-  query: string,
-  byType: Readonly<Record<string, GlossaryField[]>>,
-): Record<string, GlossaryField[]> {
-  const q = normalise(query);
-  if (!q) return { ...byType };
-  const out: Record<string, GlossaryField[]> = {};
-  for (const [type, rows] of Object.entries(byType)) {
-    const kept = rows.filter((f) => hit(q, f.label, f.referenceName, f.group, ...(f.values ?? [])));
-    if (kept.length > 0) out[type] = kept;
-  }
-  return out;
-}
-
-/** Types matching name, reference name or any state name. */
-export function filterTypes(query: string, types: readonly GlossaryType[]): GlossaryType[] {
-  const q = normalise(query);
-  if (!q) return [...types];
-  return types.filter((t) => hit(q, t.name, t.referenceName, ...t.states.map((s) => s.name)));
+/** One work item type's block while searching: the rows to show. */
+export interface TypeBlockRows {
+  type: GlossaryType;
+  states: GlossaryType["states"];
+  /** undefined: the fields are not read yet (or could not be). */
+  fields: GlossaryField[] | undefined;
 }
 
 /**
- * Board blocks: a block whose team or board matches stays whole; otherwise it keeps only the
- * columns whose name or mapped state name matches, and goes if none does.
+ * The blocks matching the query (053/FR-011). A block whose work item type name or reference name
+ * matches stays whole; otherwise it keeps the state rows whose name or category matches and the
+ * field rows whose label or reference name matches. Blocks with no match are left out.
  */
-export function filterBoards(query: string, blocks: readonly BoardBlock[]): BoardBlock[] {
+export function filterTypeBlocks(
+  query: string,
+  types: readonly GlossaryType[],
+  fields: Readonly<Record<string, readonly GlossaryField[] | undefined>>,
+): TypeBlockRows[] {
   const q = normalise(query);
-  if (!q) return [...blocks];
-  return blocks.flatMap<BoardBlock>((b) => {
-    if (hit(q, b.team, b.board)) return [b];
-    const columns = b.columns?.filter((c) => hit(q, c.name, ...Object.values(c.states)));
-    return columns && columns.length > 0 ? [{ ...b, columns }] : [];
-  });
+  const fullBlock = (t: GlossaryType): TypeBlockRows => {
+    const f = fields[t.name];
+    return { type: t, states: t.states, fields: f ? [...f] : undefined };
+  };
+  if (!q) return types.map(fullBlock);
+  const out: TypeBlockRows[] = [];
+  for (const t of types) {
+    if (hit(q, t.name, t.referenceName)) {
+      out.push(fullBlock(t));
+      continue;
+    }
+    const f = fields[t.name];
+    const states = t.states.filter((s) => hit(q, s.name, s.category));
+    const rows = (f ?? []).filter((x) => hit(q, x.label, x.referenceName));
+    if (states.length > 0 || rows.length > 0)
+      out.push({ type: t, states, fields: f ? rows : undefined });
+  }
+  return out;
 }
 
 /** Tags (or team names) by name. */
@@ -57,4 +60,20 @@ export function filterTags(query: string, tags: readonly string[]): string[] {
   const q = normalise(query);
   if (!q) return [...tags];
   return tags.filter((t) => hit(q, t));
+}
+
+/**
+ * The search box's rotating hints, taken from the loaded model so they name this process's own
+ * words (constitution I): a field label, a work item type, one of its states, a state category and a
+ * field's reference name. Missing parts are skipped.
+ */
+export function searchHints(model: GlossaryModel | undefined): string[] {
+  const types = model?.types.state === "ready" ? model.types.items.filter((t) => !t.hidden) : [];
+  const fields = Object.values(model?.fields ?? {}).flatMap((s) =>
+    s.state === "ready" ? s.items : [],
+  );
+  const type = types[0];
+  const state = type?.states.find((s) => s.name !== s.category);
+  const hints = [fields[0]?.label, type?.name, state?.name, "InProgress", fields[1]?.referenceName];
+  return hints.filter((h): h is string => h !== undefined && h !== "");
 }
