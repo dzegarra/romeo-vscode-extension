@@ -92,3 +92,16 @@
   color: var(--danger);
   font: 700 var(--text-caption-size) / 1 var(--font-sans);
 }
+/* 054: a snoozed alert, muted: bell-off in the ring's 14 px slot, message in fg-muted. */
+.snoozedGlyph {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-3) + var(--space-0\.5));
+  height: calc(var(--space-3) + var(--space-0\.5));
+  margin-top: var(--space-0\.5);
+  color: var(--fg-subtle);
+}
+.muted {
+  color: var(--fg-muted);
+}

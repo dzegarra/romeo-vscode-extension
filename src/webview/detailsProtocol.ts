@@ -176,6 +176,8 @@ export type BeforeCompletionItem =
     }
   /** 025: a team rule the item breaks; listed first. */
   | { kind: "alert"; message: string }
+  /** 054: a snoozed team rule alert, muted after every other row; `until` reads "until 15:30". */
+  | { kind: "snoozedAlert"; message: string; until: string }
   | { kind: "requiredField"; name: string }
   | { kind: "listedField"; name: string }
   | { kind: "listedTag"; name: string };

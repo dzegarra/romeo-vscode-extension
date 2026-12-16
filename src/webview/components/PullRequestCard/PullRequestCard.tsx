@@ -15,6 +15,7 @@ import { MiniTrack } from "../MiniTrack/MiniTrack.tsx";
 import { TrackBars } from "../TrackBars/TrackBars.tsx";
 import { PhaseTimeline, PhaseTimelineSkeleton } from "../PhaseTimeline/PhaseTimeline.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
+import { SnoozedChip } from "../SnoozedChip/SnoozedChip.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import type { StateInfo, TypeInfo } from "../types.ts";
 import { WorkCard } from "../WorkCard/WorkCard.tsx";
@@ -836,6 +837,9 @@ function NormalFace({ p }: { p: PullRequestCardProps }) {
       <StatusLine p={p} />
       <Warnings p={p} />
       <ReviewerNote p={p} />
+      {card.snoozed?.length ? (
+        <SnoozedChip snoozed={card.snoozed} noun="team rule warnings" />
+      ) : null}
       <Clock p={p} />
       <Foot p={p} />
       {card.role === "mine" ? null : (

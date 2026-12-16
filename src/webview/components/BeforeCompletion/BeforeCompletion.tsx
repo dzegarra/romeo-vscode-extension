@@ -1,6 +1,8 @@
 import type { BeforeCompletionItem } from "../../detailsProtocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
+import { Glyph } from "../icons.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
+import { cx } from "../cx.ts";
 import s from "./BeforeCompletion.module.css";
 
 export interface BeforeCompletionProps {
@@ -54,6 +56,20 @@ function Item({ item, onOpen }: { item: BeforeCompletionItem; onOpen?: (id: numb
         <span className={s.text}>{item.message}</span>
       </li>
     );
+  // 054: a snoozed team rule alert: muted, the bell-off in the ring's slot, "snoozed until 15:30".
+  if (item.kind === "snoozedAlert")
+    return (
+      <li className={s.item} data-snoozed="">
+        <span className={s.snoozedGlyph}>
+          <Glyph name="bell-off" size={14} />
+        </span>
+        <span className={cx(s.text, s.muted)}>
+          {item.message}
+          <br />
+          <span className={s.meta}>snoozed {item.until}</span>
+        </span>
+      </li>
+    );
   const required = item.kind === "requiredField";
   return (
     <li className={s.item}>
@@ -69,11 +85,13 @@ function Item({ item, onOpen }: { item: BeforeCompletionItem; onOpen?: (id: numb
 
 /** What stands in the way of completing the item (012): open predecessors, empty required or listed fields, missing listed tags. */
 export function BeforeCompletion({ items, onOpen }: BeforeCompletionProps) {
+  // Snoozed alerts are listed but are not in the way: they leave the count and the "Nothing in the way" check (054).
+  const active = items.filter((it) => it.kind !== "snoozedAlert").length;
   return (
     <section className={s.box} aria-labelledby="details-before-heading">
       <h2 id="details-before-heading" className={s.heading}>
         Before completion
-        {items.length > 0 ? <span className={s.count}>{items.length}</span> : null}
+        {active > 0 ? <span className={s.count}>{active}</span> : null}
       </h2>
       {items.length === 0 ? (
         <span className={s.clear}>

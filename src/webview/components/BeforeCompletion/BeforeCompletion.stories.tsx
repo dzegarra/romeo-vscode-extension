@@ -94,3 +94,43 @@ export const AlertsFirst: Story = {
 };
 /** One alert alone. */
 export const OneAlert: Story = { args: { items: [{ kind: "alert", message: "Has no tasks" }] } };
+
+const SNOOZED = [
+  {
+    kind: "snoozedAlert",
+    message: "PR 123 of task 72 is not linked to this work item",
+    until: "until 15:30",
+  },
+  { kind: "snoozedAlert", message: '"Story Points" is empty', until: "until Thu 18 Dec" },
+] as const;
+const MIXED = [
+  { kind: "alert", message: "Has no tasks" },
+  {
+    kind: "predecessor",
+    id: 28,
+    title: "Store cards securely",
+    assignee: "User 2",
+    state: COMMITTED,
+  },
+  { kind: "requiredField", name: "Acceptance Criteria" },
+  ...SNOOZED,
+] as const;
+
+/** 054: snoozed alerts come last, muted; the count leaves them out (3). */
+export const SnoozedMixed: Story = {
+  args: { items: [...MIXED] },
+  decorators: [width(300)],
+};
+export const SnoozedMixedWide: Story = {
+  args: { items: [...MIXED] },
+  decorators: [width(700)],
+};
+/** 054: only snoozed alerts left: no count, no "Nothing in the way". */
+export const SnoozedOnly: Story = {
+  args: { items: [...SNOOZED] },
+  decorators: [width(300)],
+};
+export const SnoozedOnlyWide: Story = {
+  args: { items: [...SNOOZED] },
+  decorators: [width(700)],
+};

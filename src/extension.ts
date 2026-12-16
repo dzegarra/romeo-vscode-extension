@@ -876,6 +876,7 @@ export function activate(context: vscode.ExtensionContext): void {
     connection: () => connection.ready?.connection,
     reader: (org) => readerFor(org, gateway),
     alerts: (id) => heldAlerts.get(id),
+    snoozed: (id) => heldSnoozedUntil.get(id),
     card: (id) => {
       const list = myWork.state;
       return list.kind === "ready" ? allCards(list.data.list).find((c) => c.id === id) : undefined;
@@ -2591,6 +2592,8 @@ export function activate(context: vscode.ExtensionContext): void {
   let alertsSeen = "[]";
   /** 054: the messages of the snoozed alerts the last render found, by `id|rule|subject`. */
   let heldSnoozed = new Map<string, string>();
+  /** 054: the snoozed alerts of each item with their end, for the details panel (Before completion). */
+  let heldSnoozedUntil = new Map<number, { message: string; until: string }[]>();
   /** 054: a PR fact the sidebar holds (mine, linked, waiting for my review). */
   const heldPullRequest = (match: (p: PullRequestFact) => boolean) =>
     heldPullRequests(sidebar.inputs).find(match);
@@ -2628,7 +2631,8 @@ export function activate(context: vscode.ExtensionContext): void {
         i.alerts.map((a) => [`${i.id}|${a.rule}|${a.subject ?? ""}`, a.message] as const),
       ),
     );
-    const alertsPrint = JSON.stringify(toFix ?? []);
+    heldSnoozedUntil = new Map((snoozedAlerts ?? []).map((i) => [i.id, i.until]));
+    const alertsPrint = JSON.stringify([toFix ?? [], snoozedAlerts?.map((i) => i.until) ?? []]);
     heldAlerts = new Map(
       (toFix ?? []).map((i) => [i.id, i.alerts.map((a) => ({ message: a.message }))]),
     );

@@ -209,6 +209,28 @@ describe("buildBeforeCompletion: team rule alerts (025)", () => {
   });
 });
 
+describe("buildBeforeCompletion: snoozed team rule alerts (054)", () => {
+  const r = recorded()[0]!;
+  it("lists them last, in the given order; a completed item lists none", () => {
+    const i = inputsFor(r, { "System.Title": "T" });
+    i.alerts = [{ message: "Has no tasks" }];
+    i.settings = { ...DEFAULT_DETAILS_SETTINGS, beforeCompletionTags: ["x"] };
+    const rest = run(i);
+    i.snoozed = [
+      { message: "A", until: "until 15:30" },
+      { message: "B", until: "until Thu 18 Dec" },
+    ];
+    expect(run(i)).toEqual([
+      ...rest,
+      { kind: "snoozedAlert", message: "A", until: "until 15:30" },
+      { kind: "snoozedAlert", message: "B", until: "until Thu 18 Dec" },
+    ]);
+    const info = i.process!.types.find((t) => t.name === r.typeName)!;
+    i.item = { ...i.item!, state: info.states.find((s) => s.category === "Completed")!.name };
+    expect(run(i)).toEqual([]);
+  });
+});
+
 describe("buildBeforeCompletion: predecessors", () => {
   const rel = (id: number) => ({
     rel: "System.LinkTypes.Dependency-Reverse",

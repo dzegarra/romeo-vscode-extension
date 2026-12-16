@@ -99,6 +99,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   TeamBadge: { group: "Markers", height: 240 },
   MetaBadge: { group: "Markers", height: 240 },
   ZzBadge: { group: "Markers", height: 240 },
+  SnoozedChip: { group: "Markers", height: 120 },
   MiniTrack: { group: "Rows", height: 240 },
   TrackBars: { group: "Rows", height: 1500, width: 340 },
   RefBadge: { group: "Markers", height: 200 },

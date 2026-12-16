@@ -385,7 +385,13 @@ export interface SidebarViewModel {
    * 054: the items with snoozed alerts and those alerts, for the host's status bar tooltip and the snooze
    * commands' labels. The host strips it before posting, like `toFix`.
    */
-  snoozedAlerts?: { id: number; title: string; alerts: Alert[] }[];
+  snoozedAlerts?: {
+    id: number;
+    title: string;
+    alerts: Alert[];
+    /** The alerts as the details panel lists them: soonest end first, with "until 15:30". */
+    until: { message: string; until: string }[];
+  }[];
   /** Undefined until slice B. */
   prs?: {
     /** `unknown`: not read yet (never drawn as "nothing", constitution II). */

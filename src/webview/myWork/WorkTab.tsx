@@ -469,6 +469,7 @@ export function WorkTab({
                 ? "No work items need attention"
                 : `${alerts!.shown} work ${alerts!.shown === 1 ? "item needs" : "items need"} attention`
             }
+            {...(alerts?.snoozed ? { snoozed: alerts.snoozed } : {})}
             text={alerts && alerts.hidden > 0 ? `(${alerts.hidden} hidden by filters)` : ""}
             actionLabel={onlyAlerts ? "Show all" : "Show only these"}
             onAction={() => post({ type: "showOnlyAlerts", on: !onlyAlerts })}

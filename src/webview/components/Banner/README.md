@@ -4,7 +4,7 @@ A message above the list about the data: throttled, not up to date, or (025) ite
 
 ## Props
 
-`kind`: `throttled` | `stale` | `alerts`; `title`; `text`; `actionLabel?`; `remaining?` (throttled: the share of the wait left, 0–1); `resolved?` (alerts: nothing left, muted); `onAction`.
+`kind`: `throttled` | `stale` | `alerts`; `title`; `text`; `actionLabel?`; `remaining?` (throttled: the share of the wait left, 0–1); `resolved?` (alerts: nothing left, muted); `snoozed?` (alerts: the items with snoozed alerts, "· M snoozed" with a bell-off glyph and a native tooltip, after the text); `onAction`.
 
 ## Texts
 

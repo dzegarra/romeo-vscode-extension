@@ -533,18 +533,21 @@ export function buildSidebarViewModel(raw: SidebarInput): SidebarViewModel {
         snoozes,
         snoozeNow,
       );
-      if (snoozed.length > 0)
-        snoozedAlerts.push({ id: c.id, title: c.title, alerts: snoozed.map((s) => s.item) });
-      if (snoozed.length > 0)
-        snoozedById.set(
-          c.id,
-          [...snoozed]
-            .sort((a, b) => a.end - b.end)
-            .map((s) => ({
-              message: s.item.message,
-              until: untilText(s.end, snoozeNow, input.locale),
-            })),
-        );
+      if (snoozed.length > 0) {
+        const chips = [...snoozed]
+          .sort((a, b) => a.end - b.end)
+          .map((s) => ({
+            message: s.item.message,
+            until: untilText(s.end, snoozeNow, input.locale),
+          }));
+        snoozedAlerts.push({
+          id: c.id,
+          title: c.title,
+          alerts: snoozed.map((s) => s.item),
+          until: chips,
+        });
+        snoozedById.set(c.id, chips);
+      }
       if (alerts.length === 0) continue;
       alertsById.set(c.id, alerts);
       toFix.push({ id: c.id, title: c.title, alerts });

@@ -76,6 +76,17 @@
 .alerts .text {
   flex: none;
 }
+/* 054: "· M snoozed", the snoozed chip's language inline. */
+.snoozed {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.snoozed svg {
+  color: var(--fg-subtle);
+}
 .alerts button {
   flex: none;
 }
