@@ -31,6 +31,10 @@ export function toFixTooltipLines(items: readonly AlertedItem[]): string[] {
   ];
 }
 
+/** 054/FR-005: the tooltip's "M snoozed" (M items with snoozed alerts); none at 0. */
+export const snoozedText = (items: number): string | undefined =>
+  items > 0 ? `${items} snoozed` : undefined;
+
 /** The line the activity bar badge's tooltip carries; none at 0. */
 export const badgeLines = (count: number): string[] =>
   count > 0 ? [`${plural(count)} to fix`] : [];

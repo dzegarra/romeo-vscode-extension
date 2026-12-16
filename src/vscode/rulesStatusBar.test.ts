@@ -72,4 +72,16 @@ describe("RulesStatusBar", () => {
     expect(h.item.show).not.toHaveBeenCalled();
     expect(set).toHaveBeenLastCalledWith("rules", 0, []);
   });
+
+  it("054: the tooltip adds M snoozed; snoozes alone show nothing", () => {
+    const set = vi.fn();
+    const bar = new RulesStatusBar({ set });
+    bar.update(items, 3);
+    expect((h.item.tooltip as { value: string }).value).toContain("_3 snoozed_");
+    h.item.show.mockClear();
+    bar.update([], 3);
+    expect(h.item.hide).toHaveBeenCalled();
+    expect(h.item.show).not.toHaveBeenCalled();
+    expect(set).toHaveBeenLastCalledWith("rules", 0, []);
+  });
 });

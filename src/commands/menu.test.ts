@@ -264,6 +264,8 @@ describe("the menu's commands (017 T007)", () => {
       "romeo-azdo.reviewPullRequest",
       "romeo-azdo.showCiFailure",
       "romeo-azdo.snoozeAlert",
+      "romeo-azdo.snoozeWarning",
+      "romeo-azdo.unsnoozeAlerts",
       "romeo-azdo.votePullRequest",
     ]);
   });

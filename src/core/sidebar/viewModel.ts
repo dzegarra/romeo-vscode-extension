@@ -485,6 +485,7 @@ export function buildSidebarViewModel(raw: SidebarInput): SidebarViewModel {
   const alertsById = new Map<number, Alert[]>();
   const snoozedById = new Map<number, CardSnoozed[]>();
   const toFix: NonNullable<SidebarViewModel["toFix"]> = [];
+  const snoozedAlerts: NonNullable<SidebarViewModel["snoozedAlerts"]> = [];
   if (
     !unsettled &&
     rulesInput &&
@@ -532,6 +533,8 @@ export function buildSidebarViewModel(raw: SidebarInput): SidebarViewModel {
         snoozes,
         snoozeNow,
       );
+      if (snoozed.length > 0)
+        snoozedAlerts.push({ id: c.id, title: c.title, alerts: snoozed.map((s) => s.item) });
       if (snoozed.length > 0)
         snoozedById.set(
           c.id,
@@ -612,6 +615,7 @@ export function buildSidebarViewModel(raw: SidebarInput): SidebarViewModel {
               ? { completedThreadsFailed: input.completedThreadsFailed }
               : {}),
             ...(input.coverageThresholds ? { coverageThresholds: input.coverageThresholds } : {}),
+            ...(input.locale !== undefined ? { locale: input.locale } : {}),
             ...(input.rules &&
             (input.rules.settings.pullRequests.maxOpenDays > 0 ||
               input.rules.settings.pullRequests.maxFilesChanged > 0)
@@ -708,13 +712,22 @@ export function buildSidebarViewModel(raw: SidebarInput): SidebarViewModel {
       groups,
       ...(input.ungrouped ? { ungrouped: true } : {}),
       ...(filtered ? { filters: filtered.panel } : {}),
-      ...(filtered?.alertsBanner ? { alertsBanner: filtered.alertsBanner } : {}),
+      ...(filtered?.alertsBanner
+        ? {
+            alertsBanner: {
+              ...filtered.alertsBanner,
+              // 054/FR-005: "· M snoozed", M items; only with the banner (no banner for snoozes alone).
+              ...(snoozedAlerts.length ? { snoozed: snoozedAlerts.length } : {}),
+            },
+          }
+        : {}),
       ...(alertsOn && input.onlyAlerts ? { onlyAlerts: true } : {}),
       ...(list.kind === "ready" ? { searchHints: searchHints(list.data.list) } : {}),
       hiddenByFilters: filtered?.hiddenByFilters ?? 0,
     },
     ...(sliceB ? { now: sliceB.now, prs: sliceB.prs } : {}),
     ...(toFix.length > 0 ? { toFix } : {}),
+    ...(snoozedAlerts.length > 0 ? { snoozedAlerts } : {}),
     ...(base.itemUrl ? { itemUrl: base.itemUrl } : {}),
   };
 }

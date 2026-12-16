@@ -1003,6 +1003,9 @@ describe("buildSidebarViewModel: team rule alerts (025 US1)", () => {
     const card = cardsOf(vm).find((c) => c.id === first!.id)!;
     expect(card.card?.alerts).toBeUndefined();
     expect(card.card?.snoozed).toEqual([{ message: alert.message, until: expect.any(String) }]);
+    // The host gets the snoozed alerts; the banner says "· 1 snoozed" while it shows (FR-005).
+    expect(vm.snoozedAlerts).toEqual([{ id: first!.id, title: first!.title, alerts: [alert] }]);
+    if (vm.work.alertsBanner) expect(vm.work.alertsBanner.snoozed).toBe(1);
     const only = buildSidebarViewModel({ ...input, snoozes, onlyAlerts: true });
     expect(cardsOf(only).map((c) => c.id)).not.toContain(first!.id);
     // An ended snooze is ignored.

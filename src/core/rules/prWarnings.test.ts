@@ -7,6 +7,7 @@ import {
   prWarnings,
   reviewerNote,
   ruleWarnings,
+  splitRuleResult,
   type PrWarningInput,
 } from "./prWarnings";
 import type { PullRequestRules } from "./settings";
@@ -231,5 +232,55 @@ describe("prWarnings and reviewerNote", () => {
       },
     ]);
     expect(reviewerNote(pr({ status: "completed" }), all)).toEqual([]);
+  });
+});
+
+describe("splitRuleResult (054/FR-004)", () => {
+  const w = (rule: "titlePattern" | "requiredChanges", subject?: string) => ({
+    rule,
+    ...(subject ? { subject } : {}),
+    text: `${rule} ${subject ?? ""}`,
+    severity: "warning" as const,
+    concern: "pr" as const,
+  });
+  const keyOf = (l: { rule: string; subject?: string }) => `p|pr|7|${l.rule}|${l.subject ?? ""}`;
+  const snooze = (rule: string, end: number, subject?: string) => ({
+    project: "p",
+    kind: "pr" as const,
+    id: 7,
+    rule,
+    ...(subject ? { subject } : {}),
+    end,
+  });
+
+  it("moves the snoozed warnings and note lines to `snoozed`, soonest end first", () => {
+    const r = {
+      warnings: [w("titlePattern"), w("requiredChanges", "a"), w("requiredChanges", "b")],
+      reviewerNote: [{ rule: "titlePattern" as const, text: "note" }],
+    };
+    const out = splitRuleResult(
+      r,
+      keyOf,
+      [snooze("requiredChanges", 300, "b"), snooze("titlePattern", 200)],
+      100,
+    );
+    expect(out.warnings.map((x) => x.subject)).toEqual(["a"]);
+    expect(out.reviewerNote).toEqual([]);
+    expect(out.snoozed?.map((x) => [x.rule, x.end])).toEqual([
+      ["titlePattern", 200],
+      ["titlePattern", 200],
+      ["requiredChanges", 300],
+    ]);
+  });
+
+  it("an ended snooze or another subject leaves the line active", () => {
+    const r = { warnings: [w("requiredChanges", "a")] };
+    const out = splitRuleResult(
+      r,
+      keyOf,
+      [snooze("requiredChanges", 50, "a"), snooze("requiredChanges", 300, "b")],
+      100,
+    );
+    expect(out).toEqual(r);
   });
 });

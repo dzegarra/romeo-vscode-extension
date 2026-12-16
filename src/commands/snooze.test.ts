@@ -11,7 +11,8 @@ vi.mock("vscode", () => ({
   commands: { registerCommand: vi.fn() },
 }));
 
-import { snoozeAlert, snoozesOf } from "./snooze";
+import { showSnoozed, snoozeAlert, snoozesOf, snoozeWarning, unsnoozeAlerts } from "./snooze";
+import type { Snooze } from "../core/rules/snooze";
 import type { Alert } from "../core/rules/alerts";
 
 const A: Alert = { rule: "noTasksWhenStarted", message: "A has no tasks" };
@@ -109,5 +110,109 @@ describe("snoozesOf", () => {
       { project: "P", kind: "wi", id: 1, rule: "noTasksWhenStarted", end: 9 },
       { project: "P", kind: "wi", id: 1, rule: "pullRequestTask", subject: "7", end: 9 },
     ]);
+  });
+});
+
+describe("snoozeWarning (054 US2)", () => {
+  it("lists the PR's lines and snoozes the picked one under the PR's id", async () => {
+    const d = {
+      ...deps([]),
+      prLinesOf: () => [
+        { rule: "minRequiredReviewers" as const, text: "Add 1 more required reviewer" },
+        { rule: "requiredChanges" as const, subject: "Notes", text: "No notes change" },
+      ],
+    };
+    h.pick.mockImplementation(async (c: { label: string }[]) =>
+      c.some((x) => x.label === "1 hour") ? c[0] : c[1],
+    );
+    await snoozeWarning(d, "repo/51", 51);
+    const first = h.pick.mock.calls[0]![0] as { label: string }[];
+    expect(first.map((c) => c.label)).toEqual([
+      "Add 1 more required reviewer",
+      "No notes change",
+      "All 2 warnings",
+    ]);
+    expect(d.add).toHaveBeenCalledWith({
+      project: "P",
+      kind: "pr",
+      id: 51,
+      rule: "requiredChanges",
+      subject: "Notes",
+      end: NOW + 3_600_000,
+    });
+  });
+
+  it("says so when the PR has nothing to snooze", async () => {
+    const d = deps([]);
+    await snoozeWarning(d, "repo/51", 51);
+    expect(h.info).toHaveBeenCalledWith("PR 51 has no team rule warning to snooze.");
+    expect(d.add).not.toHaveBeenCalled();
+  });
+});
+
+describe("unsnoozeAlerts and showSnoozed (054 US3)", () => {
+  const s = (patch: Partial<Snooze>): Snooze => ({
+    project: "P",
+    kind: "wi",
+    id: 5,
+    rule: "noTasksWhenStarted",
+    end: NOW + 3_600_000,
+    ...patch,
+  });
+  const store = (list: Snooze[]) => {
+    let live = list;
+    return {
+      ...deps([]),
+      list: () => live,
+      remove: vi.fn((match: (x: Snooze) => boolean) => {
+        live = live.filter((x) => !match(x));
+      }),
+      messageOf: (x: Snooze) => (x.rule === "noTasksWhenStarted" ? "A has no tasks" : undefined),
+      live: () => live,
+    };
+  };
+
+  it("ends the only snooze of an item without a pick", async () => {
+    const d = store([s({}), s({ id: 6 })]);
+    await unsnoozeAlerts(d, "wi", 5);
+    expect(h.pick).not.toHaveBeenCalled();
+    expect(d.live()).toEqual([s({ id: 6 })]);
+  });
+
+  it("offers All N first, then each snooze, when there are several", async () => {
+    const d = store([s({}), s({ rule: "pullRequestTask", subject: "7", end: NOW + 7_200_000 })]);
+    h.pick.mockImplementation(async (c: { label: string }[]) => c[2]);
+    await unsnoozeAlerts(d, "wi", 5);
+    const choices = h.pick.mock.calls[0]![0] as { label: string; description?: string }[];
+    expect(choices.map((c) => c.label)).toEqual([
+      "All 2 snoozed alerts",
+      "A has no tasks",
+      "pullRequestTask (7)",
+    ]);
+    expect(choices[1]!.description).toBe("until 11:00");
+    expect(d.live()).toEqual([s({})]);
+  });
+
+  it("does not touch another project's or another kind's snoozes", async () => {
+    const d = store([s({ project: "Q" }), s({ kind: "pr" })]);
+    await unsnoozeAlerts(d, "wi", 5);
+    expect(h.info).toHaveBeenCalled();
+    expect(d.remove).not.toHaveBeenCalled();
+  });
+
+  it("Show snoozed alerts lists the project's, soonest first; picking one ends it", async () => {
+    const late = s({ id: 9, kind: "pr", rule: "titlePattern", end: NOW + 9_000_000 });
+    const d = store([late, s({}), s({ project: "Q" })]);
+    h.pick.mockImplementation(async (c: unknown[]) => c[1]);
+    await showSnoozed(d);
+    const choices = h.pick.mock.calls[0]![0] as { label: string }[];
+    expect(choices.map((c) => c.label)).toEqual(["#5 A has no tasks", "PR 9 titlePattern"]);
+    expect(d.live()).toEqual([s({}), s({ project: "Q" })]);
+  });
+
+  it("says No snoozed alerts when there is none", async () => {
+    await showSnoozed(store([s({ project: "Q" })]));
+    expect(h.info).toHaveBeenCalledWith("No snoozed alerts");
+    expect(h.pick).not.toHaveBeenCalled();
   });
 });

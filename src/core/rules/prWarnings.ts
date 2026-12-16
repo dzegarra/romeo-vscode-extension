@@ -7,6 +7,7 @@
 import type { PolicyEvaluation } from "../answers";
 import { policyShortfall, type PolicyReviewer } from "./policyReviewers";
 import type { PullRequestRules } from "./settings";
+import { splitSnoozed, type Snooze } from "./snooze";
 
 /** The rule a warning comes from (the snooze key, 054/FR-002); the team rule of each setting, or FR-013's branch policy. */
 export type PrRuleId =
@@ -199,6 +200,40 @@ export function reviewerNote(i: PrWarningInput, rules: PullRequestRules): Review
 export interface PrRuleResult {
   warnings: PrWarning[];
   reviewerNote?: ReviewerNoteLine[];
+  /** 054: the warnings and note lines the user snoozed, soonest end first; absent: none. */
+  snoozed?: SnoozedLine[];
+}
+
+/** A warning or reviewer note line the user snoozed (054): the line and its end (epoch ms). */
+export interface SnoozedLine extends ReviewerNoteLine {
+  end: number;
+}
+
+/**
+ * 054/FR-004: the result without its snoozed warnings and note lines, which go to `snoozed`.
+ * `keyOf` gives a line's snooze key (its PR, rule and subject). Pure.
+ */
+export function splitRuleResult(
+  r: PrRuleResult,
+  keyOf: (line: ReviewerNoteLine) => string,
+  snoozes: readonly Snooze[],
+  now: number,
+): PrRuleResult {
+  const warnings = splitSnoozed(r.warnings, keyOf, snoozes, now);
+  const note = splitSnoozed(r.reviewerNote ?? [], keyOf, snoozes, now);
+  const snoozed: SnoozedLine[] = [...warnings.snoozed, ...note.snoozed]
+    .map(({ item, end }) => ({
+      rule: item.rule,
+      ...(item.subject !== undefined ? { subject: item.subject } : {}),
+      text: item.text,
+      end,
+    }))
+    .sort((a, b) => a.end - b.end);
+  return {
+    warnings: warnings.active,
+    ...(r.reviewerNote ? { reviewerNote: note.active } : {}),
+    ...(snoozed.length ? { snoozed } : {}),
+  };
 }
 
 /** The result for a PR; undefined when nothing is said (the fact then carries no `rules`). */

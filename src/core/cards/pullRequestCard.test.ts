@@ -343,7 +343,24 @@ describe("025 FR-006: warnings, cautions and the reviewer note", () => {
 
   it("no rules on the fact: no field", () => {
     const m = buildPullRequestCard({ ...base, pr: pullRequest(), role: "mine" });
-    for (const k of ["warnings", "cautions", "reviewerNote"]) expect(m).not.toHaveProperty(k);
+    for (const k of ["warnings", "cautions", "reviewerNote", "snoozed"])
+      expect(m).not.toHaveProperty(k);
+  });
+
+  it("054: the snoozed lines of the fact become the chip's, with their end", () => {
+    const pr = pullRequest({
+      rules: {
+        warnings: [],
+        snoozed: [
+          { rule: "minDescriptionLength", text: "Add a description", end: NOW + 3_600_000 },
+        ],
+      },
+    });
+    const m = buildPullRequestCard({ ...base, pr, role: "mine", locale: "en-GB" });
+    expect(m.snoozed).toEqual([
+      { message: "Add a description", until: expect.stringMatching(/^until /) },
+    ]);
+    expect(m).not.toHaveProperty("warnings");
   });
 
   it("the size caution shows on any role, never without limits", () => {

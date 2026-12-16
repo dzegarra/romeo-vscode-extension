@@ -43,6 +43,8 @@ export type CatalogAction =
   | "addTask"
   | "fixRule"
   | "snoozeAlert"
+  | "snoozeWarning"
+  | "unsnoozeAlerts"
   | "fillField"
   | "createBranch"
   | "createPullRequest"
@@ -253,11 +255,28 @@ export const ACTION_CATALOG: readonly CatalogEntry[] = [
     [item(flag("canSnooze"))],
     "romeo-azdo.snoozeAlert",
   ),
+  // The title of a menu entry is static: a PR's warnings get their own command (054/FR-006).
+  entry(
+    "snoozeWarning",
+    "Snooze a team rule warning…",
+    "5_edit",
+    4,
+    [pr(flag("canSnooze"))],
+    "romeo-azdo.snoozeWarning",
+  ),
+  entry(
+    "unsnoozeAlerts",
+    "Unsnooze team rule alerts",
+    "5_edit",
+    5,
+    [item(flag("hasSnoozed")), pr(flag("hasSnoozed"))],
+    "romeo-azdo.unsnoozeAlerts",
+  ),
   entry(
     "fillField",
     "Fill field value…",
     "5_edit",
-    5,
+    6,
     [item(flag("hasFill"))],
     "romeo-azdo.fillField",
   ),

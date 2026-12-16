@@ -367,7 +367,12 @@ export interface SidebarViewModel {
      * 025: the alerts banner. `shown` is the number of items with team rule alerts, `hidden` those of them the
      * other filters hide (0 while `onlyAlerts`). Absent: no rule is on, or nothing to fix and Show only these off.
      */
-    alertsBanner?: { shown: number; hidden: number };
+    alertsBanner?: {
+      shown: number;
+      hidden: number;
+      /** 054/FR-005: the items with snoozed alerts ("· M snoozed"); absent: none. */
+      snoozed?: number;
+    };
     /** 025: "Show only these" is on (the host lists only the items with alerts). Absent: off. */
     onlyAlerts?: boolean;
   };
@@ -376,6 +381,11 @@ export interface SidebarViewModel {
    * never sees it.
    */
   toFix?: { id: number; title: string; alerts: Alert[] }[];
+  /**
+   * 054: the items with snoozed alerts and those alerts, for the host's status bar tooltip and the snooze
+   * commands' labels. The host strips it before posting, like `toFix`.
+   */
+  snoozedAlerts?: { id: number; title: string; alerts: Alert[] }[];
   /** Undefined until slice B. */
   prs?: {
     /** `unknown`: not read yet (never drawn as "nothing", constitution II). */

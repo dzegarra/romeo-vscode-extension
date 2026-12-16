@@ -34,8 +34,8 @@
 **Goal**: PR warnings and reviewer note lines can be snoozed; the PR stays not ready.
 **Independent Test**: spec US2.
 
-- [ ] T011 [US2] `src/store/pullRequestStore.ts` (+ test): split warnings and reviewer note lines with the store's snooze list and a clock; `notReady` from the unsplit list; track station (018) and warning list from active ones; cautions never offered (FR-001, FR-004).
-- [ ] T012 [US2] Extend T008–T009 to PR cards of myWork and review PRs: `canSnooze` from PR facts, label "Snooze a team rule warning…", one pick item per warning or reviewer line (`src/core/menu/`, `src/commands/snooze.ts`, `package.json`); protocol `snoozed?` on the PR card.
+- [x] T011 [US2] `src/store/pullRequestStore.ts` (+ test): split warnings and reviewer note lines with the store's snooze list and a clock; `notReady` from the unsplit list; track station (018) and warning list from active ones; cautions never offered (FR-001, FR-004).
+- [x] T012 [US2] Extend T008–T009 to PR cards of myWork and review PRs: `canSnooze` from PR facts, label "Snooze a team rule warning…", one pick item per warning or reviewer line (`src/core/menu/`, `src/commands/snooze.ts`, `package.json`); protocol `snoozed?` on the PR card.
 - [ ] T013 [US2] [UI:variant] Implement the chip on `src/webview/components/PullRequestCard/` (mine, review) to match T005's board, with stories (warning snoozed, reviewer line snoozed, not ready). Reference: T005 board. Self-check: ui-check (depends on T005).
 
 **Checkpoint**: US2 works; run plan Check 4.
@@ -46,8 +46,8 @@
 **Independent Test**: spec US3.
 
 - [ ] T014 [US3] [UI:variant] Design the muted snoozed row of BeforeCompletion (300 px and details panel 700 px) and the "· M snoozed" part of the alerts Banner on the canvas with `/ui-design`, one board each; owner approves; record boards and links here.
-- [ ] T015 [US3] `src/commands/snooze.ts`: `unsnoozeAlerts` (pick when several) and `showSnoozed` ("Romeo: Show snoozed alerts", soonest first, "No snoozed alerts", pick ends it); `package.json` palette and menu entries; register in `src/extension.ts` (FR-006, FR-007).
-- [ ] T016 [US3] "M snoozed" in `src/vscode/rulesStatusBar.ts` tooltip, `alertCount.ts` and banner data (`snoozed?: number` in `src/webview/protocol.ts`); no banner, badge or status item with snoozes only (FR-005, US3 scenario 1).
+- [x] T015 [US3] `src/commands/snooze.ts`: `unsnoozeAlerts` (pick when several) and `showSnoozed` ("Romeo: Show snoozed alerts", soonest first, "No snoozed alerts", pick ends it); `package.json` palette and menu entries; register in `src/extension.ts` (FR-006, FR-007).
+- [x] T016 [US3] "M snoozed" in `src/vscode/rulesStatusBar.ts` tooltip, `alertCount.ts` and banner data (`snoozed?: number` in `src/webview/protocol.ts`); no banner, badge or status item with snoozes only (FR-005, US3 scenario 1).
 - [ ] T017 [US3] [UI:variant] Implement the muted row in `src/webview/components/BeforeCompletion/` ("snoozed until …", after active rows; feed it from the details data) and "· M snoozed" in the alerts Banner, with stories (banner with snoozed items, row at 300 and 700 px). Reference: T014 boards. Self-check: ui-check (depends on T014).
 
 **Checkpoint**: all stories work; plan Checks 2 and 5.

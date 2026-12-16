@@ -78,6 +78,10 @@ export interface PullRequestMenuInput {
   hasRun?: boolean;
   /** 052: the card holds events to dismiss. */
   hasEvents?: boolean;
+  /** 054: a team rule warning or reviewer note line to snooze. */
+  canSnooze?: boolean;
+  /** 054: a snoozed team rule warning or note line (Unsnooze…). */
+  hasSnoozed?: boolean;
 }
 
 export interface MenuFlagsInput {
@@ -193,6 +197,8 @@ export function pullRequestMenuFlags(input: PullRequestMenuInput, env: MenuEnvir
     onTimeline: input.onTimeline,
     hasRun: input.hasRun,
     hasEvents: input.hasEvents,
+    canSnooze: input.canSnooze,
+    hasSnoozed: input.hasSnoozed,
     isCurrent: branch.isCurrent,
     canCheckout: branch.canCheckout,
     canOpenWorktree: branch.canOpenWorktree,

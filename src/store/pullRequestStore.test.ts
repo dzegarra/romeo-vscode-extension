@@ -1405,6 +1405,35 @@ describe("025: PR rules from what is held (FR-006, FR-013, SC-001)", () => {
     store.recomputeRules(undefined);
     expect(mineOf(store.value).some((p) => p.rules)).toBe(false);
   });
+
+  it("054: a snoozed warning leaves the list for `snoozed`, the PR stays not ready", async () => {
+    const { store, calls } = setup({}, true);
+    const before = mineOf(await store.refresh(rulesInput(SETTINGS, () => "other")));
+    const warned = before.find((p) => p.rules?.warnings.some((w) => w.text.includes("team rule")));
+    expect(warned).toBeDefined();
+    const warning = warned!.rules!.warnings.find((w) => w.text.includes("team rule"))!;
+    const n = calls.active + calls.evaluations.length + calls.threads.length;
+    const end = Date.now() + 3_600_000;
+    const snoozes = [
+      {
+        project: CONN.project,
+        kind: "pr" as const,
+        id: warned!.id,
+        rule: warning.rule,
+        ...(warning.subject !== undefined ? { subject: warning.subject } : {}),
+        end,
+      },
+    ];
+    store.recomputeRules({ settings: SETTINGS, kindOf: () => "other", snoozes: () => snoozes });
+    const after = mineOf(store.value).find((p) => p.id === warned!.id)!;
+    expect(after.rules?.warnings.some((w) => w.rule === warning.rule)).toBe(false);
+    expect(after.rules?.snoozed).toEqual([
+      expect.objectContaining({ rule: warning.rule, text: warning.text, end }),
+    ]);
+    expect(after.statusId).toBe(warned!.statusId);
+    expect(after.statusId).not.toBe("ready");
+    expect(calls.active + calls.evaluations.length + calls.threads.length).toBe(n);
+  });
 });
 
 describe("025 story 4: required changes on the card", () => {

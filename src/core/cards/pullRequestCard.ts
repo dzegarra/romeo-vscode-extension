@@ -19,6 +19,7 @@ import {
 import { coverageLevel, type CoverageThresholds } from "./coverage";
 import { prChipOf } from "./prChip";
 import { prCautions } from "../rules/cautions";
+import { untilText } from "../rules/snooze";
 
 /** The vote of Azure DevOps as the ring draws it: 10 approved, 5 suggestions, 0 none, -5 wait, -10 rejected. */
 export function cardVote(vote: number): CardVote {
@@ -122,6 +123,8 @@ export interface PullRequestCardInput {
   url?: string;
   /** The most urgent card of the view. */
   current?: boolean;
+  /** 054: the locale of the snoozed chip's "until …"; absent: the runtime's. */
+  locale?: string;
 }
 
 /** The tone of the author's card: amber the user's move, green ready, neutral a draft, else blue; a completed one has the green frame. */
@@ -199,6 +202,11 @@ export function buildPullRequestCard(input: PullRequestCardInput): PullRequestCa
     : [];
   const warnings = role === "mine" ? (pr.rules?.warnings ?? []) : [];
   const note = role === "mine" ? undefined : pr.rules?.reviewerNote;
+  // 054: the snoozed warnings (mine) or note lines (others), soonest end first.
+  const snoozed = (pr.status === "active" ? (pr.rules?.snoozed ?? []) : []).map((z) => ({
+    message: z.text,
+    until: untilText(z.end, input.now, input.locale),
+  }));
   return {
     key: pr.key,
     ...(workItem !== undefined ? { workItem } : {}),
@@ -237,6 +245,7 @@ export function buildPullRequestCard(input: PullRequestCardInput): PullRequestCa
     ...(warnings.length ? { warnings } : {}),
     ...(cautions.length ? { cautions } : {}),
     ...(note?.length ? { reviewerNote: note.map((n) => n.text) } : {}),
+    ...(snoozed.length ? { snoozed } : {}),
     stations,
   };
 }

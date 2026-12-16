@@ -202,6 +202,7 @@ import { PullRequestStore } from "./store/pullRequestStore";
 import { PrEventsStore, type PrPollResult } from "./store/prEventsStore";
 import {
   detailsMenuFlags,
+  heldPullRequests,
   sameIds,
   sidebarMenuFlags,
   timelineItems,
@@ -709,6 +710,9 @@ export function activate(context: vscode.ExtensionContext): void {
   );
   /** The tab the page draws (018 FR-009): the PR threads are re-read only while it is "prs". */
   let prsTabVisible = false;
+  // 054: the snoozed team rule alerts; the store draws the views again when one ends.
+  const snoozeStore = new SnoozeStore({ storage: context.globalState });
+  context.subscriptions.push(snoozeStore);
   const facts = new SidebarFacts({
     prs: pullRequests,
     branches,
@@ -739,6 +743,7 @@ export function activate(context: vscode.ExtensionContext): void {
             changedPathsOf: (repoId, prId, head) => rulesStore.changedPathsOf(repoId, prId, head),
             repoHasMatch: (repoId, paths) => rulesStore.repoHasMatch(repoId, paths),
           },
+          snoozes: () => snoozeStore.list(),
         },
       };
     },
@@ -1096,9 +1101,6 @@ export function activate(context: vscode.ExtensionContext): void {
       (a) => a.referenceName.toLowerCase() === ref,
     );
   };
-  // 054: the snoozed team rule alerts; the store draws the views again when one ends.
-  const snoozeStore = new SnoozeStore({ storage: context.globalState });
-  context.subscriptions.push(snoozeStore);
   const menuView = (): MenuViewContext => {
     const i = sidebar.inputs;
     const list = myWork.state;
@@ -2587,13 +2589,18 @@ export function activate(context: vscode.ExtensionContext): void {
   /** The alerts the last render found, by item id (the details panel lists them first). */
   let heldAlerts = new Map<number, { message: string }[]>();
   let alertsSeen = "[]";
+  /** 054: the messages of the snoozed alerts the last render found, by `id|rule|subject`. */
+  let heldSnoozed = new Map<string, string>();
+  /** 054: a PR fact the sidebar holds (mine, linked, waiting for my review). */
+  const heldPullRequest = (match: (p: PullRequestFact) => boolean) =>
+    heldPullRequests(sidebar.inputs).find(match);
   const render = () => {
     const ready = connection.ready;
     const until = ready ? gateway.throttledUntil(ready.connection.org) : undefined;
     view.setProject(ready?.connection.project);
     // The items to fix go to the status bar and the badge, not to the page (025 FR-005).
     const buildStart = performance.now();
-    const { toFix, ...model } = buildSidebarViewModel({
+    const { toFix, snoozedAlerts, ...model } = buildSidebarViewModel({
       connection: connection.state,
       ...sidebarInputs(),
       changed: seen.changed,
@@ -2615,7 +2622,12 @@ export function activate(context: vscode.ExtensionContext): void {
       { ...model, confettiMinutes: cardsConfettiMinutes(), teamPalette: teamPalette() },
       performance.now() - buildStart,
     );
-    rulesStatusBar.update(toFix ?? []);
+    rulesStatusBar.update(toFix ?? [], snoozedAlerts?.length ?? 0);
+    heldSnoozed = new Map(
+      (snoozedAlerts ?? []).flatMap((i) =>
+        i.alerts.map((a) => [`${i.id}|${a.rule}|${a.subject ?? ""}`, a.message] as const),
+      ),
+    );
     const alertsPrint = JSON.stringify(toFix ?? []);
     heldAlerts = new Map(
       (toFix ?? []).map((i) => [i.id, i.alerts.map((a) => ({ message: a.message }))]),
@@ -2629,7 +2641,13 @@ export function activate(context: vscode.ExtensionContext): void {
   };
   // The run foot of the PR cards draws again when the PR runs change; the store starts now.
   context.subscriptions.push(prRunsStore.onDidChange(() => render()));
-  context.subscriptions.push(snoozeStore.onDidChange(() => render()));
+  // 054: a snooze made or ended: the PR facts judged again from what is held, then the views.
+  context.subscriptions.push(
+    snoozeStore.onDidChange(() => {
+      facts.rulesChanged();
+      render();
+    }),
+  );
   const settledOrgs = new Set<string>();
   context.subscriptions.push(
     connection.onDidChange(() => {
@@ -3290,6 +3308,18 @@ export function activate(context: vscode.ExtensionContext): void {
       return s.kind === "ready" ? workingDaysOf(s.data.groups) : workingDaysOf([]);
     },
     add: (...snoozes) => snoozeStore.add(...snoozes),
+    prLinesOf: (key) => {
+      const rules = heldPullRequest((p) => p.key.toLowerCase() === key.toLowerCase())?.rules;
+      return [...(rules?.warnings ?? []), ...(rules?.reviewerNote ?? [])];
+    },
+    list: () => snoozeStore.list(),
+    remove: (match) => snoozeStore.remove(match),
+    messageOf: (s) =>
+      s.kind === "wi"
+        ? heldSnoozed.get(`${s.id}|${s.rule}|${s.subject ?? ""}`)
+        : heldPullRequest((p) => p.id === s.id)?.rules?.snoozed?.find(
+            (l) => l.rule === s.rule && l.subject === s.subject,
+          )?.text,
     locale: vscode.env.language,
   });
   registerRulesCommands(context, {

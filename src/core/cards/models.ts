@@ -230,6 +230,8 @@ export interface PullRequestCardModel extends CardShell {
   cautions?: Caution[];
   /** 025 review and reviewed: the rules the PR breaks as one note worded for a reviewer, one line each; absent: none. */
   reviewerNote?: string[];
+  /** 054: the team rule warnings or reviewer note lines the user snoozed, soonest end first; absent: none. */
+  snoozed?: CardSnoozed[];
   /** The six stations of the pull request. */
   stations: Station[];
 }
