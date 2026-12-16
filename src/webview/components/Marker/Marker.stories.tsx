@@ -22,9 +22,3 @@ export const HasDuplicates: Story = {
   args: { kind: "hasDuplicates", ids: [29] },
 };
 export const DuplicateOf: Story = { args: { kind: "duplicateOf", ids: [40] } };
-export const NotOnBoard: Story = {
-  args: {
-    kind: "notOnBoard",
-    text: "On no sprint board: Team B did not select Sprint 2",
-  },
-};

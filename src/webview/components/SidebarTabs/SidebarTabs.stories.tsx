@@ -3,7 +3,7 @@ import readme from "./README.md?raw";
 import { componentDocs, width } from "../storyFrames.tsx";
 import { SidebarTabs, type SidebarTab } from "./SidebarTabs.tsx";
 
-const tabs = (now?: number, work?: number, prs?: string): SidebarTab[] => [
+const tabs = (now?: number, work?: number, prs?: number): SidebarTab[] => [
   {
     id: "now",
     label: "Now",
@@ -21,9 +21,9 @@ const tabs = (now?: number, work?: number, prs?: string): SidebarTab[] => [
   {
     id: "prs",
     label: "PRs",
-    ...(prs === undefined ? {} : { count: prs }),
-    highlight: false,
-    accessibleLabel: prs === undefined ? "PRs" : `PRs, ${prs.replace(" · ", " to review, ")} mine`,
+    ...(prs ? { count: prs > 9 ? "9+" : prs } : {}),
+    highlight: !!prs,
+    accessibleLabel: prs ? `PRs, ${prs} ${prs === 1 ? "needs" : "need"} you` : "PRs",
   },
 ];
 
@@ -40,16 +40,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const NowSelected: Story = {
-  args: { tabs: tabs(3, 7, "2 · 1"), selected: "now" },
+  args: { tabs: tabs(3, 7, 2), selected: "now" },
 };
 export const WorkSelected: Story = {
-  args: { tabs: tabs(3, 7, "2 · 1"), selected: "work" },
+  args: { tabs: tabs(3, 7, 2), selected: "work" },
 };
 export const PrsSelected: Story = {
-  args: { tabs: tabs(3, 7, "2 · 1"), selected: "prs" },
+  args: { tabs: tabs(3, 7, 2), selected: "prs" },
 };
 export const NothingNeedsYou: Story = {
-  args: { tabs: tabs(0, 7, "1"), selected: "now" },
+  args: { tabs: tabs(0, 7, 1), selected: "now" },
 };
 export const UnknownCounts: Story = {
   args: { tabs: tabs(undefined, 7), selected: "work" },
@@ -59,5 +59,18 @@ export const WorkOnly: Story = {
 };
 export const Narrow: Story = {
   decorators: [width(260)],
-  args: { tabs: tabs(12, 148, "10 · 4"), selected: "now" },
+  args: { tabs: tabs(12, 148, 12), selected: "now" },
+};
+
+export const PrsCountZero: Story = {
+  args: { tabs: tabs(3, 7, 0), selected: "now" },
+};
+export const PrsCountOne: Story = {
+  args: { tabs: tabs(3, 7, 1), selected: "now" },
+};
+export const PrsCountCapped: Story = {
+  args: { tabs: tabs(3, 7, 12), selected: "now" },
+};
+export const PrsCountSelected: Story = {
+  args: { tabs: tabs(3, 7, 1), selected: "prs" },
 };

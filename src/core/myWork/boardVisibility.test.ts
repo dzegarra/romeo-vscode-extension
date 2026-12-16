@@ -1,19 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { listOf } from "../../../test/support/myWorkFixtures";
 import { teamOf } from "../../../test/support/teamFixtures";
 import { boardMarker, teamPlan, type TeamPlan } from "./boardVisibility";
 
 const area = (value: string, includeChildren = false) => ({ value, includeChildren });
 
-describe("boardMarker (004 story 5, FR-009)", () => {
-  it("Scrum #48 is marked: Team B owns the area but did not select Sprint 2", () => {
-    const list = listOf("scrum", ["My Scrum project Team", "Team B"], { boardVisibility: true });
-    const marked = list.groups.flatMap((g) => g.cards.open).filter((c) => c.boardMarker);
-    expect(marked.map((c) => [c.id, c.boardMarker])).toEqual([
-      [48, { area: "My Scrum project\\Team B", teams: ["Team B"], sprint: "Sprint 2" }],
-    ]);
-  });
-
+describe("boardMarker (025 notInSprintPlan)", () => {
   const teams: TeamPlan[] = [
     { name: "A", areas: [area("P")], sprintPaths: ["P\\S2"] },
     { name: "B", areas: [area("P\\B", true)], sprintPaths: ["P\\S1"] },

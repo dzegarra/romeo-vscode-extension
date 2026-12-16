@@ -116,6 +116,8 @@ const PrCardRow = memo(function PrCardRow({
       onRestartMerge={() => post({ type: "restartMerge", key })}
       onRetarget={() => post({ type: "retarget", key })}
       onAddLabel={(label) => post({ type: "addSkipLabel", prKey: key, label })}
+      {...(c.events ? { events: c.events } : {})}
+      onDismissEvents={() => post({ type: "dismissPrEvents", key })}
       {...(c.updatedSinceVote ? { updatedSinceVote: true } : {})}
       {...(c.vote ? { vote: c.vote } : {})}
       linked={linked}

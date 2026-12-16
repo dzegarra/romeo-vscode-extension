@@ -7,7 +7,7 @@ import s from "./SidebarTabs.module.css";
 export interface SidebarTab {
   id: string;
   label: string;
-  /** A number, or a composed count ("2 · 1" for reviews · mine). 0 or absent: no count (FR-003). */
+  /** A number or a capped "9+". 0 or absent: no count (FR-003). */
   count?: number | string;
   /** Something needs the user: the count is drawn in the accent. */
   highlight: boolean;

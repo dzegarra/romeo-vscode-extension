@@ -15,6 +15,7 @@ import { DUE_SOON_HOURS } from "../core/reviews/clock";
 import { DEFAULT_NAME_TEMPLATE } from "../core/branches/name";
 import type { ValueMaps } from "../core/naming/fill";
 import { parsePattern, type NamePattern } from "../core/naming/pattern";
+import { clearWhenOf, pollMinutesOf, type PrEventsSettings } from "../store/prEventsStore";
 import { refreshIntervals } from "../core/freshness/intervals";
 import { normalizeDetailsSettings } from "../core/details/settings";
 import type { DetailsSettings } from "../core/details/inputs";
@@ -87,8 +88,7 @@ export function countDaysOff(): boolean {
 export function affectsTeams(e: vscode.ConfigurationChangeEvent): boolean {
   return (
     e.affectsConfiguration(`${SECTION}.teams.followed`) ||
-    e.affectsConfiguration(`${SECTION}.sprints.countDaysOff`) ||
-    e.affectsConfiguration(`${SECTION}.myWork.boardVisibilityCheck`)
+    e.affectsConfiguration(`${SECTION}.sprints.countDaysOff`)
   );
 }
 
@@ -240,14 +240,31 @@ export function affectsStateCategories(e: vscode.ConfigurationChangeEvent): bool
   return e.affectsConfiguration(`${SECTION}.states.categories`);
 }
 
-export function boardVisibilityCheck(): boolean {
-  return config().get<boolean>("myWork.boardVisibilityCheck") ?? true;
-}
-
 /** 006 T012: the fast and slow refresh intervals, checked by `refreshIntervals`. */
 export function refreshSettings(): { fastMs: number; slowMs: number } {
   const c = config();
   return refreshIntervals(c.get("refresh.intervalSeconds"), c.get("refresh.slowIntervalMinutes"));
+}
+
+/** 052 FR-002, FR-013: when the card notes clear and the poll's interval (0: off). */
+export function prEventsSettings(): PrEventsSettings {
+  const c = config();
+  return {
+    clearWhen: clearWhenOf(c.get("pullRequests.events.clearWhen")),
+    pollMinutes: pollMinutesOf(c.get("pullRequests.events.pollMinutes")),
+  };
+}
+
+/** 052 FR-009: the route of each kind of change; the routing reads it kind by kind. */
+export function prAlertsSettings(): Record<string, unknown> {
+  const v = config().get<unknown>("pullRequests.alerts");
+  return typeof v === "object" && v !== null && !Array.isArray(v)
+    ? (v as Record<string, unknown>)
+    : {};
+}
+
+export function affectsPrEvents(e: vscode.ConfigurationChangeEvent): boolean {
+  return e.affectsConfiguration(`${SECTION}.pullRequests.events`);
 }
 
 export function affectsRefresh(e: vscode.ConfigurationChangeEvent): boolean {

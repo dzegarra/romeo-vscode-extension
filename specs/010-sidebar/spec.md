@@ -29,7 +29,7 @@ The user opens the sidebar and sees a strip for the current sprint, with its nam
 3. **Given** a current sprint whose finish date has passed, because Azure DevOps keeps a sprint current until the next one starts (003/FR-003, API-TEAM-11; on 2026-11-14 Scrum Sprint 2 had ended on 13 November and was still current), **When** the strip is shown, **Then** every segment is past, it reads "Ended · next starts <date>" ("Ended" when no next sprint has dates), and nothing is highlighted.
 4. **Given** followed teams in different current sprints (for example the Scrum project's default team and Team B), **When** the strip is shown, **Then** it shows the sprint with both dates that ends first, and the line of teams adds "· M with other dates". Its tooltip lists every team with its sprint and dates.
 5. **Given** no followed team has a current sprint with dates, **When** the sidebar has loaded, **Then** no strip is drawn and nothing is shown as an error (constitution II). While the sidebar is still loading, a skeleton holds the strip's place.
-6. **Given** the tabs, **When** their counts are drawn, **Then** Now counts the rows of the queue (story 2), Work counts the cards of the Work tab after its filters (story 4), and PRs reads "reviews · mine": the reviews waiting for the user (highlighted when above 0), then the user's active pull requests. A part that is 0 is left out, and a tab with nothing reads without a number.
+6. **Given** the tabs, **When** their counts are drawn, **Then** Now counts the rows of the queue (story 2), Work counts the cards of the Work tab after its filters (story 4), and PRs reads the number of pull requests with something new for the user (052/FR-010), in the accent colour and capped at 9+. A tab with nothing reads without a number.
 7. **Given** a request to reveal a work item (from a command or a link), **When** it arrives, **Then** the Work tab opens, scrolls to the item's card and flashes it once.
 
 ---
@@ -94,7 +94,7 @@ The Work tab has a search box and a filter panel, folded behind a funnel button.
 **Acceptance Scenarios**:
 
 1. **Given** a search text, **When** it is typed, **Then** only the cards whose id, title or linked branch name contains it (case-insensitive) stay, and the sprint groups and sections with no card left are not drawn.
-2. **Given** the type filter, **When** it is shown, **Then** it lists only the types that have cards in the list, with the process's names and colours (002/FR-006). Task-level rows are never filtered: they stay inside their card.
+2. **Given** the type filter, **When** it is shown, **Then** it lists only the types that have cards in the list, and the types of my rows inside a card assigned to someone else, with the process's names and colours (002/FR-006). Task-level rows are never filtered: they stay inside their card. A card assigned to someone else, listed only for my rows inside it, is hidden when every type of those rows is hidden.
 3. **Given** the state filter, **When** it is shown, **Then** it offers the state categories present in the list (002/FR-004), never the state names of one process.
 4. **Given** the pull request filter, **When** it is shown, **Then** it offers the statuses of 008 present in the list plus "No PR". A card is matched by its main pull request: the active one, else the most recent.
 5. **Given** an item being worked on (story 3), **When** a state or pull request filter would hide it, **Then** it stays visible. The search and the type filter still apply to it.

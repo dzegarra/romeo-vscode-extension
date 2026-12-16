@@ -5,7 +5,11 @@ import { typeInfo } from "./processModel";
 // The category of a (type, state) pair, from the metadata only (002/FR-004), and the
 // predicates of FR-005. A state not in the metadata is Unknown: neither open nor closed.
 
-export function stateInfo(model: ProcessModel, type: string, state: string): StateInfo | undefined {
+export function stateInfo(
+  model: Pick<ProcessModel, "types">,
+  type: string,
+  state: string,
+): StateInfo | undefined {
   return typeInfo(model, type)?.states.find((s) => sameName(s.name, state));
 }
 
@@ -20,7 +24,7 @@ export function doneCategory(category: Classified, options?: ClassifyOptions): C
 }
 
 export function classify(
-  model: ProcessModel,
+  model: Pick<ProcessModel, "types">,
   type: string,
   state: string,
   options?: ClassifyOptions,

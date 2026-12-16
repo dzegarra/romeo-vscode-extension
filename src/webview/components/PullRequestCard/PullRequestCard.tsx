@@ -3,7 +3,7 @@ import { voteWords } from "../../../core/cards/pullRequestCard.ts";
 import type { CardDensity, CardReviewer, CardTeam } from "../../../core/cards/models.ts";
 import type { PullRequestCardModel as CoreCard } from "../../../core/cards/models.ts";
 import type { RunFoot } from "../../../core/ci/runFoot.ts";
-import type { PrPhasesModel, PullRequestTone } from "../../protocol.ts";
+import type { EventNote, PrPhasesModel, PullRequestTone } from "../../protocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { CoverageBadge } from "../CoverageBadge/CoverageBadge.tsx";
@@ -19,6 +19,7 @@ import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import type { StateInfo, TypeInfo } from "../types.ts";
 import { WorkCard } from "../WorkCard/WorkCard.tsx";
 import { HereMark } from "../WorkItemCard/HereMark.tsx";
+import { compactDot, noteLines, splitNotes, type NoteLine } from "./eventNotes.ts";
 import { openFor } from "./openFor.ts";
 import s from "./PullRequestCard.module.css";
 
@@ -71,9 +72,13 @@ export interface PullRequestCardProps {
   /** 020 US4: notes of a review card; absent: none or unknown. */
   reviewNotes?: {
     completes?: true;
-    myComments?: { open: number; replied: boolean };
+    myComments?: { open: number };
     autoComplete?: true;
   };
+  /** 052 FR-014: what changed since the card baseline, then the waiting states; `dismissible` false under `nextRead` (no control). */
+  events?: { notes: EventNote[]; dismissible: boolean };
+  /** 052 FR-002: the dismiss control of the notes box. */
+  onDismissEvents?: () => void;
   /** 020 US4: the work items whose acceptance criteria to verify, as ID badges that open Details. */
   verify?: readonly LinkedEntry[];
   /** 020 US5: the phases of a merged PR (bands, marks, total): drawn instead of the stations. */
@@ -337,12 +342,6 @@ function ReviewNotes({ p }: { p: PullRequestCardProps }) {
             {c.open === 1
               ? "1 of your comments is still open"
               : `${c.open} of your comments are still open`}
-            {c.replied ? (
-              <>
-                {" · "}
-                <span className={s.updated}>replies since your last comment</span>
-              </>
-            ) : null}
           </span>
         </span>
       ) : null}
@@ -418,6 +417,68 @@ function ReviewerNote({ p }: { p: PullRequestCardProps }) {
   );
 }
 
+/** One line of the events (052 board): a glyph, the words; the glyph is blue unless the note has a colour of its own. */
+function EventLine({ line, kind }: { line: NoteLine; kind: "new" | "waiting" }) {
+  return (
+    <span
+      className={cx(
+        s.eventLine,
+        kind === "waiting" && s.eventWait,
+        line.tone && s[`tone_${line.tone}`],
+      )}
+      {...(line.title ? { title: line.title } : {})}
+      data-event=""
+    >
+      <span className={s.eventIcon}>
+        <Glyph name={line.glyph} size={11} />
+      </span>
+      <span className={s.noteText}>{line.text}</span>
+    </span>
+  );
+}
+
+/** What changed (052 FR-003, FR-004): one tinted box with a dismiss control at its top right (absent under `nextRead`). */
+function EventBox({ p }: { p: PullRequestCardProps }) {
+  const { fresh } = splitNotes(p.events?.notes ?? []);
+  if (fresh.length === 0) return null;
+  const dismissible = p.events?.dismissible !== false;
+  return (
+    <div className={cx(s.events, !dismissible && s.eventsFixed)} data-events="">
+      {dismissible ? (
+        <span
+          className={s.dismiss}
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+          data-dismiss-events=""
+        >
+          <Button
+            variant="icon"
+            icon="x"
+            label="Dismiss events: mark these as seen"
+            tabIndex={-1}
+            onClick={() => p.onDismissEvents?.()}
+          />
+        </span>
+      ) : null}
+      {fresh.flatMap(noteLines).map((l, i) => (
+        <EventLine key={`${l.text}:${i}`} line={l} kind="new" />
+      ))}
+    </div>
+  );
+}
+
+/** The waiting states: plain lines outside the box, never dismissed; "for your feedback" is amber. */
+function WaitingNote({ p }: { p: PullRequestCardProps }) {
+  const { waiting } = splitNotes(p.events?.notes ?? []);
+  return (
+    <>
+      {waiting.flatMap((w) =>
+        noteLines(w).map((l) => <EventLine key={w.kind} line={l} kind="waiting" />),
+      )}
+    </>
+  );
+}
+
 function Notes({ p }: { p: PullRequestCardProps }) {
   const n = p.card.unresolvedComments;
   return (
@@ -430,7 +491,7 @@ function Notes({ p }: { p: PullRequestCardProps }) {
           <span className={cx(s.grow, s.clip)}>{commentsText(n)}</span>
         </span>
       ) : null}
-      {p.updatedSinceVote ? (
+      {p.updatedSinceVote && !p.events?.notes.some((e) => e.kind === "newCommits") ? (
         <span className={cx(s.line, s.updated)}>
           <span className={s.noteIcon}>
             <Glyph name="refresh" size={11} />
@@ -777,10 +838,22 @@ function NormalFace({ p }: { p: PullRequestCardProps }) {
       <ReviewerNote p={p} />
       <Clock p={p} />
       <Foot p={p} />
+      {card.role === "mine" ? null : (
+        <>
+          <WaitingNote p={p} />
+          <EventBox p={p} />
+        </>
+      )}
       <ReviewNotes p={p} />
       <Notes p={p} />
       <FixNotes p={p} />
       <NextLine p={p} />
+      {card.role === "mine" ? (
+        <>
+          <EventBox p={p} />
+          <WaitingNote p={p} />
+        </>
+      ) : null}
     </>
   );
 }
@@ -789,6 +862,7 @@ function NormalFace({ p }: { p: PullRequestCardProps }) {
 function CompactFace({ p }: { p: PullRequestCardProps }) {
   const { card } = p;
   const n = card.unresolvedComments;
+  const dot = compactDot(p.events?.notes);
   const warn = [
     card.failure ? card.failure.text : "",
     p.behind
@@ -815,6 +889,15 @@ function CompactFace({ p }: { p: PullRequestCardProps }) {
           </span>
         ) : null}
         <ClockTime p={p} compact />
+        {dot ? (
+          <span
+            className={cx(s.dot, dot.tone === "waiting" && s.dotWaiting)}
+            role="img"
+            aria-label={dot.tip}
+            title={dot.tip}
+            data-event-dot={dot.tone}
+          />
+        ) : null}
       </div>
       <div className={cx(s.line, s.compactSignals)}>
         <MiniTrack stations={card.stations} />
@@ -848,18 +931,22 @@ function labelOf(p: PullRequestCardProps): string {
   const rn = p.reviewNotes;
   const noteWords = [
     rn?.completes ? "your approval completes it" : "",
-    rn?.myComments?.open
-      ? `${rn.myComments.open} of your comments still open${rn.myComments.replied ? ", with replies" : ""}`
-      : "",
+    rn?.myComments?.open ? `${rn.myComments.open} of your comments still open` : "",
     rn?.autoComplete ? "auto-complete is set" : "",
     p.verify?.length ? `verify ${p.verify.map((l) => l.id).join(", ")}` : "",
   ].filter(Boolean);
   const review = card.role === "review" && noteWords.length ? `, ${noteWords.join(", ")}` : "";
   const next = p.next ? `, next: ${p.next}` : "";
+  const events = p.events?.notes.length
+    ? `, ${p.events.notes
+        .flatMap(noteLines)
+        .map((l) => l.text)
+        .join(", ")}`
+    : "";
   const reviewers = card.reviewers.length
     ? `, reviewers: ${card.reviewers.map((r) => r.tip).join(", ")}`
     : "";
-  return `Pull request ${card.id}, ${card.title}, ${who}${p.statusLabel}${role}${voted}${updated}${due}${review}${notes}${next}${reviewers}`;
+  return `Pull request ${card.id}, ${card.title}, ${who}${p.statusLabel}${role}${voted}${updated}${due}${review}${notes}${events}${next}${reviewers}`;
 }
 
 /**

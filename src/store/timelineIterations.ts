@@ -1,7 +1,7 @@
 import type { WiqlAnswer } from "../azdo/endpoints/wiql";
 import { buildList } from "../core/myWork/buildList";
 import type { MyWorkList, WorkItem } from "../core/myWork/model";
-import { myWorkQuery } from "../core/myWork/query";
+import { myWorkQuery, scopesOf } from "../core/myWork/query";
 import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
 import type { SprintGroup } from "../core/sprints/model";
 import { workItemKey } from "./data/collections";
@@ -33,7 +33,7 @@ export async function loadIterationItems(
   reads: IterationReads,
   groups: readonly SprintGroup[],
 ): Promise<IterationItems> {
-  const wiql = myWorkQuery(groups.map((g) => g.sprint.path));
+  const wiql = myWorkQuery(scopesOf(groups));
   const ids = wiql ? (await reads.query(wiql)).ids : [];
   const items = new Map<number, WorkItem>();
   if (ids.length > 0) {

@@ -51,7 +51,7 @@ Teams with no sprints, no area, sprints with no dates, gaps between sprints: the
 1. **Given** a team with no sprints selected (API-TEAM-3), **When** its current sprint is asked (API-TEAM-13 fails), **Then** the team is listed as "no current sprint" and the rest of the view works.
 2. **Given** a team whose sprints have no dates (API-TEAM-10), **When** the sprints are read, **Then** the sprint Azure DevOps calls current is used, shown with "no dates", and no days left are shown.
 3. **Given** the last sprint ended and the next one has not started (API-TEAM-11: Azure DevOps keeps the ended sprint current until the next starts, for any length of time), **When** the sprints are read, **Then** the extension shows the sprint Azure DevOps calls current, and says "ended <date>, next starts <date>" (or "ended <date>, no next sprint") instead of a negative number of days.
-4. **Given** a team with no area (API-TEAM-3), **When** its items are needed, **Then** the team is skipped for area-based checks (004/FR-009) and nothing is flagged.
+4. **Given** a team with no area (API-TEAM-3), **When** its items are needed, **Then** its sprint is not limited by area (004/FR-001) and nothing is flagged.
 5. **Given** a team whose current sprint has not started yet (its only or first sprint is in the future, API-TEAM-11), **When** the sprints are read, **Then** it says "starts <date>" and shows no days left.
 
 ### Edge Cases
@@ -73,7 +73,7 @@ Teams with no sprints, no area, sprints with no dates, gaps between sprints: the
 - **FR-005**: For each sprint the extension MUST keep id, name, path (work item format), start and finish dates (date part, API-TEAM-9) or "no dates", the server's time frame, and its teams.
 - **FR-006**: The days left MUST count the days from today to the finish date, both included, that are in the team's `workingDays` (API-TEAM-4). Team days off MAY be subtracted (P3). When teams of one sprint have different working days, the first followed team's are used.
 - **FR-007**: A team with no current sprint, no sprints, no area or no backlog iteration MUST be reported as "not set up" in the team list and MUST NOT fail the views (constitution II).
-- **FR-008**: The areas of each followed team MUST be read (API-TEAM-6), keeping `includeChildren`, for the checks of 004/FR-009.
+- **FR-008**: The areas of each followed team MUST be read (API-TEAM-6), keeping `includeChildren`, for the area limit of 004/FR-001 and the checks of 025 (`notInSprintPlan`).
 - **FR-009**: The past and future sprints of each team MUST be available from the same request as the current one (API-TEAM-7) for later features, at no extra cost.
 - **FR-010**: Team lists, areas, settings and sprints MUST be cached for 1 hour per team and refreshed by the manual Refresh; the current sprint MUST be re-read when the local date changes.
 - **FR-011**: Sprint and path logic (grouping, path formats, days left, "ended / next starts") MUST be pure and tested with the answers of the four test projects and Team B.

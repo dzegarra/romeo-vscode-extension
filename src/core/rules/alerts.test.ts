@@ -320,10 +320,48 @@ describe("findAlerts", () => {
       expect(findAlerts(story({ iteration: S122, duplicates: [other("Done")] }), r)).toEqual([
         {
           rule: "duplicates",
-          message: "Is Active but its original #9 is Done (should be the same state)",
+          message: "Is Active but its original #9 is Done (should be in the same state category)",
           fix: { itemId: 9 },
         },
       ]);
+    });
+    it("compares the categories when both are known", () => {
+      const cat = (state: string, category: Classified) => ({
+        ...other(state),
+        category,
+      });
+      // Approved and Committed are both InProgress: the same.
+      expect(
+        rulesOf(
+          story({
+            state: "Approved",
+            iteration: S122,
+            duplicates: [cat("Committed", "InProgress")],
+          }),
+          r,
+        ),
+      ).toEqual([]);
+      const [a] = findAlerts(
+        story({ iteration: S122, duplicates: [cat("Ready-to-Test", "Completed")] }),
+        r,
+      );
+      expect(a?.message).toBe(
+        "Is Active but its original #9 is Ready-to-Test (should be in the same state category)",
+      );
+      // An unknown category on either side: the names are compared.
+      expect(
+        rulesOf(story({ iteration: S122, duplicates: [cat("Committed", "Unknown")] }), r),
+      ).toEqual(["duplicates"]);
+      expect(
+        rulesOf(
+          story({
+            category: "Unknown",
+            iteration: S122,
+            duplicates: [cat("Committed", "InProgress")],
+          }),
+          r,
+        ),
+      ).toEqual(["duplicates"]);
     });
     it("tells the original about each duplicate out of sync", () => {
       const duplicates = [
@@ -332,7 +370,7 @@ describe("findAlerts", () => {
         other("Active", S122, "duplicate", 12),
       ];
       expect(findAlerts(story({ iteration: S122, duplicates }), r).map((a) => a.message)).toEqual([
-        "Is Active but its duplicate #10 is New (should be the same state)",
+        "Is Active but its duplicate #10 is New (should be in the same state category)",
         "Not planned with its duplicate #11: it is in Sprint 123, this one in Sprint 122",
       ]);
     });
@@ -350,11 +388,22 @@ describe("findAlerts", () => {
     ];
     const at = (path: string, extra: Partial<AlertInput> = {}) =>
       story({ areaPath: AREA, iteration: { path }, teamPlans: plans, ...extra });
-    it("flags an iteration that no owner team selected", () => {
-      const [a] = findAlerts(at("P\\R\\S2"), r);
-      expect(a?.rule).toBe("notInSprintPlan");
-      expect(a?.message).toContain("Iteration S2 is not in the sprint plan of Team A");
-      expect(a?.message).toContain(`(area ${AREA})`);
+    it("never flags the item itself: the sidebar lists it only where its area's team plans (004/FR-001)", () => {
+      expect(findAlerts(at("P\\R\\S2"), r)).toEqual([]);
+    });
+    it("names only the closest owners of a task's area", () => {
+      const parent: TeamPlan = {
+        name: "Parent team",
+        areas: [{ value: "P", includeChildren: true }],
+        sprintPaths: ["P\\R\\S0"],
+      };
+      const t = {
+        ...task(8, "T8", "Active", "InProgress"),
+        areaPath: AREA,
+        iterationPath: "P\\R\\S2",
+      };
+      const [a] = findAlerts(at("P\\R\\S1", { tasks: [t], teamPlans: [...plans, parent] }), r);
+      expect(a?.message).toContain("a sprint Team A does not use");
     });
     it("is silent when selected, for a root or a folder, no owner, or unread data", () => {
       expect(rulesOf(at("P\\R\\S1"), r)).toEqual([]);
@@ -370,6 +419,40 @@ describe("findAlerts", () => {
       expect(rulesOf(at("P\\R\\S2", { areaPath: undefined }), r)).toEqual([]);
       const unreadTeam: TeamPlan[] = [{ name: "T" }];
       expect(rulesOf(at("P\\R\\S2", { teamPlans: unreadTeam }), r)).toEqual([]);
+    });
+    it("flags a task planned in another team's sprint, done ones too, with a fix that shows it", () => {
+      const t = (id: number, iterationPath: string, category: Classified = "InProgress") => ({
+        ...task(id, `T${id}`, "Active", category),
+        type: "Task",
+        areaPath: AREA,
+        iterationPath,
+      });
+      const alerts = findAlerts(
+        at("P\\R\\S1", {
+          tasks: [
+            t(7, "P\\R\\S1"),
+            t(8, "P\\B\\S9"),
+            t(9, "P\\B\\S9", "Completed"),
+            t(10, "P\\B\\S9", "Removed"),
+          ],
+        }),
+        r,
+      );
+      const line = (id: number) => ({
+        rule: "notInSprintPlan",
+        message: `Task ${id} "T${id}" is in S9, a sprint Team A does not use, so no sprint board shows it. Move it to S1, like its parent, or change its area.`,
+        fix: { itemId: id },
+      });
+      expect(alerts).toEqual([line(8), line(9)]);
+      // Another area: the parent's sprint is no answer.
+      const elsewhere = findAlerts(
+        at("P\\R\\S1", { tasks: [{ ...t(8, "P\\B\\S9"), areaPath: "P\\Team A\\x" }] }),
+        r,
+      );
+      expect(elsewhere[0]?.message).toContain("Move it to a sprint of Team A, or change its area.");
+      // A closed item's history is left alone.
+      const closed = at("P\\R\\S1", { category: "Completed", tasks: [t(8, "P\\B\\S9")] });
+      expect(findAlerts(closed, r)).toEqual([]);
     });
   });
 

@@ -1,0 +1,56 @@
+{
+  "count": 1,
+  "value": [
+    {
+      "id": 220,
+      "publishedDate": "2026-12-15T14:44:26.777Z",
+      "lastUpdatedDate": "2026-12-15T14:44:26.777Z",
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "displayName": "Donald Turing",
+            "id": "8260743d-7fc2-42cd-91fc-4cd68cc901c0",
+            "uniqueName": "donald.turing@example.test",
+            "descriptor": "msa.CS2duxzcHYFfXQHg-KHQNQIcCSdwDDmOLiyyutvI4goJRG3L"
+          },
+          "content": "Donald Turing voted -10",
+          "publishedDate": "2026-12-15T14:44:26.777Z",
+          "lastUpdatedDate": "2026-12-15T14:44:26.777Z",
+          "lastContentUpdatedDate": "2026-12-15T14:44:26.777Z",
+          "commentType": "system",
+          "usersLiked": []
+        }
+      ],
+      "threadContext": null,
+      "properties": {
+        "CodeReviewThreadType": {
+          "$type": "System.String",
+          "$value": "VoteUpdate"
+        },
+        "CodeReviewVoteResult": {
+          "$type": "System.String",
+          "$value": "-10"
+        },
+        "CodeReviewVotedByInitiatorIdentity": {
+          "$type": "System.String",
+          "$value": "1"
+        },
+        "CodeReviewVotedByIdentity": {
+          "$type": "System.String",
+          "$value": "1"
+        }
+      },
+      "identities": {
+        "1": {
+          "displayName": "Donald Turing",
+          "id": "8260743d-7fc2-42cd-91fc-4cd68cc901c0",
+          "uniqueName": "donald.turing@example.test",
+          "descriptor": "msa.CS2duxzcHYFfXQHg-KHQNQIcCSdwDDmOLiyyutvI4goJRG3L"
+        }
+      },
+      "isDeleted": false
+    }
+  ]
+}

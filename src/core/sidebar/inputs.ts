@@ -121,7 +121,7 @@ export interface PullRequestFact {
   /** 020 FR-001: what is missing before the merge ("Answer User 2's feedback · Fix the build"); absent: none or unknown. */
   next?: string;
   /** 020 FR-007: notes of a PR I review (not mine), from the held evaluations and threads; absent: none or unknown. */
-  review?: { approvalCompletes?: true; myComments?: { open: number; answered: boolean } };
+  review?: { approvalCompletes?: true; myComments?: { open: number } };
   /** 025: the team rules and the branch policy say something of it: warnings on mine, a reviewer note on the others; absent: nothing or unread. */
   rules?: PrRuleResult;
 }

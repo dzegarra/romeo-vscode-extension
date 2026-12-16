@@ -25,7 +25,7 @@ I: the level of each item comes from `TeamBacklogModel` (002). II: unreadable it
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `core/myWork/query.ts`           | WIQL text (quoting doubled, paths), never an empty `IN`                                                                          | quoting, no sprint → no query                                     |
 | `core/myWork/buildList.ts`       | groups, cards, rows, context cards, Other section, closed fold, order                                                            | expected lists of docs/phase-one-validation.md for the 7 projects |
-| `core/myWork/boardVisibility.ts` | "not on any sprint board" (story 5)                                                                                              | Scrum #48; unknown → silent                                       |
+| `core/myWork/boardVisibility.ts` | "not on any sprint board", for 025's `notInSprintPlan` task check                                                                | Scrum #48; unknown → silent                                       |
 | `core/myWork/sections.ts`        | split a sprint's cards into the status sections of FR-016                                                                        | order, empty sections dropped, Unknown section                    |
 | `core/myWork/seen.ts`            | the "changed" flag of FR-017 from the revisions, the last changer and the seen revisions                                         | first load: no dots; my own change: no dot; select clears         |
 | `store/myWorkStore.ts`           | run the steps above, keep the model and the watermark (006)                                                                      |                                                                   |
@@ -44,7 +44,7 @@ I: the level of each item comes from `TeamBacklogModel` (002). II: unreadable it
 
 ## Settings
 
-`romeo-azdo.myWork.boardVisibilityCheck` (default on).
+None.
 
 ## Order of work
 

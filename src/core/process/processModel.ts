@@ -83,7 +83,10 @@ export function buildProcessModel(src: ProcessSources): ProcessModel {
   };
 }
 
-export function typeInfo(model: ProcessModel, typeName: string): WorkItemTypeInfo | undefined {
+export function typeInfo(
+  model: Pick<ProcessModel, "types">,
+  typeName: string,
+): WorkItemTypeInfo | undefined {
   return model.types.find((t) => sameName(t.name, typeName));
 }
 

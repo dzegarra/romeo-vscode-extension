@@ -40,7 +40,7 @@ const card = (state: string, fields: Record<string, unknown>): WorkItemCard =>
   }) as unknown as WorkItemCard;
 const ctx = (entries: FillEntry[], typeFields = true): AlertContext => ({
   settings: { workItems: OFF, pullRequests: {} as never, alwaysShowAlerts: false },
-  process: { bugTypes: ["Bug"] },
+  process: { bugTypes: ["Bug"], types: [] },
   pullRequests: { linked: { status: "unknown" } } as never,
   fill: {
     entries,

@@ -1,4 +1,5 @@
 import type {
+  EventNote,
   PrPhasesModel,
   PullRequestCardModel,
   PullRequestSectionModel,
@@ -13,6 +14,7 @@ import {
   prHereKind,
   type PullRequestCardInput,
 } from "../cards/pullRequestCard";
+import { isCardEvent, type PrSignals } from "../pullRequests/events";
 import { prNotes, type PrNotes, type PrNoteSource } from "../pullRequests/notes";
 import { pullRequestPhases, phasesModel } from "../pullRequests/phases";
 import type { PullRequestThread } from "../answers";
@@ -73,11 +75,32 @@ export interface CardClock {
   cautions?: PullRequestCardInput["cautions"];
   /** 024 PRCARD-8: the CI runs of a PR, by its id (PrRunsStore.runsOf); absent: no run foot. */
   runsOf?: (prId: number) => readonly RunModel[];
+  /** 052 FR-014: what changed on a PR (PrEventsStore.cardSignalsOf); absent: the events are not on. */
+  events?: {
+    of: (key: string) => PrSignals | undefined;
+    /** False under `clearWhen` `nextRead`: the notes go at the next poll, no dismiss. */
+    dismissible: boolean;
+    /** FR-010: whether the PR counts in the badge (the alerts' routing); absent: any PR with a note. */
+    counted?: (key: string) => boolean;
+  };
+}
+
+/** The notes of a card (052 FR-014): the events, then the waiting states; undefined: none. */
+export function eventsOf(key: string, clock: CardClock): PullRequestCardModel["events"] {
+  const signals = clock.events?.of(key);
+  if (!signals) return undefined;
+  const notes: EventNote[] = [
+    ...signals.events.filter(isCardEvent),
+    ...signals.states.flatMap((kind): EventNote[] =>
+      kind === "waitingForFeedback" || kind === "waitingForReviewers" ? [{ kind }] : [],
+    ),
+  ];
+  return notes.length ? { notes, dismissible: clock.events?.dismissible ?? true } : undefined;
 }
 
 /** The card's input from the clock: who, when, and where the PR's branch is checked out. */
 function cardClock(pr: PullRequestFact, clock: CardClock) {
-  const { branches, notes: _notes, runsOf: _runsOf, ...rest } = clock;
+  const { branches, notes: _notes, runsOf: _runsOf, events: _events, ...rest } = clock;
   const hereKind = branches ? prHereKind(pr, branches) : undefined;
   // The open repository, known from this window's branch (021 FR-006); not known: no PR is foreign.
   const local = branches?.current.status === "known" ? branches.current.value : null;
@@ -104,6 +127,7 @@ export function prCard(
   clock: CardClock,
   notes: PrNotes = {},
 ): PullRequestCardModel {
+  const events = eventsOf(pr.key, clock);
   return {
     card: buildPullRequestCard({ pr, role: "mine", ...cardClock(pr, clock) }),
     ...runFootOf(pr, clock),
@@ -125,6 +149,7 @@ export function prCard(
     ...(pr.mine && pr.next ? { next: pr.next } : {}),
     ...(notes.behind ? { behind: notes.behind } : {}),
     ...(notes.retarget ? { retarget: notes.retarget } : {}),
+    ...(events ? { events } : {}),
   };
 }
 
@@ -162,9 +187,7 @@ export interface PrContext extends CardClock {
 function reviewNotesOf(pr: PullRequestFact): PullRequestCardModel["reviewNotes"] {
   const notes: NonNullable<PullRequestCardModel["reviewNotes"]> = {
     ...(pr.review?.approvalCompletes ? { completes: true as const } : {}),
-    ...(pr.review?.myComments
-      ? { myComments: { open: pr.review.myComments.open, replied: pr.review.myComments.answered } }
-      : {}),
+    ...(pr.review?.myComments ? { myComments: { open: pr.review.myComments.open } } : {}),
     ...(autoCompleteNote(pr) ? { autoComplete: true as const } : {}),
   };
   return Object.keys(notes).length ? notes : undefined;
@@ -400,13 +423,16 @@ export function prsTab(
   ctx: PrContext,
 ): NonNullable<SidebarViewModel["prs"]> {
   const reviewed = reviewedCards(reviews, ctx);
+  const reviewsBox = section(reviews.waiting, "Couldn't load reviews", (v) =>
+    reviewsSection(v, ctx, reviewed),
+  );
+  const mineBox = section(pullRequests.mine, "Couldn't load your pull requests", (v) =>
+    mineSection(v, ctx),
+  );
   return {
-    reviews: section(reviews.waiting, "Couldn't load reviews", (v) =>
-      reviewsSection(v, ctx, reviewed),
-    ),
-    mine: section(pullRequests.mine, "Couldn't load your pull requests", (v) =>
-      mineSection(v, ctx),
-    ),
+    reviews: reviewsBox,
+    mine: mineBox,
+    ...(ctx.events ? { eventCount: eventCount([reviewsBox, mineBox], ctx.events.counted) } : {}),
     ...(ctx.reviewedPeriod && ctx.completedPeriod
       ? {
           options: {
@@ -418,4 +444,16 @@ export function prsTab(
         }
       : {}),
   };
+}
+
+/** The PRs with a note in the boxes, each once (FR-010: one PR counts once). */
+function eventCount(
+  boxes: readonly (PullRequestSectionModel | { failed: string } | { unknown: true })[],
+  counted?: (key: string) => boolean,
+): number {
+  const keys = new Set<string>();
+  for (const box of boxes)
+    if ("cards" in box)
+      for (const c of box.cards) if (counted ? counted(c.key) : c.events) keys.add(c.key);
+  return keys.size;
 }

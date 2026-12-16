@@ -5,7 +5,7 @@ import { clearCandidates, type FieldInfo } from "../fill/entries";
 import { labelIn } from "../process/fieldLabels";
 import type { FillEntry } from "../fill/settings";
 import { includesName } from "../process/names";
-import { doneCategory } from "../process/stateCategory";
+import { classify, doneCategory } from "../process/stateCategory";
 import { factOf, factsByKey } from "../cards/prChip";
 import type { PullRequestFacts } from "../sidebar/inputs";
 import {
@@ -30,12 +30,14 @@ export interface OtherItem {
   rev: number;
   state: string;
   iterationPath: string;
+  /** `System.WorkItemType`, for the category of `state`; absent: the state name is compared. */
+  type?: string;
 }
 
 /** What the rules of the work items need besides the card. */
 export interface AlertContext {
   settings: RulesSettings;
-  process: Pick<ProcessModel, "bugTypes">;
+  process: Pick<ProcessModel, "bugTypes" | "types">;
   pullRequests: PullRequestFacts;
   resolvedCountsAsDone?: boolean;
   /** The originals and duplicates the list does not hold, by id (the store's reads). */
@@ -144,6 +146,7 @@ function duplicatesOf(card: WorkItemCard, ctx: AlertContext): AlertDuplicate[] {
         {
           id: dep.id,
           state: dep.state,
+          ...(dep.category ? { category: dep.category } : {}),
           iteration: iterationOf(dep.iterationPath, dep.sprint?.name),
           role,
         },
@@ -154,6 +157,13 @@ function duplicatesOf(card: WorkItemCard, ctx: AlertContext): AlertDuplicate[] {
           {
             id: read.id,
             state: read.state,
+            ...(read.type
+              ? {
+                  category: classify(ctx.process, read.type, read.state, {
+                    resolvedCountsAsDone: ctx.resolvedCountsAsDone === true,
+                  }),
+                }
+              : {}),
             iteration: iterationOf(read.iterationPath, undefined),
             role,
           },
@@ -207,6 +217,9 @@ export function alertInputOf(card: WorkItemCard, ctx: AlertContext): AlertInput 
       category: doneCategory(r.category, done),
       pullRequestIds: (r.pullRequestRefs ?? []).map((p) => p.id),
       branches: (r.branchRefs ?? []).map((b) => b.branch),
+      type: r.type,
+      ...(r.areaPath ? { areaPath: r.areaPath } : {}),
+      ...(r.iterationPath ? { iterationPath: r.iterationPath } : {}),
     })),
     // The children of the item are all read, or the item's relations are not there at all.
     tasksKnown: card.unreadableChildren === 0 && card.ownBranchRefs !== undefined,

@@ -945,6 +945,7 @@ const HANDLERS: Record<Exclude<CatalogAction, ElsewhereAction>, Handler> = {
   }),
   copyLink: onWorkItem((deps, id) => deps.page({ type: "copyLink", id })),
   openPullRequest: onPullRequest((deps, key) => deps.page({ type: "openPullRequest", key })),
+  dismissPrEvents: onPullRequest((deps, key) => deps.page({ type: "dismissPrEvents", key })),
   copyPullRequestLink: onPullRequest((deps, key) =>
     deps.page({ type: "copyPullRequestLink", key }),
   ),

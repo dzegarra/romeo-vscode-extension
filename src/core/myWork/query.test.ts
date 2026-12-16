@@ -2,22 +2,41 @@ import { describe, expect, it } from "vitest";
 import { myWorkQuery, needsTimePrecision } from "./query";
 
 describe("myWorkQuery (004/FR-001, FR-002)", () => {
-  it("limits to the project and to me, all sprints in one IN", () => {
-    expect(myWorkQuery(["P\\Sprint 2", "P\\Release 1\\B Sprint 1"])).toBe(
-      "SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.AssignedTo] = @Me AND [System.IterationPath] IN ('P\\Sprint 2', 'P\\Release 1\\B Sprint 1') ORDER BY [System.Id]",
+  const s = (path: string, ...areas: [string, boolean][]) => ({
+    path,
+    areas: areas.map(([value, includeChildren]) => ({ value, includeChildren })),
+  });
+  it("limits to the project and to me, every sprint to its teams' areas, in one query", () => {
+    expect(myWorkQuery([s("P\\Sprint 2", ["P\\A", true]), s("P\\R1\\B 1", ["P\\B", false])])).toBe(
+      "SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.AssignedTo] = @Me AND (([System.IterationPath] = 'P\\Sprint 2' AND ([System.AreaPath] UNDER 'P\\A')) OR ([System.IterationPath] = 'P\\R1\\B 1' AND ([System.AreaPath] = 'P\\B'))) ORDER BY [System.Id]",
     );
   });
-  it("doubles quotes (API-WIQL-10) and removes duplicates without case", () => {
-    expect(myWorkQuery(["P\\Bob's sprint", "p\\bob's SPRINT"])).toContain(
-      "IN ('P\\Bob''s sprint')",
+  it("a release folder a Kanban team uses shows only that team's areas", () => {
+    const q = myWorkQuery([s("P\\MVP R3", ["P\\User Experience", false])]);
+    expect(q).toContain(
+      "([System.IterationPath] = 'P\\MVP R3' AND ([System.AreaPath] = 'P\\User Experience'))",
+    );
+  });
+  it("a sprint shared by two teams joins their areas once", () => {
+    const q = myWorkQuery([s("P\\S1", ["P\\A", true]), s("p\\s1", ["p\\a", true], ["P\\B", true])]);
+    expect(q).toContain(
+      "(([System.IterationPath] = 'P\\S1' AND ([System.AreaPath] UNDER 'P\\A' OR [System.AreaPath] UNDER 'P\\B')))",
+    );
+  });
+  it("a sprint whose teams have no area is not limited by area", () => {
+    expect(myWorkQuery([s("P\\S1")])).toContain("AND ([System.IterationPath] = 'P\\S1') ORDER");
+  });
+  it("doubles quotes (API-WIQL-10)", () => {
+    expect(myWorkQuery([s("P\\Bob's sprint", ["P\\Bob's", true])])).toContain(
+      "[System.IterationPath] = 'P\\Bob''s sprint' AND ([System.AreaPath] UNDER 'P\\Bob''s')",
     );
   });
   it("no sprint → no query at all (never 1=1)", () => {
     expect(myWorkQuery([])).toBeUndefined();
-    expect(myWorkQuery([""])).toBeUndefined();
+    expect(myWorkQuery([s("")])).toBeUndefined();
   });
   it("the changed-since variant needs timePrecision (API-WIQL-6, 006 T010)", () => {
-    const q = myWorkQuery(["P\\S1"], { changedSince: "2026-11-14T10:00:00.123Z" });
+    const q = myWorkQuery([s("P\\S1")], { changedSince: "2026-11-14T10:00:00.123Z" });
     expect(q).toContain("AND [System.ChangedDate] >= '2026-11-14T10:00:00.123Z'");
     expect(needsTimePrecision({ changedSince: "x" })).toBe(true);
     expect(needsTimePrecision({})).toBe(false);

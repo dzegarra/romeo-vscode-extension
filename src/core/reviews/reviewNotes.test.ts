@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { prByBranch, recordedEvaluations } from "../../../test/support/pullRequestFixtures";
-import type { PolicyEvaluation, PullRequestAnswer, PullRequestThread } from "../answers";
+import type { PolicyEvaluation, PullRequestAnswer } from "../answers";
 import {
   BUILD_POLICY,
   MERGE_STRATEGY_POLICY,
   MIN_REVIEWERS_POLICY,
   REQUIRED_REVIEWERS_POLICY,
 } from "../pullRequests/status";
-import { approvalCompletes, autoCompleteNote, myComments, workItemsToVerify } from "./reviewNotes";
+import { approvalCompletes, autoCompleteNote, workItemsToVerify } from "./reviewNotes";
 
 const ME = "me";
 const pr = (extra: Partial<PullRequestAnswer> = {}): PullRequestAnswer =>
@@ -113,43 +113,6 @@ describe("approvalCompletes (020 FR-007)", () => {
       const passing = evals.map((e) => (isBuild(e) ? { ...e, status: "approved" } : e));
       expect(approvalCompletes({ ...p, reviewers: [me] }, passing, ME)).toBe(true);
     }
-  });
-});
-
-describe("myComments (020 FR-007)", () => {
-  const thread = (
-    status: string | undefined,
-    authors: string[],
-    extra: object = {},
-  ): PullRequestThread => ({
-    id: 1,
-    ...(status ? { status } : {}),
-    comments: authors.map((id) => ({ commentType: "text", author: { id }, ...extra })),
-  });
-  it("counts my open threads and whether someone answered after my last comment", () => {
-    expect(myComments([thread("active", [ME]), thread("pending", [ME])], ME)).toEqual({
-      open: 2,
-      answered: false,
-    });
-    expect(myComments([thread("active", [ME, "u2"])], ME)).toEqual({ open: 1, answered: true });
-    expect(myComments([thread("active", [ME, "u2", ME])], ME)).toEqual({
-      open: 1,
-      answered: false,
-    });
-  });
-  it("ignores closed threads, other people's threads and system or deleted ones", () => {
-    expect(myComments([thread("fixed", [ME]), thread("active", ["u2", ME])], ME)).toBeUndefined();
-    const system = {
-      id: 2,
-      status: "active",
-      comments: [{ commentType: "system", author: { id: ME } }],
-    };
-    expect(myComments([system], ME)).toBeUndefined();
-    expect(myComments([thread("active", [ME], { isDeleted: true })], ME)).toBeUndefined();
-  });
-  it("unknown threads: undefined; unknown status counts as open", () => {
-    expect(myComments(undefined, ME)).toBeUndefined();
-    expect(myComments([thread(undefined, [ME])], ME)).toEqual({ open: 1, answered: false });
   });
 });
 

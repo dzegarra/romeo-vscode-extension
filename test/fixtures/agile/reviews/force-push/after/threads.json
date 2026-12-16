@@ -1,0 +1,64 @@
+{
+  "value": [
+    {
+      "id": 225,
+      "publishedDate": "2026-12-15T14:44:49.78Z",
+      "lastUpdatedDate": "2026-12-15T14:44:49.78Z",
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "displayName": "Barbara Allen",
+            "id": "6e946d08-21d5-461f-9ccd-6de64d08f2e2",
+            "uniqueName": "",
+            "descriptor": "s2s.yxmCc-ZM44_i2LQCydY2cQKncsqJnrX83NZjSG6JDEkoNXd20oGqhV97SoC5me7IIIx209dY4ytdyGPqRwdrDC3OuvOIDfTpjn"
+          },
+          "content": "The reference refs/heads/t001-fp-mxotc0jz was updated.",
+          "publishedDate": "2026-12-15T14:44:49.78Z",
+          "lastUpdatedDate": "2026-12-15T14:44:49.78Z",
+          "lastContentUpdatedDate": "2026-12-15T14:44:49.78Z",
+          "commentType": "system",
+          "usersLiked": []
+        }
+      ],
+      "threadContext": null,
+      "properties": {
+        "CodeReviewThreadType": {
+          "$type": "System.String",
+          "$value": "RefUpdate"
+        },
+        "CodeReviewRefName": {
+          "$type": "System.String",
+          "$value": "refs/heads/t001-fp-mxotc0jz"
+        },
+        "CodeReviewRefNewCommits": {
+          "$type": "System.String",
+          "$value": ""
+        },
+        "CodeReviewRefNewCommitsCount": {
+          "$type": "System.Int32",
+          "$value": 0
+        },
+        "CodeReviewRefNewHeadCommit": {
+          "$type": "System.String",
+          "$value": "402fe1a3f3a557b2a7ddf165b9580c8d0d9f9b6e"
+        },
+        "CodeReviewRefUpdatedByIdentity": {
+          "$type": "System.String",
+          "$value": "1"
+        }
+      },
+      "identities": {
+        "1": {
+          "displayName": "Donald Torvalds",
+          "id": "72eff44c-4c7d-414e-94dd-13ccfddfd3f1",
+          "uniqueName": "donald.torvalds@example.test",
+          "descriptor": "msa.97XL0XJ8xJlf949keFJmP3UZMQ4vCcsjD0vnVpHQMyI8nlRl"
+        }
+      },
+      "isDeleted": false
+    }
+  ],
+  "count": 1
+}

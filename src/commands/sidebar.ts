@@ -10,6 +10,9 @@ export const REVEAL_WORK_ITEM = "romeo-azdo.sidebar.revealWorkItem";
 /** 025: the status bar item's click: the Work tab with Show only these on. */
 export const SHOW_WORK_TO_FIX = "romeo-azdo.showWorkToFix";
 
+/** 052: the PR status bar items' click: the PRs tab. */
+export const SHOW_PULL_REQUESTS = "romeo-azdo.showPullRequests";
+
 export function registerSidebarCommands(
   context: vscode.ExtensionContext,
   deps: {
@@ -29,5 +32,6 @@ export function registerSidebarCommands(
       deps.sidebar.setOnlyAlerts(true);
       await deps.view.showTab("work");
     }),
+    vscode.commands.registerCommand(SHOW_PULL_REQUESTS, () => deps.view.showTab("prs")),
   );
 }

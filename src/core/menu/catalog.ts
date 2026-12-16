@@ -28,6 +28,7 @@ export type CatalogAction =
   | "copyPullRequestLink"
   | "openPullRequest"
   | "openRun"
+  | "dismissPrEvents"
   | "showCiFailure"
   | "publishPullRequest"
   | "completePullRequest"
@@ -125,6 +126,14 @@ export const ACTION_CATALOG: readonly CatalogEntry[] = [
     "romeo-azdo.openPullRequest",
   ),
   entry("openRun", "Open last CI run", "1_pr", 2, [pr(flag("hasRun"))]),
+  entry(
+    "dismissPrEvents",
+    "Dismiss events",
+    "1_pr",
+    4,
+    [pr(flag("hasEvents"))],
+    "romeo-azdo.pullRequests.dismissEvents",
+  ),
   entry(
     "showCiFailure",
     "Why did the CI fail?",

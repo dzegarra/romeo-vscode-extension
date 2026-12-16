@@ -42,6 +42,9 @@ export interface TaskRow {
   pullRequestRefs?: PullRequestRef[];
   /** The branches linked to this row itself (021 FR-014); absent: none. */
   branchRefs?: BranchRef[];
+  /** For 025's notInSprintPlan rule: the row's own area and iteration. */
+  areaPath?: string;
+  iterationPath?: string;
 }
 
 export interface BoardMarker {
@@ -133,7 +136,6 @@ export interface WorkItemCard {
   /** Those linked to the item itself, not to its task rows (025: "linked to the item" rules). */
   ownBranchRefs?: BranchRef[];
   ownPullRequestRefs?: PullRequestRef[];
-  boardMarker?: BoardMarker;
   /** The fields of the batch read, for the card's setting-named fields (018 FR-012); never named in code. */
   fields?: Readonly<Record<string, unknown>>;
 }

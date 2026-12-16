@@ -4,13 +4,13 @@ The three tabs of the sidebar, Now, Work and PRs (010 story 1). The selected tab
 
 ## Props
 
-`tabs` (each: `id`, `label`, `count?` as a number or a composed "2 · 1", `highlight`, `accessibleLabel`); `selected`; `onSelect`; `idPrefix?` (ties each tab to its panel: `<prefix>-tab-<id>` and `<prefix>-panel-<id>`).
+`tabs` (each: `id`, `label`, `count?` as a number or "9+", `highlight`, `accessibleLabel`); `selected`; `onSelect`; `idPrefix?` (ties each tab to its panel: `<prefix>-tab-<id>` and `<prefix>-panel-<id>`).
 
 ## Rules
 
 - A count of 0, or an unknown count, draws no number (FR-003): an unknown source never reads as "nothing waits".
 - `highlight` draws the count in the accent: something needs the user.
-- PRs reads "reviews · mine", with a 0 part left out.
+- PRs shows the count of PRs with a note (052 FR-010), capped at "9+", in the accent; 0 shows none.
 - The labels share the width; at 260 px they still fit with their counts.
 
 ## Behaviour

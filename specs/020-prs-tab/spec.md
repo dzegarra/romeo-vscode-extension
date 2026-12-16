@@ -55,7 +55,7 @@ A PR whose source lacks commits of its target says "N commits behind <target>: c
 
 ### User Story 4 - Review notes (Priority: P2)
 
-A review card adds, when known: "Your approval completes it" (my approval is the only thing the blocking policies lack), "2 of your comments are still open" (with "replies since your last comment"), "Auto-complete is set: your approval may merge it right away", and "Verify the acceptance criteria of #12, #15" (linked items of the requirement and bug levels; a click opens their Details panel).
+A review card adds, when known: "Your approval completes it" (my approval is the only thing the blocking policies lack), "2 of your comments are still open" (its replies are 052/FR-004's "replied" note), "Auto-complete is set: your approval may merge it right away", and "Verify the acceptance criteria of #12, #15" (linked items of the requirement and bug levels; a click opens their Details panel).
 
 **Independent Test**: only the required-reviewers policy unsatisfied, only me pending: the note shows.
 

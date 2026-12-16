@@ -231,12 +231,6 @@ export const SCRUM: Project = {
           title: "Team B: misplaced bug (area B, team A sprint)",
           type: T.Bug,
           state: NEW,
-          markers: [
-            {
-              kind: "notOnBoard",
-              text: "On no sprint board: Team B did not select Sprint 2",
-            },
-          ],
         },
       ],
       closed: [

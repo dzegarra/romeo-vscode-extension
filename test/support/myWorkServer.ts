@@ -1,6 +1,5 @@
 import type { BatchItem, BatchShape } from "../../src/azdo/batch";
 import { AzdoError } from "../../src/azdo/errors";
-import { str } from "../../src/core/myWork/fields";
 import type { MyWorkList, WorkItem } from "../../src/core/myWork/model";
 import type { Team } from "../../src/core/sprints/model";
 import type { Connection, Me } from "../../src/store/connectionStore";
@@ -9,6 +8,7 @@ import { Readers } from "../../src/store/data/readers";
 import { MyWorkStore, type MyWorkDeps, type MyWorkState } from "../../src/store/myWorkStore";
 import { projectAnswer, projectFixture } from "../fixtures";
 import { ME } from "./myWorkFixtures";
+import { inScopes, scopesIn } from "./myWorkWiql";
 import { processModelOf, teamBacklogOf } from "./processFixtures";
 import { teamOf } from "./teamFixtures";
 
@@ -73,11 +73,7 @@ export function server() {
       gate = undefined;
       if (held) await held;
       if (fail) throw new AzdoError("offline", "Azure DevOps cannot be reached.");
-      const paths = [...wiql.matchAll(/IN \(([^)]*)\)/g)].flatMap((m) =>
-        [...m[1]!.matchAll(/'((?:[^']|'')*)'/g)].map((x) =>
-          x[1]!.replace(/''/g, "'").toLowerCase(),
-        ),
-      );
+      const scopes = scopesIn(wiql);
       const since = /\[System\.ChangedDate\] >= '([^']+)'/.exec(wiql)?.[1];
       const sinceTick = since === undefined ? undefined : (Date.parse(since) - T0) / 1000;
       if (wiql.includes("[System.TeamProject] =")) {
@@ -92,7 +88,7 @@ export function server() {
         .filter(
           (w) =>
             assignee(w) === ME &&
-            paths.includes(str(w, "System.IterationPath").toLowerCase()) &&
+            inScopes(scopes, w) &&
             (sinceTick === undefined || (changedAt.get(w.id) ?? -1) >= sinceTick),
         )
         .map((w) => w.id)

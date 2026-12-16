@@ -5,7 +5,7 @@ import { str } from "../core/myWork/fields";
 import type { WorkItem } from "../core/myWork/model";
 import type { Team } from "../core/sprints/model";
 import { projectAnswer, projectFixture, type ProjectSlug } from "../../test/fixtures";
-import { teamPlan } from "../core/myWork/boardVisibility";
+import { inScopes, scopesIn } from "../../test/support/myWorkWiql";
 import { listOf, ME, shape } from "../../test/support/myWorkFixtures";
 import { processModelOf, teamBacklogOf } from "../../test/support/processFixtures";
 import { teamOf } from "../../test/support/teamFixtures";
@@ -45,7 +45,6 @@ function storeOf(
   opts: {
     followed?: string[];
     failQuery?: boolean;
-    board?: { enabled: boolean; fail?: boolean };
     processes?: MyWorkDeps["processes"];
     /** Awaited by the query: lets a test change something while a load is in flight. */
     gate?: () => Promise<void>;
@@ -58,7 +57,6 @@ function storeOf(
   const byId = new Map(all.map((w) => [w.id, w]));
   const defaultTeam = p.teams.find((t) => t.isDefault)!;
   const calls = {
-    plans: 0,
     query: 0,
     count: 0,
     batches: [] as { ids: number[]; shape: BatchShape }[],
@@ -90,14 +88,12 @@ function storeOf(
       calls.wiql.push(wiql);
       await opts.gate?.();
       if (failQuery) throw new AzdoError("offline", "Azure DevOps cannot be reached.");
-      const paths = [...wiql.matchAll(/'((?:[^']|'')*)'/g)].map((m) =>
-        m[1]!.replace(/''/g, "'").toLowerCase(),
-      );
+      const scopes = scopesIn(wiql);
       const ids = all
         .filter(
           (w) =>
             (w.fields["System.AssignedTo"] as { id?: string } | undefined)?.id === ME &&
-            paths.includes(str(w, "System.IterationPath").toLowerCase()),
+            inScopes(scopes, w),
         )
         .map((w) => w.id);
       return { ids, asOf: "2026-11-14T10:00:00.000Z" };
@@ -122,18 +118,6 @@ function storeOf(
     },
     followed: () => opts.followed,
     doneForDependencies: () => ["Completed", "Removed"],
-    ...(opts.board
-      ? {
-          boardVisibility: {
-            enabled: () => opts.board!.enabled,
-            plans: async () => {
-              calls.plans++;
-              if (opts.board!.fail) throw new Error("offline");
-              return p.teams.flatMap((t) => teamPlan(t.name, teamOf(slug, t.name)) ?? []);
-            },
-          },
-        }
-      : {}),
     now: () => 1_000,
   };
   return { store: new MyWorkStore(deps), calls, failNext: () => (failQuery = true) };
@@ -257,35 +241,6 @@ describe("MyWorkStore (004 T009)", () => {
     store.applyChild({ id: 999999, fields: {} }, { id: 888888, fields: {} }); // parent not held: nothing
     expect(fired).toBe(1);
     expect(store.heldItem(888888)).toBeUndefined();
-  });
-
-  describe("board visibility (004 T020, FR-009)", () => {
-    const markers = async (opts: Parameters<typeof storeOf>[1]) => {
-      const { store, calls } = storeOf("scrum", {
-        followed: ["My Scrum project Team", "Team B"],
-        ...opts,
-      });
-      const state = await store.refresh(connectionOf("scrum"), me);
-      const cards =
-        state.kind === "ready" ? state.data.list.groups.flatMap((g) => g.cards.open) : [];
-      return { store, calls, marked: cards.filter((c) => c.boardMarker).map((c) => c.id) };
-    };
-    it("marks Scrum #48 when the check is on", async () => {
-      expect((await markers({ board: { enabled: true } })).marked).toEqual([48]);
-    });
-    it("reads nothing and marks nothing when the setting is off", async () => {
-      const r = await markers({ board: { enabled: false } });
-      expect(r.marked).toEqual([]);
-      expect(r.calls.plans).toBe(0);
-    });
-    it("a failed read of the teams is silent: no marker, no error", async () => {
-      expect((await markers({ board: { enabled: true, fail: true } })).marked).toEqual([]);
-    });
-    it("the fast cycle does not read the teams again", async () => {
-      const r = await markers({ board: { enabled: true } });
-      await r.store.cycle("fast");
-      expect(r.calls.plans).toBe(1);
-    });
   });
 });
 

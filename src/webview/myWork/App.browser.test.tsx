@@ -1067,12 +1067,12 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
     const noteOf = (key: string, kind: string) =>
       document.querySelector(`[data-pr-key="${key}"] [data-review-note="${kind}"]`);
 
-    it("review notes show when set: completes, comments with replies, auto-complete, verify", async () => {
+    it("review notes show when set: completes, comments, auto-complete, verify", async () => {
       const withNotes = {
         ...REQ,
         reviewNotes: {
           completes: true as const,
-          myComments: { open: 2, replied: true },
+          myComments: { open: 2 },
           autoComplete: true as const,
         },
         verify: [24, 28],
@@ -1080,9 +1080,7 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
       const { h, model } = reviewsModel([withNotes]);
       await mount(h, model);
       expect(noteOf(REQ.key, "completes")!.textContent).toBe("Your approval completes it");
-      expect(noteOf(REQ.key, "comments")!.textContent).toBe(
-        "2 of your comments are still open · replies since your last comment",
-      );
+      expect(noteOf(REQ.key, "comments")!.textContent).toBe("2 of your comments are still open");
       expect(noteOf(REQ.key, "auto")!.textContent).toContain("Auto-complete is set");
       const verify = noteOf(REQ.key, "verify")!;
       expect(verify.textContent).toContain("Verify the acceptance criteria of");
@@ -1094,7 +1092,7 @@ describe("Now and PRs tabs (010 T051, story 2)", () => {
     });
 
     it("one open comment reads in the singular", async () => {
-      const one = { ...REQ, reviewNotes: { myComments: { open: 1, replied: false } } };
+      const one = { ...REQ, reviewNotes: { myComments: { open: 1 } } };
       const { h, model } = reviewsModel([one]);
       await mount(h, model);
       expect(noteOf(REQ.key, "comments")!.textContent).toBe("1 of your comments is still open");

@@ -553,6 +553,8 @@ export async function completePullRequest(
   deps: PullRequestDeps,
   key: string | undefined,
   auto: boolean,
+  /** The source commit the caller saw (a notification's poll): sent as the head to complete. */
+  seenCommit?: string,
 ): Promise<void> {
   const { ui, api } = deps;
   const ctx = deps.context();
@@ -576,7 +578,7 @@ export async function completePullRequest(
     await ui.info(`Auto-complete is already set on !${id}.`);
     return;
   }
-  const seen = pr.lastMergeSourceCommit?.commitId;
+  const seen = seenCommit || pr.lastMergeSourceCommit?.commitId;
   if (!seen) return ui.error(`!${id} has no merge to complete yet: refresh in a moment.`);
 
   // What the steps show: the strategies the target allows, the default branch, the linked items.

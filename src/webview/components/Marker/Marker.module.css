@@ -45,10 +45,3 @@
 .waiting .lead {
   color: var(--warning);
 }
-.notOnBoard {
-  background: var(--info-soft);
-  border-color: color-mix(in oklab, var(--link) 28%, transparent);
-}
-.notOnBoard .lead {
-  color: var(--link);
-}

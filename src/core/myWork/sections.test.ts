@@ -9,10 +9,10 @@ const sectionsOf = (slug: Parameters<typeof listOf>[0], names?: string[]) =>
   ]);
 
 describe("statusSections (004 T023, FR-016)", () => {
-  it("Scrum Sprint 2: In progress #24 #32, Not started #28 #33 #48; empty sections dropped", () => {
+  it("Scrum Sprint 2: In progress #24 #32, Not started #28 #33; empty sections dropped", () => {
     expect(sectionsOf("scrum")).toEqual([
       ["InProgress", [24, 32]],
-      ["Proposed", [28, 33, 48]],
+      ["Proposed", [28, 33]],
     ]);
   });
 

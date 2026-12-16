@@ -4,14 +4,13 @@ A chip on a card for something the user must know.
 
 ## Props
 
-`kind`: `notAssigned` (with `assignee`) | `waiting` (with `ids`, `unreadable?`) | `duplicateOf` | `hasDuplicates` (with `ids`) | `notOnBoard` (with `text`); `onSelectId`.
+`kind`: `notAssigned` (with `assignee`) | `waiting` (with `ids`, `unreadable?`) | `duplicateOf` | `hasDuplicates` (with `ids`); `onSelectId`.
 
 ## Texts
 
 - notAssigned: avatar + "Assigned to User 2"
 - waiting: "Waiting for 2: #16, #17" ("and 1 you cannot read" for unreadable ones)
 - duplicateOf: "Duplicate of #40"; hasDuplicates: "Has duplicate #29"
-- notOnBoard: "On no sprint board: Team B did not select Sprint 2"
 
 ## Rules
 

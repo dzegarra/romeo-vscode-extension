@@ -112,6 +112,14 @@ const UI_COPY = new Set([
   '"Split by each person\'s Task hours"',
   // 045: the Apply dialog's button that shows the planner's Changes log: the action, not a state.
   '"Open Changes"',
+  // 052: the notification button that opens the pull request: the action, not a state.
+  '"Open PR"',
+  // 052 FR-007: the merged offer's button that opens the linked task: the generic word, not a type or state name.
+  '"Open task"',
+  // 052: words of a pull request card's event notes: comments "open", "new" comments, replies and commits.
+  "`Open comments ${n.from} → ${n.to}`",
+  "`New replies in ${n.count} of your comments`",
+  '"New commits since your review"',
   // 049: links to the settings pages: the action "open", not a state.
   '"Open team iterations in Azure DevOps"',
   '"Open team areas in Azure DevOps"',
@@ -121,6 +129,11 @@ const UI_COPY = new Set([
   '"New <name>…"',
   "`New ${s.name}`",
   "`New ${name}…`",
+  // 052 T021: the status bar tooltip lines for the events: words, not state names.
+  "`Open comments ${e.from} → ${e.to}`",
+  '`New replies in ${plural(e.count, "of your comment", "of your comments")}`',
+  '"New commits"',
+  '"Review requested"',
 ]);
 
 const LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;
