@@ -1,5 +1,5 @@
 import { Emitter } from "../core/emitter";
-import { prune, type Snooze } from "../core/rules/snooze";
+import { prune, snoozeKey, type Snooze } from "../core/rules/snooze";
 import type { StateStorage } from "./sidebarStore";
 
 // The snoozed team rule alerts (054, FR-007, FR-008): in the global state under
@@ -71,13 +71,8 @@ export class SnoozeStore {
 
   /** Snoozes these (replacing any with the same key and the same kind of target). */
   add(...snoozes: readonly Snooze[]): void {
-    const same = (a: Snooze, b: Snooze) =>
-      a.project === b.project &&
-      a.kind === b.kind &&
-      a.id === b.id &&
-      a.rule === b.rule &&
-      a.subject === b.subject;
-    const kept = this.read().filter((s) => !snoozes.some((n) => same(s, n)));
+    const keys = new Set(snoozes.map(snoozeKey));
+    const kept = this.read().filter((s) => !keys.has(snoozeKey(s)));
     this.write([...kept, ...snoozes]);
   }
 

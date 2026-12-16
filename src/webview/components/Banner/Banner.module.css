@@ -80,7 +80,7 @@
 .snoozed {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-0\.5);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }

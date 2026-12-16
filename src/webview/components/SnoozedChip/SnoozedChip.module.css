@@ -19,7 +19,7 @@
 .snoozedTipUntil,
 .snoozedTipFoot {
   color: var(--fg-muted);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .snoozedTipFoot {
   padding-top: var(--space-1\.5);
