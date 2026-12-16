@@ -236,7 +236,7 @@ export function buildPullRequestCard(input: PullRequestCardInput): PullRequestCa
     ...(pr.unresolvedComments > 0 ? { unresolvedComments: pr.unresolvedComments } : {}),
     ...(warnings.length ? { warnings } : {}),
     ...(cautions.length ? { cautions } : {}),
-    ...(note?.length ? { reviewerNote: note } : {}),
+    ...(note?.length ? { reviewerNote: note.map((n) => n.text) } : {}),
     stations,
   };
 }

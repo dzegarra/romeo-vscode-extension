@@ -5,7 +5,7 @@ import { includesName, sameName } from "../process/names";
 import { isClosed, isOpen } from "../process/stateCategory";
 import { pathIsUnder, samePath } from "../sprints/paths";
 import type { WorkItemRules } from "./settings";
-import { tagGroupMessages } from "./tagGroups";
+import { tagGroupFindings } from "./tagGroups";
 
 // Work item alerts (025 US1): ported from the old project's rules/alerts.ts, by category (FR-002):
 // the checked items are the requirement and bug levels, "finished" is Resolved or Completed,
@@ -29,6 +29,8 @@ export type RuleId =
 export interface Alert {
   rule: RuleId;
   message: string;
+  /** What the alert is about when its rule names one (snooze key, 054/FR-002): a group, task, PR, item or field. */
+  subject?: string;
   /** What the fix of the right-click menu (T011) works on; absent: the alert has no fix. */
   fix?: {
     branch?: string;
@@ -161,6 +163,7 @@ function taskBranchNotLinked(input: AlertInput): Alert[] {
         .map((b) => ({
           rule: "taskBranchNotLinked" as const,
           message: `Branch ${b} of task ${t.id} is not linked to this work item`,
+          subject: String(t.id),
           fix: { branch: b, itemId: t.id },
         })),
     );
@@ -187,6 +190,7 @@ function taskPullRequestNotLinked(input: AlertInput): Alert[] {
   return [...taskOf].map(([id, taskId]) => ({
     rule: "taskPullRequestNotLinked" as const,
     message: `PR ${id} of task ${taskId} is not linked to this work item`,
+    subject: String(taskId),
     fix: { prId: id, itemId: taskId },
   }));
 }
@@ -221,12 +225,18 @@ function pullRequestAlert({ pr, tasks }: PrWithTasks): Alert | undefined {
   const label = `PR ${pr.id}`;
   if (pr.status === "active" && !pr.isDraft) {
     if (tasks.length === 0)
-      return { rule: "pullRequestTask", message: `${label} has no PR task`, fix: { prId: pr.id } };
+      return {
+        rule: "pullRequestTask",
+        message: `${label} has no PR task`,
+        subject: String(pr.id),
+        fix: { prId: pr.id },
+      };
     if (tasks.some((t) => t.category === "InProgress")) return undefined;
     const [task] = tasks;
     return {
       rule: "pullRequestTask",
       message: `${label} is published but its task ${task!.id} is ${task!.state} (should be in progress)`,
+      subject: String(pr.id),
       fix: { prId: pr.id, itemId: task!.id },
     };
   }
@@ -239,6 +249,7 @@ function pullRequestAlert({ pr, tasks }: PrWithTasks): Alert | undefined {
     return {
       rule: "pullRequestTask",
       message: `${label} is completed but its task ${task!.id} is ${task!.state} (should be completed)`,
+      subject: String(pr.id),
       fix: { prId: pr.id, itemId: task!.id },
     };
   }
@@ -286,12 +297,14 @@ function duplicateAlerts(input: AlertInput): Alert[] {
       out.push({
         rule: "duplicates",
         message: `Not planned with ${label}: it is ${whereIs(other.iteration)}, this one ${whereIs(iteration)}`,
+        subject: String(other.id),
         fix: { itemId: other.id },
       });
     if (!sameStateAs(input, other))
       out.push({
         rule: "duplicates",
         message: `Is ${input.state} but ${label} is ${other.state} (should be in the same state category)`,
+        subject: String(other.id),
         fix: { itemId: other.id },
       });
     return out;
@@ -367,6 +380,7 @@ function sprintPlanAlerts(input: AlertInput): Alert[] {
     out.push({
       rule: "notInSprintPlan",
       message: `${t.type ? `${t.type} ` : ""}${t.id} "${t.title}" is in ${off.sprint}, ${doesNotUse(off.teams)}. ${move}, or change its area.`,
+      subject: String(t.id),
       fix: { itemId: t.id },
     });
   }
@@ -394,6 +408,7 @@ function requiredFieldAlerts(input: AlertInput, rules: WorkItemRules): Alert[] {
       return {
         rule: "requiredFields" as const,
         message: `"${label}" is empty`,
+        subject: f,
         fix: { field: f, label },
       };
     });
@@ -406,6 +421,7 @@ function fillReopenedAlerts(input: AlertInput): Alert[] {
     .map((c) => ({
       rule: "fillReopened" as const,
       message: `Is ${input.state} but "${c.label}" is still ${c.value} (reopened? a new value is proposed when it is ${c.states.join(" or ")} again)`,
+      subject: c.field,
       fix: { field: c.field, label: c.label },
     }));
 }
@@ -423,9 +439,10 @@ export function findAlerts(input: AlertInput, rules: WorkItemRules): Alert[] {
     ...(rules.notInSprintPlan ? sprintPlanAlerts(input) : []),
     ...fillReopenedAlerts(input),
     ...(rules.tagGroups.length > 0
-      ? tagGroupMessages(input, rules.tagGroups).map((message) => ({
+      ? tagGroupFindings(input, rules.tagGroups).map(({ group, message }) => ({
           rule: "tagGroups" as const,
           message,
+          subject: group,
         }))
       : []),
   ];

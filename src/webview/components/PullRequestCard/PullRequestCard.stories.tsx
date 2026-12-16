@@ -515,15 +515,30 @@ const sizeCaution = {
 export const MineWarningError: Story = {
   args: withCard(waiting, {
     warnings: [
-      { text: "No work item linked", severity: "error", concern: "pr" },
-      { text: "Missing the label team-x", severity: "error", concern: "merge" },
+      {
+        rule: "requireLinkedWorkItem",
+        text: "No work item linked",
+        severity: "error",
+        concern: "pr",
+      },
+      {
+        rule: "requiredChanges",
+        text: "Missing the label team-x",
+        severity: "error",
+        concern: "merge",
+      },
     ],
   }),
 };
 export const MineWarning: Story = {
   args: withCard(waiting, {
     warnings: [
-      { text: "The title does not follow the convention", severity: "warning", concern: "pr" },
+      {
+        rule: "titlePattern",
+        text: "The title does not follow the convention",
+        severity: "warning",
+        concern: "pr",
+      },
     ],
   }),
 };
@@ -533,6 +548,8 @@ export const AddLabel: Story = {
     ...withCard(waiting, {
       warnings: [
         {
+          rule: "requiredChanges",
+          subject: "build notes",
           text: 'No build notes change (build-notes/*-notes.md) nor the label "no-build-notes"',
           severity: "warning",
           concern: "pr",

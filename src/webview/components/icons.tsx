@@ -1,4 +1,5 @@
 import {
+  BellOff,
   Calendar,
   Calendar1,
   ChartNoAxesColumn,
@@ -99,6 +100,7 @@ const GLYPHS = {
   "arrow-up": ArrowUp,
   circle: Circle,
   "circle-check": CircleCheck,
+  "bell-off": BellOff,
   "circle-x": CircleX,
   clock: Clock,
   "cloud-off": CloudOff,

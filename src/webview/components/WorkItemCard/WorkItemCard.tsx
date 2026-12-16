@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
-import type { CardDensity, WorkItemCardModel } from "../../../core/cards/models.ts";
+import type { CardDensity, CardSnoozed, WorkItemCardModel } from "../../../core/cards/models.ts";
 import type { MenuLevel } from "../../../core/menu/target.ts";
+import { Badge } from "../Badge/Badge.tsx";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
@@ -9,6 +10,7 @@ import { PrTracks, PrTracksCompact } from "../MiniTrack/PrTracks.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import { StateButton } from "../StateButton/StateButton.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
+import { Hint } from "../Tooltip/Hint.tsx";
 import { type StateInfo, type TypeInfo, isUnknown } from "../types.ts";
 import { WorkCard } from "../WorkCard/WorkCard.tsx";
 import { WorkItemHover } from "../Popover/WorkItemHover.tsx";
@@ -141,6 +143,29 @@ function Assignee({ card, size }: { card: WorkItemCardModel; size: "xs" | "sm" }
   );
 }
 
+/** 054: what the chip says to a screen reader: the count and each snoozed alert with its end. */
+function snoozedLabel(snoozed: readonly CardSnoozed[]): string {
+  return `${snoozed.length} snoozed team rule alerts: ${snoozed
+    .map((z) => `${z.message}, ${z.until}`)
+    .join("; ")}`;
+}
+
+/** 054: the tooltip of the snoozed chip, in both densities: each alert and when it comes back. */
+function SnoozedTip({ snoozed }: { snoozed: readonly CardSnoozed[] }) {
+  return (
+    <span className={s.snoozedTip}>
+      <b>{snoozed.length} snoozed team rule alerts</b>
+      {snoozed.map((z) => (
+        <span key={`${z.message}:${z.until}`} className={s.snoozedTipRow}>
+          <span>{z.message}</span>
+          <span className={s.snoozedTipUntil}>{z.until}</span>
+        </span>
+      ))}
+      <span className={s.snoozedTipFoot}>Right-click › Unsnooze team rule alerts</span>
+    </span>
+  );
+}
+
 /** The normal face: every line the card has; lines without content are not drawn. */
 function NormalFace(p: WorkItemCardProps) {
   const { card, type, state } = p;
@@ -223,6 +248,21 @@ function NormalFace(p: WorkItemCardProps) {
           </span>
         </span>
       ))}
+      {card.snoozed?.length ? (
+        <Hint text={<SnoozedTip snoozed={card.snoozed} />}>
+          <span
+            className={s.snoozedChip}
+            tabIndex={0}
+            role="group"
+            aria-label={snoozedLabel(card.snoozed)}
+            data-snoozed=""
+          >
+            <Badge tone="snoozed" icon="bell-off">
+              {card.snoozed.length} snoozed
+            </Badge>
+          </span>
+        </Hint>
+      ) : null}
       {(card.links ?? []).map((link) => (
         <span key={link.id} className={cx(s.line, s.muted)} title={link.tip} data-link="">
           <Glyph name="link" size={11} className={s.noShrink} />
@@ -290,6 +330,20 @@ function CompactFace(p: WorkItemCardProps) {
             <Glyph name="circle-x" size={11} />
             {card.alerts.length}
           </span>
+        ) : null}
+        {card.snoozed?.length ? (
+          <Hint text={<SnoozedTip snoozed={card.snoozed} />}>
+            <span
+              className={cx(s.signal, s.snoozedCount)}
+              tabIndex={0}
+              role="group"
+              aria-label={snoozedLabel(card.snoozed)}
+              data-snoozed=""
+            >
+              <Glyph name="bell-off" size={11} />
+              {card.snoozed.length}
+            </span>
+          </Hint>
         ) : null}
         {card.tasks && total > 0 ? (
           <span className={cx(s.mono, s.muted)} title={`${card.tasks.done} of ${total} tasks done`}>

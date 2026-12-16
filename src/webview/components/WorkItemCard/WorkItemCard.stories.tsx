@@ -273,3 +273,31 @@ export const CompactAlerts: Story = {
     density: "compact",
   },
 };
+const SNOOZED_A = { message: "Has no tasks", until: "until 15:30" };
+const SNOOZED_B = { message: "PR 14021 has no task", until: "until 15:30" };
+const SNOOZED_C = { message: "Acceptance criteria is empty", until: "until Thu 18 Dec" };
+/** 054: one alert still shown, one snoozed: the chip after the red line. */
+export const OneAlertOneSnoozed: Story = {
+  args: cardProps(NORMAL, {
+    alerts: [{ rule: "noTasks", message: "Acceptance criteria is empty" }],
+    snoozed: [SNOOZED_A],
+  }),
+};
+/** 054: several snoozed; the tooltip lists each with its end, soonest first. */
+export const SeveralSnoozed: Story = {
+  args: cardProps(NORMAL, { snoozed: [SNOOZED_A, SNOOZED_B, SNOOZED_C] }),
+};
+/** 054: every alert snoozed: no red line left, only the chip. */
+export const AllSnoozed: Story = {
+  args: cardProps(NORMAL, { alerts: undefined, snoozed: [SNOOZED_A, SNOOZED_B] }),
+};
+/** 054: compact: the bell and the count after the red count. */
+export const CompactSnoozed: Story = {
+  args: {
+    ...cardProps(NORMAL, {
+      alerts: [{ rule: "noTasks", message: "Has no tasks" }],
+      snoozed: [SNOOZED_B, SNOOZED_C],
+    }),
+    density: "compact",
+  },
+};

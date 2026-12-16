@@ -62,6 +62,7 @@ describe("ruleWarnings (PR-WARN-5..9)", () => {
     const r = rules({ titlePattern: /^\[\d+\]/i, titlePatternText: "^\\[\\d+\\]" });
     expect(ruleWarnings(pr({ title: "no ids" }), r)).toEqual([
       {
+        rule: "titlePattern",
         text: "The title does not match (team rule: ^\\[\\d+\\])",
         severity: "warning",
         concern: "pr",
@@ -84,6 +85,9 @@ describe("ruleWarnings (PR-WARN-5..9)", () => {
     const r = rules({ minRequiredReviewers: 2 });
     expect(ruleWarnings(pr({ reviewers: [required("a")] }), r)[0]?.text).toBe(
       "Add 1 more required reviewer (team rule: at least 2)",
+    );
+    expect(ruleWarnings(pr({ reviewers: [required("a")] }), r)[0]?.rule).toBe(
+      "minRequiredReviewers",
     );
     expect(ruleWarnings(pr({ reviewers: [required("a")] }), r, true)[0]?.text).toBe(
       "1 required reviewer missing (team rule: at least 2)",
@@ -128,6 +132,7 @@ describe("branch policy reviewers (FR-013), on by default", () => {
     expect(w.map((x) => x.text)).toEqual([
       "Add 1 more reviewer (branch policy: at least 2 approvals)",
     ]);
+    expect(w.map((x) => x.rule)).toEqual(["branchPolicyReviewers"]);
     expect(
       ruleWarnings(pr({ reviewers: [], evaluations: [policy(2)] }), OFF, true).map((x) => x.text),
     ).toEqual(["2 reviewers missing (branch policy: at least 2 approvals)"]);
@@ -188,6 +193,7 @@ describe("autoCompleteWarnings (PR-WARN-3, 4)", () => {
     );
     expect(keep).toEqual([
       {
+        rule: "autoCompleteDeleteBranch",
         text: "Auto-complete will not delete the branch (team rule: delete branches after merging)",
         severity: "warning",
         concern: "merge",
@@ -219,7 +225,10 @@ describe("prWarnings and reviewerNote", () => {
   });
   it("words the rules for a reviewer, without the error", () => {
     expect(reviewerNote(input, all)).toEqual([
-      "No description of the changes (team rule: at least 10 characters)",
+      {
+        rule: "minDescriptionLength",
+        text: "No description of the changes (team rule: at least 10 characters)",
+      },
     ]);
     expect(reviewerNote(pr({ status: "completed" }), all)).toEqual([]);
   });

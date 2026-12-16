@@ -1497,7 +1497,9 @@ describe("025 story 4: required changes on the card", () => {
     await run();
     const fact = store.factOf(prKey(otherOne!.repository.id, otherOne!.pullRequestId));
     expect(fact?.rules?.warnings).toEqual([]);
-    expect(fact?.rules?.reviewerNote?.some((t) => t.includes("No build notes change"))).toBe(true);
+    expect(fact?.rules?.reviewerNote?.some((n) => n.text.includes("No build notes change"))).toBe(
+      true,
+    );
   });
 
   it("rule off: no reads", async () => {

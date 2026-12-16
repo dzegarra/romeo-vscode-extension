@@ -106,6 +106,12 @@ export interface CardTeam {
   override?: string;
 }
 
+/** A team rule alert the user snoozed (054): its message and when it comes back ("until 15:30"). */
+export interface CardSnoozed {
+  message: string;
+  until: string;
+}
+
 /** A team rule the item breaks (025): one red line on the card. */
 export interface CardAlert {
   /** The rule's id (`RuleId`), for the page to key the line on. */
@@ -150,6 +156,8 @@ export interface WorkItemCardModel extends CardShell {
   links?: CardLink[];
   /** 025: the team rules the item breaks, one red line each; absent: none or every rule off. */
   alerts?: CardAlert[];
+  /** 054: the snoozed alerts of the item, soonest end first; absent: none. */
+  snoozed?: CardSnoozed[];
   /** 029: the fields a fill entry can fill on this item (entry field names); absent: none. */
   fillFields?: string[];
   /** The fold: task rows, then the pull requests linked to no task. Empty: no fold. */

@@ -1,5 +1,6 @@
 // The count of items to fix (025 FR-005, old STATUSBAR-FIX-1): one per item with alerts, for the
 // activity bar badge (+1 per item, its tooltip line) and the "N to fix" status bar item. Pure.
+// Only active alerts reach it: the view model leaves the snoozed ones out (054/FR-004).
 
 export interface AlertedItem {
   id: number;

@@ -263,13 +263,14 @@ describe("the menu's commands (017 T007)", () => {
       "romeo-azdo.retargetPullRequest",
       "romeo-azdo.reviewPullRequest",
       "romeo-azdo.showCiFailure",
+      "romeo-azdo.snoozeAlert",
       "romeo-azdo.votePullRequest",
     ]);
   });
 
   it("the commands of other modules are really registered there", async () => {
     const { readFileSync } = await import("node:fs");
-    const sources = ["branches", "ci", "pullRequests", "reviews", "rules"]
+    const sources = ["branches", "ci", "pullRequests", "reviews", "rules", "snooze"]
       .map((f) => readFileSync(`src/commands/${f}.ts`, "utf8"))
       .join("\n");
     for (const e of ACTION_CATALOG.filter(

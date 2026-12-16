@@ -915,7 +915,14 @@ export class PullRequestStore {
         ? { warnings: [...(rules?.warnings ?? []), ...extra] }
         : {
             warnings: [],
-            reviewerNote: [...(rules?.reviewerNote ?? []), ...extra.map((w) => w.text)],
+            reviewerNote: [
+              ...(rules?.reviewerNote ?? []),
+              ...extra.map(({ rule, subject, text }) => ({
+                rule,
+                ...(subject !== undefined ? { subject } : {}),
+                text,
+              })),
+            ],
           };
     if (!all) return fact;
     const notReady = all.warnings.length > 0 && fact.statusId === "ready";
@@ -946,7 +953,13 @@ export class PullRequestStore {
     );
     return pr.createdBy.id === this.meId
       ? warnings
-      : warnings.map(({ text, severity, concern }) => ({ text, severity, concern }));
+      : warnings.map(({ rule, subject, text, severity, concern }) => ({
+          rule,
+          ...(subject !== undefined ? { subject } : {}),
+          text,
+          severity,
+          concern,
+        }));
   }
 
   private withDetails(

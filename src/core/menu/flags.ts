@@ -43,6 +43,10 @@ export interface WorkItemMenuInput {
   onTimeline?: boolean;
   /** A broken team rule of the item has a fix (025). */
   hasFix?: boolean;
+  /** The item has an active team rule alert to snooze (054). */
+  canSnooze?: boolean;
+  /** The item has a snoozed team rule alert to unsnooze (054). */
+  hasSnoozed?: boolean;
   /** A fill entry applies to the item (029). */
   hasFill?: boolean;
 }
@@ -161,6 +165,8 @@ export function workItemMenuFlags(input: WorkItemMenuInput, env: MenuEnvironment
     canHaveDependencies: requirementLike(input),
     onTimeline: input.onTimeline === true,
     hasFix: input.hasFix === true,
+    canSnooze: input.canSnooze === true,
+    hasSnoozed: input.hasSnoozed === true,
     hasFill: input.hasFill === true,
     canCreateBranch:
       env.openRepoId !== undefined &&

@@ -19,6 +19,7 @@ import { prCard, prsTab, REVIEW_OVERDUE_DAYS, reviewCard, type PrContext } from 
 import { buildQueue } from "./queue";
 import { splitOptional } from "../reviews/clock";
 import { applyFilters, cardPrStatus, searchHints } from "./filters";
+import type { CardSnoozed } from "../cards/models";
 import type { CoverageThresholds } from "../cards/coverage";
 import { factsByKey } from "../cards/prChip";
 import type { TeamPalette } from "../cards/teamColors";
@@ -46,6 +47,7 @@ import { buildItemTrack, type ItemTrack } from "../track/itemTrack";
 import { workingOn as workingOnOf } from "./workingOn";
 import type { TeamPlan } from "../myWork/boardVisibility";
 import type { Alert } from "../rules/alerts";
+import { snoozeKey, splitSnoozed, untilText, type Snooze } from "../rules/snooze";
 import type { FieldInfo } from "../fill/entries";
 import type { FillEntry } from "../fill/settings";
 import {
@@ -119,6 +121,10 @@ export interface SidebarInput extends ViewModelInput {
   /** The signed-in user's id (the "You" of the reviewers) and the clock of the ages (018 FR-005). */
   meId?: string;
   now?: number;
+  /** 054: the live snoozes of team rule alerts; absent: none. */
+  snoozes?: readonly Snooze[];
+  /** 054: the locale of the "until …" of the snoozed chip (the editor's display language). */
+  locale?: string;
   /** The work items the pull requests link to that the list does not hold (canvas v208). */
   linkedItems?: ReadonlyMap<number, LinkedHeld>;
   /**
@@ -191,7 +197,7 @@ const workingSet = (
 const WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday"];
 
 /** The working days of the first followed team (003); Monday to Friday before it is known. */
-const workingDaysOf = (groups: readonly SprintGroup[]): readonly string[] =>
+export const workingDaysOf = (groups: readonly SprintGroup[]): readonly string[] =>
   groups[0]?.teams[0]?.workingDays ?? WEEKDAYS;
 
 /** The level of the requirements, whatever a team calls it (API-PROCX-5). */
@@ -267,6 +273,8 @@ function slice(
     workingOn: WorkingOnSettings;
     /** 025: the alerts by item id. */
     alerts?: ReadonlyMap<number, readonly Alert[]>;
+    /** 054: the snoozed alerts by item id, soonest end first. */
+    snoozed?: ReadonlyMap<number, readonly CardSnoozed[]>;
     fillEntries?: readonly FillEntry[];
     typeFieldsOf?: (type: string) => readonly FieldInfo[] | undefined;
   },
@@ -348,6 +356,9 @@ function slice(
               now: settings.now,
               visibleIds,
               ...(settings.alerts?.get(card.id) ? { alerts: settings.alerts.get(card.id)! } : {}),
+              ...(settings.snoozed?.get(card.id)
+                ? { snoozed: settings.snoozed.get(card.id)! }
+                : {}),
               ...(settings.fillEntries ? { fillEntries: settings.fillEntries } : {}),
               ...(settings.typeFieldsOf ? { typeFieldsOf: settings.typeFieldsOf } : {}),
             }),
@@ -472,6 +483,7 @@ export function buildSidebarViewModel(raw: SidebarInput): SidebarViewModel {
   // 025: the alerts of every checked item, from what is held (no rule on: none, no work).
   const rulesInput = input.rules;
   const alertsById = new Map<number, Alert[]>();
+  const snoozedById = new Map<number, CardSnoozed[]>();
   const toFix: NonNullable<SidebarViewModel["toFix"]> = [];
   if (
     !unsettled &&
@@ -501,8 +513,35 @@ export function buildSidebarViewModel(raw: SidebarInput): SidebarViewModel {
         : {}),
       ...(input.typeFieldsOf ? { fieldsOf: input.typeFieldsOf } : {}),
     };
+    // 054: a snoozed alert leaves every count (FR-004); the card keeps it as a chip.
+    const project = input.connection.connection.project;
+    const snoozes = input.snoozes ?? [];
+    const snoozeNow = input.now ?? Date.now();
     for (const c of cards) {
-      const alerts = alertsOfCard(c, ctx);
+      const all = alertsOfCard(c, ctx);
+      const { active: alerts, snoozed } = splitSnoozed(
+        all,
+        (a) =>
+          snoozeKey({
+            project,
+            kind: "wi",
+            id: c.id,
+            rule: a.rule,
+            ...(a.subject !== undefined ? { subject: a.subject } : {}),
+          }),
+        snoozes,
+        snoozeNow,
+      );
+      if (snoozed.length > 0)
+        snoozedById.set(
+          c.id,
+          [...snoozed]
+            .sort((a, b) => a.end - b.end)
+            .map((s) => ({
+              message: s.item.message,
+              until: untilText(s.end, snoozeNow, input.locale),
+            })),
+        );
       if (alerts.length === 0) continue;
       alertsById.set(c.id, alerts);
       toFix.push({ id: c.id, title: c.title, alerts });
@@ -609,6 +648,7 @@ export function buildSidebarViewModel(raw: SidebarInput): SidebarViewModel {
             ...(input.teamColors ? { teamColors: input.teamColors } : {}),
             now: input.now ?? Date.now(),
             alerts: alertsById,
+            snoozed: snoozedById,
             ...(input.fillEntries ? { fillEntries: input.fillEntries } : {}),
             ...(input.typeFieldsOf ? { typeFieldsOf: input.typeFieldsOf } : {}),
             workingOn: workingOnSettings,

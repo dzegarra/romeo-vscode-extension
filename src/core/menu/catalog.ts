@@ -42,6 +42,7 @@ export type CatalogAction =
   | "assignTo"
   | "addTask"
   | "fixRule"
+  | "snoozeAlert"
   | "fillField"
   | "createBranch"
   | "createPullRequest"
@@ -245,10 +246,18 @@ export const ACTION_CATALOG: readonly CatalogEntry[] = [
     "romeo-azdo.fixTeamRule",
   ),
   entry(
+    "snoozeAlert",
+    "Snooze a team rule alert…",
+    "5_edit",
+    4,
+    [item(flag("canSnooze"))],
+    "romeo-azdo.snoozeAlert",
+  ),
+  entry(
     "fillField",
     "Fill field value…",
     "5_edit",
-    4,
+    5,
     [item(flag("hasFill"))],
     "romeo-azdo.fillField",
   ),

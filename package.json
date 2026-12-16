@@ -567,6 +567,11 @@
         "category": "Romeo"
       },
       {
+        "command": "romeo-azdo.snoozeAlert",
+        "title": "Snooze a team rule alert…",
+        "category": "Romeo"
+      },
+      {
         "command": "romeo-azdo.fillField",
         "title": "Fill field value…",
         "category": "Romeo"
@@ -803,9 +808,14 @@
           "group": "5_edit@3"
         },
         {
+          "command": "romeo-azdo.snoozeAlert",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanSnooze",
+          "group": "5_edit@4"
+        },
+        {
           "command": "romeo-azdo.fillField",
           "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoHasFill",
-          "group": "5_edit@4"
+          "group": "5_edit@5"
         },
         {
           "command": "romeo-azdo.menu.addTask",
@@ -1052,6 +1062,10 @@
         },
         {
           "command": "romeo-azdo.fixTeamRule",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.snoozeAlert",
           "when": "false"
         },
         {

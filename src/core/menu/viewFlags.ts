@@ -47,6 +47,10 @@ export interface MenuViewContext {
   hasEvents?: (key: string) => boolean;
   /** 025: the work item has a broken team rule with a fix. */
   hasFix?: (id: number) => boolean;
+  /** 054: the work item has an active team rule alert (Snooze…). */
+  canSnooze?: (id: number) => boolean;
+  /** 054: the work item has a snoozed team rule alert (Unsnooze…). */
+  hasSnoozed?: (id: number) => boolean;
   /** 029: a fill entry applies to the work item (its card's `fillFields` is not empty). */
   hasFill?: (id: number) => boolean;
 }
@@ -87,7 +91,10 @@ export interface ItemFact {
 export function workItemInput(
   f: ItemFact,
   team: TeamBacklogModel | undefined,
-  ctx: Pick<MenuViewContext, "project" | "process" | "onTimeline" | "hasFix" | "hasFill">,
+  ctx: Pick<
+    MenuViewContext,
+    "project" | "process" | "onTimeline" | "hasFix" | "hasFill" | "canSnooze" | "hasSnoozed"
+  >,
 ): WorkItemMenuInput {
   const project = f.project ?? ctx.project;
   return {
@@ -107,6 +114,8 @@ export function workItemInput(
     ...(f.branchRefs ? { branch: f.branchRefs[0] ?? null } : {}),
     ...(ctx.onTimeline ? { onTimeline: ctx.onTimeline.has(f.id) } : {}),
     ...(ctx.hasFix?.(f.id) ? { hasFix: true } : {}),
+    ...(ctx.canSnooze?.(f.id) ? { canSnooze: true } : {}),
+    ...(ctx.hasSnoozed?.(f.id) ? { hasSnoozed: true } : {}),
     ...(ctx.hasFill?.(f.id) ? { hasFill: true } : {}),
   };
 }
@@ -176,7 +185,10 @@ const teamOf = (
 export function listItemInputs(
   list: MyWorkList,
   backlogs: ReadonlyMap<string, TeamBacklogModel | undefined> | undefined,
-  ctx: Pick<MenuViewContext, "project" | "process" | "onTimeline" | "hasFix" | "hasFill">,
+  ctx: Pick<
+    MenuViewContext,
+    "project" | "process" | "onTimeline" | "hasFix" | "hasFill" | "canSnooze" | "hasSnoozed"
+  >,
 ): WorkItemMenuInput[] {
   const out: WorkItemMenuInput[] = [];
   for (const g of list.groups) {

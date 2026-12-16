@@ -186,7 +186,8 @@ import { RefreshSchedule } from "./core/freshness/schedule";
 import { sprintCounts } from "./azdo/endpoints/analytics";
 import { queryIds } from "./azdo/endpoints/wiql";
 import type { PrNoteSource } from "./core/pullRequests/notes";
-import { buildSidebarViewModel, linkedKindOf } from "./core/sidebar/viewModel";
+import { buildSidebarViewModel, linkedKindOf, workingDaysOf } from "./core/sidebar/viewModel";
+import { SnoozeStore } from "./store/snoozeStore";
 import { teamPlan } from "./core/myWork/boardVisibility";
 import { localDate } from "./core/sprints/workingDays";
 import { MyWorkStore } from "./store/myWorkStore";
@@ -258,6 +259,7 @@ import {
   type MenuDeps,
 } from "./commands/menu";
 import { addSkipLabel, registerRulesCommands } from "./commands/rules";
+import { registerSnoozeCommands } from "./commands/snooze";
 import { alertFixes } from "./core/rules/alertFixes";
 import { clearFix, fillFix, fillWorkItem, offerAfterMove, type FillDeps } from "./commands/fill";
 import {
@@ -1094,6 +1096,9 @@ export function activate(context: vscode.ExtensionContext): void {
       (a) => a.referenceName.toLowerCase() === ref,
     );
   };
+  // 054: the snoozed team rule alerts; the store draws the views again when one ends.
+  const snoozeStore = new SnoozeStore({ storage: context.globalState });
+  context.subscriptions.push(snoozeStore);
   const menuView = (): MenuViewContext => {
     const i = sidebar.inputs;
     const list = myWork.state;
@@ -1110,6 +1115,14 @@ export function activate(context: vscode.ExtensionContext): void {
       ...(defaultBranch !== undefined ? { defaultBranch } : {}),
       ...(timelineIds ? { onTimeline: timelineIds } : {}),
       hasFix: (id) => alertFixes(id, sidebar.alertsOf(id), (f) => fillAppliesTo(id, f)).length > 0,
+      canSnooze: (id) => sidebar.alertsOf(id).length > 0,
+      hasSnoozed: (id) =>
+        snoozeStore
+          .list()
+          .some(
+            (s) =>
+              s.kind === "wi" && s.id === id && s.project === connection.ready?.connection.project,
+          ),
       hasFill,
       hasEvents: (key) => (prEvents.cardSignalsOf(key)?.events.length ?? 0) > 0,
       hasRun: (key) =>
@@ -2592,6 +2605,8 @@ export function activate(context: vscode.ExtensionContext): void {
       list: myWork.state,
       today: localDate(new Date()),
       now: Date.now(),
+      snoozes: snoozeStore.list(),
+      locale: vscode.env.language,
       ...(ready ? { meId: ready.me.id } : {}),
       ...(until !== undefined ? { throttledUntil: until } : {}),
       clock,
@@ -2614,6 +2629,7 @@ export function activate(context: vscode.ExtensionContext): void {
   };
   // The run foot of the PR cards draws again when the PR runs change; the store starts now.
   context.subscriptions.push(prRunsStore.onDidChange(() => render()));
+  context.subscriptions.push(snoozeStore.onDidChange(() => render()));
   const settledOrgs = new Set<string>();
   context.subscriptions.push(
     connection.onDidChange(() => {
@@ -3266,6 +3282,16 @@ export function activate(context: vscode.ExtensionContext): void {
     },
   };
   registerMenuCommands(context, menuDeps);
+  registerSnoozeCommands(context, {
+    alertsOf: (id) => sidebar.alertsOf(id),
+    project: () => connection.ready?.connection.project,
+    workingDays: () => {
+      const s = myWork.state;
+      return s.kind === "ready" ? workingDaysOf(s.data.groups) : workingDaysOf([]);
+    },
+    add: (...snoozes) => snoozeStore.add(...snoozes),
+    locale: vscode.env.language,
+  });
   registerRulesCommands(context, {
     alertsOf: (id) => sidebar.alertsOf(id),
     typeOf: (id) => menuDeps.headOf(id)?.type ?? "",

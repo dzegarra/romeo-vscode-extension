@@ -69,6 +69,8 @@ export function requiredChangeWarning(
   const skip = rc.skipLabel.toLowerCase();
   if (skip && labels.some((l) => l.toLowerCase() === skip)) return undefined;
   return {
+    rule: "requiredChanges",
+    subject: rc.name,
     text: `No ${rc.name} change (${rc.paths}) nor the label "${rc.skipLabel}"`,
     severity: "warning",
     concern: "pr",

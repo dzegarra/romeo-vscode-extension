@@ -82,6 +82,10 @@ export const MENU_FLAGS = [
   "prReview",
   /** The item has a broken team rule with a fix (025: Fix a broken team rule…). */
   "hasFix",
+  /** The item has an active team rule alert to snooze (054). */
+  "canSnooze",
+  /** The item has a snoozed team rule alert (054: Unsnooze team rule alerts). */
+  "hasSnoozed",
   /** A fill entry (029) applies to the item: Fill field value…. */
   "hasFill",
 ] as const;
