@@ -104,6 +104,9 @@ const UI_COPY = new Set([
   // 017's link pickers (approved board, section 2): the generic word "task" for the task level, not a type name.
   '"Tasks of the PR\'s work items"',
   "`Task of ${String(t.parentId)}`",
+  // 055's menu header (FR-008): the generic words for the task and bug levels, not type names.
+  '"Task"',
+  '"Bug"',
   // 035: our own words for how the Capacity planner counts capacity (not process names).
   '"Task hours"',
   '"Remaining Work of each person\'s Tasks against their time."',

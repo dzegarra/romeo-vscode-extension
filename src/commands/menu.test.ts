@@ -846,11 +846,14 @@ describe("All actions… of the Details panel (017 FR-013)", () => {
       "Open in Sprint timeline",
       "Open in Azure DevOps",
       "-",
-      "Copy ID and title",
-      "Copy ID",
-      "Copy link",
+      "Assign to…",
+      "Add task…",
+      "-",
     ]);
-    expect(labels.slice(-4)).toEqual(["-", "Link to a PR…", "-", "Reload"]);
+    // A titled separator names each submenu (055/FR-006).
+    const titled = items.filter((i) => i.kind === -1 && i.label).map((i) => i.label);
+    expect(titled).toEqual(["Link", "Copy"]);
+    expect(labels.slice(-3)).toEqual(["Copy link", "-", "Reload"]);
     expect(labels).toContain("Add task…");
     expect(h.writeText).toHaveBeenCalledWith("24");
     expect(reload).not.toHaveBeenCalled();
@@ -867,6 +870,7 @@ describe("All actions… of the Details panel (017 FR-013)", () => {
     expect(items.map((i) => i.label).filter(Boolean)).toEqual([
       "Open in Details panel",
       "Open in Azure DevOps",
+      "Copy",
       "Copy ID and title",
       "Copy ID",
       "Copy link",

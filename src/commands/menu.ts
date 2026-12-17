@@ -44,7 +44,7 @@ import {
 } from "../core/actions/dependencyLink";
 import {
   ACTION_CATALOG,
-  entriesFor,
+  menuSectionsFor,
   titleOf,
   type CatalogAction,
   type CatalogEntry,
@@ -1018,12 +1018,18 @@ export async function showActionsQuickPick(
   reload: () => void,
 ): Promise<void> {
   const items: ActionPick[] = [];
-  let group: string | undefined;
-  for (const entry of entriesFor(target, flags)) {
-    if (group !== undefined && group !== entry.group)
-      items.push({ label: "", kind: vscode.QuickPickItemKind.Separator });
-    group = entry.group;
-    items.push({ label: titleOf(entry, flags), run: () => runEntry(deps, entry, target) });
+  for (const section of menuSectionsFor(target, flags)) {
+    // A titled separator names each submenu (055/FR-006); the blank ones split the groups.
+    if (items.length > 0 || section.title)
+      items.push({ label: section.title ?? "", kind: vscode.QuickPickItemKind.Separator });
+    let group: string | undefined;
+    section.entries.forEach((entry, i) => {
+      const here = section.groups[i];
+      if (group !== undefined && group !== here)
+        items.push({ label: "", kind: vscode.QuickPickItemKind.Separator });
+      group = here;
+      items.push({ label: titleOf(entry, flags), run: () => runEntry(deps, entry, target) });
+    });
   }
   if (items.length > 0) items.push({ label: "", kind: vscode.QuickPickItemKind.Separator });
   items.push({ label: "Reload", run: reload });

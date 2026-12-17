@@ -62,6 +62,19 @@ export type CatalogAction =
   | "deleteBranch"
   | "hideBranchStatus";
 
+export type SubmenuId = "workItem" | "branch" | "link" | "teamRules" | "copy";
+
+/** The submenus of the work item and pull request menus (055), in the order of the menu. */
+export const SUBMENUS: readonly { id: SubmenuId; label: string; order: number }[] = [
+  { id: "workItem", label: "Work item", order: 1 },
+  { id: "branch", label: "Branch", order: 2 },
+  { id: "link", label: "Link", order: 3 },
+  { id: "teamRules", label: "Team rules", order: 4 },
+  { id: "copy", label: "Copy", order: 5 },
+];
+
+export const submenuCommandId = (id: SubmenuId): string => `romeo-azdo.menu.sub.${id}`;
+
 export interface CatalogEntry {
   action: CatalogAction;
   command: string;
@@ -71,6 +84,8 @@ export interface CatalogEntry {
   order: number;
   /** Offered when one of the clauses holds (each clause: all its atoms). */
   clauses: Atom[][];
+  /** The place in a submenu (055): the entry's `workItem` and `pullRequest` clauses; a branch target keeps `group`/`order`. */
+  submenu?: { id: SubmenuId; group: string; order: number };
   /** Shown in the command palette too (a command from before the menu that works from there). */
   palette?: true;
 }
@@ -119,7 +134,7 @@ function entry(
 
 // Commands from before the menu keep their ids and, where they work without a menu, their place
 // in the palette (`palette`).
-export const ACTION_CATALOG: readonly CatalogEntry[] = [
+const BASE_CATALOG: readonly CatalogEntry[] = [
   entry(
     "openPullRequest",
     "Open PR in Azure DevOps",
@@ -276,11 +291,11 @@ export const ACTION_CATALOG: readonly CatalogEntry[] = [
     "fillField",
     "Fill field value…",
     "5_edit",
-    6,
+    3,
     [item(flag("hasFill"))],
     "romeo-azdo.fillField",
   ),
-  entry("addTask", "Add task…", "6_create", 1, [item(flag("canAddTask"))]),
+  entry("addTask", "Add task…", "5_edit", 4, [item(flag("canAddTask"))]),
   entry(
     "createBranch",
     "Create branch for work item…",
@@ -349,6 +364,53 @@ export const ACTION_CATALOG: readonly CatalogEntry[] = [
   ),
 ];
 
+const sub = (id: SubmenuId, group: string, order: number) => ({ id, group, order });
+
+/** Where each entry sits in a submenu (FR-002, FR-003). The others stay at the top level. */
+const SUBMENU_PLACES: Partial<Record<CatalogAction, NonNullable<CatalogEntry["submenu"]>>> = {
+  openWorkItemInDetails: sub("workItem", "1_open", 1),
+  openWorkItemInTimeline: sub("workItem", "1_open", 2),
+  openWorkItemInAzure: sub("workItem", "1_open", 3),
+  createBranch: sub("branch", "1_branch", 1),
+  createPullRequest: sub("branch", "1_branch", 2),
+  checkout: sub("branch", "1_branch", 3),
+  openWorktree: sub("branch", "1_branch", 4),
+  pullLatest: sub("branch", "1_branch", 5),
+  rebase: sub("branch", "1_branch", 6),
+  removeWorktree: sub("branch", "2_remove", 1),
+  deleteBranch: sub("branch", "2_remove", 2),
+  linkToPullRequest: sub("link", "1_links", 1),
+  linkToWorkItem: sub("link", "1_links", 1),
+  linkBranchToTask: sub("link", "1_links", 2),
+  linkBranchToWorkItem: sub("link", "1_links", 3),
+  addPredecessor: sub("link", "2_dependencies", 1),
+  addSuccessor: sub("link", "2_dependencies", 2),
+  fixRule: sub("teamRules", "1_rules", 1),
+  snoozeAlert: sub("teamRules", "1_rules", 2),
+  snoozeWarning: sub("teamRules", "1_rules", 2),
+  unsnoozeAlerts: sub("teamRules", "1_rules", 3),
+  copyIdAndTitle: sub("copy", "1_copy", 1),
+  copyId: sub("copy", "1_copy", 2),
+  copyLink: sub("copy", "1_copy", 3),
+  copyPullRequestLink: sub("copy", "1_copy", 3),
+};
+
+export const ACTION_CATALOG: readonly CatalogEntry[] = BASE_CATALOG.map((e) => {
+  const submenu = SUBMENU_PLACES[e.action];
+  return submenu ? { ...e, submenu } : e;
+});
+
+const isBranchClause = (clause: Atom[]): boolean =>
+  clause.some((a) => a.key === "adoKind" && a.equals === "branch");
+
+/** The clauses of the entry's top-level item: all of them, or with a submenu only the branch's. */
+const topClauses = (e: CatalogEntry): Atom[][] =>
+  e.submenu ? e.clauses.filter(isBranchClause) : e.clauses;
+
+/** The clauses of the entry's item in its submenu. */
+const submenuClauses = (e: CatalogEntry): Atom[][] =>
+  e.submenu ? e.clauses.filter((c) => !isBranchClause(c)) : [];
+
 function atomText({ key, equals, not }: Atom): string {
   if (equals !== undefined) return `${key} == '${equals}'`;
   return not ? `!${key}` : key;
@@ -356,10 +418,11 @@ function atomText({ key, equals, not }: Atom): string {
 
 /** The `when` of the entry in package.json: the three webviews and one of its clauses. */
 export function whenClause(item: CatalogEntry): string {
-  return item.clauses
-    .map((clause) => [WEBVIEW_WHEN, ...clause.map(atomText)].join(" && "))
-    .join(" || ");
+  return clausesWhen(item.clauses);
 }
+
+const clausesWhen = (clauses: Atom[][]): string =>
+  clauses.map((clause) => [WEBVIEW_WHEN, ...clause.map(atomText)].join(" && ")).join(" || ");
 
 function holds(context: Record<string, unknown>, { key, equals, not }: Atom): boolean {
   if (equals !== undefined) return context[key] === equals;
@@ -377,6 +440,50 @@ export function entriesFor(target: MenuTarget, flags: MenuFlags): CatalogEntry[]
   ).sort(inMenuOrder);
 }
 
+/** The titles of the headers shown for a target: one, by its kind and level (055/FR-008). */
+export function headersFor(target: MenuTarget): string[] {
+  const context = menuContext(target, {});
+  return MENU_HEADERS.filter((h) =>
+    h.clauses.some((clause) => clause.every((atom) => holds(context, atom))),
+  ).map((h) => h.title);
+}
+
+/** One block of the All actions… list (FR-006): `groups[i]` is the group of `entries[i]`. */
+export interface MenuSection {
+  /** The submenu's label; none at the top level. */
+  title?: string;
+  entries: CatalogEntry[];
+  groups: string[];
+}
+
+/**
+ * The entries offered for a target as the menu lays them out: the top level, then one section per
+ * submenu with an applicable entry. A branch target is flat (FR-004).
+ */
+export function menuSectionsFor(target: MenuTarget, flags: MenuFlags): MenuSection[] {
+  const offered = entriesFor(target, flags);
+  const flat = target.kind === "branch";
+  const top = offered.filter((e) => flat || !e.submenu);
+  const sections: MenuSection[] = [{ entries: top, groups: top.map((e) => e.group) }];
+  if (!flat)
+    for (const { id, label } of SUBMENUS) {
+      const inside = offered
+        .filter((e) => e.submenu?.id === id)
+        .sort(
+          (a, b) =>
+            (a.submenu?.group ?? "").localeCompare(b.submenu?.group ?? "") ||
+            (a.submenu?.order ?? 0) - (b.submenu?.order ?? 0),
+        );
+      if (inside.length > 0)
+        sections.push({
+          title: label,
+          entries: inside,
+          groups: inside.map((e) => e.submenu?.group ?? ""),
+        });
+    }
+  return sections.filter((s) => s.entries.length > 0);
+}
+
 /** The title in a QuickPick: where the menu cannot, it names the default branch. */
 export function titleOf(item: CatalogEntry, flags: MenuFlags): string {
   if (item.action === "openWorktree" && flags.hasWorktree) return "Open worktree";
@@ -385,17 +492,65 @@ export function titleOf(item: CatalogEntry, flags: MenuFlags): string {
     : item.title;
 }
 
+const submenuEntries = (id: SubmenuId): CatalogEntry[] =>
+  ACTION_CATALOG.filter((e) => e.submenu?.id === id && submenuClauses(e).length > 0);
+
+/**
+ * The greyed first row of a menu that names what was right-clicked (055/FR-008). A menu title is
+ * static, so it names the backlog level, never the type (constitution I).
+ */
+export const MENU_HEADERS: readonly { command: string; title: string; clauses: Atom[][] }[] = [
+  ...(
+    [
+      ["workItem", "Work item", ["portfolio", "requirement", "other"]],
+      ["task", "Task", ["task"]],
+      ["bug", "Bug", ["bug"]],
+    ] as const
+  ).map(([id, title, levels]) => ({
+    command: `romeo-azdo.menu.header.${id}`,
+    title,
+    clauses: levels.map((level) => [kind("workItem"), { key: "adoLevel", equals: level }]),
+  })),
+  {
+    command: "romeo-azdo.menu.header.pullRequest",
+    title: "Pull request",
+    clauses: [[kind("pullRequest")]],
+  },
+  { command: "romeo-azdo.menu.header.branch", title: "Branch", clauses: [[kind("branch")]] },
+];
+
+/** The clauses of a submenu's item: its entries' submenu clauses, without one that another implies. */
+function submenuItemClauses(id: SubmenuId): Atom[][] {
+  const key = (a: Atom): string => atomText(a);
+  const all = submenuEntries(id).flatMap(submenuClauses);
+  const unique = [...new Map(all.map((c) => [c.map(key).join(" && "), c])).values()];
+  const implies = (wide: Atom[], narrow: Atom[]): boolean =>
+    wide !== narrow && wide.every((a) => narrow.some((b) => key(a) === key(b)));
+  return unique.filter((c) => !unique.some((other) => implies(other, c)));
+}
+
 /** The parts of package.json the catalogue owns. */
 export function packageMenus(): {
-  commands: { command: string; title: string; category: string }[];
+  commands: { command: string; title: string; category: string; enablement?: string }[];
   palette: { command: string; when: string }[];
-  context: { command: string; when: string; group: string }[];
+  context: (
+    | { command: string; when: string; group: string }
+    | { submenu: string; when: string; group: string }
+  )[];
+  submenus: { id: string; label: string }[];
+  submenuMenus: Record<string, { command: string; when: string; group: string }[]>;
 } {
   const links = linkPackageMenus();
   const assign = assignPackageMenus();
   return {
     commands: [
       ...ACTION_CATALOG.map(({ command, title }) => ({ command, title, category: "Romeo" })),
+      ...MENU_HEADERS.map(({ command, title }) => ({
+        command,
+        title,
+        category: "Romeo",
+        enablement: "false",
+      })),
       ...links.commands,
       ...assign.commands,
     ],
@@ -404,17 +559,39 @@ export function packageMenus(): {
         command,
         when: "false",
       })),
+      ...MENU_HEADERS.map(({ command }) => ({ command, when: "false" })),
       ...links.palette,
       ...assign.palette,
     ],
     context: [
-      ...ACTION_CATALOG.map((e) => ({
+      ...MENU_HEADERS.map(({ command, clauses }) => ({
+        command,
+        when: clausesWhen(clauses),
+        group: "0_header@1",
+      })),
+      ...ACTION_CATALOG.filter((e) => topClauses(e).length > 0).map((e) => ({
         command: e.command,
-        when: whenClause(e),
+        when: clausesWhen(topClauses(e)),
         group: `${e.group}@${String(e.order)}`,
+      })),
+      ...SUBMENUS.filter(({ id }) => submenuEntries(id).length > 0).map(({ id, order }) => ({
+        submenu: submenuCommandId(id),
+        when: clausesWhen(submenuItemClauses(id)),
+        group: `9_more@${String(order)}`,
       })),
       ...links.context,
       ...assign.context,
     ],
+    submenus: SUBMENUS.map(({ id, label }) => ({ id: submenuCommandId(id), label })),
+    submenuMenus: Object.fromEntries(
+      SUBMENUS.map(({ id }) => [
+        submenuCommandId(id),
+        submenuEntries(id).map((e) => ({
+          command: e.command,
+          when: clausesWhen(submenuClauses(e)),
+          group: `${e.submenu?.group ?? ""}@${String(e.submenu?.order ?? 0)}`,
+        })),
+      ]),
+    ),
   };
 }

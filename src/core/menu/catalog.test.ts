@@ -3,7 +3,18 @@ import { linkPackageMenus } from "../planner/linkMenu";
 import { assignPackageMenus } from "../planner/people/assignMenu";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ACTION_CATALOG, entriesFor, packageMenus, titleOf, whenClause } from "./catalog";
+import {
+  ACTION_CATALOG,
+  MENU_HEADERS,
+  SUBMENUS,
+  entriesFor,
+  headersFor,
+  menuSectionsFor,
+  packageMenus,
+  submenuCommandId,
+  titleOf,
+  whenClause,
+} from "./catalog";
 import type { MenuFlags, MenuTarget } from "./target";
 
 const PACKAGE = join(import.meta.dirname, "..", "..", "..", "package.json");
@@ -11,6 +22,7 @@ const PACKAGE = join(import.meta.dirname, "..", "..", "..", "package.json");
 interface Contributes {
   commands: { command: string }[];
   menus: Record<string, { command: string }[]>;
+  submenus?: { id: string; label: string }[];
 }
 
 const owned = new Set(ACTION_CATALOG.map((e) => e.command));
@@ -38,7 +50,9 @@ function withCatalogue(text: string): string {
     ...palette,
     ...menus.palette.filter((p) => !present.has(p.command)),
   ];
-  contributes.menus["webview/context"] = menus.context;
+  contributes.menus["webview/context"] = menus.context as { command: string }[];
+  contributes.submenus = menus.submenus;
+  for (const [id, items] of Object.entries(menus.submenuMenus)) contributes.menus[id] = items;
   return `${JSON.stringify(json, null, 2)}\n`;
 }
 
@@ -57,12 +71,222 @@ describe("package.json", () => {
     const { commands, palette } = packageMenus();
     expect(new Set(commands.map((c) => c.command)).size).toBe(
       ACTION_CATALOG.length +
+        MENU_HEADERS.length +
         linkPackageMenus().commands.length +
         assignPackageMenus().commands.length,
     );
     const hidden = new Set(palette.map((p) => p.command));
     for (const e of ACTION_CATALOG)
       if (e.command.startsWith("romeo-azdo.menu.")) expect(hidden.has(e.command)).toBe(true);
+  });
+});
+
+describe("submenus (055)", () => {
+  const menus = packageMenus();
+  const WEBVIEW = "webviewId =~";
+
+  it("declares the five submenus and one menu each", () => {
+    expect(menus.submenus.map((s) => s.label)).toEqual([
+      "Work item",
+      "Branch",
+      "Link",
+      "Team rules",
+      "Copy",
+    ]);
+    for (const { id } of SUBMENUS) expect(menus.submenuMenus[submenuCommandId(id)]).toBeDefined();
+  });
+
+  it("shows a submenu only when one of its entries applies (FR-005)", () => {
+    for (const { id } of SUBMENUS) {
+      const item = menus.context.find((c) => "submenu" in c && c.submenu === submenuCommandId(id));
+      const inside = menus.submenuMenus[submenuCommandId(id)] ?? [];
+      const clauses = (when: string) => when.split(" || ").map((c) => c.split(" && "));
+      const own = clauses(item?.when ?? "");
+      const entries = clauses(inside.map((i) => i.when).join(" || "));
+      // The item holds exactly when one of its entries does: each of its clauses is an entry's,
+      // and each entry's clause implies one of its clauses.
+      for (const c of own) expect(entries.map((e) => e.join(" && "))).toContain(c.join(" && "));
+      for (const e of entries) expect(own.some((c) => c.every((a) => e.includes(a)))).toBe(true);
+      expect(item?.when).toContain(WEBVIEW);
+    }
+  });
+
+  it("loses no entry, title, command or condition (SC-003)", () => {
+    for (const e of ACTION_CATALOG) {
+      const top = menus.context.filter((c) => "command" in c && c.command === e.command);
+      const inside = Object.values(menus.submenuMenus)
+        .flat()
+        .filter((c) => c.command === e.command);
+      expect(top.length + inside.length, e.action).toBeGreaterThan(0);
+      expect(menus.commands.find((c) => c.command === e.command)?.title).toBe(e.title);
+      const whens = [...top, ...inside].map((c) => c.when).join(" || ");
+      for (const clause of e.clauses) {
+        const text = whenClause({ ...e, clauses: [clause] });
+        expect(whens, e.action).toContain(text);
+      }
+    }
+  });
+});
+
+describe("menu layouts (FR-002, FR-003, FR-006)", () => {
+  const sections = (t: MenuTarget, f: MenuFlags) =>
+    menuSectionsFor(t, f).map((s) => ({
+      title: s.title,
+      titles: s.entries.map((e) => titleOf(e, f)),
+    }));
+  const ALL: MenuFlags = {
+    ...REQUIREMENT_FLAGS,
+    hasFill: true,
+    hasFix: true,
+    canSnooze: true,
+    hasSnoozed: true,
+    canCreateBranch: true,
+    canCheckout: true,
+    canOpenWorktree: true,
+    canRemoveWorktree: true,
+  };
+
+  it("work item: top level, then Branch, Link, Team rules, Copy", () => {
+    expect(sections(wi("requirement"), ALL)).toEqual([
+      {
+        title: undefined,
+        titles: [
+          "Open in Details panel",
+          "Open in Sprint timeline",
+          "Open in Azure DevOps",
+          "Change state…",
+          "Assign to…",
+          "Fill field value…",
+          "Add task…",
+        ],
+      },
+      {
+        title: "Branch",
+        titles: [
+          "Create branch for work item…",
+          "Create pull request",
+          "Checkout branch",
+          "Open in worktree",
+          "Pull latest changes",
+          "Rebase over main",
+          "Remove worktree",
+          "Delete branch…",
+        ],
+      },
+      {
+        title: "Link",
+        titles: [
+          "Link to a PR…",
+          "Link branch to a task…",
+          "Link branch to a work item…",
+          "Add a predecessor by ID…",
+          "Add a successor by ID…",
+        ],
+      },
+      {
+        title: "Team rules",
+        titles: [
+          "Fix a broken team rule…",
+          "Snooze a team rule alert…",
+          "Unsnooze team rule alerts",
+        ],
+      },
+      { title: "Copy", titles: ["Copy ID and title", "Copy ID", "Copy link"] },
+    ]);
+  });
+
+  it("at most 11 top-level rows for a work item (SC-001)", () => {
+    const rows = sections(wi("requirement"), ALL);
+    expect(rows[0]?.titles.length).toBeLessThanOrEqual(7);
+    expect(rows.length - 1 + (rows[0]?.titles.length ?? 0)).toBeLessThanOrEqual(11);
+  });
+
+  it("no Team rules without an alert; another project: Open and Copy only", () => {
+    expect(sections(wi("requirement"), REQUIREMENT_FLAGS).map((s) => s.title)).not.toContain(
+      "Team rules",
+    );
+    expect(sections(wi("requirement"), { ...ALL, sameProject: false })).toEqual([
+      {
+        title: undefined,
+        titles: ["Open in Details panel", "Open in Azure DevOps"],
+      },
+      { title: "Copy", titles: ["Copy ID and title", "Copy ID", "Copy link"] },
+    ]);
+  });
+
+  it("a branch target stays flat", () => {
+    const branch: MenuTarget = { kind: "branch", repoId: "r", name: "f/24", workItem: 24 };
+    const flags: MenuFlags = { canCheckout: true, canLinkBranch: true, canDeleteBranch: true };
+    const result = sections(branch, flags);
+    expect(result).toHaveLength(1);
+    expect(result[0]?.titles).toEqual([
+      "Checkout branch",
+      "Link branch to a task…",
+      "Link branch to a work item…",
+      "Delete branch…",
+    ]);
+    const clauses = packageMenus().context.filter(
+      (c) => "command" in c && c.command === "romeo-azdo.menu.checkout",
+    );
+    expect(clauses).toHaveLength(1);
+  });
+
+  it("the three views get the same menu for the same target (SC-002)", () => {
+    // The menu is generated once for the three webviews: every item's `when` names all three.
+    for (const c of packageMenus().context)
+      if (c.when.includes("adoKind == 'workItem'") || c.when.includes("adoKind == 'pullRequest'"))
+        expect(c.when).toContain("romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline");
+  });
+
+  it("my PR: own actions on top, then Work item, Branch, Link, Team rules, Copy", () => {
+    const pr: MenuTarget = { kind: "pullRequest", key: "r/57", id: 57, workItems: [24] };
+    const flags: MenuFlags = {
+      prOpen: true,
+      prMine: true,
+      prReady: true,
+      onTimeline: true,
+      isCurrent: true,
+      canLinkBranch: true,
+      canSnooze: true,
+      hasSnoozed: true,
+    };
+    expect(sections(pr, flags)).toEqual([
+      { title: undefined, titles: ["Open PR in Azure DevOps", "Complete pull request…"] },
+      {
+        title: "Work item",
+        titles: [
+          "Open work item in Details panel",
+          "Open work item in Sprint timeline",
+          "Open work item in Azure DevOps",
+        ],
+      },
+      { title: "Branch", titles: ["Pull latest changes"] },
+      {
+        title: "Link",
+        titles: ["Link to a work item…", "Link branch to a task…", "Link branch to a work item…"],
+      },
+      {
+        title: "Team rules",
+        titles: ["Snooze a team rule warning…", "Unsnooze team rule alerts"],
+      },
+      { title: "Copy", titles: ["Copy ID and title", "Copy link"] },
+    ]);
+  });
+
+  it("a PR with no work item has no Work item submenu; a PR I review", () => {
+    const pr: MenuTarget = { kind: "pullRequest", key: "r/9", id: 9, workItems: [] };
+    const result = sections(pr, { prOpen: true, prReview: true });
+    expect(result.map((s) => s.title)).toEqual([undefined, "Link", "Copy"]);
+    expect(result[0]?.titles).toEqual([
+      "Open PR in Azure DevOps",
+      "Review pull request…",
+      "Vote on pull request…",
+    ]);
+  });
+
+  it("each section's groups line up with its entries", () => {
+    for (const s of menuSectionsFor(wi("requirement"), ALL))
+      expect(s.groups).toHaveLength(s.entries.length);
   });
 });
 
@@ -304,5 +528,29 @@ describe("titleOf", () => {
     if (!rebase) throw new Error("no rebase entry");
     expect(titleOf(rebase, { defaultBranch: "develop" })).toBe("Rebase over develop");
     expect(titleOf(rebase, {})).toBe("Rebase over the default branch");
+  });
+});
+
+describe("menu header (055/FR-008)", () => {
+  it("names the kind, and a work item's backlog level, in one greyed first row", () => {
+    expect(headersFor(wi("requirement"))).toEqual(["Work item"]);
+    expect(headersFor(wi("portfolio"))).toEqual(["Work item"]);
+    expect(headersFor(wi("other"))).toEqual(["Work item"]);
+    expect(headersFor(wi("task"))).toEqual(["Task"]);
+    expect(headersFor(wi("bug"))).toEqual(["Bug"]);
+    expect(headersFor({ kind: "pullRequest", key: "r/7", id: 7, workItems: [] })).toEqual([
+      "Pull request",
+    ]);
+    expect(headersFor({ kind: "branch", repoId: "r", name: "main" })).toEqual(["Branch"]);
+  });
+
+  it("sits first, cannot run and stays out of the palette", () => {
+    const { commands, context, palette } = packageMenus();
+    for (const { command } of MENU_HEADERS) {
+      expect(commands.find((c) => c.command === command)?.enablement).toBe("false");
+      expect(palette.find((p) => p.command === command)?.when).toBe("false");
+      const groups = context.map((c) => c.group).sort();
+      expect(context.find((c) => "command" in c && c.command === command)?.group).toBe(groups[0]);
+    }
   });
 });

@@ -99,7 +99,7 @@ On a PR with a CI run, Open last CI run opens it in the browser.
 ### Functional Requirements
 
 - **FR-001**: One menu model names the target (work item, pull request, branch; a task is a work item of the task level) and what is known of it now. Every drawn element that stands for a target carries it, and every key is written, so a row never inherits its card's menu.
-- **FR-002**: One action catalogue lists every entry once (title, group, order, condition). The menus of the three views are generated from it, and a test fails when the extension manifest differs from it.
+- **FR-002**: One action catalogue lists every entry once (title, group, order, condition, optional submenu). The menus of the three views and their submenus (055/FR-002, 055/FR-003) are generated from it, and a test fails when the extension manifest differs from it.
 - **FR-003**: The sidebar, the Details panel (header, task rows, branch rows, dependency rows, PR rows) and the timeline (item and child rows) show the catalogue's menu. Entries already built (004, 007, 008, 009, 012, 013) move into the catalogue unchanged.
 - **FR-004**: No entry, title or condition names a type, state or field of one process: types come from the process, levels from the team's backlog configuration (constitution I). Entry titles say "work item", not a type name.
 - **FR-005**: Open in the Details panel, in the timeline (only when the item is on it) and in Azure DevOps; Copy ID and title (US1).
@@ -110,7 +110,7 @@ On a PR with a CI run, Open last CI run opens it in the browser.
 - **FR-010**: Add a predecessor by ID… and Add a successor by ID… add a dependency link (API-PROC-10) behind a revision test, on the same items as FR-008.
 - **FR-011**: Checkout branch, Pull latest changes, Rebase over <base branch>, Create pull request and Delete branch act on branch targets and on items whose branch is in this workspace. The base branch is the repository's default branch (API-GIT-1); 022 makes it a setting. Rebase pushes nothing.
 - **FR-012**: Open last CI run on an open, draft or completed PR with runs; on an abandoned PR only when its runs are in a list already read (API-BLD-2, API-BLD-7).
-- **FR-013**: The Details panel's ⋯ adds All actions…, a list of the same catalogue entries for the item.
+- **FR-013**: The Details panel's ⋯ adds All actions…, a list of the same catalogue entries for the item, in menu order: the top-level entries, then each submenu's entries under a separator titled with its name (055/FR-006).
 - **FR-014**: Every write is an explicit choice, says what it changed, and refreshes the views that show the item (constitution III).
 - **FR-015**: Request cost: building a menu costs no request (it reads what the views hold). Each action costs one fresh read of the item and one write; Assign to… adds at most one link query per ancestor level and one team members read per followed team, cached with team metadata (006).
 
