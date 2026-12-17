@@ -228,6 +228,21 @@ describe("findAlerts", () => {
         rulesOf(story({ pullRequests, tasks: [task(9, "PR", "Done", "Completed", [5])] }), r),
       ).toEqual([]);
     });
+    it("flags every open task of a completed PR, even beside a completed one", () => {
+      const pullRequests = [{ id: 14502, status: "completed" as const, isDraft: false }];
+      const tasks = [
+        task(69021, "Fix", "Done", "Completed", [14502]),
+        task(69033, "PR", "In Progress", "InProgress", [14502]),
+      ];
+      const alerts = findAlerts(story({ pullRequests, tasks }), r);
+      expect(alerts.map((a) => [a.message, a.subject, a.fix])).toEqual([
+        [
+          "PR 14502 is completed but its task 69033 is In Progress (should be completed)",
+          "14502/69033",
+          { prId: 14502, itemId: 69033 },
+        ],
+      ]);
+    });
     it("matches each PR with its own task", () => {
       const pullRequests = [
         { id: 13770, status: "completed" as const, isDraft: false },

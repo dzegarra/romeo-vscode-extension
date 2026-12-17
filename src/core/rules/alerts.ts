@@ -221,46 +221,48 @@ function tasksOfPullRequests(
   return entries;
 }
 
-function pullRequestAlert({ pr, tasks }: PrWithTasks): Alert | undefined {
+function pullRequestAlerts({ pr, tasks }: PrWithTasks): Alert[] {
   const label = `PR ${pr.id}`;
   if (pr.status === "active" && !pr.isDraft) {
     if (tasks.length === 0)
-      return {
+      return [
+        {
+          rule: "pullRequestTask",
+          message: `${label} has no PR task`,
+          subject: String(pr.id),
+          fix: { prId: pr.id },
+        },
+      ];
+    if (tasks.some((t) => t.category === "InProgress")) return [];
+    const [task] = tasks;
+    return [
+      {
         rule: "pullRequestTask",
-        message: `${label} has no PR task`,
+        message: `${label} is published but its task ${task!.id} is ${task!.state} (should be in progress)`,
         subject: String(pr.id),
-        fix: { prId: pr.id },
-      };
-    if (tasks.some((t) => t.category === "InProgress")) return undefined;
-    const [task] = tasks;
-    return {
-      rule: "pullRequestTask",
-      message: `${label} is published but its task ${task!.id} is ${task!.state} (should be in progress)`,
-      subject: String(pr.id),
-      fix: { prId: pr.id, itemId: task!.id },
-    };
+        fix: { prId: pr.id, itemId: task!.id },
+      },
+    ];
   }
-  if (
-    pr.status === "completed" &&
-    tasks.length > 0 &&
-    !tasks.some((t) => t.category === "Completed")
-  ) {
-    const [task] = tasks;
-    return {
-      rule: "pullRequestTask",
-      message: `${label} is completed but its task ${task!.id} is ${task!.state} (should be completed)`,
-      subject: String(pr.id),
-      fix: { prId: pr.id, itemId: task!.id },
-    };
-  }
-  return undefined;
+  // A merged PR leaves none of its tasks open: a task already Done beside it (the branch's own task,
+  // also linked to the PR) does not excuse another one still open.
+  if (pr.status === "completed")
+    return tasks
+      .filter((t) => isOpen(t.category))
+      .map((t) => ({
+        rule: "pullRequestTask",
+        message: `${label} is completed but its task ${t.id} is ${t.state} (should be completed)`,
+        subject: `${pr.id}/${t.id}`,
+        fix: { prId: pr.id, itemId: t.id },
+      }));
+  return [];
 }
 
 function pullRequestTaskAlerts(input: AlertInput, rules: WorkItemRules): Alert[] {
   if (!input.pullRequests) return [];
-  return tasksOfPullRequests(input, input.pullRequests, rules.pullRequestTask.titlePattern)
-    .map(pullRequestAlert)
-    .filter((a): a is Alert => a !== undefined);
+  return tasksOfPullRequests(input, input.pullRequests, rules.pullRequestTask.titlePattern).flatMap(
+    pullRequestAlerts,
+  );
 }
 
 /** Started but no task. Removed tasks do not count. */
