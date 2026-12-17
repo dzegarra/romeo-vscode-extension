@@ -57,6 +57,8 @@ export interface WorkItemCardInput {
   now?: number;
   /** 025: the alerts of the item (core/rules); empty or absent: none. */
   alerts?: readonly { rule: string; message: string }[];
+  /** 054: the snoozed alerts, as the card shows them (soonest end first). */
+  snoozed?: readonly { message: string; until: string }[];
   /** 029: `romeo-azdo.fill.fields`, parsed; empty or absent: no Fill. */
   fillEntries?: readonly FillEntry[];
   /** 029: the fields of a type (`typeFields`, cached); unread: undefined, and no entry is offered. */
@@ -437,6 +439,9 @@ export function buildWorkItemCard(input: WorkItemCardInput): WorkItemCardModel {
     ...(links.length ? { links } : {}),
     ...(input.alerts?.length
       ? { alerts: input.alerts.map((a) => ({ rule: a.rule, message: a.message })) }
+      : {}),
+    ...(input.snoozed?.length
+      ? { snoozed: input.snoozed.map((s) => ({ message: s.message, until: s.until })) }
       : {}),
     ...(fillFields.length ? { fillFields } : {}),
     fold: foldOf(card, input.pullRequests),

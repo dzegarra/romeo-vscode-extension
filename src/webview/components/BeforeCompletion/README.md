@@ -12,3 +12,4 @@ What stands in the way of completing a work item, in the details panel's side co
 - **Predecessor**: link "#28 Title", "open predecessor, User 2" and an avatar; without an assignee, "open predecessor" and no avatar.
 - **Required field**: "Acceptance Criteria is empty", "required to complete".
 - **Listed field / tag**: "Due Date is empty" / "Tag reviewed is missing", "on your list". Both come after the open predecessors (the page orders them).
+- **Snoozed alert** (054): `snoozedAlert` with `message` and `until` ("until 15:30"): a muted row after every other one, the bell-off glyph in the ring's slot and "snoozed until 15:30" as its meta line. The heading count leaves it out; with only snoozed rows there is no count and no "Nothing in the way".

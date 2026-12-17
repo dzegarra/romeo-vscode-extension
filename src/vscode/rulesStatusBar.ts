@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import {
   badgeLines,
+  snoozedText,
   toFixText,
   toFixTooltipLines,
   type AlertedItem,
@@ -31,8 +32,11 @@ export class RulesStatusBar implements vscode.Disposable {
     this.item.backgroundColor = new vscode.ThemeColor("statusBarItem.warningBackground");
   }
 
-  /** Draws the items to fix; none (or an empty list) hides the item and clears the badge line. */
-  update(items: readonly AlertedItem[]): void {
+  /**
+   * Draws the items to fix; none (or an empty list) hides the item and clears the badge line, even
+   * with snoozed alerts (054, US3 scenario 1). `snoozed`: the items with snoozed alerts.
+   */
+  update(items: readonly AlertedItem[], snoozed = 0): void {
     const withAlerts = items.filter((i) => i.alerts.length > 0);
     this.badge.set(BADGE_SOURCE, withAlerts.length, badgeLines(withAlerts.length));
     const text = toFixText(withAlerts.length);
@@ -42,8 +46,13 @@ export class RulesStatusBar implements vscode.Disposable {
     }
     this.item.text = text;
     const [title, ...lines] = toFixTooltipLines(withAlerts);
+    const snoozedLine = snoozedText(snoozed);
     this.item.tooltip = new vscode.MarkdownString(
-      [`**${title}**`, ...lines.map((l) => `- ${escape(l)}`)].join("\n"),
+      [
+        `**${title}**`,
+        ...lines.map((l) => `- ${escape(l)}`),
+        ...(snoozedLine ? ["", `_${snoozedLine}_`] : []),
+      ].join("\n"),
     );
     this.item.show();
   }

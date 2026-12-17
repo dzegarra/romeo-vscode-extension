@@ -1,5 +1,6 @@
 // The count of items to fix (025 FR-005, old STATUSBAR-FIX-1): one per item with alerts, for the
 // activity bar badge (+1 per item, its tooltip line) and the "N to fix" status bar item. Pure.
+// Only active alerts reach it: the view model leaves the snoozed ones out (054/FR-004).
 
 export interface AlertedItem {
   id: number;
@@ -29,6 +30,10 @@ export function toFixTooltipLines(items: readonly AlertedItem[]): string[] {
     ...entries.map((e) => `${e.id} ${e.title}: ${e.alerts.map((a) => a.message).join("; ")}`),
   ];
 }
+
+/** 054/FR-005: the tooltip's "M snoozed" (M items with snoozed alerts); none at 0. */
+export const snoozedText = (items: number): string | undefined =>
+  items > 0 ? `${items} snoozed` : undefined;
 
 /** The line the activity bar badge's tooltip carries; none at 0. */
 export const badgeLines = (count: number): string[] =>

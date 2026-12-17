@@ -124,6 +124,8 @@ export interface DetailsInputs {
   card?: WorkItemCard;
   /** 025: the team rule alerts of the item, from the sidebar's list; absent: none or the rules are off. */
   alerts?: readonly { message: string }[];
+  /** 054: the snoozed team rule alerts of the item, soonest end first, with "until 15:30"; absent: none. */
+  snoozed?: readonly { message: string; until: string }[];
   branchFacts?: BranchFacts;
   prFacts?: PullRequestFacts;
   reviewFacts?: ReviewFacts;

@@ -61,6 +61,7 @@ export { TeamBadge, type TeamBadgeProps } from "./TeamBadge/TeamBadge.tsx";
 export { MetaBadge, type MetaBadgeProps } from "./MetaBadge/MetaBadge.tsx";
 export { PersonCard, type PersonCardProps } from "./PersonCard/PersonCard.tsx";
 export { PersonHover, type PersonHoverProps } from "./PersonCard/PersonHover.tsx";
+export { SnoozedChip } from "./SnoozedChip/SnoozedChip.tsx";
 export { ZzBadge, type ZzBadgeProps } from "./ZzBadge/ZzBadge.tsx";
 export { MiniTrack, type MiniTrackProps } from "./MiniTrack/MiniTrack.tsx";
 export { TrackBars, type TrackBarsProps } from "./TrackBars/TrackBars.tsx";

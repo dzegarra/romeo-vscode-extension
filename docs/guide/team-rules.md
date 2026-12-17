@@ -32,6 +32,14 @@ Right-click a work item with alerts and choose **Fix a broken team rule…**. Pi
 
 When a `rules.requiredFields` alert is about a field that a `fill.fields` entry fills, the list also offers **Fill _field_**, which opens the box with the proposed value. When an item that was filled moves back to an earlier state and the entry has `clearWhenReopened`, an alert offers **Clear _field_**. Both ask first. See [Fill field values](fill-field-values.md).
 
+### Snooze an alert
+
+When an alert waits on something you can't change today, such as a reviewer on holiday or a field someone else fills, right-click the item and choose **Snooze a team rule alert…**. Pick one alert, or all of them, and for how long: 1 hour, 4 hours, until tomorrow, until next week, or a custom number of hours or days (up to 30 days). The alert leaves the card, the banner, the badge and the status bar count, and the card shows a faint "N snoozed" chip instead. When the time is up, the alert comes back by itself. A new alert on the same item still shows.
+
+On your own pull request, or one you review, right-click and choose **Snooze a team rule warning…**. A snoozed warning still keeps the pull request from being "Ready to merge". Cautions can't be snoozed, because they never block anything.
+
+To end a snooze early, right-click the item and choose **Unsnooze team rule alerts**, or run **Romeo: Show snoozed alerts** from the Command Palette and pick one. Snoozes stay on this machine and are never shared with your team.
+
 ## Pull request rules
 
 For your own published, active pull requests, a rule that is broken shows as a warning on the card, and the pull request is not "Ready to merge" until it is fixed. A pull request you review shows one note, worded for a reviewer. Drafts and completed pull requests are never flagged.

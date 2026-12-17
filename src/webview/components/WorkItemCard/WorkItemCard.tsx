@@ -7,8 +7,10 @@ import { Glyph } from "../icons.tsx";
 import { MetaBadge } from "../MetaBadge/MetaBadge.tsx";
 import { PrTracks, PrTracksCompact } from "../MiniTrack/PrTracks.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
+import { SnoozedChip, SnoozedTip, snoozedLabel } from "../SnoozedChip/SnoozedChip.tsx";
 import { StateButton } from "../StateButton/StateButton.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
+import { Hint } from "../Tooltip/Hint.tsx";
 import { type StateInfo, type TypeInfo, isUnknown } from "../types.ts";
 import { WorkCard } from "../WorkCard/WorkCard.tsx";
 import { WorkItemHover } from "../Popover/WorkItemHover.tsx";
@@ -223,6 +225,7 @@ function NormalFace(p: WorkItemCardProps) {
           </span>
         </span>
       ))}
+      {card.snoozed?.length ? <SnoozedChip snoozed={card.snoozed} noun="team rule alerts" /> : null}
       {(card.links ?? []).map((link) => (
         <span key={link.id} className={cx(s.line, s.muted)} title={link.tip} data-link="">
           <Glyph name="link" size={11} className={s.noShrink} />
@@ -290,6 +293,20 @@ function CompactFace(p: WorkItemCardProps) {
             <Glyph name="circle-x" size={11} />
             {card.alerts.length}
           </span>
+        ) : null}
+        {card.snoozed?.length ? (
+          <Hint text={<SnoozedTip snoozed={card.snoozed} noun="team rule alerts" />}>
+            <span
+              className={cx(s.signal, s.snoozedCount)}
+              tabIndex={0}
+              role="group"
+              aria-label={snoozedLabel(card.snoozed, "team rule alerts")}
+              data-snoozed=""
+            >
+              <Glyph name="bell-off" size={11} />
+              {card.snoozed.length}
+            </span>
+          </Hint>
         ) : null}
         {card.tasks && total > 0 ? (
           <span className={cx(s.mono, s.muted)} title={`${card.tasks.done} of ${total} tasks done`}>

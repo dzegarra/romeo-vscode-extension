@@ -974,4 +974,52 @@ describe("buildSidebarViewModel: team rule alerts (025 US1)", () => {
     ).toEqual(flagged.map((f) => f.id).sort(byId));
     expect(only.work.onlyAlerts).toBe(true);
   });
+
+  it("snoozed alerts leave toFix, the banner and Show only these; the card keeps them (054)", () => {
+    const input = {
+      ...sidebarInput("agile"),
+      pullRequests: { mine: UNKNOWN, linked: UNKNOWN },
+      rules: { settings: on({}) },
+      now: Date.UTC(2026, 10, 14, 10, 0),
+    };
+    const base = buildSidebarViewModel(input);
+    const flagged = base.toFix ?? [];
+    expect(flagged.length).toBeGreaterThan(0);
+    const [first, ...rest] = flagged;
+    const alert = first!.alerts[0]!;
+    const snoozes = [
+      {
+        project: "My project",
+        kind: "wi" as const,
+        id: first!.id,
+        rule: alert.rule,
+        ...(alert.subject !== undefined ? { subject: alert.subject } : {}),
+        end: input.now + 3_600_000,
+      },
+    ];
+    const vm = buildSidebarViewModel({ ...input, snoozes });
+    expect((vm.toFix ?? []).map((f) => f.id)).toEqual(rest.map((f) => f.id));
+    expect(vm.work.alertsBanner?.shown ?? 0).toBe(rest.length);
+    const card = cardsOf(vm).find((c) => c.id === first!.id)!;
+    expect(card.card?.alerts).toBeUndefined();
+    expect(card.card?.snoozed).toEqual([{ message: alert.message, until: expect.any(String) }]);
+    // The host gets the snoozed alerts; the banner says "· 1 snoozed" while it shows (FR-005).
+    expect(vm.snoozedAlerts).toEqual([
+      {
+        id: first!.id,
+        title: first!.title,
+        alerts: [alert],
+        until: [{ message: alert.message, until: expect.stringMatching(/^until /) }],
+      },
+    ]);
+    if (vm.work.alertsBanner) expect(vm.work.alertsBanner.snoozed).toBe(1);
+    const only = buildSidebarViewModel({ ...input, snoozes, onlyAlerts: true });
+    expect(cardsOf(only).map((c) => c.id)).not.toContain(first!.id);
+    // An ended snooze is ignored.
+    const ended = buildSidebarViewModel({
+      ...input,
+      snoozes: snoozes.map((s) => ({ ...s, end: input.now })),
+    });
+    expect(ended.toFix?.length).toBe(flagged.length);
+  });
 });

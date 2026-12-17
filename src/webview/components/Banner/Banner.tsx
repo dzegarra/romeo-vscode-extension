@@ -12,6 +12,8 @@ export interface BannerProps {
   remaining?: number;
   /** Alerts: nothing left to fix (Show all is still offered): muted, no tint. */
   resolved?: boolean;
+  /** Alerts (054): the items with snoozed alerts, "· M snoozed" after the text; absent or 0: nothing. */
+  snoozed?: number;
   onAction?: () => void;
 }
 
@@ -25,6 +27,7 @@ export function Banner({
   actionLabel,
   remaining = 0.62,
   resolved = false,
+  snoozed = 0,
   onAction,
 }: BannerProps) {
   return (
@@ -34,7 +37,22 @@ export function Banner({
       </span>
       <div className={s.body}>
         <span className={s.title}>{title}</span>
-        {text ? <span className={s.text}>{text}</span> : null}
+        {text || snoozed > 0 ? (
+          <span className={s.text}>
+            {text}
+            {text && snoozed > 0 ? " " : null}
+            {snoozed > 0 ? (
+              <span
+                className={s.snoozed}
+                title={`${snoozed} work ${snoozed === 1 ? "item has" : "items have"} snoozed team rule alerts. Romeo: Show snoozed alerts lists them.`}
+              >
+                {text ? "· " : null}
+                <Glyph name="bell-off" size={11} />
+                {snoozed} snoozed
+              </span>
+            ) : null}
+          </span>
+        ) : null}
       </div>
       {actionLabel ? (
         <Button variant="ghost" onClick={onAction}>

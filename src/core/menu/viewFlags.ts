@@ -47,6 +47,10 @@ export interface MenuViewContext {
   hasEvents?: (key: string) => boolean;
   /** 025: the work item has a broken team rule with a fix. */
   hasFix?: (id: number) => boolean;
+  /** 054: the work item has an active team rule alert (Snooze…). */
+  canSnooze?: (id: number) => boolean;
+  /** 054: the work item has a snoozed team rule alert (Unsnooze…). */
+  hasSnoozed?: (id: number) => boolean;
   /** 029: a fill entry applies to the work item (its card's `fillFields` is not empty). */
   hasFill?: (id: number) => boolean;
 }
@@ -87,7 +91,10 @@ export interface ItemFact {
 export function workItemInput(
   f: ItemFact,
   team: TeamBacklogModel | undefined,
-  ctx: Pick<MenuViewContext, "project" | "process" | "onTimeline" | "hasFix" | "hasFill">,
+  ctx: Pick<
+    MenuViewContext,
+    "project" | "process" | "onTimeline" | "hasFix" | "hasFill" | "canSnooze" | "hasSnoozed"
+  >,
 ): WorkItemMenuInput {
   const project = f.project ?? ctx.project;
   return {
@@ -107,6 +114,8 @@ export function workItemInput(
     ...(f.branchRefs ? { branch: f.branchRefs[0] ?? null } : {}),
     ...(ctx.onTimeline ? { onTimeline: ctx.onTimeline.has(f.id) } : {}),
     ...(ctx.hasFix?.(f.id) ? { hasFix: true } : {}),
+    ...(ctx.canSnooze?.(f.id) ? { canSnooze: true } : {}),
+    ...(ctx.hasSnoozed?.(f.id) ? { hasSnoozed: true } : {}),
     ...(ctx.hasFill?.(f.id) ? { hasFill: true } : {}),
   };
 }
@@ -136,8 +145,22 @@ export function pullRequestInput(
     ...(ctx.onTimeline ? { onTimeline: p.workItemIds.some((id) => ctx.onTimeline?.has(id)) } : {}),
     ...(ctx.hasRun?.(p.key) ? { hasRun: true } : {}),
     ...(ctx.hasEvents?.(p.key) ? { hasEvents: true } : {}),
+    // 054: from the fact, whose rules hold the active lines and the snoozed ones apart.
+    ...(p.status === "active" && (p.rules?.warnings.length || p.rules?.reviewerNote?.length)
+      ? { canSnooze: true }
+      : {}),
+    ...(p.status === "active" && p.rules?.snoozed?.length ? { hasSnoozed: true } : {}),
   };
 }
+
+/** Every pull request fact 008 and 009 hold (mine, linked, waiting for my review); may repeat one. */
+export const heldPullRequests = (
+  ctx: Pick<MenuViewContext, "pullRequests" | "reviews">,
+): PullRequestFact[] => [
+  ...(known(ctx.pullRequests.mine) ?? []),
+  ...Object.values(known(ctx.pullRequests.linked) ?? {}),
+  ...(ctx.reviews ? (known(ctx.reviews.waiting) ?? []).map((r) => r.pr) : []),
+];
 
 /** Every pull request 008 and 009 hold, once (mine first), for the views that draw them. */
 export function pullRequestInputs(
@@ -150,11 +173,7 @@ export function pullRequestInputs(
   const waiting = new Set(
     (ctx.reviews ? (known(ctx.reviews.waiting) ?? []) : []).map((r) => r.pr.key),
   );
-  const all: PullRequestFact[] = [
-    ...(known(ctx.pullRequests.mine) ?? []),
-    ...Object.values(known(ctx.pullRequests.linked) ?? {}),
-    ...(ctx.reviews ? (known(ctx.reviews.waiting) ?? []).map((r) => r.pr) : []),
-  ];
+  const all = heldPullRequests(ctx);
   const seen = new Set<string>();
   return all
     .filter((p) => !seen.has(p.key) && seen.add(p.key) && (only?.(p) ?? true))
@@ -176,7 +195,10 @@ const teamOf = (
 export function listItemInputs(
   list: MyWorkList,
   backlogs: ReadonlyMap<string, TeamBacklogModel | undefined> | undefined,
-  ctx: Pick<MenuViewContext, "project" | "process" | "onTimeline" | "hasFix" | "hasFill">,
+  ctx: Pick<
+    MenuViewContext,
+    "project" | "process" | "onTimeline" | "hasFix" | "hasFill" | "canSnooze" | "hasSnoozed"
+  >,
 ): WorkItemMenuInput[] {
   const out: WorkItemMenuInput[] = [];
   for (const g of list.groups) {

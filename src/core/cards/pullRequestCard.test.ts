@@ -318,12 +318,22 @@ describe("021 FR-007: coverage level by the user's thresholds", () => {
 describe("025 FR-006: warnings, cautions and the reviewer note", () => {
   const base = { meId: "me", now: NOW };
   const warnings = [
-    { text: "Add a description", severity: "warning" as const, concern: "pr" as const },
+    {
+      rule: "minDescriptionLength" as const,
+      text: "Add a description",
+      severity: "warning" as const,
+      concern: "pr" as const,
+    },
   ];
   const limits = { maxOpenDays: 0, maxFilesChanged: 30, workingDays: ["monday", "tuesday"] };
 
   it("mine carries the warnings of the fact; the others its reviewer note instead", () => {
-    const pr = pullRequest({ rules: { warnings, reviewerNote: ["No description"] } });
+    const pr = pullRequest({
+      rules: {
+        warnings,
+        reviewerNote: [{ rule: "minDescriptionLength" as const, text: "No description" }],
+      },
+    });
     expect(buildPullRequestCard({ ...base, pr, role: "mine" })).toMatchObject({ warnings });
     expect(buildPullRequestCard({ ...base, pr, role: "mine" })).not.toHaveProperty("reviewerNote");
     const other = buildPullRequestCard({ ...base, pr, role: "review" });
@@ -333,7 +343,24 @@ describe("025 FR-006: warnings, cautions and the reviewer note", () => {
 
   it("no rules on the fact: no field", () => {
     const m = buildPullRequestCard({ ...base, pr: pullRequest(), role: "mine" });
-    for (const k of ["warnings", "cautions", "reviewerNote"]) expect(m).not.toHaveProperty(k);
+    for (const k of ["warnings", "cautions", "reviewerNote", "snoozed"])
+      expect(m).not.toHaveProperty(k);
+  });
+
+  it("054: the snoozed lines of the fact become the chip's, with their end", () => {
+    const pr = pullRequest({
+      rules: {
+        warnings: [],
+        snoozed: [
+          { rule: "minDescriptionLength", text: "Add a description", end: NOW + 3_600_000 },
+        ],
+      },
+    });
+    const m = buildPullRequestCard({ ...base, pr, role: "mine", locale: "en-GB" });
+    expect(m.snoozed).toEqual([
+      { message: "Add a description", until: expect.stringMatching(/^until /) },
+    ]);
+    expect(m).not.toHaveProperty("warnings");
   });
 
   it("the size caution shows on any role, never without limits", () => {

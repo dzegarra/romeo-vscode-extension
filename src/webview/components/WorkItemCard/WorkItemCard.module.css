@@ -89,6 +89,17 @@
   color: var(--danger);
   font: 400 var(--text-id-size) / 1 var(--font-mono);
 }
+/* 054: the compact card shows the bell and the count. */
+.snoozedCount:focus-visible {
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: 1px;
+}
+.signal.snoozedCount {
+  align-items: center;
+  gap: var(--space-0\.5);
+  color: var(--fg-subtle);
+  font: 400 var(--text-id-size) / 1 var(--font-mono);
+}
 .yourMove {
   color: var(--warning-fg);
 }

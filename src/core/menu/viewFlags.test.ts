@@ -264,6 +264,35 @@ describe("sidebarMenuFlags", () => {
     });
   });
 
+  it("054: a PR with a warning or note line can be snoozed, one with a snoozed line unsnoozed", () => {
+    const warned = pr({
+      rules: {
+        warnings: [
+          { rule: "titlePattern", text: "Fix the title", severity: "warning", concern: "pr" },
+        ],
+      },
+    });
+    const noted = pr({
+      key: `${REPO}/52`,
+      id: 52,
+      mine: false,
+      rules: {
+        warnings: [],
+        reviewerNote: [],
+        snoozed: [{ rule: "titlePattern", text: "Title", end: 1 }],
+      },
+    });
+    const flags = sidebarMenuFlags(
+      list([card()]),
+      backlogs,
+      ctx({ pullRequests: { mine: known([warned, noted], NOW), linked: known({}, NOW) } }),
+    );
+    expect(flags[`pullRequest:${REPO}/51`]).toMatchObject({ canSnooze: true });
+    expect(flags[`pullRequest:${REPO}/51`]).not.toHaveProperty("hasSnoozed");
+    expect(flags[`pullRequest:${REPO}/52`]).toMatchObject({ hasSnoozed: true });
+    expect(flags[`pullRequest:${REPO}/52`]).not.toHaveProperty("canSnooze");
+  });
+
   it("listItemInputs lists the cards and their rows once", () => {
     expect(listItemInputs(list([card()]), backlogs, ctx()).map((i) => i.id)).toEqual([24, 25]);
   });

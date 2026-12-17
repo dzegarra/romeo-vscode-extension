@@ -44,6 +44,8 @@ describe("changedPath", () => {
 describe("requiredChangeWarning", () => {
   it("warns with the add-label action when nothing matches and no label", () => {
     expect(requiredChangeWarning(RC, ["src/a.ts"], ["other"], true)).toEqual({
+      rule: "requiredChanges",
+      subject: "build notes",
       text: 'No build notes change (build-notes/*-notes.md) nor the label "no-build-notes"',
       severity: "warning",
       concern: "pr",

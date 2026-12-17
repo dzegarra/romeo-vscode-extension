@@ -71,6 +71,8 @@ export interface CardClock {
   notes?: PrNoteSource;
   /** 021 FR-007: the user's coverage thresholds; absent: none, no colour. */
   coverageThresholds?: CoverageThresholds;
+  /** 054: the locale of the snoozed chip's "until …"; absent: the runtime's. */
+  locale?: string;
   /** 025 FR-006: the age and size limits of the PR rules (0 off) and the working days; absent: no caution. */
   cautions?: PullRequestCardInput["cautions"];
   /** 024 PRCARD-8: the CI runs of a PR, by its id (PrRunsStore.runsOf); absent: no run foot. */

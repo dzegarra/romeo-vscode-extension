@@ -2,7 +2,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { COMPLETED_PR, SCRUM_PRS } from "../../../../design/data.ts";
 import type { CardCiRun } from "../../../core/ci/runFoot.ts";
-import type { CardReviewer, CardVote } from "../../../core/cards/models.ts";
+import type {
+  CardReviewer,
+  CardVote,
+  PullRequestCardModel as CoreCard,
+} from "../../../core/cards/models.ts";
 import type { EventNote } from "../../protocol.ts";
 import { designCardOf, designPropsOf, designStations } from "../../myWork/prCardDesign.ts";
 import { PHASES } from "../PhaseTimeline/phasesFixture.ts";
@@ -515,15 +519,30 @@ const sizeCaution = {
 export const MineWarningError: Story = {
   args: withCard(waiting, {
     warnings: [
-      { text: "No work item linked", severity: "error", concern: "pr" },
-      { text: "Missing the label team-x", severity: "error", concern: "merge" },
+      {
+        rule: "requireLinkedWorkItem",
+        text: "No work item linked",
+        severity: "error",
+        concern: "pr",
+      },
+      {
+        rule: "requiredChanges",
+        text: "Missing the label team-x",
+        severity: "error",
+        concern: "merge",
+      },
     ],
   }),
 };
 export const MineWarning: Story = {
   args: withCard(waiting, {
     warnings: [
-      { text: "The title does not follow the convention", severity: "warning", concern: "pr" },
+      {
+        rule: "titlePattern",
+        text: "The title does not follow the convention",
+        severity: "warning",
+        concern: "pr",
+      },
     ],
   }),
 };
@@ -533,6 +552,8 @@ export const AddLabel: Story = {
     ...withCard(waiting, {
       warnings: [
         {
+          rule: "requiredChanges",
+          subject: "build notes",
           text: 'No build notes change (build-notes/*-notes.md) nor the label "no-build-notes"',
           severity: "warning",
           concern: "pr",
@@ -705,4 +726,34 @@ export const CompactEventsWaitingForFeedback: Story = {
 /** "Waiting for reviewers" alone draws no dot. */
 export const CompactEventsWaitingForReviewers: Story = {
   args: { ...mine, ...ev([{ kind: "waitingForReviewers" }]), density: "compact" },
+};
+
+// ---- 054: snoozed team rule warnings
+const SNOOZED_WARNING = { message: "No work item linked", until: "until 15:30" };
+const SNOOZED_NOTE = { message: "Has no description", until: "until Thu 18 Dec" };
+const withSnoozed = (p: ReturnType<typeof props>, more: Partial<CoreCard>) => ({
+  ...p,
+  card: { ...p.card, ...more },
+});
+/** 054 mine: one warning still shown, one snoozed: the chip after the warning list. */
+export const MineWarningSnoozed: Story = {
+  args: withSnoozed(props(waiting), {
+    warnings: [
+      {
+        rule: "titlePattern",
+        text: "Title does not follow the team convention",
+        severity: "warning",
+        concern: "pr",
+      },
+    ],
+    snoozed: [SNOOZED_WARNING],
+  }),
+};
+/** 054 review: the reviewer line snoozed: the chip in its place. */
+export const ReviewReviewerLineSnoozed: Story = {
+  args: withSnoozed(props(required), { snoozed: [SNOOZED_NOTE] }),
+};
+/** 054 mine: the only warning snoozed: no warning line and no "Ready to merge", only the chip. */
+export const MineNotReadySnoozed: Story = {
+  args: withSnoozed(props(waiting), { warnings: undefined, snoozed: [SNOOZED_WARNING] }),
 };

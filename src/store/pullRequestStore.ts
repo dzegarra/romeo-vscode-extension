@@ -38,7 +38,13 @@ import {
 } from "../core/sidebar/inputs";
 import type { ReviewedPr } from "../core/timeline/types";
 import { votedWaitForAuthor, type ReviewInputs } from "../core/reviews/reviews";
-import { prRuleResult, type LinkedKind, type PrWarning } from "../core/rules/prWarnings";
+import {
+  prRuleResult,
+  splitRuleResult,
+  type LinkedKind,
+  type PrWarning,
+} from "../core/rules/prWarnings";
+import { snoozeKey, type Snooze } from "../core/rules/snooze";
 import { requiredChangeWarnings } from "../core/rules/requiredChanges";
 import type { PullRequestRules } from "../core/rules/settings";
 import { failReason } from "./branchStore";
@@ -158,6 +164,8 @@ export interface PullRequestStoreInput {
     kindOf: (id: number) => LinkedKind | undefined;
     /** The required-changes reads (rulesStore): asked for the shown PRs, held there; absent: that rule is not checked. */
     required?: RequiredChangesAccess;
+    /** 054: the live snoozes (SnoozeStore.list); absent: none. */
+    snoozes?: () => readonly Snooze[];
   };
 }
 
@@ -313,6 +321,8 @@ export class PullRequestStore {
   private readonly extraFailed = new Map<string, number>();
   private watched: (pr: PullRequestAnswer, meId: string) => boolean = () => false;
   private meId = "";
+  /** The connected project: the snooze key of a PR warning (054/FR-002). */
+  private project = "";
   private rules: PullRequestStoreInput["rules"];
   private workItemsOf = new Map<string, number[]>();
   /** The links each shown PR holds itself (not only those of my cards), keyed by what changes a PR. */
@@ -721,6 +731,7 @@ export class PullRequestStore {
     }
     this.meId = input.meId;
     this.rules = input.rules;
+    this.project = connection.project;
     const { org, project } = connection;
     const now = this.now();
     const asOf = new Date(now).toISOString();
@@ -915,13 +926,37 @@ export class PullRequestStore {
         ? { warnings: [...(rules?.warnings ?? []), ...extra] }
         : {
             warnings: [],
-            reviewerNote: [...(rules?.reviewerNote ?? []), ...extra.map((w) => w.text)],
+            reviewerNote: [
+              ...(rules?.reviewerNote ?? []),
+              ...extra.map(({ rule, subject, text }) => ({
+                rule,
+                ...(subject !== undefined ? { subject } : {}),
+                text,
+              })),
+            ],
           };
     if (!all) return fact;
+    // Snoozed warnings leave the list and the station (054/FR-004), never "Ready to merge".
     const notReady = all.warnings.length > 0 && fact.statusId === "ready";
+    const snoozes = this.rules.snoozes?.() ?? [];
+    const shown = snoozes.length
+      ? splitRuleResult(
+          all,
+          (l) =>
+            snoozeKey({
+              project: this.project,
+              kind: "pr",
+              id: pr.pullRequestId,
+              rule: l.rule,
+              ...(l.subject !== undefined ? { subject: l.subject } : {}),
+            }),
+          snoozes,
+          this.now(),
+        )
+      : all;
     return {
       ...fact,
-      rules: all,
+      rules: shown,
       ...(notReady
         ? { statusId: "policy", statusLabel: "Fix the warnings", nothingBlocks: false }
         : {}),
@@ -946,7 +981,13 @@ export class PullRequestStore {
     );
     return pr.createdBy.id === this.meId
       ? warnings
-      : warnings.map(({ text, severity, concern }) => ({ text, severity, concern }));
+      : warnings.map(({ rule, subject, text, severity, concern }) => ({
+          rule,
+          ...(subject !== undefined ? { subject } : {}),
+          text,
+          severity,
+          concern,
+        }));
   }
 
   private withDetails(

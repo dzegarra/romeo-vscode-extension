@@ -109,7 +109,16 @@ describe.each(SLUGS)("nextStep on %s", (slug) => {
   it("failed CI on one PR beats a rule on an earlier one: 'Fix CI · !B'", () => {
     const rule = pullRequest({
       id: 1,
-      rules: { warnings: [{ text: "x", severity: "warning" as const, concern: "pr" as const }] },
+      rules: {
+        warnings: [
+          {
+            rule: "titlePattern" as const,
+            text: "x",
+            severity: "warning" as const,
+            concern: "pr" as const,
+          },
+        ],
+      },
     });
     const ci = failed(2);
     expect(build(slug, card, [rule, ci])?.text).toBe("Fix CI · !2");
@@ -166,7 +175,16 @@ describe.each(SLUGS)("nextStep on %s", (slug) => {
     const rule = pullRequest({
       id: 9,
       autoComplete: true,
-      rules: { warnings: [{ text: "x", severity: "warning" as const, concern: "merge" as const }] },
+      rules: {
+        warnings: [
+          {
+            rule: "titlePattern" as const,
+            text: "x",
+            severity: "warning" as const,
+            concern: "merge" as const,
+          },
+        ],
+      },
     });
     expect(build(slug, card, [rule])?.text).toBe("Fix team rule · !9");
   });

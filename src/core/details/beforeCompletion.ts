@@ -163,5 +163,8 @@ export function buildBeforeCompletion(
     listed.add(key);
     items.push({ kind: "listedTag", name: tag.trim() });
   }
+  // 4. The snoozed team rule alerts (054), muted, after every other row; the soonest end first.
+  for (const z of inputs.snoozed ?? [])
+    items.push({ kind: "snoozedAlert", message: z.message, until: z.until });
   return { items };
 }

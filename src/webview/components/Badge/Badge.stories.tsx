@@ -25,3 +25,6 @@ export const Starts: Story = {
 };
 export const Hint: Story = { args: { tone: "hint", children: "Shared by 2 teams" } };
 export const Count: Story = { args: { tone: "count", children: "3" } };
+export const Snoozed: Story = {
+  args: { tone: "snoozed", icon: "bell-off", children: "2 snoozed" },
+};

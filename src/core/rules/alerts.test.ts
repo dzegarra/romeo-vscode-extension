@@ -118,11 +118,13 @@ describe("findAlerts", () => {
         {
           rule: "taskBranchNotLinked",
           message: `Branch ${B} of task 1 is not linked to this work item`,
+          subject: "1",
           fix: { branch: B, itemId: 1 },
         },
         {
           rule: "taskBranchNotLinked",
           message: "Branch other of task 2 is not linked to this work item",
+          subject: "2",
           fix: { branch: "other", itemId: 2 },
         },
       ]);
@@ -152,11 +154,13 @@ describe("findAlerts", () => {
         {
           rule: "taskPullRequestNotLinked",
           message: "PR 7 of task 1 is not linked to this work item",
+          subject: "1",
           fix: { prId: 7, itemId: 1 },
         },
         {
           rule: "taskPullRequestNotLinked",
           message: "PR 8 of task 2 is not linked to this work item",
+          subject: "2",
           fix: { prId: 8, itemId: 2 },
         },
       ]);
@@ -180,7 +184,12 @@ describe("findAlerts", () => {
     const pub = (id: number) => ({ id, status: "active" as const, isDraft: false });
     it("wants a task for each published PR", () => {
       expect(findAlerts(story({ pullRequests: [pub(5)] }), r)).toEqual([
-        { rule: "pullRequestTask", message: "PR 5 has no PR task", fix: { prId: 5 } },
+        {
+          rule: "pullRequestTask",
+          message: "PR 5 has no PR task",
+          subject: "5",
+          fix: { prId: 5 },
+        },
       ]);
       expect(
         rulesOf(story({ pullRequests: [{ id: 5, status: "abandoned", isDraft: false }] }), r),
@@ -305,6 +314,7 @@ describe("findAlerts", () => {
         {
           rule: "duplicates",
           message: "Not planned with its original #9: it is in Sprint 123, this one in Sprint 122",
+          subject: "9",
           fix: { itemId: 9 },
         },
       ]);
@@ -321,6 +331,7 @@ describe("findAlerts", () => {
         {
           rule: "duplicates",
           message: "Is Active but its original #9 is Done (should be in the same state category)",
+          subject: "9",
           fix: { itemId: 9 },
         },
       ]);
@@ -441,6 +452,7 @@ describe("findAlerts", () => {
       const line = (id: number) => ({
         rule: "notInSprintPlan",
         message: `Task ${id} "T${id}" is in S9, a sprint Team A does not use, so no sprint board shows it. Move it to S1, like its parent, or change its area.`,
+        subject: String(id),
         fix: { itemId: id },
       });
       expect(alerts).toEqual([line(8), line(9)]);
@@ -465,6 +477,7 @@ describe("findAlerts", () => {
         {
           rule: "requiredFields",
           message: '"Custom.Days" is empty',
+          subject: "Custom.Days",
           fix: { field: "Custom.Days", label: "Custom.Days" },
         },
       ]);
@@ -477,6 +490,7 @@ describe("findAlerts", () => {
           {
             rule: "requiredFields",
             message: '"Days off" is empty',
+            subject: "Custom.Days",
             fix: { field: "Custom.Days", label: "Days off" },
           },
         ],
@@ -499,7 +513,7 @@ describe("findAlerts", () => {
   it("reports tag groups from the settings", () => {
     const r = only({ tagGroups: [{ name: "g", tags: ["a", "b"] }] });
     expect(findAlerts(story({ tags: ["a", "b"] }), r)).toEqual([
-      { rule: "tagGroups", message: "Has 2 g tags (a, b): keep one" },
+      { rule: "tagGroups", message: "Has 2 g tags (a, b): keep one", subject: "g" },
     ]);
   });
 
@@ -521,6 +535,7 @@ describe("findAlerts", () => {
           rule: "fillReopened",
           message:
             'Is Active but "Fix" is still 0.24.63+ (reopened? a new value is proposed when it is Resolved or Closed again)',
+          subject: "Custom.Fix",
           fix: { field: "Custom.Fix", label: "Fix" },
         },
       ]);

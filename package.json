@@ -567,6 +567,16 @@
         "category": "Romeo"
       },
       {
+        "command": "romeo-azdo.snoozeAlert",
+        "title": "Snooze a team rule alert…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.showSnoozed",
+        "title": "Show snoozed alerts",
+        "category": "Romeo"
+      },
+      {
         "command": "romeo-azdo.fillField",
         "title": "Fill field value…",
         "category": "Romeo"
@@ -599,6 +609,16 @@
       {
         "command": "romeo-azdo.pullRequests.dismissEvents",
         "title": "Dismiss events",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.snoozeWarning",
+        "title": "Snooze a team rule warning…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.unsnoozeAlerts",
+        "title": "Unsnooze team rule alerts",
         "category": "Romeo"
       }
     ],
@@ -803,9 +823,24 @@
           "group": "5_edit@3"
         },
         {
+          "command": "romeo-azdo.snoozeAlert",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoCanSnooze",
+          "group": "5_edit@4"
+        },
+        {
+          "command": "romeo-azdo.snoozeWarning",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoCanSnooze",
+          "group": "5_edit@4"
+        },
+        {
+          "command": "romeo-azdo.unsnoozeAlerts",
+          "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoHasSnoozed || webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'pullRequest' && adoHasSnoozed",
+          "group": "5_edit@5"
+        },
+        {
           "command": "romeo-azdo.fillField",
           "when": "webviewId =~ /^(romeo-azdo\\.myWork|romeo-azdo\\.details|romeo-azdo\\.timeline)$/ && adoKind == 'workItem' && adoSameProject && adoHasFill",
-          "group": "5_edit@4"
+          "group": "5_edit@6"
         },
         {
           "command": "romeo-azdo.menu.addTask",
@@ -1055,6 +1090,10 @@
           "when": "false"
         },
         {
+          "command": "romeo-azdo.snoozeAlert",
+          "when": "false"
+        },
+        {
           "command": "romeo-azdo.fillField",
           "when": "false"
         },
@@ -1080,6 +1119,14 @@
         },
         {
           "command": "romeo-azdo.pullRequests.dismissEvents",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.snoozeWarning",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.unsnoozeAlerts",
           "when": "false"
         }
       ]

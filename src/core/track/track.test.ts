@@ -98,7 +98,7 @@ describe("pullRequestStations: someone else's pull request (story 3.6)", () => {
 
 describe("025: a team rule lights the station (018)", () => {
   const warn = (concern: "pr" | "merge") => ({
-    warnings: [{ text: "x", severity: "warning" as const, concern }],
+    warnings: [{ rule: "titlePattern" as const, text: "x", severity: "warning" as const, concern }],
   });
 
   it("a rule of the PR lights the pull request station, a mistake of its auto-complete the merge", () => {
