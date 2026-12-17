@@ -53,6 +53,37 @@ export function findForbiddenLines(text, words, allow = []) {
   return lines;
 }
 
+/**
+ * Blanks the signatures of a commit or tag object, keeping its line numbers: the `gpgsig` and
+ * `gpgsig-sha256` headers with their continuation lines (a signed commit, such as a merge made on
+ * GitHub) and a signature block at the end of a tag's message. Their base64 is random, so it can
+ * spell a forbidden word by chance, and it never holds text anyone wrote.
+ */
+export function blankSignatures(text) {
+  const lines = text.split(/\r?\n/);
+  let inHeader = true;
+  let inGpgsig = false;
+  let inBlock = false;
+  return lines
+    .map((line) => {
+      if (inHeader) {
+        if (line === "") {
+          inHeader = false;
+          inGpgsig = false;
+          return line;
+        }
+        if (/^gpgsig(-sha256)? /.test(line)) inGpgsig = true;
+        else if (!line.startsWith(" ")) inGpgsig = false;
+        return inGpgsig ? "" : line;
+      }
+      if (/^-----BEGIN (PGP|SSH) SIGNATURE-----$/.test(line)) inBlock = true;
+      const out = inBlock ? "" : line;
+      if (/^-----END (PGP|SSH) SIGNATURE-----$/.test(line)) inBlock = false;
+      return out;
+    })
+    .join("\n");
+}
+
 function git(args) {
   return execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 30 });
 }
@@ -135,7 +166,7 @@ export function scanRepository(words, allow, showText = false) {
       // Header lines carry author, committer and tagger names and e-mails; the rest is the message.
       const text = obj.body.toString("utf8");
       const lines = text.split(/\r?\n/);
-      for (const n of findForbiddenLines(text, words, allow)) {
+      for (const n of findForbiddenLines(blankSignatures(text), words, allow)) {
         findings.push(`${obj.type} ${short} (header or message) line ${n}${withText(lines, n)}`);
       }
     }
