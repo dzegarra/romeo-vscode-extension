@@ -27,7 +27,7 @@ Romeo also refreshes by itself every 2 minutes while the sidebar is visible.
 **Now** is the first tab. It lists what needs you, in this order:
 
 - **Review**: pull requests waiting for you ("Updated since your vote", "Required review", "Optional review").
-- **Unblock**: your pull requests that are stuck ("Changes requested", "Conflicts", "CI failed", "CI partly failed", unresolved comments).
+- **Unblock**: your pull requests that are stuck ("Changes requested", "Conflicts", "CI failed", "CI partly failed", unresolved comments). A reviewer's "waiting for author" vote stops counting once you pushed after it and resolved every thread that reviewer opened: the move is theirs then, and the card says "Waiting for reviewers".
 - **Finish**: work to close ("PR merged · every task closed").
 - **Ship**: pull requests that are ready ("Nothing blocks").
 - **Clean**: finished branches that can be deleted. Select the row to start **Delete branches of finished pull requests…**.

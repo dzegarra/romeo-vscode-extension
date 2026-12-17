@@ -279,6 +279,22 @@ describe("my PR (FR-003, US1)", () => {
       expect(waits([])).toEqual([]);
     });
 
+    it("an answered -5 waits for reviewers, even with an approval", () => {
+      const pr = mine({
+        reviewers: [
+          { id: "kk", displayName: "Kk", vote: -5 },
+          { id: "a", displayName: "A", vote: 10 },
+        ],
+      });
+      const t = [
+        system("VoteUpdate", "2026-12-03T17:00:00Z", "kk"),
+        text(1, "fixed", [{ id: 1, by: "kk" }]),
+        system("RefUpdate", "2026-12-15T11:00:00Z", ME2),
+      ];
+      expect(waits(t, pr)).toEqual(["waitingForReviewers"]);
+      expect(waits(t.slice(0, 2), pr)).toEqual([]);
+    });
+
     it("threads unknown: no state, no comment event", () => {
       const base = markOf(inputMine([text(1, "active", [{ id: 1, by: "a" }])]), AT);
       expect(waits(undefined)).toEqual([]);
@@ -474,6 +490,21 @@ describe("my PR needs me and is ready (FR-006, US3)", () => {
       { kind: "unresolved", count: 2 },
     ]);
     expect(prEvents(input, markOf(input, AT)).states).toContain("needsMe");
+  });
+
+  it("an answered -5 (a push after the vote, its threads fixed) is no reason", () => {
+    const pr = withReviewers(rv("kk", -5, "Kk"), rv("bo", -5, "Bo"));
+    const threads = [
+      system("VoteUpdate", "2026-12-03T17:00:00Z", "kk"),
+      system("VoteUpdate", "2026-12-03T17:00:00Z", "bo"),
+      text(9, "fixed", [{ id: 1, by: "kk" }]),
+      system("RefUpdate", "2026-12-15T11:00:00Z", ME2),
+      text(10, "active", [{ id: 1, by: "bo" }]),
+    ];
+    expect(needsMeReasons(inputMine(threads, pr))).toEqual([
+      { kind: "waitingForAuthor", names: ["Bo"] },
+      { kind: "unresolved", count: 1 },
+    ]);
   });
 
   it("CI partly failed counts; running, queued and unknown do not; evaluations give the CI too", () => {

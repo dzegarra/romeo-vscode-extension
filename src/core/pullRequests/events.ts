@@ -7,6 +7,7 @@ import type {
 import { reviewUrgency, timeLeftMs, type ReviewRules } from "../reviews/clock";
 import { workingMsBetween } from "../reviews/waiting";
 import type { CiStatus } from "../sidebar/inputs";
+import { answeredWaits, latestPush } from "./answered";
 import { prStatus } from "./status";
 
 // What changed on a PR since a mark (052 FR-001 to FR-005), from its threads, the PR answer, the
@@ -201,8 +202,12 @@ export function needsMeReasons(input: PrInput): NeedsMeReason[] {
   const people = reviewersOf(pr);
   const named = (vote: number) => people.filter((r) => r.vote === vote).map((r) => r.displayName);
   const rejected = named(REJECTED);
-  const waiting = named(WAITING_FOR_AUTHOR);
-  const ci = input.ci ?? (input.evaluations ? prStatus(pr, input.evaluations).ci : undefined);
+  const answered = answeredWaits(pr, threads, input.iterations);
+  const waiting = people
+    .filter((r) => r.vote === WAITING_FOR_AUTHOR && !answered.has(r.id))
+    .map((r) => r.displayName);
+  const ci =
+    input.ci ?? (input.evaluations ? prStatus(pr, input.evaluations, threads).ci : undefined);
   const open = threads ? unresolved(threads) : 0;
   return [
     ...(rejected.length ? [{ kind: "rejected" as const, names: rejected }] : []),
@@ -222,7 +227,7 @@ function isReady(input: PrInput): boolean {
     pr.isDraft !== true &&
     !pr.autoCompleteSetBy &&
     input.evaluations !== undefined &&
-    prStatus(pr, input.evaluations).statusId === "ready" &&
+    prStatus(pr, input.evaluations, input.threads).statusId === "ready" &&
     needsMeReasons(input).length === 0
   );
 }
@@ -241,7 +246,9 @@ function clockOf(
   const me = reviewing(input.pr, input.meId);
   const none = { stage: undefined, reminder: false, leftMs: Infinity };
   if (!me || me.isRequired !== true || r.rules.overdueAfterDays <= 0) return none;
-  const ci = input.ci ?? (input.evaluations ? prStatus(input.pr, input.evaluations).ci : undefined);
+  const ci =
+    input.ci ??
+    (input.evaluations ? prStatus(input.pr, input.evaluations, input.threads).ci : undefined);
   if (ci === "queued" || ci === "running") return undefined;
   const urgency = reviewUrgency(r.publishedAt, r.now, r.rules);
   const leftMs = timeLeftMs(r.publishedAt, r.now, r.rules);
@@ -438,7 +445,9 @@ function mineEvents(input: PrInput, base: PrMark): PrSignals {
     const open = text.filter((t) => OPEN.has(t.status ?? ""));
     const lastIsMine = (t: PullRequestThread) => textOf(t).at(-1)?.author?.id === meId;
     const approved = reviewersOf(pr).some((r) => r.id !== meId && r.vote >= APPROVED);
-    if (text.length && (open.length ? open.every(lastIsMine) : !approved))
+    // An answered -5 (answered.ts): the reviewer's move, whoever approved.
+    const answered = answeredWaits(pr, threads, input.iterations).size > 0;
+    if (text.length && (open.length ? open.every(lastIsMine) : !approved || answered))
       states.push("waitingForReviewers");
   }
   return { events, states };
@@ -454,18 +463,6 @@ function sinceMyReview(threads: readonly PullRequestThread[], meId: string): num
       .map((c) => time(c.publishedDate)),
   ].filter((n) => !Number.isNaN(n));
   return dates.length ? Math.max(...dates) : undefined;
-}
-
-/** The latest push by date, never by `CodeReviewRefNewCommitsCount` (API-PR-13). */
-function latestPush(
-  threads: readonly PullRequestThread[],
-  iterations: readonly PullRequestIteration[] | undefined,
-): number {
-  const dates = [
-    ...threads.filter((t) => threadType(t) === "RefUpdate").map((t) => time(t.publishedDate)),
-    ...(iterations ?? []).filter((i) => i.reason === "push").map((i) => time(i.createdDate)),
-  ].filter((n) => !Number.isNaN(n));
-  return dates.length ? Math.max(...dates) : -Infinity;
 }
 
 /** A PR I review that 020/FR-005 shows: not mine, active, published, my vote not 10, 5 or -10. */

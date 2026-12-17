@@ -63,10 +63,11 @@ export function toFact(
         isRequired: r.isRequired === true,
       };
     });
-  const s = prStatus(pr, details?.evaluations);
+  const s = prStatus(pr, details?.evaluations, details?.threads);
   const published = publishedAt(pr, details?.threads);
   const unresolved = countUnresolvedThreads(details?.threads ?? []);
-  const next = pr.createdBy.id === meId ? nextStep(pr, details?.evaluations) : undefined;
+  const next =
+    pr.createdBy.id === meId ? nextStep(pr, details?.evaluations, details?.threads) : undefined;
   const mine = pr.createdBy.id === meId;
   const comments = mine ? undefined : myComments(details?.threads, meId);
   const completes = !mine && approvalCompletes(pr, details?.evaluations, meId);
