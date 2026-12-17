@@ -55,7 +55,7 @@
 ## Phase 5: Polish
 
 - [x] T018 [P] Edit in place `specs/025-team-rules/spec.md` (FR-004, FR-005, US1 note: counts exclude snoozed) and add a "Snooze an alert" section to `docs/guide/team-rules.md`.
-- [ ] T019 Run plan Checks 1–6 (Check 6: no request in the log), then `npm run check`.
+- [x] T019 Run plan Checks 1–6 (Check 6: no request in the log), then `npm run check`.
 
 ## Implement chats
 
