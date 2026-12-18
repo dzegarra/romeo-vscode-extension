@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Day } from "../../core/planner/dates.ts";
+import { capacityUi, useCapacityUi } from "./capacityUiStore.ts";
 import {
   NO_MEMBERSHIP_EDITS,
   takesPartIn,
@@ -185,12 +186,17 @@ export function useSharedCapacity(input: {
   const [data, setData] = useState<SharedData | undefined>();
   const [daysOff, setDaysOff] = useState<Record<string, DayRange[]>>({});
   const heldOff = useRef(daysOff);
-  const [hours, setHours] = useState<SharedEdits["hours"]>({});
-  // The same edits, current at once: several pointer or wheel events may come before the page draws again.
-  const heldHours = useRef(hours);
+  // The hours typed on the bars, marks and busy keys live in the page's UI store (056/D2); `getState()` is current at
+  // once, as several pointer or wheel events may come before the page draws again.
+  const hours = useCapacityUi((s) => s.pending);
+  const heldHours = {
+    get current(): SharedEdits["hours"] {
+      return capacityUi.getState().pending;
+    },
+  };
   const [membership, setMembership] = useState<MembershipEdits>(NO_MEMBERSHIP_EDITS);
-  const [marks, setMarks] = useState<Record<string, BarWrite>>({});
-  const [busyKeys, setBusyKeys] = useState<ReadonlySet<string>>(new Set());
+  const marks = useCapacityUi((s) => s.marks);
+  const busyKeys = useCapacityUi((s) => s.busyKeys);
   const [writeError, setWriteError] = useState<string | undefined>();
   const latest = useRef({ data, locked, send });
   latest.current = { data, locked, send };
@@ -203,10 +209,11 @@ export function useSharedCapacity(input: {
   const markUnsaved = useCallback(
     (pairs: readonly (readonly [string, QueueItem])[], message: string) => {
       for (const [key, item] of pairs) unsavedItems.current.set(key, item);
-      setMarks((cur) => ({
-        ...cur,
-        ...Object.fromEntries(pairs.map(([k]) => [k, { state: "notSaved" as const, message }])),
-      }));
+      capacityUi
+        .getState()
+        .addMarks(
+          Object.fromEntries(pairs.map(([k]) => [k, { state: "notSaved" as const, message }])),
+        );
       setWriteError(message);
     },
     [],
@@ -238,7 +245,7 @@ export function useSharedCapacity(input: {
   const q = queue.current;
   // Writing shows only while a write is in flight: an edit held on its bar or waiting for its pause is not yet written.
   function syncBusy(): void {
-    setBusyKeys(q.sending());
+    capacityUi.getState().setBusy(q.sending());
   }
 
   // The page may start on this view (a hidden panel is not retained: its page starts again when shown and restores the
@@ -312,8 +319,7 @@ export function useSharedCapacity(input: {
 
   const sprints = data?.sprints;
   const putHours = useCallback((next: SharedEdits["hours"]): void => {
-    heldHours.current = next;
-    setHours(next);
+    capacityUi.getState().setPending(next);
   }, []);
   const putOff = useCallback((next: Record<string, DayRange[]>): void => {
     heldOff.current = next;
@@ -321,11 +327,7 @@ export function useSharedCapacity(input: {
   }, []);
   const clearMark = useCallback((key: string): void => {
     unsavedItems.current.delete(key);
-    setMarks((cur) => {
-      if (!(key in cur)) return cur;
-      const { [key]: _gone, ...rest } = cur;
-      return rest;
-    });
+    capacityUi.getState().clearMark(key);
   }, []);
   /** The person's activities in a sprint: typed, else as read. */
   const hoursOf = (bar: BarAddress): Hours | undefined => {
@@ -536,11 +538,7 @@ export function useSharedCapacity(input: {
         }
       }
       for (const k of drop) unsavedItems.current.delete(k);
-      setMarks((cur) => {
-        const rest = { ...cur };
-        for (const k of drop) delete rest[k];
-        return { ...rest, ...next };
-      });
+      capacityUi.getState().settleMarks(drop, next);
       const message = m.failed[0]?.message;
       setWriteError(message);
       syncBusy();
@@ -577,7 +575,7 @@ export function useSharedCapacity(input: {
             leave: cur.leave.filter((e) => !dead.has(editKeys.current.get(e) ?? "")),
           }));
           unsavedItems.current.clear();
-          setMarks({});
+          capacityUi.getState().clearMarks();
           setWriteError(undefined);
           return true;
         }
@@ -655,7 +653,7 @@ export function useSharedCapacity(input: {
     if (latest.current.locked) return;
     const items = [...unsavedItems.current.entries()];
     unsavedItems.current.clear();
-    setMarks({});
+    capacityUi.getState().clearMarks();
     setWriteError(undefined);
     for (const [key, item] of items) {
       // The edit as the screen holds it now, when it was changed since.

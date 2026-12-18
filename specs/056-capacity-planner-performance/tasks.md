@@ -4,7 +4,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Add `RenderCount` ids for the board kinds of FR-002 (`Cap.Cell`, `Cap.Group`, `Cap.Lane`, `Cap.Card`, `Cap.Person`, `Cap.Section`, `Cap.Bar`, `Cap.Meter`, `Cap.Avatar`) around those parts in `src/webview/components/PeopleBoard/PeopleBoard.tsx`, `src/webview/components/SharedCapacity/SharedCapacity.tsx` and `src/webview/components/Avatar/`; no behaviour change (plan D1).
+- [x] T001 Add `RenderCount` ids for the board kinds of FR-002 (`Cap.Cell`, `Cap.Group`, `Cap.Lane`, `Cap.Card`, `Cap.Person`, `Cap.Section`, `Cap.Bar`, `Cap.Meter`, `Cap.Avatar`) around those parts in `src/webview/components/PeopleBoard/PeopleBoard.tsx`, `src/webview/components/SharedCapacity/SharedCapacity.tsx` and `src/webview/components/Avatar/`; no behaviour change (plan D1).
 
 ---
 
@@ -12,7 +12,7 @@
 
 **Purpose**: the page UI store that stories 2 and 3 both read.
 
-- [ ] T002 Create `src/webview/planner/capacityUiStore.ts` per plan Data/D2: Zustand store with `folds`, `openPeople`, `openRows`, `pending`, `marks`, actions (`toggleFold`, `setFolds` for fold all, `setPending`, `clearPending`, `setMark`…), and a `useCapacityUi` hook. Move the matching `useState` out of `CapacityPlanner.tsx` and `useSharedCapacity.ts` (`hours`, `marks`, `busyKeys` stay readable by the same names); keep how folds and open people are remembered (051/FR-003, FR-019). Unit test the actions in Node. **Depends on T001 only for the counts, not the code.**
+- [x] T002 Create `src/webview/planner/capacityUiStore.ts` per plan Data/D2: Zustand store with `folds`, `openPeople`, `openRows`, `pending`, `marks`, actions (`toggleFold`, `setFolds` for fold all, `setPending`, `clearPending`, `setMark`…), and a `useCapacityUi` hook. Move the matching `useState` out of `CapacityPlanner.tsx` and `useSharedCapacity.ts` (`hours`, `marks`, `busyKeys` stay readable by the same names); keep how folds and open people are remembered (051/FR-003, FR-019). Unit test the actions in Node. **Depends on T001 only for the counts, not the code.**
 
 **Checkpoint**: the planner behaves as before, reading folds, open people and marks from the store.
 
@@ -24,9 +24,9 @@
 
 **Independent Test**: `npm run perf:planner` twice gives the same render counts.
 
-- [ ] T003 [US1] Write `src/webview/planner/largeFixture.ts` (`largeCapacityFixture(seed)`, plan Data): seeded, 5 teams, 30 people (some in two teams), 5,000 items, sprints, activities, capacities, days off, remaining work, in the shapes of the host's planner messages (FR-001). Node test: same seed gives equal output; sizes match.
-- [ ] T004 [US1] Add large-fixture stories for By team, By person and Members capacity in `src/webview/planner/Screens.stories.tsx` (FR-016, story 1 scenario 2).
-- [ ] T005 [US1] Write `src/webview/planner/CapacityPlanner.perf.browser.test.tsx` (plan D1): per view, time and render counts per kind for open, fold and unfold one group, fold all, switch view, 10 wheel steps on one bar, leave the bar; prints a table; times a fold or unfold until its Motion animation ends, not when the DOM attributes flip (they flip at the start): wait for the animated wrapper (`PeopleBoard.tsx` lanes, `SharedCapacity.tsx` person rows) to keep the same height for two frames, and report both the first-frame time and the settled time; asserts the render limits of FR-005–FR-008 (these fail until stories 2–4, so mark them `test.fails`/skipped with a link to T009, T012, T016 and unmark there). Add the `perf:planner` script to `package.json` running only this test. Also record the Release planner's render counts (FR-014, D8).
+- [x] T003 [US1] Write `src/webview/planner/largeFixture.ts` (`largeCapacityFixture(seed)`, plan Data): seeded, 5 teams, 30 people (some in two teams), 5,000 items, sprints, activities, capacities, days off, remaining work, in the shapes of the host's planner messages (FR-001). Node test: same seed gives equal output; sizes match.
+- [x] T004 [US1] Add large-fixture stories for By team, By person and Members capacity in `src/webview/planner/Screens.stories.tsx` (FR-016, story 1 scenario 2).
+- [x] T005 [US1] Write `src/webview/planner/CapacityPlanner.perf.browser.test.tsx` (plan D1): per view, time and render counts per kind for open, fold and unfold one group, fold all, switch view, 10 wheel steps on one bar, leave the bar; prints a table; times a fold or unfold until its Motion animation ends, not when the DOM attributes flip (they flip at the start): wait for the animated wrapper (`PeopleBoard.tsx` lanes, `SharedCapacity.tsx` person rows) to keep the same height for two frames, and report both the first-frame time and the settled time; asserts the render limits of FR-005–FR-008 (these fail until stories 2–4, so mark them `test.fails`/skipped with a link to T009, T012, T016 and unmark there). Add the `perf:planner` script to `package.json` running only this test. Also record the Release planner's render counts (FR-014, D8).
 - [ ] T006 [US1] Run `npm run perf:planner` on the owner's machine, paste the table in spec.md "Baseline". **Owner gate**: the owner sets SC-001–SC-003 from it before T007 starts.
 
 **Checkpoint**: baseline written, targets set.

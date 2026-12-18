@@ -35,6 +35,7 @@ import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
 import { ViewState } from "../ViewState/ViewState.tsx";
 import { unitsOf, type CapacityUnits } from "../../../core/planner/people/units.ts";
+import { RenderCount } from "../../pageStore.ts";
 import { cx } from "../cx.ts";
 import { activityColor } from "./activityColor.ts";
 import {
@@ -327,50 +328,52 @@ function DayColumn({
   const k = cut ? cap / bar.total : 1;
   let offset = 0;
   return (
-    <i
-      className={s.col}
-      style={{ left: x(bar.day) + 1.5, width: DAY_W - 3 }}
-      data-day={bar.day}
-      data-person={personId}
-    >
-      <span className={cx(s.stack, on && s.stackOn)} style={{ ["--t" as string]: shown }}>
-        {bar.segments.map((g) => {
-          const at = offset;
-          offset += g.hours * k;
-          return (
-            <b
-              key={g.key}
-              className={s.seg}
-              data-activity={g.key}
-              style={
-                {
-                  ["--o" as string]: at,
-                  ["--g" as string]: g.hours * k,
-                  ["--c" as string]: infoOf(activities, g.key).colour,
-                } as CSSProperties
-              }
-            />
-          );
-        })}
-      </span>
-      {bar.total > 0 && bar.total < target && (
-        <span
-          className={s.gap}
-          style={{ ["--t" as string]: bar.total, ["--g" as string]: target - bar.total }}
-        />
-      )}
-      {bar.total > target && !cut && (
-        <span className={s.excess} style={{ ["--t" as string]: shown }} />
-      )}
-      {cut && (
-        <>
-          <span className={s.cut} />
-          {(after?.total !== bar.total || after.day !== bar.day - 1) && (
-            <em className={s.tot}>{hText(bar.total)}</em>
-          )}
-        </>
-      )}
-    </i>
+    <RenderCount id="Cap.Cell">
+      <i
+        className={s.col}
+        style={{ left: x(bar.day) + 1.5, width: DAY_W - 3 }}
+        data-day={bar.day}
+        data-person={personId}
+      >
+        <span className={cx(s.stack, on && s.stackOn)} style={{ ["--t" as string]: shown }}>
+          {bar.segments.map((g) => {
+            const at = offset;
+            offset += g.hours * k;
+            return (
+              <b
+                key={g.key}
+                className={s.seg}
+                data-activity={g.key}
+                style={
+                  {
+                    ["--o" as string]: at,
+                    ["--g" as string]: g.hours * k,
+                    ["--c" as string]: infoOf(activities, g.key).colour,
+                  } as CSSProperties
+                }
+              />
+            );
+          })}
+        </span>
+        {bar.total > 0 && bar.total < target && (
+          <span
+            className={s.gap}
+            style={{ ["--t" as string]: bar.total, ["--g" as string]: target - bar.total }}
+          />
+        )}
+        {bar.total > target && !cut && (
+          <span className={s.excess} style={{ ["--t" as string]: shown }} />
+        )}
+        {cut && (
+          <>
+            <span className={s.cut} />
+            {(after?.total !== bar.total || after.day !== bar.day - 1) && (
+              <em className={s.tot}>{hText(bar.total)}</em>
+            )}
+          </>
+        )}
+      </i>
+    </RenderCount>
   );
 }
 
@@ -468,167 +471,169 @@ function SprintBarView({
     e.preventDefault();
   };
   return (
-    <span
-      className={cx(s.sb, bar.edited && s.edt, bar.past && s.pastBar, bar.empty && s.noHours)}
-      style={{ left: x(bar.start) + 2, width }}
-      title={mark?.kind === "skipped" ? `Skipped: ${skipText(mark.reason)}` : bar.title}
-      data-bar=""
-      data-writable={writable ? "" : undefined}
-      data-write={write?.state}
-      data-repeat={mark?.kind}
-      tabIndex={writable ? 0 : undefined}
-      onKeyDown={onBarKey}
-      onPointerDown={(e) => {
-        down.current = e.button === 0 ? { x: e.clientX, y: e.clientY } : undefined;
-      }}
-      onClick={(e) => {
-        const pressed = down.current;
-        down.current = undefined;
-        if (!writable || e.defaultPrevented) return;
-        // A handle, the write mark and its card have their own press.
-        if ((e.target as Element).closest("[data-boundary],[data-mark]")) return;
-        if (isClick(pressed, { x: e.clientX, y: e.clientY })) onExact(id);
-      }}
-      onPointerMove={(e) => {
-        const lane = e.currentTarget.parentElement;
-        if (lane) lastDay.current = dayAt(lane, e.clientX);
-      }}
-      onPointerLeave={() => edit?.flush?.(id)}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) edit?.flush?.(id);
-      }}
-      {...address}
-    >
-      {bar.past && (
-        <b className={s.lk} aria-label="Past: read-only" role="img">
-          <Glyph name="lock" />
-        </b>
-      )}
-      {bar.empty
-        ? edit?.set &&
-          !bar.past &&
-          // Locked: no Add (051/FR-013), the empty slot stays.
-          (locked ? null : (
-            <span
-              className={s.add}
-              role="button"
-              tabIndex={0}
-              onClick={(e) => {
-                e.stopPropagation();
-                onExact(id);
-              }}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter" && e.key !== " ") return;
-                e.preventDefault();
-                e.stopPropagation();
-                onExact(id);
-              }}
-            >
-              Set capacity…
-            </span>
-          ))
-        : bar.segments.map((g, i) => {
-            const info = infoOf(activities, g.key);
-            const segW = ((width - bar.segments.length + 1) * g.hours) / bar.total;
-            const next = bar.segments[i + 1];
-            const nextW = next ? ((width - bar.segments.length + 1) * next.hours) / bar.total : 0;
-            return (
+    <RenderCount id="Cap.Bar">
+      <span
+        className={cx(s.sb, bar.edited && s.edt, bar.past && s.pastBar, bar.empty && s.noHours)}
+        style={{ left: x(bar.start) + 2, width }}
+        title={mark?.kind === "skipped" ? `Skipped: ${skipText(mark.reason)}` : bar.title}
+        data-bar=""
+        data-writable={writable ? "" : undefined}
+        data-write={write?.state}
+        data-repeat={mark?.kind}
+        tabIndex={writable ? 0 : undefined}
+        onKeyDown={onBarKey}
+        onPointerDown={(e) => {
+          down.current = e.button === 0 ? { x: e.clientX, y: e.clientY } : undefined;
+        }}
+        onClick={(e) => {
+          const pressed = down.current;
+          down.current = undefined;
+          if (!writable || e.defaultPrevented) return;
+          // A handle, the write mark and its card have their own press.
+          if ((e.target as Element).closest("[data-boundary],[data-mark]")) return;
+          if (isClick(pressed, { x: e.clientX, y: e.clientY })) onExact(id);
+        }}
+        onPointerMove={(e) => {
+          const lane = e.currentTarget.parentElement;
+          if (lane) lastDay.current = dayAt(lane, e.clientX);
+        }}
+        onPointerLeave={() => edit?.flush?.(id)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) edit?.flush?.(id);
+        }}
+        {...address}
+      >
+        {bar.past && (
+          <b className={s.lk} aria-label="Past: read-only" role="img">
+            <Glyph name="lock" />
+          </b>
+        )}
+        {bar.empty
+          ? edit?.set &&
+            !bar.past &&
+            // Locked: no Add (051/FR-013), the empty slot stays.
+            (locked ? null : (
               <span
-                key={g.key}
-                className={s.cell}
-                style={{ flex: `${String((g.hours / bar.total) * 100)} 1 0` }}
+                className={s.add}
+                role="button"
+                tabIndex={0}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onExact(id);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" && e.key !== " ") return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onExact(id);
+                }}
               >
-                <i
-                  className={s.part}
-                  style={{ ["--c" as string]: info.colour }}
-                  title={
-                    writable
-                      ? `${info.label} ${hText(g.hours)} ${time.short}/day · scroll to change`
-                      : locked && !bar.past && !bar.empty
-                        ? `${info.label} ${hText(g.hours)} ${time.short}/day · ${LOCKED_TEXT}`
-                        : `${info.label} ${hText(g.hours)}`
-                  }
-                  data-activity={g.key}
-                  data-picked={writable && current?.key === g.key ? "" : undefined}
-                  {...address}
+                Set capacity…
+              </span>
+            ))
+          : bar.segments.map((g, i) => {
+              const info = infoOf(activities, g.key);
+              const segW = ((width - bar.segments.length + 1) * g.hours) / bar.total;
+              const next = bar.segments[i + 1];
+              const nextW = next ? ((width - bar.segments.length + 1) * next.hours) / bar.total : 0;
+              return (
+                <span
+                  key={g.key}
+                  className={s.cell}
+                  style={{ flex: `${String((g.hours / bar.total) * 100)} 1 0` }}
                 >
-                  {segmentLabel(info.label, g.hours, segW)}
-                </i>
-                {next && writable && segW >= HANDLE_MIN && nextW >= HANDLE_MIN && (
-                  <b
-                    className={s.cutAt}
-                    data-boundary=""
-                    data-before={g.key}
-                    data-after={next.key}
+                  <i
+                    className={s.part}
+                    style={{ ["--c" as string]: info.colour }}
+                    title={
+                      writable
+                        ? `${info.label} ${hText(g.hours)} ${time.short}/day · scroll to change`
+                        : locked && !bar.past && !bar.empty
+                          ? `${info.label} ${hText(g.hours)} ${time.short}/day · ${LOCKED_TEXT}`
+                          : `${info.label} ${hText(g.hours)}`
+                    }
+                    data-activity={g.key}
+                    data-picked={writable && current?.key === g.key ? "" : undefined}
                     {...address}
-                    {...{
-                      role: "separator",
-                      "aria-orientation": "vertical" as const,
-                      "aria-label": `Move ${time.long} between ${info.label} and ${infoOf(activities, next.key).label}`,
-                      "aria-valuenow": g.hours,
-                      tabIndex: 0,
-                      onPointerDown: (e: PointerEvent<HTMLElement>) => {
-                        if (e.button !== 0) return;
-                        e.stopPropagation();
-                        e.currentTarget.setPointerCapture(e.pointerId);
-                        const lane = e.currentTarget.closest("[data-bar]")?.parentElement;
-                        // The repeat's day is where the drag starts.
-                        const day = lane ? dayAt(lane, e.clientX) : bar.start;
-                        drag.current = { x: e.clientX, applied: 0, day };
-                        aim({ bar: id, activities: [g.key, next.key], day, frozen: true });
-                      },
-                      onPointerMove: (e: PointerEvent<HTMLElement>) => {
-                        const d = drag.current;
-                        if (!d) return;
-                        const delta =
-                          stepsFromPx(e.clientX - d.x, pxPerHour, time.step) - d.applied;
-                        const held = repeatHeld(repeatKey, {
-                          ctrl: e.ctrlKey || e.metaKey,
-                          alt: e.altKey,
-                          shift: e.shiftKey,
-                        });
-                        if (delta !== 0)
-                          d.applied += edit.drag(
+                  >
+                    {segmentLabel(info.label, g.hours, segW)}
+                  </i>
+                  {next && writable && segW >= HANDLE_MIN && nextW >= HANDLE_MIN && (
+                    <b
+                      className={s.cutAt}
+                      data-boundary=""
+                      data-before={g.key}
+                      data-after={next.key}
+                      {...address}
+                      {...{
+                        role: "separator",
+                        "aria-orientation": "vertical" as const,
+                        "aria-label": `Move ${time.long} between ${info.label} and ${infoOf(activities, next.key).label}`,
+                        "aria-valuenow": g.hours,
+                        tabIndex: 0,
+                        onPointerDown: (e: PointerEvent<HTMLElement>) => {
+                          if (e.button !== 0) return;
+                          e.stopPropagation();
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                          const lane = e.currentTarget.closest("[data-bar]")?.parentElement;
+                          // The repeat's day is where the drag starts.
+                          const day = lane ? dayAt(lane, e.clientX) : bar.start;
+                          drag.current = { x: e.clientX, applied: 0, day };
+                          aim({ bar: id, activities: [g.key, next.key], day, frozen: true });
+                        },
+                        onPointerMove: (e: PointerEvent<HTMLElement>) => {
+                          const d = drag.current;
+                          if (!d) return;
+                          const delta =
+                            stepsFromPx(e.clientX - d.x, pxPerHour, time.step) - d.applied;
+                          const held = repeatHeld(repeatKey, {
+                            ctrl: e.ctrlKey || e.metaKey,
+                            alt: e.altKey,
+                            shift: e.shiftKey,
+                          });
+                          if (delta !== 0)
+                            d.applied += edit.drag(
+                              id,
+                              g.key,
+                              next.key,
+                              delta,
+                              held ? d.day : undefined,
+                            );
+                        },
+                        onPointerUp: () => {
+                          drag.current = undefined;
+                          aim(undefined);
+                        },
+                        onPointerCancel: () => {
+                          drag.current = undefined;
+                          aim(undefined);
+                        },
+                        onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+                          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+                          e.preventDefault();
+                          e.stopPropagation();
+                          const held = repeatHeld(repeatKey, {
+                            ctrl: e.ctrlKey,
+                            alt: e.altKey,
+                            shift: e.shiftKey,
+                          });
+                          edit.drag(
                             id,
                             g.key,
                             next.key,
-                            delta,
-                            held ? d.day : undefined,
+                            e.key === "ArrowRight" ? 1 : -1,
+                            held ? lastDay.current : undefined,
                           );
-                      },
-                      onPointerUp: () => {
-                        drag.current = undefined;
-                        aim(undefined);
-                      },
-                      onPointerCancel: () => {
-                        drag.current = undefined;
-                        aim(undefined);
-                      },
-                      onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
-                        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-                        e.preventDefault();
-                        e.stopPropagation();
-                        const held = repeatHeld(repeatKey, {
-                          ctrl: e.ctrlKey,
-                          alt: e.altKey,
-                          shift: e.shiftKey,
-                        });
-                        edit.drag(
-                          id,
-                          g.key,
-                          next.key,
-                          e.key === "ArrowRight" ? 1 : -1,
-                          held ? lastDay.current : undefined,
-                        );
-                      },
-                    }}
-                  />
-                )}
-              </span>
-            );
-          })}
-      {write && <WriteMark write={write} onRetry={onRetry} locked={locked} />}
-    </span>
+                        },
+                      }}
+                    />
+                  )}
+                </span>
+              );
+            })}
+        {write && <WriteMark write={write} onRetry={onRetry} locked={locked} />}
+      </span>
+    </RenderCount>
   );
 }
 
@@ -699,29 +704,31 @@ function DayCard({
         <b>{bar.label}</b>
         <span className={s.cardTotal}>{`${hText(bar.total)} ${u}`}</span>
       </div>
-      <div className={s.meter} aria-hidden>
-        {bar.segments.map((g) => (
-          <b
-            key={g.key}
-            className={s.meterSeg}
-            style={{ width: pct(g.hours * k), background: infoOf(activities, g.key).colour }}
-          />
-        ))}
-        {cut && <i className={s.meterCut} />}
-        <i className={s.meterTarget} style={{ left: pct(target) }} />
-        {diff > 0 && (
-          <i
-            className={s.meterOver}
-            style={{ left: pct(target), width: pct(Math.min(bar.total, cap) - target) }}
-          />
-        )}
-        {diff < 0 && (
-          <i
-            className={s.meterUnder}
-            style={{ left: pct(bar.total), width: pct(target - bar.total) }}
-          />
-        )}
-      </div>
+      <RenderCount id="Cap.Meter">
+        <div className={s.meter} aria-hidden>
+          {bar.segments.map((g) => (
+            <b
+              key={g.key}
+              className={s.meterSeg}
+              style={{ width: pct(g.hours * k), background: infoOf(activities, g.key).colour }}
+            />
+          ))}
+          {cut && <i className={s.meterCut} />}
+          <i className={s.meterTarget} style={{ left: pct(target) }} />
+          {diff > 0 && (
+            <i
+              className={s.meterOver}
+              style={{ left: pct(target), width: pct(Math.min(bar.total, cap) - target) }}
+            />
+          )}
+          {diff < 0 && (
+            <i
+              className={s.meterUnder}
+              style={{ left: pct(bar.total), width: pct(target - bar.total) }}
+            />
+          )}
+        </div>
+      </RenderCount>
       <div className={cx(s.cardVerdict, diff > 0 ? s.so : diff < 0 ? s.su : s.ok)}>
         {diff > 0
           ? `${hText(diff)} ${u} over the ${hText(target)} ${u} target`
@@ -1224,335 +1231,342 @@ function SharedCapacityBoard({
                   ? person.days.find((b) => b.day === hover.day)
                   : undefined;
               return (
-                <div key={person.id} className={cx(s.person, isOpen && s.opened)}>
-                  <div className={s.row}>
-                    <div className={s.lb}>
-                      <button
-                        type="button"
-                        className={s.who}
-                        aria-expanded={isOpen}
-                        aria-label={`${person.name}: ${isOpen ? "hide" : "show"} teams`}
-                        onClick={() => toggle(person.id)}
-                      >
-                        <Avatar name={person.name} size="md" card={false} />
-                        <span className={s.name}>
-                          <span className={s.nameText}>{person.name}</span>
-                          <span className={s.meta}>
-                            {person.teams.map((t) => (
-                              <TeamBadge key={t} name={t} size="sm" />
-                            ))}
-                            {person.over > 0 && (
-                              <small
-                                className={s.so}
-                                title={`${String(person.over)} days over ${hText(target)} ${u}`}
-                              >{`▲ ${String(person.over)}`}</small>
-                            )}
-                            {person.under > 0 && (
-                              <small
-                                className={s.su}
-                                title={`${String(person.under)} days under ${hText(target)} ${u}`}
-                              >{`▽ ${String(person.under)}`}</small>
-                            )}
-                          </span>
-                        </span>
-                      </button>
-                      <span className={s.teams}>
-                        {/* Locked: no Days off… (051/FR-013) */}
-                        {readOnly ? null : (
-                          <DaysOffPopover
-                            open={calendar === person.id}
-                            onClose={() => setCalendar(undefined)}
-                            content={
-                              <DaysOffCalendar
-                                person={person.name}
-                                span={`${rangeText(Math.max(model.from, model.today), model.to)}, all teams`}
-                                months={calendarMonths({
-                                  from: model.from,
-                                  to: model.to,
-                                  today: model.today,
-                                  bands: person.off,
-                                })}
-                                {...(initialCalendar?.personId === person.id &&
-                                initialCalendar.toggled
-                                  ? { initialToggled: initialCalendar.toggled }
-                                  : {})}
-                                onSave={(days) => {
-                                  onToggleDaysOff?.(person.id, days);
-                                  setCalendar(undefined);
-                                }}
-                                onCancel={() => setCalendar(undefined)}
-                              />
-                            }
+                <RenderCount key={person.id} id="Cap.Section">
+                  <div className={cx(s.person, isOpen && s.opened)}>
+                    <div className={s.row}>
+                      <RenderCount id="Cap.Person">
+                        <div className={s.lb}>
+                          <button
+                            type="button"
+                            className={s.who}
+                            aria-expanded={isOpen}
+                            aria-label={`${person.name}: ${isOpen ? "hide" : "show"} teams`}
+                            onClick={() => toggle(person.id)}
                           >
+                            <Avatar name={person.name} size="md" card={false} />
+                            <span className={s.name}>
+                              <span className={s.nameText}>{person.name}</span>
+                              <span className={s.meta}>
+                                {person.teams.map((t) => (
+                                  <TeamBadge key={t} name={t} size="sm" />
+                                ))}
+                                {person.over > 0 && (
+                                  <small
+                                    className={s.so}
+                                    title={`${String(person.over)} days over ${hText(target)} ${u}`}
+                                  >{`▲ ${String(person.over)}`}</small>
+                                )}
+                                {person.under > 0 && (
+                                  <small
+                                    className={s.su}
+                                    title={`${String(person.under)} days under ${hText(target)} ${u}`}
+                                  >{`▽ ${String(person.under)}`}</small>
+                                )}
+                              </span>
+                            </span>
+                          </button>
+                          <span className={s.teams}>
+                            {/* Locked: no Days off… (051/FR-013) */}
+                            {readOnly ? null : (
+                              <DaysOffPopover
+                                open={calendar === person.id}
+                                onClose={() => setCalendar(undefined)}
+                                content={
+                                  <DaysOffCalendar
+                                    person={person.name}
+                                    span={`${rangeText(Math.max(model.from, model.today), model.to)}, all teams`}
+                                    months={calendarMonths({
+                                      from: model.from,
+                                      to: model.to,
+                                      today: model.today,
+                                      bands: person.off,
+                                    })}
+                                    {...(initialCalendar?.personId === person.id &&
+                                    initialCalendar.toggled
+                                      ? { initialToggled: initialCalendar.toggled }
+                                      : {})}
+                                    onSave={(days) => {
+                                      onToggleDaysOff?.(person.id, days);
+                                      setCalendar(undefined);
+                                    }}
+                                    onCancel={() => setCalendar(undefined)}
+                                  />
+                                }
+                              >
+                                <Button
+                                  variant="icon"
+                                  label="Days off…"
+                                  expanded={calendar === person.id}
+                                  onClick={() =>
+                                    setCalendar(calendar === person.id ? undefined : person.id)
+                                  }
+                                >
+                                  <span className={s.beach} aria-hidden="true">
+                                    🏖️
+                                  </span>
+                                </Button>
+                              </DaysOffPopover>
+                            )}
                             <Button
                               variant="icon"
-                              label="Days off…"
-                              expanded={calendar === person.id}
-                              onClick={() =>
-                                setCalendar(calendar === person.id ? undefined : person.id)
-                              }
-                            >
-                              <span className={s.beach} aria-hidden="true">
-                                🏖️
-                              </span>
-                            </Button>
-                          </DaysOffPopover>
+                              icon={isOpen ? "chevron-down" : "chevron-right"}
+                              label={isOpen ? "Hide teams" : "Show teams"}
+                              folds={isOpen ? "open" : "closed"}
+                              onClick={() => toggle(person.id)}
+                            />
+                          </span>
+                        </div>
+                      </RenderCount>
+                      <div
+                        className={s.dy}
+                        role="group"
+                        tabIndex={0}
+                        data-dy
+                        aria-label={`${person.name}: ${time.long} per day, against ${hText(target)} ${u}`}
+                        onPointerMove={(e) => move(e, person)}
+                        onPointerLeave={() => !bandDrag && setHover(undefined)}
+                        onPointerUp={() => release(person)}
+                        onPointerCancel={() => setBandDrag(undefined)}
+                        onKeyDown={(e) => keys(e, person)}
+                        onBlur={() => setHover(undefined)}
+                      >
+                        <i className={s.target} aria-hidden>
+                          <em>{`${hText(target)} ${u}`}</em>
+                        </i>
+                        {person.days
+                          .filter((b) => b.total > 0)
+                          .map((b, i, drawn) => (
+                            <DayColumn
+                              key={b.day}
+                              bar={b}
+                              personId={person.id}
+                              target={target}
+                              activities={model.activities}
+                              x={x}
+                              on={hovered?.day === b.day}
+                              after={drawn[i - 1]}
+                            />
+                          ))}
+                        {person.off.map((o) => (
+                          <OffBandView
+                            key={`${String(o.start)}${o.status ?? ""}`}
+                            band={o}
+                            locked={readOnly}
+                            {...(writeStates?.[`${person.id}|daysOff`] &&
+                            o === (person.off.find((b) => b.warning || b.status) ?? person.off[0])
+                              ? { write: writeStates[`${person.id}|daysOff`] as WriteState }
+                              : {})}
+                            onRetry={onRetryWrite}
+                            x={x}
+                            selected={band?.personId === person.id && band.index === o.index}
+                            dragging={bandDrag !== undefined}
+                            onSelect={() => {
+                              if (o.index === undefined) return;
+                              setBand(
+                                band?.personId === person.id && band.index === o.index
+                                  ? undefined
+                                  : { personId: person.id, index: o.index },
+                              );
+                            }}
+                            onEdge={(e, start) => pressEdge(e, person, o, start)}
+                          />
+                        ))}
+                        {bandDrag?.personId === person.id && (
+                          <span
+                            className={s.selb}
+                            style={{
+                              left: x(orderedDays(bandDrag.fixed, bandDrag.day).first),
+                              width:
+                                x(orderedDays(bandDrag.fixed, bandDrag.day).last + 1) -
+                                x(orderedDays(bandDrag.fixed, bandDrag.day).first),
+                            }}
+                          >
+                            <span className={s.dragLabel}>
+                              {(() => {
+                                const { first, last } = orderedDays(bandDrag.fixed, bandDrag.day);
+                                return daysText(first, last);
+                              })()}
+                            </span>
+                          </span>
                         )}
-                        <Button
-                          variant="icon"
-                          icon={isOpen ? "chevron-down" : "chevron-right"}
-                          label={isOpen ? "Hide teams" : "Show teams"}
-                          folds={isOpen ? "open" : "closed"}
-                          onClick={() => toggle(person.id)}
-                        />
-                      </span>
-                    </div>
-                    <div
-                      className={s.dy}
-                      role="group"
-                      tabIndex={0}
-                      data-dy
-                      aria-label={`${person.name}: ${time.long} per day, against ${hText(target)} ${u}`}
-                      onPointerMove={(e) => move(e, person)}
-                      onPointerLeave={() => !bandDrag && setHover(undefined)}
-                      onPointerUp={() => release(person)}
-                      onPointerCancel={() => setBandDrag(undefined)}
-                      onKeyDown={(e) => keys(e, person)}
-                      onBlur={() => setHover(undefined)}
-                    >
-                      <i className={s.target} aria-hidden>
-                        <em>{`${hText(target)} ${u}`}</em>
-                      </i>
-                      {person.days
-                        .filter((b) => b.total > 0)
-                        .map((b, i, drawn) => (
-                          <DayColumn
-                            key={b.day}
-                            bar={b}
-                            personId={person.id}
+                        {hovered && (
+                          <DayCard
+                            bar={hovered}
                             target={target}
                             activities={model.activities}
-                            x={x}
-                            on={hovered?.day === b.day}
-                            after={drawn[i - 1]}
-                          />
-                        ))}
-                      {person.off.map((o) => (
-                        <OffBandView
-                          key={`${String(o.start)}${o.status ?? ""}`}
-                          band={o}
-                          locked={readOnly}
-                          {...(writeStates?.[`${person.id}|daysOff`] &&
-                          o === (person.off.find((b) => b.warning || b.status) ?? person.off[0])
-                            ? { write: writeStates[`${person.id}|daysOff`] as WriteState }
-                            : {})}
-                          onRetry={onRetryWrite}
-                          x={x}
-                          selected={band?.personId === person.id && band.index === o.index}
-                          dragging={bandDrag !== undefined}
-                          onSelect={() => {
-                            if (o.index === undefined) return;
-                            setBand(
-                              band?.personId === person.id && band.index === o.index
-                                ? undefined
-                                : { personId: person.id, index: o.index },
-                            );
-                          }}
-                          onEdge={(e, start) => pressEdge(e, person, o, start)}
-                        />
-                      ))}
-                      {bandDrag?.personId === person.id && (
-                        <span
-                          className={s.selb}
-                          style={{
-                            left: x(orderedDays(bandDrag.fixed, bandDrag.day).first),
-                            width:
-                              x(orderedDays(bandDrag.fixed, bandDrag.day).last + 1) -
-                              x(orderedDays(bandDrag.fixed, bandDrag.day).first),
-                          }}
-                        >
-                          <span className={s.dragLabel}>
-                            {(() => {
-                              const { first, last } = orderedDays(bandDrag.fixed, bandDrag.day);
-                              return daysText(first, last);
-                            })()}
-                          </span>
-                        </span>
-                      )}
-                      {hovered && (
-                        <DayCard
-                          bar={hovered}
-                          target={target}
-                          activities={model.activities}
-                          left={cardLeft(hovered.day)}
-                          above={above}
-                          cardRef={cardEl}
-                        />
-                      )}
-                      {band?.personId === person.id &&
-                        !bandDrag &&
-                        person.off.find((o) => o.index === band.index) && (
-                          <OffEditor
-                            key={`${String(band.index)}${person.off.find((o) => o.index === band.index)?.from ?? ""}`}
-                            person={person}
-                            band={person.off.find((o) => o.index === band.index) as OffBand}
-                            left={fit(
-                              x(person.off.find((o) => o.index === band.index)?.start ?? 0),
-                              330,
-                            )}
-                            locked={readOnly}
-                            onCopy={(range) => {
-                              onCopyDaysOff?.(person.id, range);
-                              setBand(undefined);
-                            }}
-                            onCancel={() => setBand(undefined)}
-                            onSave={(range) => {
-                              onChangeDaysOff?.(person.id, band.index, range);
-                              setBand(undefined);
-                            }}
-                            onRemove={() => {
-                              onRemoveDaysOff?.(person.id, band.index);
-                              setBand(undefined);
-                            }}
+                            left={cardLeft(hovered.day)}
+                            above={above}
+                            cardRef={cardEl}
                           />
                         )}
-                    </div>
-                  </div>
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <LaneFold key="lanes" reduce={reduceMotion}>
-                        {person.lanes.map((lane) => (
-                          <div key={lane.teamId} className={cx(s.row, s.lane)}>
-                            <div className={cx(s.lb, s.subLb)} title={lane.part?.teamOff}>
-                              <TeamBadge name={lane.team} />
-                              {lane.part?.teamOff && (
-                                <span className={s.teamOff}>{lane.part.teamOff}</span>
+                        {band?.personId === person.id &&
+                          !bandDrag &&
+                          person.off.find((o) => o.index === band.index) && (
+                            <OffEditor
+                              key={`${String(band.index)}${person.off.find((o) => o.index === band.index)?.from ?? ""}`}
+                              person={person}
+                              band={person.off.find((o) => o.index === band.index) as OffBand}
+                              left={fit(
+                                x(person.off.find((o) => o.index === band.index)?.start ?? 0),
+                                330,
                               )}
-                            </div>
-                            <div className={cx(s.dy, s.grid)}>
-                              {lane.bars.map((b) => (
-                                <SprintBarView
-                                  key={b.sprintId}
-                                  bar={b}
-                                  personId={person.id}
-                                  activities={model.activities}
-                                  x={x}
-                                  edit={bars}
-                                  repeatKey={repeatKey}
-                                  dayAt={dayAt}
-                                  mark={view?.marks.get(
-                                    barKey({
-                                      personId: person.id,
-                                      teamId: b.teamId,
-                                      sprintId: b.sprintId,
-                                    }),
+                              locked={readOnly}
+                              onCopy={(range) => {
+                                onCopyDaysOff?.(person.id, range);
+                                setBand(undefined);
+                              }}
+                              onCancel={() => setBand(undefined)}
+                              onSave={(range) => {
+                                onChangeDaysOff?.(person.id, band.index, range);
+                                setBand(undefined);
+                              }}
+                              onRemove={() => {
+                                onRemoveDaysOff?.(person.id, band.index);
+                                setBand(undefined);
+                              }}
+                            />
+                          )}
+                      </div>
+                    </div>
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <LaneFold key="lanes" reduce={reduceMotion}>
+                          {person.lanes.map((lane) => (
+                            <RenderCount key={lane.teamId} id="Cap.Lane">
+                              <div className={cx(s.row, s.lane)}>
+                                <div className={cx(s.lb, s.subLb)} title={lane.part?.teamOff}>
+                                  <TeamBadge name={lane.team} />
+                                  {lane.part?.teamOff && (
+                                    <span className={s.teamOff}>{lane.part.teamOff}</span>
                                   )}
-                                  aim={setAim}
-                                  onExact={setExact}
-                                  locked={readOnly}
-                                  write={
-                                    writeStates?.[
-                                      writeKeyOf({
-                                        personId: person.id,
-                                        teamId: b.teamId,
-                                        sprintId: b.sprintId,
-                                      })
-                                    ]
-                                  }
-                                  onRetry={onRetryWrite}
-                                />
-                              ))}
-                              {view &&
-                                view.aim.bar.personId === person.id &&
-                                view.aim.bar.teamId === lane.teamId && (
-                                  <span
-                                    className={s.readout}
-                                    role="status"
-                                    style={{
-                                      left: fit(x(view.aim.day) + 8, view.text.length * 7 + 24),
-                                    }}
-                                  >
-                                    {view.text}
-                                  </span>
-                                )}
-                              {exact?.personId === person.id &&
-                                exact.teamId === lane.teamId &&
-                                lane.bars.find((b) => b.sprintId === exact.sprintId) && (
-                                  <ExactCard
-                                    key={barKey(exact)}
-                                    person={person}
-                                    team={lane.team}
-                                    bar={
-                                      lane.bars.find(
-                                        (b) => b.sprintId === exact.sprintId,
-                                      ) as SprintBar
-                                    }
-                                    prefill={prefillOf(
-                                      lane.bars,
-                                      lane.bars.find(
-                                        (b) => b.sprintId === exact.sprintId,
-                                      ) as SprintBar,
-                                    )}
-                                    activities={model.activities}
-                                    workingDays={model.workingDays}
-                                    target={target}
-                                    place={(cardW) =>
-                                      fit(
-                                        x(
-                                          lane.bars.find((b) => b.sprintId === exact.sprintId)
-                                            ?.start ?? 0,
-                                        ),
-                                        cardW,
-                                      )
-                                    }
-                                    viewBottom={() =>
-                                      Math.min(
-                                        scroller?.getBoundingClientRect().bottom ?? Infinity,
-                                        window.innerHeight,
-                                      )
-                                    }
-                                    onCancel={() => setExact(undefined)}
-                                    {...(onLeave &&
-                                    !lane.bars.find((b) => b.sprintId === exact.sprintId)?.joins
-                                      ? {
-                                          onRemove: () => {
-                                            onLeave({
-                                              personId: person.id,
-                                              teamId: lane.part?.teamId ?? lane.teamId,
-                                              fromSprintId: exact.sprintId,
-                                              onlyThis: true,
-                                            });
-                                            setExact(undefined);
-                                          },
-                                        }
-                                      : {})}
-                                    onSave={(hours) => {
-                                      // A join and its hours are one write (two would race).
-                                      if (
-                                        onJoin &&
-                                        lane.bars.find((b) => b.sprintId === exact.sprintId)?.joins
-                                      )
-                                        onJoin(
-                                          {
+                                </div>
+                                <div className={cx(s.dy, s.grid)}>
+                                  {lane.bars.map((b) => (
+                                    <SprintBarView
+                                      key={b.sprintId}
+                                      bar={b}
+                                      personId={person.id}
+                                      activities={model.activities}
+                                      x={x}
+                                      edit={bars}
+                                      repeatKey={repeatKey}
+                                      dayAt={dayAt}
+                                      mark={view?.marks.get(
+                                        barKey({
+                                          personId: person.id,
+                                          teamId: b.teamId,
+                                          sprintId: b.sprintId,
+                                        }),
+                                      )}
+                                      aim={setAim}
+                                      onExact={setExact}
+                                      locked={readOnly}
+                                      write={
+                                        writeStates?.[
+                                          writeKeyOf({
                                             personId: person.id,
-                                            teamId: lane.part?.teamId ?? lane.teamId,
-                                            fromSprintId: exact.sprintId,
-                                            onlyThis: true,
-                                          },
-                                          hours,
-                                        );
-                                      else bars?.set?.(exact, hours);
-                                      setExact(undefined);
-                                    }}
-                                  />
-                                )}
-                            </div>
-                          </div>
-                        ))}
-                      </LaneFold>
-                    )}
-                  </AnimatePresence>
-                </div>
+                                            teamId: b.teamId,
+                                            sprintId: b.sprintId,
+                                          })
+                                        ]
+                                      }
+                                      onRetry={onRetryWrite}
+                                    />
+                                  ))}
+                                  {view &&
+                                    view.aim.bar.personId === person.id &&
+                                    view.aim.bar.teamId === lane.teamId && (
+                                      <span
+                                        className={s.readout}
+                                        role="status"
+                                        style={{
+                                          left: fit(x(view.aim.day) + 8, view.text.length * 7 + 24),
+                                        }}
+                                      >
+                                        {view.text}
+                                      </span>
+                                    )}
+                                  {exact?.personId === person.id &&
+                                    exact.teamId === lane.teamId &&
+                                    lane.bars.find((b) => b.sprintId === exact.sprintId) && (
+                                      <ExactCard
+                                        key={barKey(exact)}
+                                        person={person}
+                                        team={lane.team}
+                                        bar={
+                                          lane.bars.find(
+                                            (b) => b.sprintId === exact.sprintId,
+                                          ) as SprintBar
+                                        }
+                                        prefill={prefillOf(
+                                          lane.bars,
+                                          lane.bars.find(
+                                            (b) => b.sprintId === exact.sprintId,
+                                          ) as SprintBar,
+                                        )}
+                                        activities={model.activities}
+                                        workingDays={model.workingDays}
+                                        target={target}
+                                        place={(cardW) =>
+                                          fit(
+                                            x(
+                                              lane.bars.find((b) => b.sprintId === exact.sprintId)
+                                                ?.start ?? 0,
+                                            ),
+                                            cardW,
+                                          )
+                                        }
+                                        viewBottom={() =>
+                                          Math.min(
+                                            scroller?.getBoundingClientRect().bottom ?? Infinity,
+                                            window.innerHeight,
+                                          )
+                                        }
+                                        onCancel={() => setExact(undefined)}
+                                        {...(onLeave &&
+                                        !lane.bars.find((b) => b.sprintId === exact.sprintId)?.joins
+                                          ? {
+                                              onRemove: () => {
+                                                onLeave({
+                                                  personId: person.id,
+                                                  teamId: lane.part?.teamId ?? lane.teamId,
+                                                  fromSprintId: exact.sprintId,
+                                                  onlyThis: true,
+                                                });
+                                                setExact(undefined);
+                                              },
+                                            }
+                                          : {})}
+                                        onSave={(hours) => {
+                                          // A join and its hours are one write (two would race).
+                                          if (
+                                            onJoin &&
+                                            lane.bars.find((b) => b.sprintId === exact.sprintId)
+                                              ?.joins
+                                          )
+                                            onJoin(
+                                              {
+                                                personId: person.id,
+                                                teamId: lane.part?.teamId ?? lane.teamId,
+                                                fromSprintId: exact.sprintId,
+                                                onlyThis: true,
+                                              },
+                                              hours,
+                                            );
+                                          else bars?.set?.(exact, hours);
+                                          setExact(undefined);
+                                        }}
+                                      />
+                                    )}
+                                </div>
+                              </div>
+                            </RenderCount>
+                          ))}
+                        </LaneFold>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </RenderCount>
               );
             })}
           </div>

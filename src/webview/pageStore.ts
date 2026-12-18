@@ -40,6 +40,21 @@ function setMeasuring(on: boolean, post: (message: PageRendersMessage) => void):
   }, REPORT_MS);
 }
 
+/** For tests (056 T005): counts renders from now on, with no host message and no 10 s report; off stops and forgets. */
+export function measureRenders(on: boolean): void {
+  if (timer !== undefined) clearInterval(timer);
+  timer = undefined;
+  measuring = on;
+  counts = {};
+}
+
+/** For tests: the counts so far, and starts again from zero. */
+export function takeRenderCounts(): Record<string, number> {
+  const taken = counts;
+  counts = {};
+  return taken;
+}
+
 /** Wraps a component to count its renders under `id` (a name, never content); free when not measuring. */
 export function RenderCount({ id, children }: { id: string; children?: ReactNode }): ReactNode {
   return createElement(

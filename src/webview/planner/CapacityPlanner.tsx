@@ -30,6 +30,7 @@ import { buildCapacityBoard, PEOPLE_LABELS } from "./capacityBoard.ts";
 import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
 import { useCapacityDrag } from "./useCapacityDrag.ts";
 import { attachPan } from "./usePlannerScroll.ts";
+import { capacityUi, useCapacityUi } from "./capacityUiStore.ts";
 import { useSharedCapacity } from "./useSharedCapacity.ts";
 import { outsideTip } from "./releaseOutside.ts";
 import { useOverlapFold } from "./overlapFold.ts";
@@ -84,8 +85,13 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | undefined>();
   const [saved, setSaved] = useVsCodeState<Saved>({});
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(saved.open));
-  const [unassignedOpen, setUnassignedOpen] = useState(false);
+  // Folds, open rows and people, hours held on the bars and marks live in the page's UI store (056/D2); a page opening
+  // starts it from the rows kept in the page's saved state.
+  useState(() => capacityUi.getState().reset(saved.open));
+  const openRows = useCapacityUi((s) => s.openRows);
+  const open = useMemo<ReadonlySet<string>>(() => new Set(Object.keys(openRows)), [openRows]);
+  const unassignedOpen = useCapacityUi((s) => s.unassignedOpen);
+  const folds = useCapacityUi((s) => s.folds);
   // The third value of the view switch (045): the Members capacity view; By team and By person are the host's `grouping`.
   const [members, setMembers] = useState(saved.members === true);
   // The popover under the header, as the Sprint timeline's and the Release planner's: the settings (view options) or,
@@ -215,15 +221,19 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   // Folds are per view (051/FR-003): By team folds activity groups, By person folds people.
   const foldName = grouping === "person" ? "foldedPeople" : "foldedActivities";
   const foldedKeys = message?.options?.[foldName];
-  const folded = useMemo(() => new Set(foldedKeys ?? []), [foldedKeys]);
+  // The host's folds (kept per view) go into the store, which the board reads.
+  useLayoutEffect(() => capacityUi.getState().setFolds(foldedKeys ?? []), [foldedKeys]);
+  const openMembers = message?.options?.openMembers;
+  useLayoutEffect(() => capacityUi.getState().setPeople(openMembers ?? []), [openMembers]);
+  const folded = useMemo(() => new Set(Object.keys(folds)), [folds]);
   const toggleFold = useCallback(
     (key: string): void => {
-      const next = new Set(folded);
+      const next = new Set(foldedKeys ?? []);
       if (!next.delete(key)) next.add(key);
       // At most 500 keys, the oldest dropped, so the host's validation never rejects it.
       setOption({ name: foldName, value: [...next].slice(-MAX_FOLDED) });
     },
-    [folded, foldName],
+    [foldedKeys, foldName],
   );
   const setOption = (
     option:
@@ -253,7 +263,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             folded,
             onToggleFold: toggleFold,
             unassignedOpen,
-            onToggleUnassigned: () => setUnassignedOpen((o) => !o),
+            onToggleUnassigned: () => capacityUi.getState().toggleUnassigned(),
             onOpenCapacityPage: (team, sprint) => send({ type: "openCapacityPage", team, sprint }),
             membership,
             onJoin,
@@ -417,12 +427,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     setWriting({ id, seen: false });
     send({ type: "estimateWrite", id, value: value ?? null });
   };
-  const toggleRow = (key: string): void =>
-    setOpen((set) => {
-      const next = new Set(set);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
+  const toggleRow = (key: string): void => capacityUi.getState().toggleRow(key);
 
   // The footer (035/FR-017): progress at the left; warnings, quiet notes, errors and unsaved edits at the right.
   const off = !board?.modeLabel;
@@ -601,7 +606,9 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                 `${String(Math.round((meter.planned + (meter.done ?? 0) - meter.capacity) * 10) / 10)}${unitSuffix(board.unit)}`
               }
               onToggleRow={toggleRow}
-              onFoldAll={(mode) => setOpen(mode === "unfold" ? new Set(board.laneKeys) : new Set())}
+              onFoldAll={(mode) =>
+                capacityUi.getState().setRows(mode === "unfold" ? board.laneKeys : [])
+              }
               onOpen={(id) => send({ type: "openItem", id })}
               {...(idle ? { onDragStart: drag.onDragStart } : {})}
               {...(drag.dragging ? { dragging: drag.dragging } : {})}

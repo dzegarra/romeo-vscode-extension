@@ -19,6 +19,7 @@ import {
   CAPACITY_OFF,
 } from "./capacityFixtures.ts";
 import { SHARED_DATA } from "./sharedFixtures.ts";
+import { largeCapacityFixture } from "./largeFixture.ts";
 import type { PlannerHostMessage } from "../plannerProtocol.ts";
 
 // Screens: the real planner page (App) fed the host's messages, at a wide width so the board scrolls.
@@ -240,6 +241,40 @@ export const MembersReadError: Story = {
     ],
     width: 740,
     height: 360,
+    view: "capacity",
+    members: true,
+  },
+};
+
+// The generated large model (056/FR-001, FR-016): 5 teams, 30 people, 5,000 items; 700 px, a panel's minimum.
+const LARGE = largeCapacityFixture();
+const largeScreen = (grouping?: "person"): PlannerHostMessage[] => [
+  { type: "loading", loading: false },
+  grouping
+    ? {
+        ...LARGE.plan,
+        model: { ...LARGE.plan.model, options: { ...LARGE.plan.model.options, grouping } },
+      }
+    : LARGE.plan,
+  LARGE.capacity,
+];
+
+/** The large model, By team. */
+export const LargeByTeam: Story = {
+  args: { messages: largeScreen(), width: 700, height: 760, view: "capacity" },
+};
+
+/** The large model, By person. */
+export const LargeByPerson: Story = {
+  args: { messages: largeScreen("person"), width: 700, height: 760, view: "capacity" },
+};
+
+/** The large model, Members capacity. */
+export const LargeMembers: Story = {
+  args: {
+    messages: [...largeScreen(), { type: "sharedData", ...LARGE.shared }],
+    width: 700,
+    height: 760,
     view: "capacity",
     members: true,
   },

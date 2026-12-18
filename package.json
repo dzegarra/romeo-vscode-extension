@@ -33,6 +33,7 @@
     "watch": "vite build --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "perf:planner": "vitest run --project browser --silent=false src/webview/planner/CapacityPlanner.perf.browser.test.tsx",
     "test:changed": "vitest run --changed --passWithNoTests",
     "test:branch": "vitest run --changed main --passWithNoTests",
     "lint": "oxlint --type-aware --deny-warnings",
