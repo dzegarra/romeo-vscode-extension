@@ -4,17 +4,17 @@ Romeo brings your Azure DevOps Boards work into VS Code: the items assigned to y
 
 ## Main Features
 
-- **Sidebar**: It keeps you up to date with what needs your attention. Someone is asking for your vote on their PRs or they observation received a response? Do you have a Work Item that is ready to be completed or maybe you got a rejection? Did you missed to fill a require field in your Work Item?
+- **Sidebar**: It keeps you up to date with what needs your attention: Someone is asking for your vote on their PRs or there's an observation waiting for your reply? Do you have a Work Item that is ready to be completed or maybe you got a rejection? Did you missed to fill a required field in your Work Item?
 - **Work item details**: Get a summary of the details, dependencies, and history of a single Work Item. All you need to know about it in a single page.
-- **Branches and pull requests**: Create branches and PRs from a work items following the team's rules. See the state the the CI pipelines and be notified when they fail or the PRs needs your attention.
+- **Branches and pull requests**: Assistance for creating branches and PRs linked to Work Item that follow your team's naming conventions. Monitor the state of CI pipelines linked to your PRs.
 - **Worktrees**: Open a branch in its own worktree from any menu, and see which worktrees can be removed.
-- **Sprint timeline**: Your sprint on a days axis, where you can see their progress over time, and the progtess of their Tasks and Pull Rqeuests. Votes received, comments, CI events, all in one chart.
+- **Sprint timeline**: Your sprint on a days axis, where you can see their progress over time, and the progress of their Tasks and Pull Requests. Votes received, comments, CI events, all in one chart.
 - **Whole team views**: Choose the teams or teammates' you want to track too. Including their days off.
 - **Release planner**: A release board across your teams on a days axis that you can use not only to review the release plan, but to update it too. Drag Work Items and Features between sprints to plan them, or between people's lanes to assign them, draw dependency links, and keep Feature and Epic dates on check.
 - **Capacity planner**: Each team's and person's load per sprint against their capacity, by team or by person. Define the capacity of the teams' members per iteration and let the tool to do its job (supports hours, days, and Points on Backlog Items).
 - **Team rules**: This extension comes with several validation rules for Work Items and Pull Requests that you can configure to enforce rules that you may have in your team. Their documentation and examples can be found in [the guides](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/team-rules.md).
-- **Automatic fill of field values**: Tired to manually have to input values in certail fields of your Work Items? That probably can be automate it.
-- **Status bar**: See where you are and critital alerts at all times in the status bar.
+- **Automatic fill of field values**: Tired of manually have to input values on certain fields of your Work Items? That probably can be automated.
+- **Status bar**: See where you are and critical alerts at all times in the status bar.
 
 ## Screenshots
 
