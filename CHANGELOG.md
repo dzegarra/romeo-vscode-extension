@@ -4,6 +4,10 @@ All notable changes to Romeo are listed here. The format follows [Keep a Changel
 
 ## Unreleased
 
+## 0.11.3 (pre-release) - 2026-12-18
+
+- Stop the saved copy from leaking old cache blobs.
+
 ## 0.11.2 (pre-release) - 2026-12-18
 
 ### Fixed
