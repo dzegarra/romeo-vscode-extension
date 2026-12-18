@@ -13,7 +13,9 @@ import { config } from "./settings";
 // pruned at most once a week, after the startup reads, and emptied by "Clear the cache", which also
 // removes the records the windows share (006 FR-017, `alsoClear`).
 
-const PRUNED_KEY = "romeo-azdo.diskCachePrunedAt";
+// "V2": installs that saved the copy with a plain put hold gigabytes of its old versions; a new
+// key makes them prune once, a minute after the next start.
+const PRUNED_KEY = "romeo-azdo.diskCachePrunedAtV2";
 const PRUNE_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
 const PRUNE_DELAY_MS = 60 * 1000;
 

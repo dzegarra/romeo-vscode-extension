@@ -15,7 +15,11 @@ export interface Watermarks {
   linksAsOf?: string;
 }
 
-export type SavedStore = DiskStore & { remove?(key: string): Promise<void> };
+export type SavedStore = DiskStore & {
+  remove?(key: string): Promise<void>;
+  /** A put that also deletes the key's previous content (CacacheStore): each save is a new blob. */
+  replace?: DiskStore["put"];
+};
 
 export interface SavedCopyDeps {
   store: () => SavedStore | undefined;
@@ -198,6 +202,7 @@ export class SavedCopyStore {
     const onDisk = isUsable(entry?.data, { org, project, now: this.now() })
       ? (entry!.data as SavedCopy)
       : undefined;
-    await store.put(key, mergeCopies(onDisk, mine), { savedAt: mine.savedAt });
+    const write = store.replace?.bind(store) ?? store.put.bind(store);
+    await write(key, mergeCopies(onDisk, mine), { savedAt: mine.savedAt });
   }
 }

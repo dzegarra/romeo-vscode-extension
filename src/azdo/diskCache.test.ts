@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -133,6 +133,26 @@ describe("cacache store", () => {
     expect((await store.info()).entries).toBe(1);
     await store.clear();
     expect((await store.info()).entries).toBe(0);
+  });
+
+  it("replace keeps one blob per key; put keeps every old one until prune", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "ado-cache-"));
+    const blobs = () =>
+      readdirSync(join(dir, "content-v2"), { recursive: true, withFileTypes: true }).filter((d) =>
+        d.isFile(),
+      ).length;
+    try {
+      const store = new CacacheStore(dir);
+      for (let i = 0; i < 3; i++) await store.replace("v1:copy", { savedAt: i }, {});
+      expect(blobs()).toBe(1);
+      expect((await store.get("v1:copy"))?.data).toEqual({ savedAt: 2 });
+      for (let i = 0; i < 3; i++) await store.put("v1:other", { other: i }, {});
+      expect(blobs()).toBe(4);
+      await store.prune();
+      expect(blobs()).toBe(2);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("prunes older formats first, then the oldest above the limit; bounds the size setting", () => {

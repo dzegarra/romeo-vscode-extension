@@ -70,6 +70,19 @@ export class CacacheStore implements DiskStore {
     await cacache.put(this.folder, key, JSON.stringify(data), { metadata });
   }
 
+  /**
+   * `put`, then deletes the content the key held before. cacache keeps content by hash and frees
+   * it only at `verify` (weekly prune), so a large entry written again and again (the saved copy,
+   * about once a minute) would leave every old version on disk. Only for content no other key
+   * shares: a read of another key holding it would become a miss.
+   */
+  async replace(key: string, data: unknown, metadata: DiskMetadata): Promise<void> {
+    const before = await cacache.get.info(this.folder, key).catch(() => null);
+    const integrity = await cacache.put(this.folder, key, JSON.stringify(data), { metadata });
+    if (before?.integrity && before.integrity !== integrity)
+      await cacache.rm.content(this.folder, before.integrity).catch(() => undefined);
+  }
+
   private async list(): Promise<StoredEntry[]> {
     const listed = await cacache.ls(this.folder);
     return Object.values(listed).map((e) => ({ key: e.key, size: e.size, time: e.time }));
