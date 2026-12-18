@@ -1,0 +1,109 @@
+# Tasks: Capacity planner performance
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md) (D1–D10). Paths are from the repo root. No new UI, so no `[UI:…]` tasks and no canvas round (FR-016). Tests are part of the stories: the measuring test (FR-003) carries the render limits.
+
+## Phase 1: Setup
+
+- [ ] T001 Add `RenderCount` ids for the board kinds of FR-002 (`Cap.Cell`, `Cap.Group`, `Cap.Lane`, `Cap.Card`, `Cap.Person`, `Cap.Section`, `Cap.Bar`, `Cap.Meter`, `Cap.Avatar`) around those parts in `src/webview/components/PeopleBoard/PeopleBoard.tsx`, `src/webview/components/SharedCapacity/SharedCapacity.tsx` and `src/webview/components/Avatar/`; no behaviour change (plan D1).
+
+---
+
+## Phase 2: Foundational
+
+**Purpose**: the page UI store that stories 2 and 3 both read.
+
+- [ ] T002 Create `src/webview/planner/capacityUiStore.ts` per plan Data/D2: Zustand store with `folds`, `openPeople`, `openRows`, `pending`, `marks`, actions (`toggleFold`, `setFolds` for fold all, `setPending`, `clearPending`, `setMark`…), and a `useCapacityUi` hook. Move the matching `useState` out of `CapacityPlanner.tsx` and `useSharedCapacity.ts` (`hours`, `marks`, `busyKeys` stay readable by the same names); keep how folds and open people are remembered (051/FR-003, FR-019). Unit test the actions in Node. **Depends on T001 only for the counts, not the code.**
+
+**Checkpoint**: the planner behaves as before, reading folds, open people and marks from the store.
+
+---
+
+## Phase 3: User Story 1 - A baseline on a large project (P1) 🎯 MVP
+
+**Goal**: repeatable numbers per view and action (FR-001–FR-004).
+
+**Independent Test**: `npm run perf:planner` twice gives the same render counts.
+
+- [ ] T003 [US1] Write `src/webview/planner/largeFixture.ts` (`largeCapacityFixture(seed)`, plan Data): seeded, 5 teams, 30 people (some in two teams), 5,000 items, sprints, activities, capacities, days off, remaining work, in the shapes of the host's planner messages (FR-001). Node test: same seed gives equal output; sizes match.
+- [ ] T004 [US1] Add large-fixture stories for By team, By person and Members capacity in `src/webview/planner/Screens.stories.tsx` (FR-016, story 1 scenario 2).
+- [ ] T005 [US1] Write `src/webview/planner/CapacityPlanner.perf.browser.test.tsx` (plan D1): per view, time and render counts per kind for open, fold and unfold one group, fold all, switch view, 10 wheel steps on one bar, leave the bar; prints a table; times a fold or unfold until its Motion animation ends, not when the DOM attributes flip (they flip at the start): wait for the animated wrapper (`PeopleBoard.tsx` lanes, `SharedCapacity.tsx` person rows) to keep the same height for two frames, and report both the first-frame time and the settled time; asserts the render limits of FR-005–FR-008 (these fail until stories 2–4, so mark them `test.fails`/skipped with a link to T009, T012, T016 and unmark there). Add the `perf:planner` script to `package.json` running only this test. Also record the Release planner's render counts (FR-014, D8).
+- [ ] T006 [US1] Run `npm run perf:planner` on the owner's machine, paste the table in spec.md "Baseline". **Owner gate**: the owner sets SC-001–SC-003 from it before T007 starts.
+
+**Checkpoint**: baseline written, targets set.
+
+---
+
+## Phase 4: User Story 2 - A wheel step redraws one bar (P1)
+
+**Goal**: a gesture step redraws that bar only (FR-005, FR-006).
+
+**Independent Test**: 10 wheel steps render `Cap.Bar` 10 times and no other kind; leaving the bar renders only that person's dependents.
+
+- [ ] T007 [US2] In `src/webview/components/SharedCapacity/SharedCapacity.tsx`, make `SprintBarView` `memo`'d and read its own `pending[barKey]` from `useCapacityUi`; wheel, drag and key steps (045/FR-006–FR-009) call `setPending` only; meters, totals and builders read written hours only (plan D3). Remove the `heldHours` ref.
+- [ ] T008 [US2] In `src/webview/planner/useSharedCapacity.ts`, make the write on leave (051/FR-010) take the value from `pending`, clear it, and keep the marks of 051/FR-012 in the store; a written result redraws only the person's bars, meters and totals (FR-006). Edge cases: write in flight while a new step lands; resync during a gesture keeps the pending edit shown.
+- [ ] T009 [US2] Switch on the render limits for 10 wheel steps and for leaving the bar in T005's test; run `npm run test:changed`.
+
+**Checkpoint**: story 2 acceptance scenarios 1–3 pass.
+
+---
+
+## Phase 5: User Story 3 - Folding redraws only what it shows (P1)
+
+**Goal**: fold or unfold redraws one header and mounts or unmounts its rows (FR-007).
+
+**Independent Test**: fold one activity on the large fixture: only its header renders; other groups, lanes and bars render zero times.
+
+- [ ] T010 [US3] In `src/webview/components/PeopleBoard/PeopleBoard.tsx`, `memo` `TeamBand`, group, lane and card; each group reads `folds[key]` itself; handlers become stable (one per board taking the key, or store actions). By person: the person row reads its own fold (051/FR-002). Keep rows windowed (037/FR-006).
+- [ ] T011 [US3] In `src/webview/components/SharedCapacity/SharedCapacity.tsx`, `memo` the person section, `DayColumn` and `OffBandView`; each section reads `openPeople[key]` itself (051/FR-019). Fold all and view switch: one `setFolds` and `startTransition` (plan D6).
+- [ ] T012 [US3] Switch on the fold, unfold, fold-all and switch-view limits in T005's test; run `npm run test:changed`.
+
+**Checkpoint**: story 3 acceptance scenarios 1–4 pass. Stories 2 and 3 touch the same two components: do them in one chat.
+
+---
+
+## Phase 6: User Story 4 - Components read their own data (P2)
+
+**Goal**: person pieces and item slices read by key; photos in Members capacity (FR-008, FR-010, FR-011, FR-017–FR-019).
+
+**Independent Test**: deliver one person's photo: only that person's avatars render; one item's remaining work changes: only its bars, cards and meters render.
+
+- [ ] T013 [US4] In `src/webview/planner/CapacityPlanner.tsx`, stop selecting the whole model (`page.usePage((m) => m)`, line 76): select slices; split the builders of `capacityBoard.ts` and `sharedBoard.ts` per team and per person with a `WeakMap` memo on the input slice (plan D5, constitution VI); Node tests for the split builders (same output as before; unchanged group keeps its object).
+- [ ] T014 [US4] Add `PersonAvatar({ person, size })` (and the person card by the same pattern) in `src/webview/components/Avatar/`: reads the person by key and the photo with `usePhoto`; `Avatar` stays presentational (D4). Use it in `SharedCapacity.tsx` (FR-011; fixes the call near line 1237) and in `PeopleBoard.tsx`. Story: photo and no-photo states in both themes at 700 px.
+- [ ] T015 [US4] Extract `createWantList(kind, post)` from `src/webview/avatars.tsx` into `src/webview/wants.ts` (D9b): reference counted, one flush per microtask, chunks, never re-ask a held or posted key. Move avatars onto it; unit test it. Behaviour of avatars unchanged.
+- [ ] T016 [US4] In `src/store/data/reader.ts`, give `Reader.want` a collect window (one macrotask, ~5 ms) that merges pending asks per shape into batches of 200, then resolves each caller (D9c, FR-019, 006/FR-003); Node test: 50 asks of one id each cost one request. Then switch on the photo-arrives and item-changes limits in T005's test.
+
+**Checkpoint**: story 4 scenarios 1–3 pass; request log shows batches (plan Checks 5).
+
+---
+
+## Phase 7: User Story 5 - Opening within its target (P3, only if the baseline misses SC-003)
+
+- [ ] T017 [US5] Compare the baseline's open and switch times with SC-003. If met, tick this task with "met, no change". If not, measure host build, message size and first draw separately and fix the slowest part (D7, FR-012; 037/FR-004 if the message is the cause); re-run `npm run perf:planner`.
+
+---
+
+## Phase 8: Polish
+
+- [ ] T018 Write `docs/data-flow.md` per FR-020 and D10, from the code as built, with one Mermaid diagram; link it from `CONTRIBUTING.md` and `docs/architecture.md`, whose "Data flow" and "Page side" sections keep their reference lists and point to it.
+- [ ] T019 Edit earlier specs in place where this one changes them (specs-current-only): 037, 051 and 016 requirements that no longer hold; no "replaced by" notes. Check the Release planner's render counts against T005's record (FR-014). Run the Checks of plan.md and `npm run check`; ask the owner to confirm SC-004.
+
+---
+
+## Dependencies & Execution Order
+
+- T001 → T002 → stories. T003 → T004, T005 → T006 (owner gate) → T007 onward.
+- US2 and US3 depend on T002 and share files; US4 depends on T002 and on the board split not clashing with US3's memo (do after US3). T015–T016 are independent of T013–T014 and can go to a parallel sub-agent.
+- T017 needs T006's numbers. T018–T019 come last.
+
+## Implementation Strategy
+
+MVP is US1: the baseline, because every later claim is judged against it. Then US2 and US3 (the owner's two complaints), US4, US5 only if needed.
+
+## Implement chats
+
+1. **Chat A: T001–T006** (setup, store, US1). Ends with the owner setting SC-001–SC-003. T002 can move to chat B if this one gets heavy.
+2. **Chat B: T007–T012** (US2 + US3): same two components and the same store, so one chat.
+3. **Chat C: T013–T016** (US4). If heavy, move T015–T016 (wants list, host gathering) out to their own chat; they touch other files.
+4. **Chat D: T017–T019** (US5 if needed, docs, spec edits, final check).
+
+Each chat delegates its tasks to Sonnet sub-agents and commits at its end with the tasks ticked.
