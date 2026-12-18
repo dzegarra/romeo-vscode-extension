@@ -4,9 +4,26 @@ All notable changes to Romeo are listed here. The format follows [Keep a Changel
 
 ## Unreleased
 
+## 0.11.0 (pre-release) - 2026-12-18
+
 ### Added
 
 - **Romeo: Convert team capacity between hours and days**: converts each person's capacity per day on every activity, and the Remaining Work of the Tasks, in the picked teams' current and future sprints, then switches the project's time unit. One confirm, with a details list; Undo from the planner's Changes.
+- Pull request review events: on your PRs, new reviewer comments, a changed count of open comments, and "waiting for the reviewers"; on PRs you review, new commits, replies and resolved threads. Shown on cards, in the status bar and as notifications.
+- Snooze the alerts and warnings that team rules raise on work items and pull requests, for a few hours or days.
+- Glossary panel for rules: work item types with their states, state categories and fields, and the teams, each with copy buttons for what a setting accepts.
+- `romeo-azdo.rules.alertOwner`: who a rule alert is addressed to.
+- Capacity planner: Activity and people rows fold (remembered), teams in the first column By team, and the view opens scrolled to today.
+
+### Changed
+
+- Right-click menus of work items and pull requests are shorter: frequent actions on top, the rest in native submenus.
+- Pull requests waiting on their reviewers are no longer counted as "to unblock".
+
+### Fixed
+
+- Cards duplicated or listed in the sidebar for tasks planned on other sprints.
+- Several Capacity planner fixes: adding a person to a team sprint, days off calendar and copying past days off, and rounding after a unit conversion.
 
 ## 0.9.0 (pre-release) - 2026-12-13
 
