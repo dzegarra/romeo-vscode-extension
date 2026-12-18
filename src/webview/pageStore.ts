@@ -2,7 +2,7 @@
 // last model. A whole model goes through `replaceEqualDeep`, so the parts that did not change keep
 // their objects and a component that selects one part does not redraw for the rest.
 
-import { createElement, Profiler, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { produce } from "immer";
 // The light entry: no text diffs (diff-match-patch), a patch of ours never needs them.
 import { patch as applyDelta, type Delta } from "jsondiffpatch";
@@ -55,18 +55,13 @@ export function takeRenderCounts(): Record<string, number> {
   return taken;
 }
 
-/** Wraps a component to count its renders under `id` (a name, never content); free when not measuring. */
+/**
+ * Counts a render of the component that holds it under `id` (a name, never content); free when not measuring. It counts
+ * its own renders (its parent drew it again), not a Profiler's commits: a bar drawn inside a lane does not count the lane.
+ */
 export function RenderCount({ id, children }: { id: string; children?: ReactNode }): ReactNode {
-  return createElement(
-    Profiler,
-    {
-      id,
-      onRender: (name: string) => {
-        if (measuring) counts[name] = (counts[name] ?? 0) + 1;
-      },
-    },
-    children,
-  );
+  if (measuring) counts[id] = (counts[id] ?? 0) + 1;
+  return children;
 }
 
 export interface PageState<M> {

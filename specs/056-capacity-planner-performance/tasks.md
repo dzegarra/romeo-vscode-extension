@@ -39,9 +39,9 @@
 
 **Independent Test**: 10 wheel steps render `Cap.Bar` 10 times and no other kind; leaving the bar renders only that person's dependents.
 
-- [ ] T007 [US2] In `src/webview/components/SharedCapacity/SharedCapacity.tsx`, make `SprintBarView` `memo`'d and read its own `pending[barKey]` from `useCapacityUi`; wheel, drag and key steps (045/FR-006–FR-009) call `setPending` only; meters, totals and builders read written hours only (plan D3). Remove the `heldHours` ref.
-- [ ] T008 [US2] In `src/webview/planner/useSharedCapacity.ts`, make the write on leave (051/FR-010) take the value from `pending`, clear it, and keep the marks of 051/FR-012 in the store; a written result redraws only the person's bars, meters and totals (FR-006). Edge cases: write in flight while a new step lands; resync during a gesture keeps the pending edit shown.
-- [ ] T009 [US2] Switch on the render limits for 10 wheel steps and for leaving the bar in T005's test; run `npm run test:changed`.
+- [x] T007 [US2] In `src/webview/components/SharedCapacity/SharedCapacity.tsx`, make `SprintBarView` `memo`'d and read its own `pending[barKey]` from `useCapacityUi`; wheel, drag and key steps (045/FR-006–FR-009) call `setPending` only; meters, totals and builders read written hours only (plan D3). Remove the `heldHours` ref.
+- [x] T008 [US2] In `src/webview/planner/useSharedCapacity.ts`, make the write on leave (051/FR-010) take the value from `pending`, clear it, and keep the marks of 051/FR-012 in the store; a written result redraws only the person's bars, meters and totals (FR-006). Edge cases: write in flight while a new step lands; resync during a gesture keeps the pending edit shown.
+- [x] T009 [US2] Switch on the render limits for 10 wheel steps and for leaving the bar in T005's test; run `npm run test:changed`. FR-006 (leave bar) stays `test.fails` until T013: the model rebuilds every person.
 
 **Checkpoint**: story 2 acceptance scenarios 1–3 pass.
 
@@ -53,9 +53,9 @@
 
 **Independent Test**: fold one activity on the large fixture: only its header renders; other groups, lanes and bars render zero times.
 
-- [ ] T010 [US3] In `src/webview/components/PeopleBoard/PeopleBoard.tsx`, `memo` `TeamBand`, group, lane and card; each group reads `folds[key]` itself; handlers become stable (one per board taking the key, or store actions). By person: the person row reads its own fold (051/FR-002). Keep rows windowed (037/FR-006).
-- [ ] T011 [US3] In `src/webview/components/SharedCapacity/SharedCapacity.tsx`, `memo` the person section, `DayColumn` and `OffBandView`; each section reads `openPeople[key]` itself (051/FR-019). Fold all and view switch: one `setFolds` and `startTransition` (plan D6).
-- [ ] T012 [US3] Switch on the fold, unfold, fold-all and switch-view limits in T005's test; run `npm run test:changed`.
+- [x] T010 [US3] In `src/webview/components/PeopleBoard/PeopleBoard.tsx`, `memo` `TeamBand`, group, lane and card; each group reads `folds[key]` itself; handlers become stable (one per board taking the key, or store actions). By person: the person row reads its own fold (051/FR-002). Keep rows windowed (037/FR-006).
+- [x] T011 [US3] In `src/webview/components/SharedCapacity/SharedCapacity.tsx`, `memo` the person section, `DayColumn` and `OffBandView`; each section reads `openPeople[key]` itself (051/FR-019). Fold all and view switch: one `setFolds` and `startTransition` (plan D6).
+- [x] T012 [US3] Switch on the fold, unfold, fold-all and switch-view limits in T005's test; run `npm run test:changed`. Fold all and switch view stay `test.fails` until T013 (every lane model rebuilds).
 
 **Checkpoint**: story 3 acceptance scenarios 1–4 pass. Stories 2 and 3 touch the same two components: do them in one chat.
 
@@ -67,7 +67,7 @@
 
 **Independent Test**: deliver one person's photo: only that person's avatars render; one item's remaining work changes: only its bars, cards and meters render.
 
-- [ ] T013 [US4] In `src/webview/planner/CapacityPlanner.tsx`, stop selecting the whole model (`page.usePage((m) => m)`, line 76): select slices; split the builders of `capacityBoard.ts` and `sharedBoard.ts` per team and per person with a `WeakMap` memo on the input slice (plan D5, constitution VI); Node tests for the split builders (same output as before; unchanged group keeps its object).
+- [ ] T013 [US4] In `src/webview/planner/CapacityPlanner.tsx`, stop selecting the whole model (`page.usePage((m) => m)`, line 76): select slices; split the builders of `capacityBoard.ts` and `sharedBoard.ts` per team and per person with a `WeakMap` memo on the input slice (plan D5, constitution VI); Node tests for the split builders (same output as before; unchanged group keeps its object). Then switch on FR-006 (leave bar) and FR-007 fold all and switch view in T005's test.
 - [ ] T014 [US4] Add `PersonAvatar({ person, size })` (and the person card by the same pattern) in `src/webview/components/Avatar/`: reads the person by key and the photo with `usePhoto`; `Avatar` stays presentational (D4). Use it in `SharedCapacity.tsx` (FR-011; fixes the call near line 1237) and in `PeopleBoard.tsx`. Story: photo and no-photo states in both themes at 700 px.
 - [ ] T015 [US4] Extract `createWantList(kind, post)` from `src/webview/avatars.tsx` into `src/webview/wants.ts` (D9b): reference counted, one flush per microtask, chunks, never re-ask a held or posted key. Move avatars onto it; unit test it. Behaviour of avatars unchanged.
 - [ ] T016 [US4] In `src/store/data/reader.ts`, give `Reader.want` a collect window (one macrotask, ~5 ms) that merges pending asks per shape into batches of 200, then resolves each caller (D9c, FR-019, 006/FR-003); Node test: 50 asks of one id each cost one request. Then switch on the photo-arrives and item-changes limits in T005's test.

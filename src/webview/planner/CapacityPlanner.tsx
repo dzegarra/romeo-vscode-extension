@@ -1,5 +1,14 @@
-import { unitSuffix } from "../components/LoadMeter/LoadMeter.tsx";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { unitSuffix, type LoadMeterModel } from "../components/LoadMeter/LoadMeter.tsx";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  startTransition,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { flushSync } from "react-dom";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
 import { LABEL_W, PERSON_LABEL_W, TEAM_COL_W } from "../../core/planner/geometry.ts";
@@ -139,7 +148,11 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     locked: write.locked,
   });
   const onShared = shared.onHost;
-  const { membership, join: onJoin } = shared;
+  const { membership } = shared;
+  // The hook makes a new `join` at every draw: the board's model must not follow it (056/D2).
+  const joinRef = useRef(shared.join);
+  joinRef.current = shared.join;
+  const onJoin = useCallback<typeof shared.join>((edit, hours) => joinRef.current(edit, hours), []);
   useHostMessages(
     useCallback(
       (data: unknown) => {
@@ -215,8 +228,11 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
 
   const grouping = message?.options?.grouping ?? "team";
   const setGrouping = (value: "team" | "person" | "members"): void => {
-    setMembers(value === "members");
-    if (value !== "members") setOption({ name: "grouping", value });
+    // One step (056/D6): the board of the other view draws once, without holding the click.
+    startTransition(() => {
+      setMembers(value === "members");
+      if (value !== "members") setOption({ name: "grouping", value });
+    });
   };
   // Folds are per view (051/FR-003): By team folds activity groups, By person folds people.
   const foldName = grouping === "person" ? "foldedPeople" : "foldedActivities";
@@ -225,15 +241,16 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   useLayoutEffect(() => capacityUi.getState().setFolds(foldedKeys ?? []), [foldedKeys]);
   const openMembers = message?.options?.openMembers;
   useLayoutEffect(() => capacityUi.getState().setPeople(openMembers ?? []), [openMembers]);
-  const folded = useMemo(() => new Set(Object.keys(folds)), [folds]);
+  // One handler for every group (056/D2): it reads the folds from the store, so the board's props stay the same
+  // between folds.
   const toggleFold = useCallback(
     (key: string): void => {
-      const next = new Set(foldedKeys ?? []);
+      const next = new Set(Object.keys(capacityUi.getState().folds));
       if (!next.delete(key)) next.add(key);
       // At most 500 keys, the oldest dropped, so the host's validation never rejects it.
-      setOption({ name: foldName, value: [...next].slice(-MAX_FOLDED) });
+      setOptionRef.current({ name: foldName, value: [...next].slice(-MAX_FOLDED) });
     },
-    [foldedKeys, foldName],
+    [foldName],
   );
   const setOption = (
     option:
@@ -246,6 +263,9 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
       m && m.options ? { ...m, options: { ...m.options, [option.name]: option.value } } : m,
     );
   };
+
+  const setOptionRef = useRef(setOption);
+  setOptionRef.current = setOption;
 
   const plan = message?.plan;
   const [overlapFolded, toggleOverlap, unfoldOverlap] = useOverlapFold(
@@ -260,8 +280,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             grouping,
             today,
             open,
-            folded,
-            onToggleFold: toggleFold,
             unassignedOpen,
             onToggleUnassigned: () => capacityUi.getState().toggleUnassigned(),
             onOpenCapacityPage: (team, sprint) => send({ type: "openCapacityPage", team, sprint }),
@@ -269,7 +287,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             onJoin,
           })
         : undefined,
-    [plan, capacity, grouping, today, open, folded, toggleFold, unassignedOpen, membership, onJoin],
+    [plan, capacity, grouping, today, open, unassignedOpen, membership, onJoin],
   );
   // Scroll (051/FR-007, FR-008): the first time each view is shown it opens on today; afterwards on its saved position.
   const view = members ? "members" : "board";
@@ -427,7 +445,39 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     setWriting({ id, seen: false });
     send({ type: "estimateWrite", id, value: value ?? null });
   };
-  const toggleRow = (key: string): void => capacityUi.getState().toggleRow(key);
+  // The props of the board's rows and cards stay the same between draws, so a fold or a window change leaves them (056/D2).
+  const unit = board?.unit;
+  const overText = useCallback(
+    (meter: LoadMeterModel): string =>
+      `${String(Math.round((meter.planned + (meter.done ?? 0) - meter.capacity) * 10) / 10)}${unitSuffix(unit ?? "d")}`,
+    [unit],
+  );
+  const laneKeys = board?.laneKeys;
+  const foldAllRows = useCallback(
+    (mode: "unfold" | "fold"): void =>
+      capacityUi.getState().setRows(mode === "unfold" ? (laneKeys ?? []) : []),
+    [laneKeys],
+  );
+  const openItem = useCallback((id: number): void => send({ type: "openItem", id }), []);
+  const drawEstimate = (id: number): ReactNode =>
+    editing === id ? (
+      <EstimateCard
+        value={estimateOf(id)}
+        label={estimateLabel}
+        writing={writing?.id === id}
+        onWrite={(value) => writeEstimate(id, value)}
+        onCancel={() => setEditing(undefined)}
+      />
+    ) : undefined;
+  const drawEstimateRef = useRef(drawEstimate);
+  drawEstimateRef.current = drawEstimate;
+  // Changes only with the editor's state, so the cards stay as they are while it is closed.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const renderEstimate = useCallback(
+    (id: number) => drawEstimateRef.current(id),
+    [editing, writing],
+  );
+  const toggleRow = useCallback((key: string): void => capacityUi.getState().toggleRow(key), []);
 
   // The footer (035/FR-017): progress at the left; warnings, quiet notes, errors and unsaved edits at the right.
   const off = !board?.modeLabel;
@@ -592,6 +642,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               axisLabel={board.axisLabel}
               groups={board.groups}
               teamColumn={board.teamColumn}
+              folds={folds}
+              onToggleFold={toggleFold}
               {...(board.teamColumn
                 ? {}
                 : {
@@ -602,30 +654,16 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               scroller={scroller}
               {...(board.note ? { note: board.note } : {})}
               loading={loading && !plan}
-              overText={(meter) =>
-                `${String(Math.round((meter.planned + (meter.done ?? 0) - meter.capacity) * 10) / 10)}${unitSuffix(board.unit)}`
-              }
+              overText={overText}
               onToggleRow={toggleRow}
-              onFoldAll={(mode) =>
-                capacityUi.getState().setRows(mode === "unfold" ? board.laneKeys : [])
-              }
-              onOpen={(id) => send({ type: "openItem", id })}
+              onFoldAll={foldAllRows}
+              onOpen={openItem}
               {...(idle ? { onDragStart: drag.onDragStart } : {})}
               {...(drag.dragging ? { dragging: drag.dragging } : {})}
               pending={pending}
               moved={moved > 0}
-              {...(editingPlan && pbiMode ? { onEstimate: (id: number) => setEditing(id) } : {})}
-              renderEstimate={(id) =>
-                editing === id ? (
-                  <EstimateCard
-                    value={estimateOf(id)}
-                    label={estimateLabel}
-                    writing={writing?.id === id}
-                    onWrite={(value) => writeEstimate(id, value)}
-                    onCancel={() => setEditing(undefined)}
-                  />
-                ) : undefined
-              }
+              {...(editingPlan && pbiMode ? { onEstimate: setEditing } : {})}
+              renderEstimate={renderEstimate}
             />
           ) : error ? (
             <div className="pl-state">

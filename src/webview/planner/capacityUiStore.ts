@@ -17,8 +17,10 @@ export interface CapacityUi {
   openRows: Keys;
   /** The Unassigned group shown with its items. */
   unassignedOpen: boolean;
-  /** The hours typed on the bars, held until the pointer or focus leaves the bar (051/FR-006). */
+  /** The hours of a gesture on a bar (wheel, drag, key), until the pointer or focus leaves it (051/FR-006): only that bar reads them (056/D3). */
   pending: SharedEdits["hours"];
+  /** The hours handed to the write (left the bar), until Azure DevOps holds them: the board's meters, totals and builders read these. */
+  held: SharedEdits["hours"];
   /** The write marks of bars and days off (051/FR-012). */
   marks: Readonly<Record<string, BarWrite>>;
   /** The write keys in flight. */
@@ -33,6 +35,7 @@ export interface CapacityUi {
   setRows: (keys: Iterable<string>) => void;
   toggleUnassigned: () => void;
   setPending: (next: SharedEdits["hours"]) => void;
+  setHeld: (next: SharedEdits["hours"]) => void;
   clearPending: () => void;
   setMark: (key: string, mark: BarWrite) => void;
   /** Adds or replaces several marks at once. */
@@ -64,6 +67,7 @@ export function createCapacityUi(): StoreApi<CapacityUi> {
     openRows: {},
     unassignedOpen: false,
     pending: {},
+    held: {},
     marks: {},
     busyKeys: new Set(),
 
@@ -75,6 +79,7 @@ export function createCapacityUi(): StoreApi<CapacityUi> {
     setRows: (keys) => set({ openRows: keysOf(keys) }),
     toggleUnassigned: () => set((s) => ({ unassignedOpen: !s.unassignedOpen })),
     setPending: (next) => set({ pending: next }),
+    setHeld: (next) => set({ held: next }),
     clearPending: () => set({ pending: {} }),
     setMark: (key, mark) => set((s) => ({ marks: { ...s.marks, [key]: mark } })),
     addMarks: (marks) => set((s) => ({ marks: { ...s.marks, ...marks } })),
@@ -91,7 +96,13 @@ export function createCapacityUi(): StoreApi<CapacityUi> {
         return { marks: rest };
       }),
     clearMarks: () => set({ marks: {} }),
-    setBusy: (keys) => set({ busyKeys: keys }),
+    // The same keys again is no change: a wheel step must not redraw the page.
+    setBusy: (keys) =>
+      set((s) =>
+        s.busyKeys.size === keys.size && [...keys].every((k) => s.busyKeys.has(k))
+          ? s
+          : { busyKeys: keys },
+      ),
     reset: (rows = []) =>
       set({
         folds: {},
@@ -99,6 +110,7 @@ export function createCapacityUi(): StoreApi<CapacityUi> {
         openRows: keysOf(rows),
         unassignedOpen: false,
         pending: {},
+        held: {},
         marks: {},
         busyKeys: new Set(),
       }),

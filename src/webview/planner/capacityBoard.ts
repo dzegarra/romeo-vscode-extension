@@ -100,12 +100,6 @@ export interface CapacityBoardInput {
   today: Day;
   /** The lanes shown whole (all their cards). */
   open: ReadonlySet<string>;
-  /**
-   * The folded groups of the current view (051/FR-001–FR-003): By team, activity groups by key `team|activity`;
-   * By person, people by person key. Keys of no group are ignored.
-   */
-  folded?: ReadonlySet<string>;
-  onToggleFold?: (key: string) => void;
   /** The Unassigned section of By person is open though it has many items. */
   unassignedOpen: boolean;
   onToggleUnassigned?: () => void;
@@ -735,7 +729,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     groups: PeopleGroupModel[],
     counts: { unassigned: number; withoutActivity: number },
   ): CapacityBoardModel => {
-    const empty = groups.every((g) => g.lanes.length === 0 && !g.action && !g.folded);
+    const empty = groups.every((g) => g.lanes.length === 0 && !g.action && g.fold == null);
     return {
       axisRows,
       axisDates,
@@ -925,10 +919,10 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       groups.push(header);
       for (const g of section.groups) {
         const key = `${section.team}|${g.activity ?? ""}`;
-        // A group with no lanes has nothing to fold; a folded one builds no lane at all (051/FR-001).
+        // A group with no lanes has nothing to fold. The lanes are built whatever the folds: the board hides a folded
+        // group's (056/D2), so a fold never rebuilds the model (051/FR-001).
         const foldable = g.lanes.length > 0;
-        const folded = foldable && (input.folded?.has(key) ?? false);
-        const lanes = (folded ? [] : g.lanes).map((lane): PeopleLaneModel => {
+        const lanes = g.lanes.map((lane): PeopleLaneModel => {
           if (lane.kind === "person") return personLane(lane, false);
           laneKeys.push(lane.key);
           const poolActivity = mode === "pbiEstimates" ? lane.activity : undefined;
@@ -1018,8 +1012,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           .reduce((n, l) => n + l.cells.reduce((m, c) => m + c.cardIds.length, 0), 0);
         groups.push({
           key,
-          folded,
-          ...(foldable ? { onToggle: () => input.onToggleFold?.(key) } : {}),
+          fold: foldable ? key : null,
           name: g.activity ?? "No activity",
           sub: [
             ...(members > 0 ? [`${String(members)} ${members === 1 ? "person" : "people"}`] : []),
@@ -1061,7 +1054,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         for (const activity of missing)
           groups.push({
             key: `${section.team}|${activity}`,
-            folded: false,
+            fold: null,
             name: activity,
             sub: `no one has ${units.time.long}`,
             meters: activityBars(section.team, own, activity),
@@ -1120,18 +1113,16 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         })
       : [];
     const foldable = section.lanes.length > 0;
-    const folded = foldable && (input.folded?.has(section.person) ?? false);
     return {
       key: `person|${section.person}`,
       section: true,
-      folded,
-      ...(foldable ? { onToggle: () => input.onToggleFold?.(section.person) } : {}),
+      fold: foldable ? section.person : null,
       name: section.name,
       sub: `${String(section.lanes.length)} ${section.lanes.length === 1 ? "team" : "teams"}`,
       lead: createElement(Avatar, { name: section.name, size: "sm", card: false }),
       ...(meters.length ? { meters } : {}),
-      // A folded person keeps the thick meters; no lane is built, so no drop target (051/FR-002).
-      lanes: folded ? [] : section.lanes.map((lane) => personLane(lane, true)),
+      // A folded person keeps the thick meters; the board shows no lane of it (051/FR-002).
+      lanes: section.lanes.map((lane) => personLane(lane, true)),
     };
   });
   const un = layout.unassigned;

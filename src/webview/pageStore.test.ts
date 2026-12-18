@@ -82,10 +82,7 @@ describe("render counts", () => {
   it("counts renders by id and posts them every 10 s while measuring", () => {
     vi.useFakeTimers();
     const { page, post } = setup();
-    const onRender = (id: string) => {
-      const el = RenderCount({ id }) as { props: { onRender: (id: string) => void } };
-      el.props.onRender(id);
-    };
+    const onRender = (id: string) => void RenderCount({ id });
     onRender("Card"); // not measuring: not counted
     page.receive({ type: "measure", on: true });
     onRender("Card");

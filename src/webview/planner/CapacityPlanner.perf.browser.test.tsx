@@ -15,9 +15,9 @@ import { App } from "./App.tsx";
 // 056 FR-003 / plan D1: time and render counts per component kind (Cap.*) of the Capacity planner on the large
 // fixture, per view: open, fold and unfold one group, fold all, switch view, 10 wheel steps on one bar, leave the
 // bar. Timings are printed (compared with SC-001–SC-003 by hand: `npm run perf:planner`); the render counts are
-// asserted. The limits of FR-005–FR-008 are `test.fails` until the fixes land: when one starts to pass, the test
-// says so and its `.fails` goes (T009 wheel and leave, T012 fold, fold all and view switch, T016 photo and item
-// change). Also records the Release planner's counts (FR-014, D8).
+// asserted. The limits of FR-005 (wheel) and FR-007 (fold, unfold) are asserted; those of FR-006 (leave), FR-007's fold
+// all and view switch, and FR-008 stay `test.fails` until the fixes land (T013 per-person and per-team model slices,
+// T016 photo and item change): when one starts to pass, the test says so and its `.fails` goes. Also records the Release planner's counts (FR-014, D8).
 
 const KINDS = [
   "Cap.Group",
@@ -51,6 +51,8 @@ interface Result {
   na?: string;
   /** DOM elements that carry rows, before and after (to bound an unfold). */
   mounted?: [number, number];
+  /** The lanes drawn after the step that were not before (a fold moves the rows below into the window), with their cells and cards. */
+  entered?: { lanes: number; cells: number; cards: number; groups: number };
 }
 const results = new Map<string, Result>();
 let releaseCounts: string | undefined;
@@ -102,12 +104,21 @@ function signature(): string {
   return [...wrappers].map((w) => Math.round(w.getBoundingClientRect().height)).join(",");
 }
 
+const laneEls = (): Map<string, HTMLElement> =>
+  new Map(
+    [...host!.querySelectorAll<HTMLElement>("[data-lane]")].map((el) => [
+      el.getAttribute("data-lane") ?? "",
+      el,
+    ]),
+  );
+
 /** Runs `action`, then times it: the first painted frame, and the frame where the wrappers hold their height for two frames. */
 async function measure(action: () => Promise<void> | void, settle = true): Promise<Result> {
   await frames(2);
   takeRenderCounts();
   const before = signature();
   const mountedBefore = rowNodes();
+  const lanesBefore = laneEls();
   const t0 = performance.now();
   await act(async () => {
     await action();
@@ -134,7 +145,17 @@ async function measure(action: () => Promise<void> | void, settle = true): Promi
   const raw = takeRenderCounts();
   const counts: Counts = {};
   for (const k of KINDS) if (raw[k] !== undefined) counts[k] = raw[k];
-  return { first, settled, counts, mounted: [mountedBefore, rowNodes()] };
+  const entered = { lanes: 0, cells: 0, cards: 0, groups: 0 };
+  const parents = new Set<Element>();
+  for (const [key, el] of laneEls()) {
+    if (lanesBefore.has(key)) continue;
+    if (el.parentElement) parents.add(el.parentElement);
+    entered.lanes++;
+    entered.cells += el.querySelectorAll("[data-cell]").length;
+    entered.cards += el.querySelectorAll("[data-id]").length;
+  }
+  entered.groups = parents.size;
+  return { first, settled, counts, mounted: [mountedBefore, rowNodes()], entered };
 }
 
 async function mount(view: View): Promise<Result> {
@@ -291,7 +312,7 @@ describe("Capacity planner performance (056)", () => {
     }, 120_000);
   }
 
-  // The limits of FR-005–FR-008. Each stays `test.fails` until the story that fixes it (see the header).
+  // The limits of FR-005–FR-008. FR-005 is asserted; the others stay `test.fails` until the story that fixes them (see the header).
   const rows = (view: View, step: Step): Result[] => {
     const r = results.get(keyOf(view, step));
     return r && !r.na ? [r] : [];
@@ -301,7 +322,7 @@ describe("Capacity planner performance (056)", () => {
   const others = (except: readonly Kind[]): Kind[] => KINDS.filter((k) => !except.includes(k));
 
   // T009: FR-005, each wheel step redraws only its bar (10 steps: at most 10 bars, nothing else).
-  test.fails("FR-005 (T009): 10 wheel steps redraw only that bar", () => {
+  test("FR-005 (T009): 10 wheel steps redraw only that bar", () => {
     const wheel = rows("members", "wheel x10");
     expect(wheel.length).toBe(1);
     for (const r of wheel) {
@@ -310,8 +331,10 @@ describe("Capacity planner performance (056)", () => {
     }
   });
 
-  // T009: FR-006, leaving the bar writes it: only the components of that person, activity and sums redraw.
-  test.fails("FR-006 (T009): leaving the bar redraws only that person, bar and sums", () => {
+  // T009: FR-006, leaving the bar writes it: only the components of that person, activity and sums redraw. The leave
+  // hands the hours to the board and the model rebuilds with new person objects: the 30 sections are memo'd but their
+  // person changed (1657 cells redraw). It passes once the model keeps the person objects that did not change (plan D5, T013).
+  test.fails("FR-006 (T009/T013): leaving the bar redraws only that person, bar and sums", () => {
     const leave = rows("members", "leave bar");
     expect(leave.length).toBe(1);
     for (const r of leave) {
@@ -322,15 +345,24 @@ describe("Capacity planner performance (056)", () => {
 
   // T012: FR-007, a fold redraws only its header; an unfold also mounts its rows (never more than it mounted).
   for (const view of VIEWS) {
-    test.fails(`FR-007 (T012): folding one group redraws only its header (${VIEW_TEXT[view]})`, () => {
+    test(`FR-007 (T012): folding one group redraws only its header (${VIEW_TEXT[view]})`, () => {
       const fold = rows(view, "fold");
       expect(fold.length).toBe(1);
       for (const r of fold) {
-        expect(sum(r, ["Cap.Group", "Cap.Person", "Cap.Section"])).toBeLessThanOrEqual(2);
-        expect(sum(r, others(["Cap.Group", "Cap.Person", "Cap.Section"]))).toBe(0);
+        // The rows below move up and some come into the window (with the header of their group): those mount, nothing else draws.
+        const { lanes = 0, cells = 0, cards = 0, groups = 0 } = r.entered ?? {};
+        expect(sum(r, ["Cap.Group", "Cap.Person", "Cap.Section"])).toBeLessThanOrEqual(
+          2 + 2 * groups,
+        );
+        expect(r.counts["Cap.Lane"] ?? 0).toBeLessThanOrEqual(lanes);
+        expect(r.counts["Cap.Cell"] ?? 0).toBeLessThanOrEqual(cells);
+        expect(r.counts["Cap.Card"] ?? 0).toBeLessThanOrEqual(cards);
+        expect(r.counts["Cap.Meter"] ?? 0).toBeLessThanOrEqual(cells + 8);
+        expect(r.counts["Cap.Avatar"] ?? 0).toBeLessThanOrEqual(lanes + 2);
+        expect(r.counts["Cap.Bar"] ?? 0).toBe(0);
       }
     });
-    test.fails(`FR-007 (T012): unfolding mounts only its rows (${VIEW_TEXT[view]})`, () => {
+    test(`FR-007 (T012): unfolding mounts only its rows (${VIEW_TEXT[view]})`, () => {
       const unfold = rows(view, "unfold");
       expect(unfold.length).toBe(1);
       for (const r of unfold) {
@@ -345,7 +377,9 @@ describe("Capacity planner performance (056)", () => {
     });
   }
 
-  // T012: FR-007, fold all and a view switch are one step: each component draws at most once.
+  // T012: FR-007, fold all and a view switch are one step: each component draws at most once. Both still fail: "Fold all"
+  // changes the open rows, so every lane model is rebuilt (new cards at each draw), and a switch mounts the other view
+  // while the model objects are new: they pass with the per-team and per-person builders memo'd (T013).
   test.fails("FR-007 (T012): fold all redraws each group once", () => {
     const all = [...rows("team", "fold all"), ...rows("person", "fold all")];
     expect(all.length).toBe(2);

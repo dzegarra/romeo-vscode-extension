@@ -162,6 +162,40 @@ If the baseline shows the Capacity planner opening (or switching views) slower t
 
 _Filled in by story 1 (FR-004): per view, open / fold / unfold / fold all / switch / 10 wheel steps / leave bar: time (ms) and renders per component kind._
 
+Capacity planner, large fixture (700 px). Times in ms: first frame / settled. Counts: renders per kind.
+
+View: By team
+step first settled Group Lane Cell Card Person Section Bar Meter Avatar
+open 3170 3187 20 71 426 708 26 0 0 234 71
+fold 511 749 10 25 150 84 15 0 0 180 25
+unfold 523 749 10 25 150 84 15 0 0 180 25
+fold all 1317 1582 10 18 108 1702 14 0 0 132 18
+switch 1527 1547 62 76 456 912 62 0 0 1054 60
+wheel x10 n/a: bars only in Members capacity
+leave bar n/a: bars only in Members capacity
+
+View: By person
+step first settled Group Lane Cell Card Person Section Bar Meter Avatar
+open 1644 1661 155 190 1140 2280 155 0 0 1581 120
+fold 578 813 62 74 444 888 62 0 0 1042 60
+unfold 412 634 62 74 444 888 62 0 0 1042 60
+fold all 1831 2192 62 76 456 8598 62 0 0 1054 60
+switch 870 903 0 0 4971 0 90 90 0 0 90
+wheel x10 n/a: bars only in Members capacity
+leave bar n/a: bars only in Members capacity
+
+View: Members capacity
+step first settled Group Lane Cell Card Person Section Bar Meter Avatar
+open 1724 1741 0 0 4971 0 90 90 0 0 90
+fold 344 580 0 0 1657 0 30 30 0 0 30
+unfold 308 545 0 2 1657 0 30 30 12 0 30
+fold all n/a: no Fold all button
+switch 500 531 10 11 66 84 12 0 0 78 11
+wheel x10 645 652 0 2 1657 0 30 30 12 0 30
+leave bar 280 298 0 2 1657 0 30 30 12 0 30
+
+Release planner renders (FR-014): {"open":{"PlannerView":1},"click epic":{},"click feature":{}}
+
 ## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes

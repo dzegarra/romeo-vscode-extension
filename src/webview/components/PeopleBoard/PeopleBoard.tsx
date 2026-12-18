@@ -1,6 +1,7 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react-sync";
 import {
+  memo,
   useEffect,
   useMemo,
   useRef,
@@ -94,12 +95,12 @@ export interface PeopleGroupModel {
   warn?: boolean;
   action?: { text: string; onClick: () => void };
   /**
-   * Folding (051/FR-001): `onToggle` makes the header row a toggle (a click anywhere in it, Enter or Space on its label)
-   * with LaneLabel's caret; `folded` shows ▸ and the group's lanes are not built (the model carries none). `folded`
-   * without `onToggle`: nothing to fold, the caret's room stays so the name keeps its place.
+   * Folding (051/FR-001): the key of the group in the board's `folds` makes the header row a toggle (a click anywhere
+   * in it, Enter or Space on its label) with LaneLabel's caret; while the key is in `folds` the caret shows ▸ and the
+   * board draws none of the group's lanes (the model carries them whatever the folds, so a fold never rebuilds it).
+   * `null`: nothing to fold, the caret's room stays so the name keeps its place.
    */
-  folded?: boolean;
-  onToggle?: () => void;
+  fold?: string | null;
   /** Left of the name: an avatar or a team badge. */
   lead?: ReactNode;
   /** The aggregate bars (thick) of the band, each over the span `x`, `w` (px from the end of the label). */
@@ -204,6 +205,9 @@ export interface PeopleBoardProps {
    * "Team sprints" line (the `starts`), sticky under the axis; the groups' headers stick under it.
    */
   teamColumn?: boolean;
+  /** The folded keys (`PeopleGroupModel.fold`) and the click on a foldable header (051/FR-001). */
+  folds?: Readonly<Record<string, true>>;
+  onToggleFold?: (key: string) => void;
   labels: PeopleBoardLabels;
   /** Loading: a skeleton. */
   loading?: boolean;
@@ -261,10 +265,43 @@ interface Band {
 
 interface PlacedLane {
   lane: PeopleLaneModel;
+  /** From the top of the group's lanes. */
   y: number;
   h: number;
   shown: Map<number, readonly PlanItemModel[]>;
   more: Map<number, number>;
+}
+
+type Folds = Readonly<Record<string, true>>;
+const NO_FOLDS: Folds = {};
+
+/** The groups the board shows folded: the model's group without its lanes, one object per group (stable between draws). */
+const foldedOf = new WeakMap<PeopleGroupModel, PeopleGroupModel>();
+const foldedGroups = new WeakSet<PeopleGroupModel>();
+function withFolds(groups: readonly PeopleGroupModel[], folds: Folds): PeopleGroupModel[] {
+  return groups.map((group) => {
+    if (typeof group.fold !== "string" || !(group.fold in folds)) return group;
+    let folded = foldedOf.get(group);
+    if (!folded) {
+      folded = { ...group, lanes: [] };
+      foldedOf.set(group, folded);
+      foldedGroups.add(folded);
+    }
+    return folded;
+  });
+}
+
+const bandHOf = (group: PeopleGroupModel, teamColumn: boolean): number =>
+  group.section ? (teamColumn ? SPRINTS_H : SECTION_H) : GROUP_H;
+
+/** The lanes of a group placed from `y`: pure. */
+function placeLanes(lanes: readonly PeopleLaneModel[], y0: number): PlacedLane[] {
+  let y = y0;
+  return lanes.map((lane) => {
+    const box = place(lane, y);
+    y += box.h + GAP_LANES;
+    return box;
+  });
 }
 
 /** The bands of the layout, each lane placed: pure, from the groups. */
@@ -275,13 +312,10 @@ function layoutBands(
   let y = 0;
   const bands = groups.map((group): Band => {
     const top = y;
-    const bandH = group.section ? (teamColumn ? SPRINTS_H : SECTION_H) : GROUP_H;
+    const bandH = bandHOf(group, teamColumn);
     y += bandH;
-    const placed = group.lanes.map((lane) => {
-      const box = place(lane, y);
-      y += box.h + GAP_LANES;
-      return box;
-    });
+    const placed = placeLanes(group.lanes, y);
+    for (const p of placed) y = p.y + p.h + GAP_LANES;
     return { group, top, bandH, placed };
   });
   return { bands, height: y };
@@ -290,10 +324,46 @@ function layoutBands(
 const defaultOver = (meter: LoadMeterModel): string =>
   `${String(Math.round((meter.planned + (meter.done ?? 0) - meter.capacity) * 10) / 10)}d`;
 
-/**
- * A team with a team column (051/FR-006): its cell in the team colour (--t, also the tint of its rows), badge, name
- * (2 lines), people count; the content sticks under the axis. `children` are the team's rows.
- */
+/** What every group, lane and card of the board shares: one object, rebuilt only when one of these changes. */
+interface BoardCtx {
+  lw: number;
+  colW: number;
+  width: number;
+  /** The height of the axis: where the headers stick. */
+  axisH: number;
+  teamColumn: boolean;
+  resizable: boolean;
+  reduceMotion: boolean;
+  railNowX: number | undefined;
+  labels: PeopleBoardLabels;
+  overText: (meter: LoadMeterModel) => string;
+  onToggleRow: ((laneKey: string) => void) | undefined;
+  onToggleFold: ((key: string) => void) | undefined;
+  onOpen: PlanCardCallbacks["onOpen"] | undefined;
+  onSelect: PlanCardCallbacks["onSelect"] | undefined;
+  onDragStart: PlanCardCallbacks["onDragStart"] | undefined;
+  onEstimate: ((id: number) => void) | undefined;
+  renderEstimate: ((id: number) => ReactNode) | undefined;
+  pending: ReadonlySet<number> | undefined;
+}
+
+type Dragging = { id: number; drop?: PeopleDrop } | undefined;
+
+/** Whether `inView` shows the same of these lanes in both draws (undefined: all). */
+function sameWindow(
+  a: ReadonlySet<string> | undefined,
+  b: ReadonlySet<string> | undefined,
+  groups: readonly PeopleGroupModel[],
+): boolean {
+  if (a === b) return true;
+  return groups.every((g) =>
+    g.lanes.every(
+      (lane) => (a === undefined || a.has(lane.key)) === (b === undefined || b.has(lane.key)),
+    ),
+  );
+}
+
+/** A team's cell with its rows (051/FR-006): its cell in the team colour (--t), badge, name, people count. */
 function TeamBand({
   group,
   stickyTop,
@@ -332,8 +402,16 @@ function TeamBand({
   );
 }
 
-/** The room of a lane: the tallest cell (meter, cards, "+N more"). */
-function place(lane: PeopleLaneModel, y: number): PlacedLane {
+/** The room of a lane: the tallest cell (meter, cards, "+N more"); one result per lane, whatever its place. */
+interface LaneSize {
+  h: number;
+  shown: Map<number, readonly PlanItemModel[]>;
+  more: Map<number, number>;
+}
+const sizes = new WeakMap<PeopleLaneModel, LaneSize>();
+function sizeOf(lane: PeopleLaneModel): LaneSize {
+  const known = sizes.get(lane);
+  if (known) return known;
   const shown = new Map<number, readonly PlanItemModel[]>();
   const more = new Map<number, number>();
   let tallest = 0;
@@ -346,8 +424,444 @@ function place(lane: PeopleLaneModel, y: number): PlacedLane {
     const cards = visible.length * (ITEM_H + GAP);
     tallest = Math.max(tallest, meter + cards + (hidden > 0 ? MORE_H : 0));
   }
-  return { lane, y, h: Math.max(MIN_LANE_H, PAD * 2 + tallest), shown, more };
+  const size = { h: Math.max(MIN_LANE_H, PAD * 2 + tallest), shown, more };
+  sizes.set(lane, size);
+  return size;
 }
+function place(lane: PeopleLaneModel, y: number): PlacedLane {
+  return { lane, y, ...sizeOf(lane) };
+}
+
+/** A card of a cell: drawn again only when its own model, place or state changes. */
+const CardSlot = memo(function CardSlot({
+  model,
+  left,
+  top,
+  width,
+  dragging,
+  pending,
+  ctx,
+}: {
+  model: PlanItemModel;
+  left: number;
+  top: number;
+  width: number;
+  dragging: boolean;
+  pending: boolean;
+  ctx: BoardCtx;
+}) {
+  const { onOpen, onSelect, onDragStart, onEstimate, renderEstimate } = ctx;
+  return (
+    <RenderCount id="Cap.Card">
+      <div className={s.item} style={{ left, top, width }} data-flip={`item|${String(model.id)}`}>
+        <PlanCardItem
+          model={{
+            ...model,
+            width,
+            ...(dragging ? { dragging: true } : {}),
+            ...(pending ? { pending: "move" as const, spinner: true } : {}),
+          }}
+          {...(onOpen ? { onOpen } : {})}
+          {...(onSelect ? { onSelect } : {})}
+          {...(onDragStart ? { onDragStart } : {})}
+          {...(onEstimate ? { onEstimate } : {})}
+          {...(renderEstimate ? { estimateEditor: renderEstimate(model.id) } : {})}
+        />
+      </div>
+    </RenderCount>
+  );
+});
+
+/** A thick meter of a group's header row. */
+const RailMeter = memo(function RailMeter({
+  meter,
+  bare,
+}: {
+  meter: LoadMeterModel;
+  bare: boolean;
+}) {
+  return (
+    <RenderCount id="Cap.Meter">
+      <LoadMeter model={bare ? { ...meter, hideNumbers: true } : meter} size="thick" />
+    </RenderCount>
+  );
+});
+
+/** One lane: its label and cells; drawn again only when its model, place or drop state changes. */
+const LaneView = memo(function LaneView({
+  lane,
+  top,
+  h,
+  shown,
+  more,
+  drop,
+  dragId,
+  ctx,
+}: {
+  lane: PeopleLaneModel;
+  top: number;
+  h: number;
+  shown: Map<number, readonly PlanItemModel[]>;
+  more: Map<number, number>;
+  /** Where the card in the hand would land, when it is in this lane. */
+  drop: PeopleDrop | undefined;
+  /** The card in the hand, when this lane holds it. */
+  dragId: number | undefined;
+  ctx: BoardCtx;
+}) {
+  const { lw, colW, labels, onToggleRow, overText, reduceMotion, pending } = ctx;
+  const toggles = lane.open || [...more.values()].some((count) => count > 0);
+  return (
+    <RenderCount id="Cap.Lane">
+      <motion.div
+        className={cx(s.lane, lane.pool && s.pool, drop && (drop.refused ? s.dropNo : s.dropOk))}
+        initial={false}
+        animate={{ top, height: h }}
+        transition={{ duration: reduceMotion ? 0.1 : 0.2, ease: EASE }}
+        data-lane={lane.key}
+        data-open={lane.open || undefined}
+      >
+        <div className={s.labels}>
+          <LaneLabel
+            {...lane.label}
+            {...(toggles && onToggleRow
+              ? {
+                  action: {
+                    text: lane.open ? labels.showLess : labels.showMore,
+                    onClick: () => onToggleRow(lane.key),
+                  },
+                }
+              : {})}
+          />
+        </div>
+        {lane.cells.map((cell) => {
+          const x = lw + (cell.x ?? cell.col * colW);
+          const cardW = (cell.w ?? colW) - 2 * GAP;
+          const cards = shown.get(cell.col) ?? [];
+          const hidden = more.get(cell.col) ?? 0;
+          const meterH = cell.meter ? METER_H + GAP : 0;
+          const over =
+            cell.meter &&
+            !cell.meter.past &&
+            cell.meter.planned + (cell.meter.done ?? 0) > cell.meter.capacity;
+          const dropHere = drop?.col === cell.col;
+          return (
+            <RenderCount key={cell.col} id="Cap.Cell">
+              <div>
+                <span
+                  className={cx(s.zone, dropHere && s.zoneOn)}
+                  style={{ left: x, width: cell.w ?? colW }}
+                  data-cell={cell.col}
+                  aria-hidden="true"
+                >
+                  {dropHere && (
+                    <span className={s.dropLabel} role="status">
+                      {drop.label}
+                    </span>
+                  )}
+                </span>
+                {cell.x !== undefined && cell.x > 0 && (
+                  <span className={s.divider} style={{ left: x }} aria-hidden="true" />
+                )}
+                {cell.meter && (
+                  <div className={s.meter} style={{ left: x + GAP, top: PAD, width: cardW }}>
+                    <RenderCount id="Cap.Meter">
+                      <LoadMeter model={cell.meter} />
+                    </RenderCount>
+                  </div>
+                )}
+                {cards.map((model, index) => (
+                  <CardSlot
+                    key={model.id}
+                    model={model}
+                    left={x + GAP}
+                    top={PAD + meterH + index * (ITEM_H + GAP)}
+                    width={cardW}
+                    dragging={dragId === model.id}
+                    pending={pending?.has(model.id) ?? false}
+                    ctx={ctx}
+                  />
+                ))}
+                {hidden > 0 && (
+                  <div
+                    className={s.moreSlot}
+                    style={{
+                      left: x + GAP,
+                      top: PAD + meterH + cards.length * (ITEM_H + GAP),
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className={cx(s.more, over && s.over)}
+                      title={labels.moreTip}
+                      onClick={() => onToggleRow?.(lane.key)}
+                    >
+                      {labels.more(hidden, over && cell.meter ? overText(cell.meter) : undefined)}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </RenderCount>
+          );
+        })}
+      </motion.div>
+    </RenderCount>
+  );
+});
+
+/** A group's header row, sticky under the axis (and under its section's header). */
+const GroupRail = memo(function GroupRail({
+  group,
+  folded,
+  stickyTop,
+  ctx,
+}: {
+  group: PeopleGroupModel;
+  folded: boolean;
+  stickyTop: number;
+  ctx: BoardCtx;
+}) {
+  const { lw, width, labels, teamColumn, resizable, railNowX, onToggleFold } = ctx;
+  const bandH = bandHOf(group, teamColumn);
+  const { fold } = group;
+  const sprintsLine = teamColumn && group.section;
+  // By person: the caret closes the label, at its right (the name is cropped before it).
+  const caretEnd = !!group.section && !teamColumn;
+  const caret =
+    typeof fold === "string" ? (
+      <span className={cx(s.caret, caretEnd && s.caretEnd)} aria-hidden="true">
+        {folded ? "▸" : "▾"}
+      </span>
+    ) : (
+      fold === null && <span className={cx(s.caret, caretEnd && s.caretEnd)} aria-hidden="true" />
+    );
+  const text = sprintsLine ? (
+    <span className={s.sprintsLabel}>{labels.teamSprints ?? "Team sprints"}</span>
+  ) : (
+    <>
+      {!caretEnd && caret}
+      {group.lead}
+      <span className={cx(s.groupName, group.warn && s.warn)}>{group.name}</span>
+      {group.sub && <span className={s.groupSub}>{group.sub}</span>}
+      {caretEnd && caret}
+    </>
+  );
+  return (
+    <div
+      className={cx(
+        s.rail,
+        group.section && s.sectionRow,
+        sprintsLine && s.sprintsRow,
+        typeof fold === "string" && s.foldable,
+      )}
+      style={{ top: stickyTop, height: bandH, width }}
+      {...(typeof fold === "string"
+        ? {
+            // A click anywhere in the row, the load meters included (they only show a hover card), except real buttons and links.
+            onClick: (e: MouseEvent<HTMLDivElement>) => {
+              if (e.target instanceof Element && e.target.closest("button:not([data-fold]), a"))
+                return;
+              onToggleFold?.(fold);
+            },
+          }
+        : {})}
+    >
+      {railNowX !== undefined && <NowLine x={railNowX} />}
+      <RenderCount id="Cap.Person">
+        <div
+          className={cx(s.group, resizable && group.section && s.fixedLabel)}
+          style={{ height: bandH - 1 }}
+        >
+          {typeof fold === "string" ? (
+            <button
+              type="button"
+              data-fold=""
+              className={s.groupButton}
+              aria-expanded={!folded}
+              title="Click to fold or unfold the group"
+            >
+              {text}
+            </button>
+          ) : (
+            text
+          )}
+          {group.action && (
+            <button type="button" className={s.setActivities} onClick={group.action.onClick}>
+              {group.action.text}
+            </button>
+          )}
+        </div>
+      </RenderCount>
+      {group.starts?.map((st) => (
+        <span
+          key={st.key}
+          className={cx(s.start, st.w !== undefined && s.startBox)}
+          style={{
+            left: lw + st.x + (st.w === undefined ? GAP : 0),
+            ...(st.w === undefined ? {} : { width: st.w }),
+          }}
+        >
+          <b className={s.startName}>{st.label}</b>
+          {st.note && (
+            <span className={s.startNote} title={st.noteTitle}>
+              {st.note}
+            </span>
+          )}
+          {st.people && (
+            <span className={s.startPeople}>
+              <SprintPeople {...st.people} />
+            </span>
+          )}
+        </span>
+      ))}
+      {group.meters?.map((m) => (
+        <div key={m.key} className={s.bar} style={{ left: lw + m.x + GAP, width: m.w - 2 * GAP }}>
+          <RailMeter meter={m.meter} bare={m.w - 2 * GAP < BARE_METER_WIDTH} />
+        </div>
+      ))}
+    </div>
+  );
+});
+
+/** One group: its header row, then its lanes. */
+const GroupView = memo(
+  function GroupView({
+    group,
+    folded,
+    stickyTop,
+    dragging,
+    inView,
+    ctx,
+  }: {
+    group: PeopleGroupModel;
+    folded: boolean;
+    stickyTop: number;
+    dragging: Dragging;
+    inView: ReadonlySet<string> | undefined;
+    ctx: BoardCtx;
+  }) {
+    const { reduceMotion } = ctx;
+    const placed = useMemo(() => placeLanes(group.lanes, 0), [group]);
+    const lanesH = placed.reduce((n, p) => n + p.h + GAP_LANES, 0);
+    const mounted = (key: string): boolean => inView === undefined || inView.has(key);
+    return (
+      <>
+        <GroupRail group={group} folded={folded} stickyTop={stickyTop} ctx={ctx} />
+        <AnimatePresence initial={false} presenceAffectsLayout={false}>
+          {placed.length > 0 && (
+            <motion.div
+              key="lanes"
+              className={s.lanes}
+              initial={{ height: 0 }}
+              animate={{ height: lanesH }}
+              exit={{ height: 0 }}
+              transition={{ duration: reduceMotion ? 0.1 : 0.2, ease: EASE }}
+              // clip, not hidden: the sticky label column must keep its horizontal scroll parent
+              style={{ overflow: "clip" }}
+            >
+              {placed.map(({ lane, y, h, shown, more }) => {
+                if (!mounted(lane.key)) return null;
+                const here = dragging?.drop?.lane === lane.key;
+                const holds =
+                  dragging !== undefined &&
+                  [...shown.values()].some((cards) => cards.some((c) => c.id === dragging.id));
+                return (
+                  <LaneView
+                    key={lane.key}
+                    lane={lane}
+                    top={y}
+                    h={h}
+                    shown={shown}
+                    more={more}
+                    drop={here ? dragging?.drop : undefined}
+                    dragId={holds ? dragging?.id : undefined}
+                    ctx={ctx}
+                  />
+                );
+              })}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </>
+    );
+  },
+  (a, b) =>
+    a.group === b.group &&
+    a.folded === b.folded &&
+    a.stickyTop === b.stickyTop &&
+    a.dragging === b.dragging &&
+    a.ctx === b.ctx &&
+    sameWindow(a.inView, b.inView, [a.group]),
+);
+
+/** A section (a team, By team) holds the groups after it, so its header stays on top while they scroll. */
+const TreeNode = memo(
+  function TreeNode({
+    group,
+    kids,
+    dragging,
+    inView,
+    ctx,
+  }: {
+    group: PeopleGroupModel;
+    kids: readonly PeopleGroupModel[];
+    dragging: Dragging;
+    inView: ReadonlySet<string> | undefined;
+    ctx: BoardCtx;
+  }) {
+    const { teamColumn, axisH, width } = ctx;
+    const bandHeight = (g: PeopleGroupModel): number =>
+      bandHOf(g, teamColumn) + g.lanes.reduce((n, lane) => n + sizeOf(lane).h + GAP_LANES, 0);
+    const bandMounted = (g: PeopleGroupModel): boolean =>
+      g.lanes.length === 0 || g.lanes.some((lane) => inView === undefined || inView.has(lane.key));
+    const total = [group, ...kids].reduce((n, g) => n + bandHeight(g), 0);
+    if (!(bandMounted(group) || kids.some(bandMounted))) return <div style={{ height: total }} />;
+    const rows = (
+      <>
+        <GroupView
+          group={group}
+          folded={foldedGroups.has(group)}
+          stickyTop={axisH}
+          dragging={dragging}
+          inView={inView}
+          ctx={ctx}
+        />
+        {kids.map((child) =>
+          bandMounted(child) ? (
+            <div key={child.key} className={s.band}>
+              <GroupView
+                group={child}
+                folded={foldedGroups.has(child)}
+                stickyTop={axisH + bandHOf(group, teamColumn)}
+                dragging={dragging}
+                inView={inView}
+                ctx={ctx}
+              />
+            </div>
+          ) : (
+            <div key={child.key} style={{ height: bandHeight(child) }} />
+          ),
+        )}
+      </>
+    );
+    return teamColumn && group.section ? (
+      <TeamBand group={group} stickyTop={axisH} short={total < SHORT_TEAM_H} width={width}>
+        {rows}
+      </TeamBand>
+    ) : (
+      <div className={s.band}>
+        <RenderCount id="Cap.Group">{rows}</RenderCount>
+      </div>
+    );
+  },
+  (a, b) =>
+    a.group === b.group &&
+    a.kids.length === b.kids.length &&
+    a.kids.every((k, i) => k === b.kids[i]) &&
+    a.dragging === b.dragging &&
+    a.ctx === b.ctx &&
+    sameWindow(a.inView, b.inView, [a.group, ...a.kids]),
+);
 
 /**
  * The lanes of the People layout (035): a band per group, a lane per person and one per pool of unassigned items;
@@ -364,6 +878,8 @@ export function PeopleBoard({
   labelWidth,
   onLabelWidth,
   teamColumn = false,
+  folds = NO_FOLDS,
+  onToggleFold,
   labels,
   loading,
   note,
@@ -403,8 +919,13 @@ export function PeopleBoard({
   /** The live width of the label column: the one every x of the board counts from. */
   const lw = resizable ? clampLabelWidth(liveW, panelWidth) : (labelWidth ?? LABEL_W);
   // A card given to another person changes lane (another parent): measured from the board.
-  useMoveMotion(root, groups, moved, { fromRoot: true });
-  const { bands, height } = useMemo(() => layoutBands(groups, teamColumn), [groups, teamColumn]);
+  // The groups as shown: a folded one has no lanes (056/D2: the model keeps them, so a fold does not rebuild it).
+  const shownGroups = useMemo(() => withFolds(groups, folds), [groups, folds]);
+  useMoveMotion(root, shownGroups, moved, { fromRoot: true });
+  const { bands, height } = useMemo(
+    () => layoutBands(shownGroups, teamColumn),
+    [shownGroups, teamColumn],
+  );
   // One virtual item per lane; the header row of its band is counted in the band's first lane.
   const flat = useMemo(() => {
     let carry = 0;
@@ -428,22 +949,82 @@ export function PeopleBoard({
     overscan: OVERSCAN,
     scrollMargin: axisTotal,
   });
-  const inView = virtual
-    ? new Set(virtualizer.getVirtualItems().map((v) => flat[v.index]!.key))
+  const windowKeys = virtual
+    ? virtualizer.getVirtualItems().map((v) => flat[v.index]!.key)
     : undefined;
   // The lane of the card in the hand stays, so the drag keeps its pointer target while the edges scroll.
-  if (inView && dragging) {
+  if (windowKeys && dragging) {
     for (const { placed } of bands) {
       for (const p of placed) {
         if ([...p.shown.values()].some((cards) => cards.some((c) => c.id === dragging.id))) {
-          inView.add(p.lane.key);
+          windowKeys.push(p.lane.key);
         }
       }
     }
   }
+  // One Set while the window holds the same lanes, so the groups out of it are not drawn again by a scroll.
+  const windowSig = windowKeys?.join("\n");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const inView = useMemo(() => (windowKeys ? new Set(windowKeys) : undefined), [windowSig]);
   const reduceMotion = useReducedMotion() ?? false;
-  const laneTransition = { duration: reduceMotion ? 0.1 : 0.2, ease: EASE };
-  const mounted = (key: string): boolean => inView === undefined || inView.has(key);
+  const axisH = axisTotal;
+  const railNowX =
+    dates?.today !== undefined && dates.today >= dates.start && dates.today <= dates.end
+      ? lw + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7
+      : undefined;
+  const widest = Math.max(
+    columns.length * colW,
+    ...(axisRows ?? []).flatMap((row) =>
+      row.columns.map((c, i) => (c.x ?? i * colW) + (c.w ?? colW)),
+    ),
+    ...shownGroups.flatMap((g) => [
+      ...(g.meters ?? []).map((m) => m.x + m.w),
+      ...g.lanes.flatMap((lane) => lane.cells.map((c) => (c.x ?? c.col * colW) + (c.w ?? colW))),
+    ]),
+  );
+  const width = lw + widest;
+  const ctx = useMemo<BoardCtx>(
+    () => ({
+      lw,
+      colW,
+      width,
+      axisH,
+      teamColumn,
+      resizable,
+      reduceMotion,
+      railNowX,
+      labels,
+      overText,
+      onToggleRow,
+      onToggleFold,
+      onOpen,
+      onSelect,
+      onDragStart,
+      onEstimate,
+      renderEstimate,
+      pending,
+    }),
+    [
+      lw,
+      colW,
+      width,
+      axisH,
+      teamColumn,
+      resizable,
+      reduceMotion,
+      railNowX,
+      labels,
+      overText,
+      onToggleRow,
+      onToggleFold,
+      onOpen,
+      onSelect,
+      onDragStart,
+      onEstimate,
+      renderEstimate,
+      pending,
+    ],
+  );
   if (loading) return <PlannerSkeleton label={labels.loading} />;
   if (note) {
     return (
@@ -453,20 +1034,8 @@ export function PeopleBoard({
       </div>
     );
   }
-  const spanEnds = [
-    columns.length * colW,
-    ...(axisRows ?? []).flatMap((row) =>
-      row.columns.map((c, i) => (c.x ?? i * colW) + (c.w ?? colW)),
-    ),
-    ...groups.flatMap((g) => [
-      ...(g.meters ?? []).map((m) => m.x + m.w),
-      ...g.lanes.flatMap((lane) => lane.cells.map((c) => (c.x ?? c.col * colW) + (c.w ?? colW))),
-    ]),
-  ];
   const off = teamColumn ? TEAM_COL_W : 0;
-  /** The rows of a team (labels and days); the team cell is `off` more at the left. */
-  const width = lw + Math.max(...spanEnds);
-  const anyOpen = groups.some((group) => group.lanes.some((lane) => lane.open));
+  const anyOpen = shownGroups.some((group) => group.lanes.some((lane) => lane.open));
   const hides = bands.some(({ placed }) =>
     placed.some(({ lane, more }) => !lane.open && [...more.values()].some((count) => count > 0)),
   );
@@ -510,305 +1079,13 @@ export function PeopleBoard({
         <Glyph name={foldMode === "unfold" ? "unfold-level" : "fold-level"} size={14} />
       </button>
     ) : null;
-  // Today in a header row (its x starts after the team column): the opaque rail covers the board's line, so it draws
-  // its own piece, under its sticky label.
-  const railNowX =
-    dates?.today !== undefined && dates.today >= dates.start && dates.today <= dates.end
-      ? lw + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7
-      : undefined;
-  /** A header row, sticky under the axis (and under its section's header), then its lanes. */
-  const renderRail = ({ group, bandH }: Band, stickyTop: number): ReactNode => {
-    const { onToggle, folded = false } = group;
-    const sprintsLine = teamColumn && group.section;
-    // By person: the caret closes the label, at its right (the name is cropped before it).
-    const caretEnd = !!group.section && !teamColumn;
-    const caret = onToggle ? (
-      <span className={cx(s.caret, caretEnd && s.caretEnd)} aria-hidden="true">
-        {folded ? "▸" : "▾"}
-      </span>
-    ) : (
-      group.folded !== undefined && (
-        <span className={cx(s.caret, caretEnd && s.caretEnd)} aria-hidden="true" />
-      )
-    );
-    const text = sprintsLine ? (
-      <span className={s.sprintsLabel}>{labels.teamSprints ?? "Team sprints"}</span>
-    ) : (
-      <>
-        {!caretEnd && caret}
-        {group.lead}
-        <span className={cx(s.groupName, group.warn && s.warn)}>{group.name}</span>
-        {group.sub && <span className={s.groupSub}>{group.sub}</span>}
-        {caretEnd && caret}
-      </>
-    );
-    return (
-      <div
-        className={cx(
-          s.rail,
-          group.section && s.sectionRow,
-          sprintsLine && s.sprintsRow,
-          onToggle && s.foldable,
-        )}
-        style={{ top: stickyTop, height: bandH, width }}
-        {...(onToggle
-          ? {
-              // A click anywhere in the row, the load meters included (they only show a hover card), except real buttons and links.
-              onClick: (e: MouseEvent<HTMLDivElement>) => {
-                if (e.target instanceof Element && e.target.closest("button:not([data-fold]), a"))
-                  return;
-                onToggle();
-              },
-            }
-          : {})}
-      >
-        {railNowX !== undefined && <NowLine x={railNowX} />}
-        <RenderCount id="Cap.Person">
-          <div
-            className={cx(s.group, resizable && group.section && s.fixedLabel)}
-            style={{ height: bandH - 1 }}
-          >
-            {onToggle ? (
-              <button
-                type="button"
-                data-fold=""
-                className={s.groupButton}
-                aria-expanded={!folded}
-                title="Click to fold or unfold the group"
-              >
-                {text}
-              </button>
-            ) : (
-              text
-            )}
-            {group.action && (
-              <button type="button" className={s.setActivities} onClick={group.action.onClick}>
-                {group.action.text}
-              </button>
-            )}
-          </div>
-        </RenderCount>
-        {group.starts?.map((st) => (
-          <span
-            key={st.key}
-            className={cx(s.start, st.w !== undefined && s.startBox)}
-            style={{
-              left: lw + st.x + (st.w === undefined ? GAP : 0),
-              ...(st.w === undefined ? {} : { width: st.w }),
-            }}
-          >
-            <b className={s.startName}>{st.label}</b>
-            {st.note && (
-              <span className={s.startNote} title={st.noteTitle}>
-                {st.note}
-              </span>
-            )}
-            {st.people && (
-              <span className={s.startPeople}>
-                <SprintPeople {...st.people} />
-              </span>
-            )}
-          </span>
-        ))}
-        {group.meters?.map((m) => (
-          <div key={m.key} className={s.bar} style={{ left: lw + m.x + GAP, width: m.w - 2 * GAP }}>
-            <RenderCount id="Cap.Meter">
-              <LoadMeter
-                model={
-                  m.w - 2 * GAP < BARE_METER_WIDTH ? { ...m.meter, hideNumbers: true } : m.meter
-                }
-                size="thick"
-              />
-            </RenderCount>
-          </div>
-        ))}
-      </div>
-    );
-  };
-  const renderLanes = ({ top: bandTop, bandH, placed }: Band): ReactNode => {
-    const origin = bandTop + bandH;
-    const lanesH = placed.reduce((n, p) => n + p.h + GAP_LANES, 0);
-    return (
-      <AnimatePresence initial={false} presenceAffectsLayout={false}>
-        {placed.length > 0 && (
-          <motion.div
-            key="lanes"
-            className={s.lanes}
-            initial={{ height: 0 }}
-            animate={{ height: lanesH }}
-            exit={{ height: 0 }}
-            transition={{ duration: reduceMotion ? 0.1 : 0.2, ease: EASE }}
-            // clip, not hidden: the sticky label column must keep its horizontal scroll parent
-            style={{ overflow: "clip" }}
-          >
-            {placed.map(({ lane, y: top, h, shown, more }) => {
-              if (!mounted(lane.key)) return null;
-              const toggles = lane.open || [...more.values()].some((count) => count > 0);
-              return (
-                <RenderCount key={lane.key} id="Cap.Lane">
-                  <motion.div
-                    className={cx(
-                      s.lane,
-                      lane.pool && s.pool,
-                      dragging?.drop?.lane === lane.key &&
-                        (dragging.drop.refused ? s.dropNo : s.dropOk),
-                    )}
-                    initial={false}
-                    animate={{ top: top - origin, height: h }}
-                    transition={laneTransition}
-                    data-lane={lane.key}
-                    data-open={lane.open || undefined}
-                  >
-                    <div className={s.labels}>
-                      <LaneLabel
-                        {...lane.label}
-                        {...(toggles && onToggleRow
-                          ? {
-                              action: {
-                                text: lane.open ? labels.showLess : labels.showMore,
-                                onClick: () => onToggleRow(lane.key),
-                              },
-                            }
-                          : {})}
-                      />
-                    </div>
-                    {lane.cells.map((cell) => {
-                      const x = lw + (cell.x ?? cell.col * colW);
-                      const cardW = (cell.w ?? colW) - 2 * GAP;
-                      const cards = shown.get(cell.col) ?? [];
-                      const hidden = more.get(cell.col) ?? 0;
-                      const meterH = cell.meter ? METER_H + GAP : 0;
-                      const over =
-                        cell.meter &&
-                        !cell.meter.past &&
-                        cell.meter.planned + (cell.meter.done ?? 0) > cell.meter.capacity;
-                      return (
-                        <RenderCount key={cell.col} id="Cap.Cell">
-                          <div>
-                            <span
-                              className={cx(
-                                s.zone,
-                                dragging?.drop?.lane === lane.key &&
-                                  dragging.drop.col === cell.col &&
-                                  s.zoneOn,
-                              )}
-                              style={{ left: x, width: cell.w ?? colW }}
-                              data-cell={cell.col}
-                              aria-hidden="true"
-                            >
-                              {dragging?.drop?.lane === lane.key &&
-                                dragging.drop.col === cell.col && (
-                                  <span className={s.dropLabel} role="status">
-                                    {dragging.drop.label}
-                                  </span>
-                                )}
-                            </span>
-                            {cell.x !== undefined && cell.x > 0 && (
-                              <span className={s.divider} style={{ left: x }} aria-hidden="true" />
-                            )}
-                            {cell.meter && (
-                              <div
-                                className={s.meter}
-                                style={{ left: x + GAP, top: PAD, width: cardW }}
-                              >
-                                <RenderCount id="Cap.Meter">
-                                  <LoadMeter model={cell.meter} />
-                                </RenderCount>
-                              </div>
-                            )}
-                            {cards.map((model, index) => {
-                              const cardY = PAD + meterH + index * (ITEM_H + GAP);
-                              return (
-                                <RenderCount key={model.id} id="Cap.Card">
-                                  <div
-                                    className={s.item}
-                                    style={{ left: x + GAP, top: cardY, width: cardW }}
-                                    data-flip={`item|${String(model.id)}`}
-                                  >
-                                    <PlanCardItem
-                                      model={{
-                                        ...model,
-                                        width: cardW,
-                                        ...(dragging?.id === model.id ? { dragging: true } : {}),
-                                        ...(pending?.has(model.id)
-                                          ? { pending: "move" as const, spinner: true }
-                                          : {}),
-                                      }}
-                                      {...(onOpen ? { onOpen } : {})}
-                                      {...(onSelect ? { onSelect } : {})}
-                                      {...(onDragStart ? { onDragStart } : {})}
-                                      {...(onEstimate ? { onEstimate } : {})}
-                                      {...(renderEstimate
-                                        ? { estimateEditor: renderEstimate(model.id) }
-                                        : {})}
-                                    />
-                                  </div>
-                                </RenderCount>
-                              );
-                            })}
-                            {hidden > 0 && (
-                              <div
-                                className={s.moreSlot}
-                                style={{
-                                  left: x + GAP,
-                                  top: PAD + meterH + cards.length * (ITEM_H + GAP),
-                                }}
-                              >
-                                <button
-                                  type="button"
-                                  className={cx(s.more, over && s.over)}
-                                  title={labels.moreTip}
-                                  onClick={() => onToggleRow?.(lane.key)}
-                                >
-                                  {labels.more(
-                                    hidden,
-                                    over && cell.meter ? overText(cell.meter) : undefined,
-                                  )}
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        </RenderCount>
-                      );
-                    })}
-                  </motion.div>
-                </RenderCount>
-              );
-            })}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    );
-  };
   // A section (a team, By team) holds the groups after it, so its header stays on top while they scroll.
-  const tree: { band: Band; children: Band[] }[] = [];
-  for (const band of bands) {
+  const tree: { group: PeopleGroupModel; kids: PeopleGroupModel[] }[] = [];
+  for (const { group } of bands) {
     const last = tree[tree.length - 1];
-    if (!band.group.section && last?.band.group.section) last.children.push(band);
-    else tree.push({ band, children: [] });
+    if (!group.section && last?.group.section) last.kids.push(group);
+    else tree.push({ group, kids: [] });
   }
-  const bandHeight = ({ bandH, placed }: Band): number =>
-    bandH + placed.reduce((n, p) => n + p.h + GAP_LANES, 0);
-  const bandMounted = ({ placed }: Band): boolean =>
-    placed.length === 0 || placed.some((p) => mounted(p.lane.key));
-  const axisH = rows.length > 0 ? rows.length * AXIS_H + DATE_H : AXIS_H;
-  /** The section's row, its own lanes and the groups after it. */
-  const renderRows = (band: Band, children: Band[]): ReactNode => (
-    <>
-      {renderRail(band, axisH)}
-      {renderLanes(band)}
-      {children.map((child) =>
-        bandMounted(child) ? (
-          <div key={child.group.key} className={s.band}>
-            {renderRail(child, axisH + band.bandH)}
-            {renderLanes(child)}
-          </div>
-        ) : (
-          <div key={child.group.key} style={{ height: bandHeight(child) }} />
-        ),
-      )}
-    </>
-  );
   return (
     <div ref={root} className={s.board} style={vars}>
       {resizable && (
@@ -880,32 +1157,18 @@ export function PeopleBoard({
         </div>
       )}
       <div className={s.body} style={{ height: height + PAD }}>
-        {tree.map(({ band, children }) =>
-          bandMounted(band) || children.some(bandMounted) ? (
-            teamColumn && band.group.section ? (
-              <TeamBand
-                key={band.group.key}
-                group={band.group}
-                stickyTop={axisH}
-                short={[band, ...children].reduce((n, b) => n + bandHeight(b), 0) < SHORT_TEAM_H}
-                width={width}
-              >
-                {renderRows(band, children)}
-              </TeamBand>
-            ) : (
-              <div key={band.group.key} className={s.band}>
-                <RenderCount id="Cap.Group">{renderRows(band, children)}</RenderCount>
-              </div>
-            )
-          ) : (
-            <div
-              key={band.group.key}
-              style={{ height: [band, ...children].reduce((n, b) => n + bandHeight(b), 0) }}
-            />
-          ),
-        )}
+        {tree.map(({ group, kids }) => (
+          <TreeNode
+            key={group.key}
+            group={group}
+            kids={kids}
+            dragging={dragging}
+            inView={inView}
+            ctx={ctx}
+          />
+        ))}
         {dates?.today !== undefined && dates.today >= dates.start && dates.today <= dates.end && (
-          // Ends at the last lane: the body has PAD below it. The header rows draw their own piece (renderRail).
+          // Ends at the last lane: the body has PAD below it. The header rows draw their own piece (GroupView).
           <div style={{ position: "absolute", top: 0, left: 0, width: 0, height }}>
             <NowLine
               x={off + lw + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7}

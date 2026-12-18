@@ -140,74 +140,27 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     expect(meter?.done).toBe(6);
   });
 
-  it("folds activity groups (051/FR-001): no lanes built, stale keys ignored, empty groups have no toggle", () => {
+  it("marks the foldable groups (051/FR-001, FR-002): lanes built whatever the folds, empty groups have no key", () => {
     const plain = build(CAPACITY_BY_TEAM_TASK_HOURS);
     const dev = plain.groups.find((g) => g.name === "Development");
     expect(dev?.lanes.length).toBeGreaterThan(0);
-    expect(dev?.folded).toBe(false);
-    expect(dev?.onToggle).toBeDefined();
-    const toggled: string[] = [];
-    const board = buildCapacityBoard({
-      ...of(CAPACITY_BY_TEAM_TASK_HOURS),
-      grouping: "team",
-      today: TODAY,
-      open: new Set(),
-      unassignedOpen: false,
-      folded: new Set([dev?.key ?? "", "Gone team|Gone"]),
-      onToggleFold: (key) => toggled.push(key),
-    });
-    const folded = board.groups.find((g) => g.key === dev?.key);
-    expect(folded?.folded).toBe(true);
-    expect(folded?.lanes).toEqual([]);
-    expect(folded?.meters).toEqual(dev?.meters); // numbers do not change
-    expect(folded?.sub).toBe(dev?.sub);
-    expect(board.groups.filter((g) => g.folded)).toHaveLength(1);
-    // Folded lanes build no lane key and no drop lane.
-    for (const lane of dev?.lanes ?? []) expect(board.dropLanes.has(lane.key)).toBe(false);
-    folded?.onToggle?.();
-    expect(toggled).toEqual([dev?.key]);
-    // A group with no lanes has nothing to fold: folded is false, no toggle.
+    // The key of an activity group is the key of its fold.
+    expect(dev?.fold).toBe(dev?.key);
+    // A group with no lanes has nothing to fold: the caret's room only.
     for (const g of plain.groups.filter((x) => !x.section && x.lanes.length === 0))
-      expect(g.onToggle).toBeUndefined();
-    expect(board.note).toBeUndefined();
+      expect(g.fold).toBeNull();
+    // Folding is the board's: the lanes are built and still take drops.
+    for (const lane of dev?.lanes ?? []) expect(plain.dropLanes.has(lane.key)).toBe(true);
+    expect(plain.note).toBeUndefined();
   });
 
-  it("folds people (051/FR-002, FR-003): meters stay, no lanes, per view", () => {
-    const base = {
-      ...of(CAPACITY_BY_PERSON),
-      grouping: "person" as const,
-      today: TODAY,
-      open: new Set<string>(),
-      unassignedOpen: false,
-    };
-    const plain = buildCapacityBoard(base);
+  it("marks people as foldable with their person key (051/FR-002, FR-003)", () => {
+    const plain = build(CAPACITY_BY_PERSON, "person");
     const u2 = plain.groups.find((g) => g.name === "User 2");
     expect(u2?.lanes.length).toBeGreaterThan(0);
-    expect(u2?.folded).toBe(false);
-    const toggled: string[] = [];
-    const board = buildCapacityBoard({
-      ...base,
-      folded: new Set(["User 2", "u2", "gone"]),
-      onToggleFold: (k) => toggled.push(k),
-    });
-    const f = board.groups.find((g) => g.name === "User 2");
-    expect(f?.folded).toBe(true);
-    expect(f?.lanes).toEqual([]);
-    expect(f?.meters).toEqual(u2?.meters);
-    for (const lane of u2?.lanes ?? []) expect(board.dropLanes.has(lane.key)).toBe(false);
-    f?.onToggle?.();
-    expect(toggled).toHaveLength(1);
-    expect(toggled[0]).not.toBe("");
-    // Another view's folds do not apply: By team ignores person keys.
-    const team = buildCapacityBoard({
-      ...of(CAPACITY_BY_TEAM_TASK_HOURS),
-      grouping: "team",
-      today: TODAY,
-      open: new Set(),
-      unassignedOpen: false,
-      folded: new Set(toggled),
-    });
-    expect(team.groups.some((g) => g.folded)).toBe(false);
+    expect(typeof u2?.fold).toBe("string");
+    expect(u2?.fold).not.toBe("");
+    expect(u2?.meters?.length).toBeGreaterThan(0);
   });
 
   it("By person: a section per person with the aggregate bar, Unassigned last", () => {

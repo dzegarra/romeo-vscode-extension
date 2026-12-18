@@ -146,8 +146,7 @@ describe("PeopleBoard", () => {
       key: "p|1",
       section: true,
       name: "A very long name",
-      folded: false,
-      onToggle: () => undefined,
+      fold: "1",
       lanes: [],
     };
     const out = renderToStaticMarkup(
