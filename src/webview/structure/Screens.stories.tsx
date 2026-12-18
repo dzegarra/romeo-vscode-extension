@@ -57,7 +57,11 @@ const model = (m: StructureModel, seq = 0): StructureHostMessage => ({
 });
 const READY: StructureHostMessage[] = [CONN, model(MODEL)];
 
-export const Ready: Story = { args: { messages: READY } };
+export const Ready: Story = {
+  tags: ["readme"],
+  parameters: { readme: { alt: "Teams, areas and iterations: the sprints each team follows" } },
+  args: { messages: READY },
+};
 export const ShowPastOn: Story = { args: { messages: READY, showPast: true } };
 export const AreasTab: Story = { args: { messages: READY, tab: "areas" } };
 export const AreasTeamFieldNotArea: Story = {

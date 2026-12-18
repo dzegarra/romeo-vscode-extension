@@ -118,7 +118,11 @@ type Story = StoryObj<typeof meta>;
 export const FirstLoad: Story = { args: { model: LOADING, width: 1100 } };
 export const Empty: Story = { args: { model: EMPTY, width: 1100 } };
 export const NoDates: Story = { args: { model: NO_DATES, width: 1100 } };
-export const Normal: Story = { args: { model: READY, width: 1100 } };
+export const Normal: Story = {
+  tags: ["readme"],
+  parameters: { readme: { alt: "The sprint timeline with state bars and pull request phases" } },
+  args: { model: READY, width: 1100 },
+};
 export const Compact: Story = {
   args: { model: READY, width: 1100, compact: true },
 };
@@ -199,6 +203,10 @@ export const WholeTeamNarrow: Story = {
 
 /** Whole team, ready: You open, Iris open (one row expanded: read-only PR and task), Tom folded, Maya without work. */
 export const WholeTeamReady: Story = {
+  tags: ["readme"],
+  parameters: {
+    readme: { alt: "The sprint timeline in Whole team mode, with a section for each teammate" },
+  },
   args: { model: WHOLE_TEAM_READY, width: 1100, height: 760 },
 };
 

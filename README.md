@@ -1,28 +1,42 @@
 # Romeo: Boards & Pull Requests
 
-<img src="https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/media/icon.png" alt="Romeo icon" width="128">
+Romeo brings your Azure DevOps Boards work into VS Code: the items assigned to you in your teams, your pull requests, ones that wait for your vote, and much more. It works with any process supported by Azure Boards, including custom processes, work item types and fields.
 
-Romeo brings your Azure DevOps Boards work into VS Code: the items assigned to you in your teams' current sprints, with their tasks, parents, dependencies, branches and pull requests. It works with any process: Basic, Agile, Scrum, CMMI and inherited processes with custom types and states. It reads the types and states of your organization, so custom processes work.
+## Main Features
 
-## Features
+- **Sidebar**: It keeps you up to date with what needs your attention. Someone is asking for your vote on their PRs or they observation received a response? Do you have a Work Item that is ready to be completed or maybe you got a rejection? Did you missed to fill a require field in your Work Item?
+- **Work item details**: Get a summary of the details, dependencies, and history of a single Work Item. All you need to know about it in a single page.
+- **Branches and pull requests**: Create branches and PRs from a work items following the team's rules. See the state the the CI pipelines and be notified when they fail or the PRs needs your attention.
+- **Worktrees**: Open a branch in its own worktree from any menu, and see which worktrees can be removed.
+- **Sprint timeline**: Your sprint on a days axis, where you can see their progress over time, and the progtess of their Tasks and Pull Rqeuests. Votes received, comments, CI events, all in one chart.
+- **Whole team views**: Choose the teams or teammates' you want to track too. Including their days off.
+- **Release planner**: A release board across your teams on a days axis that you can use not only to review the release plan, but to update it too. Drag Work Items and Features between sprints to plan them, or between people's lanes to assign them, draw dependency links, and keep Feature and Epic dates on check.
+- **Capacity planner**: Each team's and person's load per sprint against their capacity, by team or by person. Define the capacity of the teams' members per iteration and let the tool to do its job (supports hours, days, and Points on Backlog Items).
+- **Team rules**: This extension comes with several validation rules for Work Items and Pull Requests that you can configure to enforce rules that you may have in your team. Their documentation and examples can be found in [the guides](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/team-rules.md).
+- **Automatic fill of field values**: Tired to manually have to input values in certail fields of your Work Items? That probably can be automate it.
+- **Status bar**: See where you are and critital alerts at all times in the status bar.
 
-- **Sidebar**: your sprint work, and a "Now" tab with the pull requests to review, the ones that are stuck and the branches to clean up.
-- **Work item details**: fields, tasks, dependencies, branches and activity in an editor tab. Move a state or add a task.
-- **Branches and pull requests**: create a branch from a work item, then create, publish, complete, review and vote on pull requests.
-- **Worktrees**: open a branch in its own worktree from any menu, and see which worktrees can be removed.
-- **Sprint timeline**: your sprint on a days axis, with state bars, pull request phases and CI marks.
-- **Whole team**: see your teammates' work under yours, with their days off.
-- **Release planner**: a release across your teams on a days axis, one lane per team. Run **Romeo: Open the release planner** (`romeo-azdo.planner.open`) to move PBIs and Features between sprints. Settings: `romeo-azdo.planner.teams`, `.release`, `.lockAfterMinutes`, `.epicColours`, `.hideTitlePrefixes`, `.refreshOnReturn` and `.dateFields`.
-- **Status bar**: the work items of the branch you have checked out.
-- Dark and light themes.
+## Screenshots
 
-<img src="https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/docs/images/sidebar.png" alt="The Romeo sidebar with the sprint strip and the Now, Work and PRs tabs" width="300">
+<!-- docs:images start: written by `npm run docs:images`, do not edit -->
 
-![The work item details panel with its state bar, next step and fields](https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/docs/images/details.png)
+<img src="https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/docs/images/sidebar.png" alt="The Now tab of the Romeo sidebar with pull requests to review, to unblock and to ship, and the work in progress" width="300">
 
-![The sprint timeline with state bars and pull request phases](https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/docs/images/timeline.png)
+![The work item details panel with description, branches, tasks, activity and fields](https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/docs/images/details.png)
 
-![The sprint timeline in Whole team mode, with a section for each teammate](https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/docs/images/whole-team.png)
+![The sprint timeline with state bars and pull request phases](https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/docs/images/timeline-normal.png)
+
+![The sprint timeline in Whole team mode, with a section for each teammate](https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/docs/images/timeline-whole-team-ready.png)
+
+![Teams, areas and iterations: the sprints each team follows](https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/docs/images/structure.png)
+
+![The release planner while you edit the plan: a card moving to another sprint and the list of changes](https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/docs/images/planner-editing.png)
+
+![The capacity planner comparing task hours with each team's and person's capacity](https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/docs/images/planner-capacity-by-team-task-hours.png)
+
+![The glossary with the work item types, states and fields of the project, ready to copy](https://raw.githubusercontent.com/dzegarra/romeo-vscode-extension/main/docs/images/glossary.png)
+
+<!-- docs:images end -->
 
 ## Get started in 3 steps
 
@@ -37,9 +51,12 @@ Romeo brings your Azure DevOps Boards work into VS Code: the items assigned to y
 - [The sidebar](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/sidebar.md)
 - [Work item details](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/work-item-details.md)
 - [Branches and pull requests](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/branches-and-pull-requests.md)
+- [Team rules](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/team-rules.md)
 - [Fill field values](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/fill-field-values.md)
 - [Sprint timeline](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/sprint-timeline.md)
 - [Release planner](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/release-planner.md)
+- [People and capacity](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/people-and-capacity.md)
+- [Usage and limits](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/usage-and-limits.md)
 - [Settings](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/settings.md)
 - [Privacy](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/privacy.md)
 - [Troubleshooting](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/troubleshooting.md)

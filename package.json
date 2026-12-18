@@ -53,6 +53,7 @@
     "watch:webview": "vite build -c vite.webview.mts --watch --mode development",
     "storybook": "storybook dev -p 6006",
     "storybook:build": "storybook build -o storybook-static",
+    "docs:images": "npm run storybook:build && node scripts/docs-images.mjs",
     "specs:dashboard": "node scripts/spec-dashboard.mjs",
     "check:words": "node --env-file-if-exists=.env scripts/check-words.mjs",
     "check:staged-words": "node --env-file-if-exists=.env scripts/check-staged-words.mjs",

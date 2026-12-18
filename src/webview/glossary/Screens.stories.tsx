@@ -142,6 +142,12 @@ const CONNECTED: GlossaryHostMessage = {
 };
 
 export const Loaded: Story = {
+  tags: ["readme"],
+  parameters: {
+    readme: {
+      alt: "The glossary with the work item types, states and fields of the project, ready to copy",
+    },
+  },
   args: {
     open: ["Bug"],
     messages: [

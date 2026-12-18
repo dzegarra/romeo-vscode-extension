@@ -8,7 +8,7 @@ import { SidebarWorkItemCard } from "./SidebarCards.tsx";
 const item = SCRUM.groups[0]!.cards[0]!;
 
 const meta = {
-  title: "Screens/SidebarWorkItemCard",
+  title: "Cards/SidebarWorkItemCard",
   component: SidebarWorkItemCard,
   args: { item, density: "normal", onOpen: fn() },
   decorators: [inList, fluid],

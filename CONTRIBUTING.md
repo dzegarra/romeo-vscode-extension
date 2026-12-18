@@ -14,19 +14,20 @@ npm run check     # typecheck, tests, lint, format check, build, package check, 
 
 ## Scripts
 
-| Script                       | What it does                                                                                                                   |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `npm run build`              | Bundles `src/extension.ts` into `dist/extension.js` and the webviews (Vite)                                                    |
-| `npm run watch`              | The same, rebuilding on change                                                                                                 |
-| `npm run typecheck`          | TypeScript, types only                                                                                                         |
-| `npm test`                   | Vitest: unit tests, the webview pages and every story, the last two in Chromium                                                |
-| `npm run lint`               | Oxlint with type-aware rules                                                                                                   |
-| `npm run format`             | oxfmt (`format:check` only checks)                                                                                             |
-| `npm run check:settings-doc` | Checks that `docs/guide/settings.md` matches the settings of `package.json`                                                    |
-| `npm run check`              | Everything above, plus the package check, in one go                                                                            |
-| `npm run package`            | Builds a `.vsix`                                                                                                               |
-| `npm run record-fixtures`    | Re-records the test fixtures from the test organization (see below)                                                            |
-| `npm run storybook`          | Storybook on <http://localhost:6006>: every component and its states, in each VS Code theme (`storybook:build`: a static copy) |
+| Script                       | What it does                                                                                                                                                                                                |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`              | Bundles `src/extension.ts` into `dist/extension.js` and the webviews (Vite)                                                                                                                                 |
+| `npm run watch`              | The same, rebuilding on change                                                                                                                                                                              |
+| `npm run typecheck`          | TypeScript, types only                                                                                                                                                                                      |
+| `npm test`                   | Vitest: unit tests, the webview pages and every story, the last two in Chromium                                                                                                                             |
+| `npm run lint`               | Oxlint with type-aware rules                                                                                                                                                                                |
+| `npm run format`             | oxfmt (`format:check` only checks)                                                                                                                                                                          |
+| `npm run check:settings-doc` | Checks that `docs/guide/settings.md` matches the settings of `package.json`                                                                                                                                 |
+| `npm run check`              | Everything above, plus the package check, in one go                                                                                                                                                         |
+| `npm run package`            | Builds a `.vsix`                                                                                                                                                                                            |
+| `npm run record-fixtures`    | Re-records the test fixtures from the test organization (see below)                                                                                                                                         |
+| `npm run storybook`          | Storybook on <http://localhost:6006>: every component and its states, in each VS Code theme (`storybook:build`: a static copy)                                                                              |
+| `npm run docs:images`        | Rebuilds Storybook and screenshots the stories tagged `readme` into `docs/images/`, then rewrites the README between its `docs:images` markers. A tagged story needs `parameters: { readme: { alt: "…" } }` |
 
 ## Run the extension
 

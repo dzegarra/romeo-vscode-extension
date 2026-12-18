@@ -112,7 +112,9 @@ export const FirstLoad: Story = { args: { messages: FIRST_LOAD, width: 1100 } };
 export const OneCadence: Story = { args: { messages: ONE_CADENCE, width: 1100 } };
 
 /** Two and three week teams: two header rows. */
-export const TwoCadences: Story = { args: { messages: TWO_CADENCES, width: 1100 } };
+export const TwoCadences: Story = {
+  args: { messages: TWO_CADENCES, width: 1100 },
+};
 
 /** Two, three and four week teams: three header rows. */
 export const ThreeCadences: Story = { args: { messages: THREE_CADENCES, width: 1100 } };
@@ -128,6 +130,12 @@ export const NotReadLane: Story = { args: { messages: NOT_READ, width: 1100, hei
 
 /** Edit plan on, one move writing: the lock shows "Editing", the card waits, the footer says how far, Changes is there (032 T027). The epics are unfolded so the pending card shows. */
 export const Editing: Story = {
+  tags: ["readme"],
+  parameters: {
+    readme: {
+      alt: "The release planner while you edit the plan: a card moving to another sprint and the list of changes",
+    },
+  },
   args: {
     width: 1100,
     unfold: true,
@@ -166,6 +174,12 @@ export const Dropping: Story = {
 
 /** Task hours, By team: a meter in hours on each person's sprint, no pool lanes. */
 export const CapacityByTeamTaskHours: Story = {
+  tags: ["readme"],
+  parameters: {
+    readme: {
+      alt: "The capacity planner comparing task hours with each team's and person's capacity",
+    },
+  },
   args: { messages: CAPACITY_BY_TEAM_TASK_HOURS, width: 740, height: 760, view: "capacity" },
 };
 

@@ -63,7 +63,15 @@ type Story = StoryObj<typeof meta>;
 
 export const Scrum1100: Story = { args: { model: DETAILS.scrum, width: 1100 } };
 export const Scrum640: Story = { args: { model: DETAILS.scrum, width: 640 } };
-export const Agile1100: Story = { args: { model: DETAILS.agile, width: 1100 } };
+export const Agile1100: Story = {
+  tags: ["readme"],
+  parameters: {
+    readme: {
+      alt: "The work item details panel with description, branches, tasks, activity and fields",
+    },
+  },
+  args: { model: DETAILS.agile, width: 1100 },
+};
 export const Agile640: Story = { args: { model: DETAILS.agile, width: 640 } };
 export const Custom1100: Story = {
   args: { model: DETAILS.custom, width: 1100 },

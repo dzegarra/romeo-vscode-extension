@@ -721,6 +721,12 @@ export const NowAgile260: Story = {
   args: { model: modelOf(AGILE), width: 260, ui: now },
 };
 export const NowAgile300: Story = {
+  tags: ["readme"],
+  parameters: {
+    readme: {
+      alt: "The Now tab of the Romeo sidebar with pull requests to review, to unblock and to ship, and the work in progress",
+    },
+  },
   args: { model: modelOf(AGILE), width: 300, ui: now },
 };
 export const NowAgile340: Story = {
