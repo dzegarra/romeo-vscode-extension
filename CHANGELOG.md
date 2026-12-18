@@ -4,6 +4,12 @@ All notable changes to Romeo are listed here. The format follows [Keep a Changel
 
 ## Unreleased
 
+## 0.11.1 (pre-release) - 2026-12-18
+
+### Changed
+
+- README: a new overview of the main features, new screenshots (sidebar, details, timeline, structure, release and capacity planners, glossary) and links to the Team rules, People and capacity, and Usage and limits guides.
+
 ## 0.11.0 (pre-release) - 2026-12-18
 
 ### Added
