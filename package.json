@@ -39,11 +39,12 @@
     "lint": "oxlint --type-aware --deny-warnings",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "check": "npm run typecheck && npm run test && npm run lint && npm run format:check && npm run build && npm run check:package && npm run check:settings-doc && npm run check:notices",
+    "check": "npm run typecheck && npm run test && npm run lint && npm run format:check && npm run build && npm run check:package && npm run check:settings-doc && npm run check:notices && npm run check:styles",
     "check:package": "node scripts/check-package.mjs",
     "notices": "node scripts/third-party-notices.mjs",
     "check:notices": "node scripts/third-party-notices.mjs --check",
     "check:settings-doc": "node scripts/check-settings-doc.mjs",
+    "check:styles": "node scripts/check-styles.mjs",
     "package": "vsce package --no-dependencies",
     "release": "release-it",
     "record-fixtures": "node scripts/record-fixtures.mjs",
@@ -62,6 +63,7 @@
     "reinstall": "node scripts/reinstall-extension.mjs"
   },
   "dependencies": {
+    "@base-ui/react": "1.10.0",
     "@fontsource/ibm-plex-mono": "5.3.2",
     "@fontsource/ibm-plex-sans": "5.3.1",
     "@fontsource/space-grotesk": "5.3.1",
@@ -71,12 +73,15 @@
     "@tanstack/query-core": "5.108.7",
     "@tanstack/react-virtual": "3.14.32",
     "cacache": "20.0.4",
+    "clsx": "2.1.1",
     "immer": "11.2.14",
     "jsondiffpatch": "0.7.7",
     "lucide-react": "1.89.0",
     "motion": "15.0.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3",
+    "tailwind-variants": "4.1.0",
     "zustand": "5.1.0"
   },
   "devDependencies": {
@@ -84,6 +89,7 @@
     "@storybook/addon-vitest": "11.0.3",
     "@storybook/builder-vite": "11.0.3",
     "@storybook/react-vite": "11.0.3",
+    "@tailwindcss/vite": "4.3.5",
     "@types/cacache": "20.0.1",
     "@types/node": "~22.20.7",
     "@types/react": "19.3.3",
@@ -102,6 +108,7 @@
     "react-docgen": "8.0.4",
     "release-it": "21.2.0",
     "storybook": "11.0.3",
+    "tailwindcss": "4.3.5",
     "typescript": "^7.0.2",
     "vite": "8.4.2",
     "vitest": "^5.1.0"

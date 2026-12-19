@@ -1,3 +1,4 @@
+@import "../tailwind.css";
 /* The page around the components: the document, the scrolling body and the skeleton of the first load. */
 /* The panels' page is the editor background (022 FR-023). */
 :root {

@@ -1,4 +1,5 @@
 import "../src/webview/fonts.ts";
+import "../src/webview/tailwind.css";
 import type { Preview } from "@storybook/react-vite";
 import { Theme, type ThemeProps } from "../design/bundle/Theme.tsx";
 import { themeCss } from "../design/tokens.ts";

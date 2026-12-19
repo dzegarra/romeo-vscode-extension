@@ -1,3 +1,4 @@
+@import "../tailwind.css";
 /* The Glossary page (030): the document and the plain sections; tokens only. */
 :root {
   --page: var(--vscode-editor-background);

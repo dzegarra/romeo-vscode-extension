@@ -268,6 +268,143 @@ export function webviewTokensCss(): string {
   ].join("\n");
 }
 
+/**
+ * The webview's tailwind-theme.css: our tokens as Tailwind v4's theme (057 FR-018, FR-019) and the
+ * colour names baby-ui's source reads (`--background`, `--primary`, `--field`…), set from our tokens.
+ * Tailwind's own palette, sizes and radii are cleared first, so only our scale exists.
+ */
+export function tailwindThemeCss(): string {
+  const cssName = (n: string) => n.replaceAll(".", "\\.");
+  const own = [...BASE.map((b) => b.name), ...LAYERS.map((l) => l.name)];
+  // Our own names that baby-ui also uses, with another meaning or already mapped below.
+  const taken = new Set(["accent", "ring", "track", "warning", "success"]);
+  const ownColors = own.filter((n) => !taken.has(n)).map((n) => `  --color-${n}: var(--${n});`);
+  const text = TYPE.flatMap((t) => [
+    `  --text-${t.name}: ${t.size};`,
+    `  --text-${t.name}--line-height: ${t.line};`,
+    `  --text-${t.name}--letter-spacing: ${t.tracking};`,
+  ]);
+  // baby-ui's size names, on our steps (its xs to base are used by the controls).
+  const steps: [string, string][] = [
+    ["2xs", "caption"],
+    ["xs", "meta"],
+    ["sm", "body"],
+    ["md", "body"],
+    ["base", "heading"],
+    ["lg", "heading"],
+  ];
+  const baby = steps.flatMap(([n, t]) => [
+    `  --text-${n}: ${TYPE.find((x) => x.name === t)?.size};`,
+    `  --text-${n}--line-height: ${TYPE.find((x) => x.name === t)?.line};`,
+  ]);
+  const radii = RADIUS.map((r) => `  --${r.name}: ${r.value};`);
+  const babyColors: [string, string][] = [
+    ["background", "var(--bg)"],
+    ["foreground", "var(--fg)"],
+    ["card", "var(--raised)"],
+    ["card-foreground", "var(--fg)"],
+    ["popover", "var(--raised)"],
+    ["popover-foreground", "var(--fg)"],
+    ["surface", "var(--raised)"],
+    ["muted", "var(--sunken)"],
+    ["muted-foreground", "var(--fg-muted)"],
+    ["primary", "var(--accent)"],
+    ["primary-foreground", "var(--accent-fg)"],
+    ["secondary", "var(--raised-hover)"],
+    ["secondary-foreground", "var(--fg)"],
+    ["ui-accent", "var(--raised-hover)"],
+    ["accent-foreground", "var(--fg)"],
+    ["destructive", "var(--danger)"],
+    ["destructive-foreground", "var(--accent-fg)"],
+    ["success-foreground", "var(--success-fg)"],
+    ["warning-foreground", "var(--success-fg)"],
+    ["info", "var(--in-flight)"],
+    ["info-foreground", "var(--accent-fg)"],
+    ["border", "var(--hairline)"],
+    ["border-strong", "var(--hairline-strong)"],
+    ["input", "var(--hairline-strong)"],
+    ["segment", "var(--raised-hover)"],
+    ["field", "var(--sunken)"],
+    ["field-edge", "var(--hairline)"],
+    ["field-edge-hover", "var(--hairline-strong)"],
+    ["field-lift", "none"],
+    ["surface-shadow", "var(--shadow-card)"],
+    ["button-shadow", "var(--shadow-card)"],
+    ["overlay-shadow", "var(--shadow-pop)"],
+    ["thumb-shadow", "var(--shadow-card)"],
+  ];
+  const babyMap = [
+    "background",
+    "foreground",
+    "card",
+    "card-foreground",
+    "popover",
+    "popover-foreground",
+    "muted",
+    "muted-foreground",
+    "primary",
+    "primary-foreground",
+    "secondary",
+    "secondary-foreground",
+    "accent-foreground",
+    "destructive",
+    "destructive-foreground",
+    "success",
+    "success-foreground",
+    "warning",
+    "warning-foreground",
+    "info",
+    "info-foreground",
+    "border",
+    "border-strong",
+    "input",
+    "ring",
+    "track",
+  ].map((n) => `  --color-${n}: var(--${n});`);
+  const themes = THEMES.map(({ id }) => `.bu-theme-${id}`).join(", ");
+  return [
+    "/* Boards UI tokens as Tailwind v4's theme. GENERATED from design/tokens.ts: do not edit. */",
+    "@theme {",
+    "  --color-*: initial;",
+    "  --text-*: initial;",
+    "  --radius-*: initial;",
+    "  --shadow-*: initial;",
+    "  --spacing: 4px;",
+    ...text,
+    ...baby,
+    ...radii,
+    "  --radius-xl: 16px;",
+    "  --radius-2xl: 20px;",
+    "  --radius-3xl: 24px;",
+    ...Object.entries(FAMILIES).map(([k, v]) => `  --font-${k}: ${v};`),
+    "  --font-heading: var(--font-display);",
+    "  --color-white: #ffffff;",
+    "  --color-black: #000000;",
+    "}",
+    "",
+    "@theme inline {",
+    ...ownColors,
+    ...babyMap,
+    "  --color-accent: var(--ui-accent);",
+    "  --color-brand: var(--accent);",
+    ...SHADOWS.map((s) => `  --${cssName(s.name)}: var(--${s.name});`),
+    "  --shadow-xs: var(--shadow-card);",
+    "  --shadow-sm: var(--shadow-card);",
+    "  --shadow-md: var(--shadow-hover);",
+    "  --shadow-lg: var(--shadow-pop);",
+    "  --shadow-xl: var(--shadow-pop);",
+    "}",
+    "",
+    "/* baby-ui's colour names, from our tokens: on the page body (the webview) and on the theme",
+    "   classes (Storybook), where our tokens and their per-theme overrides can be seen. */",
+    `body, ${themes} {`,
+    ...babyColors.map(([n, v]) => `  --${n}: ${v};`),
+    "  --radius: var(--radius-md);",
+    "}",
+    "",
+  ].join("\n");
+}
+
 /** The design system's tokens.json (lists, as the Design System type reads them). */
 export function tokensJson(): unknown {
   const colors = [

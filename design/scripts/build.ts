@@ -6,6 +6,7 @@
 //   design/out/canvas/project/    the boards and the index of the "Sprint sidebar" canvas
 //   design/out/local/             the same boards mounted with React, for local renders
 //   src/webview/tokens.css        the webview's tokens over the user's VS Code theme
+//   src/webview/tailwind-theme.css  the same tokens as Tailwind's theme
 //
 // Usage: node design/scripts/build.ts [--canvas-index <canvas.json read from the canvas>]
 // Publishing is done by hand after a review (see design/README.md).
@@ -22,6 +23,7 @@ import {
   NAME,
   NAMESPACE,
   themeCss,
+  tailwindThemeCss,
   tokensJson,
   webviewTokensCss,
 } from "../tokens.ts";
@@ -189,11 +191,16 @@ ReactDOM.createRoot(document.getElementById("board")).render(r(tree));
 
 // ---------------------------------------------------------------- design system files
 
+const BABY_UI_DIRS = new Set(["ui", "text"]);
+
 function componentNames(): string[] {
-  return readdirSync(COMPONENTS, { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .map((d) => d.name)
-    .sort();
+  return (
+    readdirSync(COMPONENTS, { withFileTypes: true })
+      // `ui` and `text` hold baby-ui's source (057), not components of ours.
+      .filter((d) => d.isDirectory() && !BABY_UI_DIRS.has(d.name))
+      .map((d) => d.name)
+      .sort()
+  );
 }
 
 function previewFile(name: string): string {
@@ -267,6 +274,7 @@ async function main(): Promise<void> {
   await build({ configFile: join(DESIGN, "vite.bundle.mts") });
 
   write(join(ROOT, "src/webview/tokens.css"), webviewTokensCss());
+  write(join(ROOT, "src/webview/tailwind-theme.css"), tailwindThemeCss());
 
   const ds = join(OUT, "ds/project");
   write(join(ds, "tokens.json"), `${JSON.stringify(tokensJson(), null, 2)}\n`);

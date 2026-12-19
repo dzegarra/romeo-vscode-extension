@@ -6,12 +6,12 @@ import { type Child, buildBoards } from "./canvas.ts";
 import { PREVIEW_META } from "./previewMeta.ts";
 import { Previews } from "./previews.tsx";
 import { dcFile } from "./scripts/build.ts";
-import { webviewTokensCss } from "./tokens.ts";
+import { tailwindThemeCss, webviewTokensCss } from "./tokens.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const COMPONENTS = join(ROOT, "src/webview/components");
 const names = readdirSync(COMPONENTS, { withFileTypes: true })
-  .filter((d) => d.isDirectory())
+  .filter((d) => d.isDirectory() && d.name !== "ui" && d.name !== "text") // baby-ui's source
   .map((d) => d.name);
 const HARNESS = new Set(["Theme", "MotionDemo"]);
 
@@ -61,6 +61,12 @@ describe("one copy of each component", () => {
 
   it("src/webview/tokens.css is the one generated from design/tokens.ts", () => {
     expect(readFileSync(join(ROOT, "src/webview/tokens.css"), "utf8")).toBe(webviewTokensCss());
+  });
+
+  it("src/webview/tailwind-theme.css is the one generated from design/tokens.ts", () => {
+    expect(readFileSync(join(ROOT, "src/webview/tailwind-theme.css"), "utf8")).toBe(
+      tailwindThemeCss(),
+    );
   });
 
   it("sidebar boards come at 300 px only, one per process", () => {

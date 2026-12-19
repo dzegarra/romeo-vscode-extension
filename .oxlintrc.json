@@ -25,7 +25,10 @@
     "test/fixtures/**/*.json",
     "design/out/**",
     "storybook-static/**",
-    "_site/**"
+    "_site/**",
+    "src/webview/components/ui/**",
+    "src/webview/components/text/**",
+    "src/webview/lib/**"
   ],
   "overrides": [
     {

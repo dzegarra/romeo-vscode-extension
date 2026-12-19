@@ -3,6 +3,7 @@ import { builtinModules } from "node:module";
 import { defineConfig } from "vitest/config";
 import { bundledModules } from "./scripts/bundled-modules-plugin.mts";
 import { reactCompiler } from "./scripts/react-compiler-plugin.mts";
+import { webviewAlias } from "./scripts/webview-alias.mts";
 import { scopedName } from "./design/scripts/cssNames.ts";
 import { playwright } from "@vitest/browser-playwright";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
@@ -27,6 +28,7 @@ process.env["TZ"] = "UTC";
 // provided by the host, Node built-ins stay external, every other dependency is bundled.
 export default defineConfig(({ mode }) => ({
   plugins: [bundledModules("extension"), reactCompiler()],
+  resolve: { alias: webviewAlias },
   build: {
     ssr: "src/extension.ts",
     outDir: "dist",
@@ -59,7 +61,12 @@ export default defineConfig(({ mode }) => ({
         test: {
           name: "unit",
           environment: "node",
-          include: ["src/**/*.test.{ts,tsx}", "test/**/*.test.ts", "design/**/*.test.ts"],
+          include: [
+            "src/**/*.test.{ts,tsx}",
+            "test/**/*.test.ts",
+            "design/**/*.test.ts",
+            "scripts/**/*.test.ts",
+          ],
           exclude: ["**/*.browser.test.{ts,tsx}", "**/node_modules/**"],
         },
       },

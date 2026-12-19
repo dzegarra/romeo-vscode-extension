@@ -34,7 +34,7 @@ src/webview/
 ├── tailwind.css               # NEW: @import "tailwindcss"; @theme from our tokens; baby-ui colour names → our tokens; imported by every page.css and Storybook preview
 ├── lib/                       # NEW (baby-ui): cn.ts, control.ts, anchor.ts…
 └── components/ui/             # NEW (baby-ui source, not edited): button, toggle-group, badge, input, search-input, number-input, select, checkbox, switch, field…
-design/scripts/                # tokens generator also emits the @theme block (tailwind-theme.css) so tokens stay one source
+design/tokens.ts, design/scripts/  # tailwindThemeCss() emits src/webview/tailwind-theme.css (the @theme block) so tokens stay one source
 scripts/
 ├── check-styles.mjs           # NEW: the guard (FR-008–FR-011), with a --write-baseline flag used once
 └── check-styles.test.ts       # NEW: findings, baseline rules, allowed literals
@@ -73,7 +73,7 @@ package.json                   # "check:styles" in "check"
 ## Decisions
 
 - **Tailwind setup**: v4 with `@tailwindcss/vite` in the webview build and Storybook. `tailwind.css` is imported first in each `page.css` (and in the Storybook preview), so the output stays one stylesheet per page under today's `style-src` (FR-018). The tokens generator emits the `@theme` block: `--color-*: initial`, then our colours; `--spacing: 4px` (Tailwind's 0.5/1/1.5/2/3/4/6 steps are exactly our 2–24 px scale); `--text-*`, `--radius-*`, `--shadow-*` from `TYPE` and our radii and shadows. baby-ui's colour names (`--background`, `--foreground`, `--primary`, `--field*`, `--border*`, `--success`, `--warning`, `--destructive`, `--info`, `--surface`…) are set in `:root` from our tokens. They already follow the VS Code theme, so neither dark nor light needs a `.dark` class. Rejected Tailwind v3 with a JS config: baby-ui is v4-only.
-- **Preflight**: imported. Tailwind puts it in `@layer base`, and our CSS Modules are unlayered, so they win whatever the specificity. The foundation task screenshots every story before and after (the `shoot-stories` script) and fixes each difference. If more than a handful break, it drops preflight and adds only the resets baby-ui needs. Rejected skipping preflight outright: baby-ui assumes its border and box-sizing resets.
+- **Preflight**: not imported. With it, 529 of the 2,916 story shots (1,458 stories, dark and light) changed: the html line height, box-sizing, block icons, form-control fonts and padding, list and heading margins. `tailwind.css` imports Tailwind's theme and utilities layers only, and puts the resets baby-ui is written for (box-sizing, margin, padding, border, control fonts) on `[data-slot]` parts and their children in `@layer base`. Our CSS Modules are unlayered and win over everything.
 - **baby-ui source**: installed with `npx @baby-ui/cli add <slugs>` and committed untouched. The CLI's aliases put it under `components/ui`. Updating it means re-running the CLI. Each wrapper's README names the baby-ui slug. Any part that injects a `<style>` element (checked with the CSP test, `csp.test.ts`, and a story in the webview CSP) is replaced, by the fallback order (FR-006).
 - **Third-party notices**: the new packages go through `check:notices` like any dependency.
 

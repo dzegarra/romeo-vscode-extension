@@ -1,3 +1,4 @@
+@import "../tailwind.css";
 /* The page around the components: VS Code gives webview bodies a side padding; the view has its own. */
 html,
 body {

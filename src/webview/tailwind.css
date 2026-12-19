@@ -1,0 +1,674 @@
+/* Tailwind v4 without Preflight (057 T004). Preflight resets every element (box-sizing, margins, line
+   height, form controls, block icons), and the pages were built on the browser's own defaults: with it,
+   about 530 of the 2,916 story shots changed. Only baby-ui's parts get the resets they are written for;
+   they mark themselves with data-slot. Our CSS Modules are unlayered and win over all of it. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./tailwind-theme.css";
+
+@layer base {
+  [data-slot],
+  [data-slot] *,
+  [data-slot]::before,
+  [data-slot]::after,
+  [data-slot] *::before,
+  [data-slot] *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+  [data-slot] :is(img, svg),
+  :is(img, svg)[data-slot] {
+    display: block;
+    vertical-align: middle;
+  }
+  :is(a, button, input, select, optgroup, textarea)[data-slot],
+  [data-slot] :is(a, button, input, select, optgroup, textarea) {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+  a[data-slot],
+  [data-slot] a {
+    text-decoration: inherit;
+  }
+  :is(button, input:is([type="button"], [type="reset"], [type="submit"]))[data-slot],
+  [data-slot] :is(button, input:is([type="button"], [type="reset"], [type="submit"])) {
+    appearance: button;
+  }
+  [data-slot] ::placeholder,
+  [data-slot]::placeholder {
+    opacity: 1;
+    color: color-mix(in oklab, currentcolor 50%, transparent);
+  }
+  [data-slot][hidden]:not([hidden="until-found"]) {
+    display: none !important;
+  }
+}
+
+/* baby-ui's theme names (what its source reads), written by `npx @baby-ui/cli add` and kept to what our
+   tokens do not give: motion, easing, the derived hover and focus shades. Its colours, sizes and radii are
+   our tokens, in tailwind-theme.css (generated). No `.dark` class: our tokens already follow the VS Code theme. */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --shadow-surface: var(--surface-shadow);
+  --shadow-overlay: var(--overlay-shadow);
+  --shadow-field: var(--field-shadow);
+  --shadow-thumb: var(--thumb-shadow);
+  --ease-ui-out: var(--ease-ui-out);
+  --ease-ui-in-out: var(--ease-ui-in-out);
+  --ease-drawer: var(--ease-drawer);
+  --modal-enter-scale: var(--modal-enter-scale);
+  --popover-exit-scale: var(--popover-exit-scale);
+  --popover-enter-scale: var(--popover-enter-scale);
+  --enter-lift: var(--enter-lift);
+  --enter-scale: var(--enter-scale);
+  --hover-scale: var(--hover-scale);
+  --press-scale-row: var(--press-scale-row);
+  --press-scale-icon: var(--press-scale-icon);
+  --press-scale-lg: var(--press-scale-lg);
+  --press-scale-sm: var(--press-scale-sm);
+  --press-scale: var(--press-scale);
+  --stagger-step: var(--stagger-step);
+  --duration-panel-exit: var(--duration-panel-exit);
+  --duration-exit: var(--duration-exit);
+  --duration-drawer: var(--duration-drawer);
+  --duration-overlay: var(--duration-overlay);
+  --duration-collapse: var(--duration-collapse);
+  --duration-backdrop: var(--duration-backdrop);
+  --duration-dropdown: var(--duration-dropdown);
+  --duration-tooltip: var(--duration-tooltip);
+  --duration-press: var(--duration-press);
+  --duration-slow: var(--duration-slow);
+  --duration-base: var(--duration-base);
+  --duration-fast: var(--duration-fast);
+  --duration-instant: var(--duration-instant);
+  --duration-spring-bouncy: var(--duration-spring-bouncy);
+  --duration-spring-snappy: var(--duration-spring-snappy);
+  --ease-spring-bouncy: var(--ease-spring-bouncy);
+  --ease-spring-snappy: var(--ease-spring-snappy);
+  --ease-smooth: var(--ease-smooth);
+  --ease-out-quad: var(--ease-out-quad);
+  --ease-out-quart: var(--ease-out-quart);
+  --ease-spring: var(--ease-spring);
+  --button-info-active: var(--button-info-active);
+  --button-info-hover: var(--button-info-hover);
+  --button-info: var(--button-info);
+  --button-warning-active: var(--button-warning-active);
+  --button-warning-hover: var(--button-warning-hover);
+  --button-warning: var(--button-warning);
+  --button-success-active: var(--button-success-active);
+  --button-success-hover: var(--button-success-hover);
+  --button-success: var(--button-success);
+  --button-destructive-active: var(--button-destructive-active);
+  --button-destructive-hover: var(--button-destructive-hover);
+  --button-destructive: var(--button-destructive);
+  --button-primary-active: var(--button-primary-active);
+  --button-primary-hover: var(--button-primary-hover);
+  --button-primary: var(--button-primary);
+  --secondary-active: var(--secondary-active);
+  --secondary-hover: var(--secondary-hover);
+  --primary-hover: var(--primary-hover);
+  --thumb-shadow: var(--thumb-shadow);
+  --menu-radius: var(--menu-radius);
+  --field-invalid-focus: var(--field-invalid-focus);
+  --field-invalid: var(--field-invalid);
+  --field-focus-edge: var(--field-focus-edge);
+  --field-focus: var(--field-focus);
+  --field-shadow-hover: var(--field-shadow-hover);
+  --field-shadow: var(--field-shadow);
+  --field-lift: var(--field-lift);
+  --overlay-shadow: var(--overlay-shadow);
+  --button-shadow: var(--button-shadow);
+  --surface-shadow: var(--surface-shadow);
+  --info-strong: var(--info-strong);
+  --warning-strong: var(--warning-strong);
+  --success-strong: var(--success-strong);
+  --destructive-strong: var(--destructive-strong);
+  @keyframes spinner {
+    to {
+      rotate: 360deg;
+    }
+  }
+  @keyframes badge-shine {
+    from {
+      background-position: 150% 0;
+    }
+    45%,
+    to {
+      background-position: -50% 0;
+    }
+  }
+  @keyframes rolling-digits-in {
+    0% {
+      opacity: 0;
+      transform: translateY(var(--rd-from)) scale(0.84);
+    }
+    5% {
+      opacity: 0.258;
+      transform: translateY(calc(var(--rd-from) * 0.742)) scale(0.881);
+    }
+    10% {
+      opacity: 0.739;
+      transform: translateY(calc(var(--rd-from) * 0.261)) scale(0.958);
+    }
+    15% {
+      opacity: 1;
+      transform: translateY(calc(var(--rd-from) * -0.118)) scale(1.019);
+    }
+    20% {
+      opacity: 1;
+      transform: translateY(calc(var(--rd-from) * -0.267)) scale(1.043);
+    }
+    25% {
+      opacity: 1;
+      transform: translateY(calc(var(--rd-from) * -0.225)) scale(1.036);
+    }
+    50% {
+      opacity: 0.966;
+      transform: translateY(calc(var(--rd-from) * 0.034)) scale(0.995);
+    }
+    35% {
+      opacity: 0.985;
+      transform: translateY(calc(var(--rd-from) * 0.015)) scale(0.998);
+    }
+    40% {
+      opacity: 0.931;
+      transform: translateY(calc(var(--rd-from) * 0.069)) scale(0.989);
+    }
+    45% {
+      opacity: 0.934;
+      transform: translateY(calc(var(--rd-from) * 0.066)) scale(0.989);
+    }
+    55% {
+      opacity: 0.999;
+      transform: translateY(calc(var(--rd-from) * 0.001)) scale(1);
+    }
+    60% {
+      opacity: 1;
+      transform: translateY(calc(var(--rd-from) * -0.017)) scale(1.003);
+    }
+    65% {
+      opacity: 1;
+      transform: translateY(calc(var(--rd-from) * -0.019)) scale(1.003);
+    }
+    70% {
+      opacity: 1;
+      transform: translateY(calc(var(--rd-from) * -0.011)) scale(1.002);
+    }
+    75% {
+      opacity: 1;
+      transform: translateY(calc(var(--rd-from) * -0.002)) scale(1);
+    }
+    80% {
+      opacity: 0.996;
+      transform: translateY(calc(var(--rd-from) * 0.004)) scale(0.999);
+    }
+    85% {
+      opacity: 0.995;
+      transform: translateY(calc(var(--rd-from) * 0.005)) scale(0.999);
+    }
+    90% {
+      opacity: 0.996;
+      transform: translateY(calc(var(--rd-from) * 0.004)) scale(0.999);
+    }
+    95% {
+      opacity: 0.999;
+      transform: translateY(calc(var(--rd-from) * 0.001)) scale(1);
+    }
+  }
+  @keyframes rolling-digits-out {
+    5% {
+      opacity: 0.883;
+      transform: translateY(calc(var(--rd-to) * 0.117)) scale(0.981);
+    }
+    10% {
+      opacity: 0.634;
+      transform: translateY(calc(var(--rd-to) * 0.366)) scale(0.941);
+    }
+    15% {
+      opacity: 0.368;
+      transform: translateY(calc(var(--rd-to) * 0.632)) scale(0.899);
+    }
+    20% {
+      opacity: 0.146;
+      transform: translateY(calc(var(--rd-to) * 0.854)) scale(0.863);
+    }
+    25% {
+      opacity: 0;
+      transform: translateY(calc(var(--rd-to) * 1.003)) scale(0.839);
+    }
+    50% {
+      opacity: 0;
+      transform: translateY(calc(var(--rd-to) * 1.045)) scale(0.833);
+    }
+    35% {
+      opacity: 0;
+      transform: translateY(calc(var(--rd-to) * 1.109)) scale(0.823);
+    }
+    40% {
+      opacity: 0;
+      transform: translateY(calc(var(--rd-to) * 1.1)) scale(0.824);
+    }
+    45% {
+      opacity: 0;
+      transform: translateY(calc(var(--rd-to) * 1.074)) scale(0.828);
+    }
+    55% {
+      opacity: 0;
+      transform: translateY(calc(var(--rd-to) * 1.019)) scale(0.837);
+    }
+    60% {
+      opacity: 0;
+      transform: translateY(calc(var(--rd-to) * 1.002)) scale(0.84);
+    }
+    65% {
+      opacity: 0.008;
+      transform: translateY(calc(var(--rd-to) * 0.992)) scale(0.841);
+    }
+    70% {
+      opacity: 0.012;
+      transform: translateY(calc(var(--rd-to) * 0.988)) scale(0.842);
+    }
+    75% {
+      opacity: 0.011;
+      transform: translateY(calc(var(--rd-to) * 0.989)) scale(0.842);
+    }
+    80% {
+      opacity: 0.009;
+      transform: translateY(calc(var(--rd-to) * 0.991)) scale(0.841);
+    }
+    85% {
+      opacity: 0.005;
+      transform: translateY(calc(var(--rd-to) * 0.995)) scale(0.841);
+    }
+    90% {
+      opacity: 0.003;
+      transform: translateY(calc(var(--rd-to) * 0.997)) scale(0.84);
+    }
+    95% {
+      opacity: 0;
+      transform: translateY(calc(var(--rd-to) * 1)) scale(0.84);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(calc(var(--rd-to) * 1)) scale(0.84);
+    }
+  }
+  @keyframes rolling-digits-cell {
+    from {
+      opacity: 0;
+      grid-template-columns: 0fr;
+    }
+  }
+  @keyframes rolling-digits-cell-close {
+    to {
+      opacity: 0;
+      grid-template-columns: 0fr;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes text-fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes otp-shake {
+    20% {
+      translate: -6px 0;
+    }
+    40% {
+      translate: 5px 0;
+    }
+    60% {
+      translate: -3px 0;
+    }
+    80% {
+      translate: 2px 0;
+    }
+  }
+  @keyframes switch-refuse {
+    20% {
+      translate: -2px 0;
+    }
+    45% {
+      translate: 2px 0;
+    }
+    70% {
+      translate: -1px 0;
+    }
+  }
+}
+
+/* Motion and easing: constants. */
+:root {
+  --ease-ui-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-ui-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-out-quad: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-smooth: ease;
+  --ease-spring-snappy: linear(
+    0,
+    0.049,
+    0.158,
+    0.285,
+    0.412,
+    0.526,
+    0.624,
+    0.706,
+    0.772,
+    0.825,
+    0.867,
+    0.899,
+    0.924,
+    0.943,
+    0.957,
+    0.968,
+    0.976,
+    0.983,
+    0.987,
+    0.991,
+    0.993,
+    0.995,
+    0.996,
+    0.997,
+    1
+  );
+  --ease-spring-bouncy: linear(
+    0,
+    0.044,
+    0.149,
+    0.283,
+    0.424,
+    0.558,
+    0.676,
+    0.776,
+    0.856,
+    0.916,
+    0.961,
+    0.992,
+    1.011,
+    1.022,
+    1.027,
+    1.028,
+    1.027,
+    1.023,
+    1.019,
+    1.015,
+    1.012,
+    1.008,
+    1.006,
+    1.004,
+    1
+  );
+  --duration-spring-snappy: 400ms;
+  --duration-spring-bouncy: 600ms;
+  --duration-instant: 100ms;
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 250ms;
+  --duration-press: var(--duration-fast);
+  --duration-tooltip: var(--duration-fast);
+  --duration-dropdown: var(--duration-fast);
+  --duration-backdrop: var(--duration-fast);
+  --duration-collapse: var(--duration-base);
+  --duration-overlay: var(--duration-slow);
+  --duration-drawer: 500ms;
+  --duration-exit: var(--duration-instant);
+  --duration-panel-exit: var(--duration-base);
+  --stagger-step: 45ms;
+  --press-scale: 0.98;
+  --press-scale-sm: 0.97;
+  --press-scale-lg: 0.985;
+  --press-scale-icon: 0.96;
+  --press-scale-row: 0.985;
+  --hover-scale: 1.02;
+  --enter-scale: 0.95;
+  --enter-lift: 8px;
+  --popover-enter-scale: 0.97;
+  --popover-exit-scale: 0.98;
+  --modal-enter-scale: 1.02;
+}
+
+/* Shades derived from the colours: on the body and the Storybook theme classes, as the colours are. */
+:is(body, [class*="bu-theme-"]) {
+  --destructive-strong: color-mix(in oklab, var(--destructive) 64%, var(--foreground));
+  --success-strong: color-mix(in oklab, var(--success) 57%, var(--foreground));
+  --warning-strong: color-mix(in oklab, var(--warning) 53%, var(--foreground));
+  --info-strong: color-mix(in oklab, var(--info) 70%, var(--foreground));
+  --field-shadow: 0 0 0 0.5px var(--field-edge), var(--field-lift);
+  --field-shadow-hover: 0 0 0 0.5px var(--field-edge-hover), var(--field-lift);
+  --field-focus:
+    0 0 0 0.5px color-mix(in oklab, var(--ring) 76%, transparent),
+    0 0 0 2px color-mix(in oklab, var(--ring) 35%, transparent);
+  --field-focus-edge: 0 0 0 1px var(--ring), var(--field-lift);
+  --field-invalid: 0 0 0 0.5px var(--destructive), var(--field-lift);
+  --field-invalid-focus:
+    0 0 0 0.5px var(--destructive),
+    0 0 0 2px color-mix(in oklab, var(--destructive) 35%, transparent);
+  --menu-radius: calc(var(--radius) + 2px);
+  --primary-hover: color-mix(in oklab, var(--primary) 90%, var(--foreground));
+  --secondary-hover: color-mix(in oklab, var(--secondary) 92%, var(--foreground));
+  --secondary-active: color-mix(in oklab, var(--secondary) 86%, var(--foreground));
+  --button-primary: linear-gradient(
+    180deg,
+    color-mix(in srgb-linear, var(--primary) 95%, white),
+    color-mix(in srgb-linear, var(--primary) 86%, black)
+  );
+  --button-primary-hover: linear-gradient(
+    180deg,
+    var(--primary),
+    color-mix(in srgb-linear, var(--primary) 74%, black)
+  );
+  --button-primary-active: linear-gradient(
+    180deg,
+    color-mix(in srgb-linear, var(--primary) 86%, black),
+    color-mix(in srgb-linear, var(--primary) 70%, black)
+  );
+  --button-destructive: linear-gradient(
+    180deg,
+    var(--destructive),
+    color-mix(in srgb-linear, var(--destructive) 84%, black)
+  );
+  --button-destructive-hover: linear-gradient(
+    180deg,
+    color-mix(in srgb-linear, var(--destructive) 90%, black),
+    color-mix(in srgb-linear, var(--destructive) 70%, black)
+  );
+  --button-destructive-active: linear-gradient(
+    180deg,
+    color-mix(in srgb-linear, var(--destructive) 80%, black),
+    color-mix(in srgb-linear, var(--destructive) 64%, black)
+  );
+  --button-success: linear-gradient(
+    180deg,
+    color-mix(in srgb-linear, var(--success) 90%, white),
+    color-mix(in srgb-linear, var(--success) 94%, black)
+  );
+  --button-success-hover: linear-gradient(
+    180deg,
+    var(--success),
+    color-mix(in srgb-linear, var(--success) 90%, black)
+  );
+  --button-success-active: linear-gradient(
+    180deg,
+    color-mix(in srgb-linear, var(--success) 92%, black),
+    color-mix(in srgb-linear, var(--success) 84%, black)
+  );
+  --button-warning: linear-gradient(
+    180deg,
+    color-mix(in srgb-linear, var(--warning) 90%, white),
+    color-mix(in srgb-linear, var(--warning) 94%, black)
+  );
+  --button-warning-hover: linear-gradient(
+    180deg,
+    var(--warning),
+    color-mix(in srgb-linear, var(--warning) 90%, black)
+  );
+  --button-warning-active: linear-gradient(
+    180deg,
+    color-mix(in srgb-linear, var(--warning) 92%, black),
+    color-mix(in srgb-linear, var(--warning) 84%, black)
+  );
+  --button-info: linear-gradient(
+    180deg,
+    var(--info),
+    color-mix(in srgb-linear, var(--info) 86%, black)
+  );
+  --button-info-hover: linear-gradient(
+    180deg,
+    color-mix(in srgb-linear, var(--info) 90%, black),
+    color-mix(in srgb-linear, var(--info) 70%, black)
+  );
+  --button-info-active: linear-gradient(
+    180deg,
+    color-mix(in srgb-linear, var(--info) 80%, black),
+    color-mix(in srgb-linear, var(--info) 64%, black)
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-press: 0ms;
+    --duration-drawer: 160ms;
+    --stagger-step: 0ms;
+    --press-scale: 1;
+    --press-scale-sm: 1;
+    --press-scale-lg: 1;
+    --press-scale-icon: 1;
+    --press-scale-row: 1;
+    --hover-scale: 1;
+    --enter-scale: 1;
+    --enter-lift: 0px;
+    --popover-enter-scale: 1;
+    --popover-exit-scale: 1;
+    --modal-enter-scale: 1;
+  }
+}
+
+@layer baby-ui {
+  .spinner {
+    animation: spinner 850ms linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spinner {
+      animation-duration: 2s;
+    }
+    .badge-shine {
+      animation: none;
+      background-image: none;
+    }
+    .rolling-digits-in,
+    .rolling-digits-cell-in {
+      animation: fade-in 160ms var(--ease-ui-out) both;
+    }
+    .rolling-digits-out,
+    .rolling-digits-cell-out {
+      animation: text-fade-out var(--duration-exit) var(--ease-ui-out) both;
+    }
+    .menu-check path,
+    .menu-dot {
+      transition: none;
+    }
+    .checkbox-check path {
+      transition: none;
+      stroke-dashoffset: 0;
+    }
+    .switch-thumb {
+      transition: none;
+    }
+    .switch-thumb[data-shake] {
+      animation: none;
+    }
+  }
+  .group\/slider:has([data-slot="slider-thumb"]:is([data-active], [data-dragging])) .slider-glide {
+    --slider-glide: var(--duration-instant);
+  }
+  .badge-shine {
+    background-image: linear-gradient(
+      110deg,
+      transparent 35%,
+      color-mix(in oklch, white 60%, transparent) 50%,
+      transparent 65%
+    );
+    background-size: 250% 100%;
+    background-repeat: no-repeat;
+    animation: badge-shine 3.2s var(--ease-ui-in-out) infinite;
+  }
+  .rolling-digits-in {
+    animation: rolling-digits-in 1239ms linear both;
+  }
+  .rolling-digits-out {
+    animation: rolling-digits-out 822ms linear both;
+  }
+  .rolling-digits-cell-in {
+    animation: rolling-digits-cell var(--duration-overlay) var(--ease-ui-out) both;
+  }
+  .rolling-digits-cell-out {
+    animation: rolling-digits-cell-close var(--duration-overlay) var(--ease-ui-out) both;
+  }
+  .menu-check path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 250ms linear;
+  }
+  .menu-check[data-on="true"] path,
+  [data-checked]:not([data-checked="false"]) .menu-check path,
+  [data-slot="select-item"][data-selected] .menu-check path {
+    stroke-dashoffset: 0;
+  }
+  .menu-dot {
+    scale: 0.7;
+    opacity: 0;
+    transition:
+      scale 250ms var(--ease-out-quart),
+      opacity 250ms var(--ease-out-quart);
+  }
+  .menu-dot[data-on="true"],
+  [data-checked]:not([data-checked="false"]) .menu-dot {
+    scale: 1;
+    opacity: 1;
+  }
+  .scroll-area {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  .checkbox-check path {
+    stroke-dasharray: 12;
+    stroke-dashoffset: 12;
+    transition:
+      stroke-dashoffset 200ms var(--ease-ui-out) 60ms,
+      d 220ms var(--ease-ui-out);
+  }
+  .checkbox-check[data-on="true"] path {
+    stroke-dashoffset: 0;
+  }
+  .checkbox-check[data-mixed="true"] path {
+    d: path("M3 6 L6 6 L9 6");
+  }
+  .switch-thumb {
+    transition:
+      translate var(--duration-base) var(--ease-ui-out),
+      scale var(--duration-press) var(--ease-ui-out),
+      transform-origin 0s linear var(--duration-base);
+  }
+  .switch-thumb[data-shake] {
+    animation: switch-refuse 420ms var(--ease-ui-out);
+  }
+}

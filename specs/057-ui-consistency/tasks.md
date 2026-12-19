@@ -8,10 +8,10 @@
 
 **Checkpoint**: stories and built webviews look the same as before (plan Check 1).
 
-- [ ] T001 Run `shoot-stories` on all stories and keep the "before" shots in the scratchpad (not in the repo). Add `tailwindcss`, `@tailwindcss/vite`, `tailwind-variants`, `tailwind-merge`, `clsx`, `@base-ui/react`; add them to the third-party notices (`check:notices`). Files: package.json, vite.config.mts, .storybook/main.ts
-- [ ] T002 Make `design/scripts` emit the `@theme` block (`tailwind-theme.css`, plan Decisions "Tailwind setup", FR-019) and write `src/webview/tailwind.css` (`@import "tailwindcss"`, `--color-*: initial`, baby-ui colour names set from our tokens, no `.dark`). Import it first in every `page.css` and in the Storybook preview. Files: design/scripts/, src/webview/tailwind.css, src/webview/\*/page.css, .storybook/preview.\*
-- [ ] T003 Add the `@/*` → `src/webview/*` alias and `components.json` (aliases `@/components/ui`, `@/lib`; keep the @aceternity registry). Run `npx @baby-ui/cli add` for button, toggle-group, badge, input, search-input, number-input, select, checkbox, switch, field; commit the source untouched. Files: components.json, tsconfig\*.json, vite.config.mts, .storybook/main.ts, src/webview/components/ui/, src/webview/lib/
-- [ ] T004 Compare the new shots with T001's; fix each difference (preflight, plan Decisions "Preflight"; drop it for the baby-ui resets if more than a handful break). Run `csp.test.ts` and a CSP story: no `<style>` injection, no web font or image (spec Edge Cases; a bad part falls back per FR-006). Files: src/webview/tailwind.css, csp.test.ts
+- [x] T001 Run `shoot-stories` on all stories and keep the "before" shots in the scratchpad (not in the repo). Add `tailwindcss`, `@tailwindcss/vite`, `tailwind-variants`, `tailwind-merge`, `clsx`, `@base-ui/react`; add them to the third-party notices (`check:notices`). Files: package.json, vite.config.mts, .storybook/main.ts
+- [x] T002 Make `design/scripts` emit the `@theme` block (`tailwind-theme.css`, plan Decisions "Tailwind setup", FR-019) and write `src/webview/tailwind.css` (`@import "tailwindcss"`, `--color-*: initial`, baby-ui colour names set from our tokens, no `.dark`). Import it first in every `page.css` and in the Storybook preview. Files: design/scripts/, src/webview/tailwind.css, src/webview/\*/page.css, .storybook/preview.\*
+- [x] T003 Add the `@/*` → `src/webview/*` alias and `components.json` (aliases `@/components/ui`, `@/lib`; keep the @aceternity registry). Run `npx @baby-ui/cli add` for button, toggle-group, badge, input, search-input, number-input, select, checkbox, switch, field; commit the source untouched. Files: components.json, tsconfig\*.json, vite.config.mts, .storybook/main.ts, src/webview/components/ui/, src/webview/lib/
+- [x] T004 Compare the new shots with T001's; fix each difference (preflight, plan Decisions "Preflight"; drop it for the baby-ui resets if more than a handful break). Run `csp.test.ts` and a CSP story: no `<style>` injection, no web font or image (spec Edge Cases; a bad part falls back per FR-006). Files: src/webview/tailwind.css, csp.test.ts
 
 ---
 
@@ -21,9 +21,9 @@
 
 **Independent Test**: add a raw `<button>` and `padding: 10px` to a component: `npm run check` fails with both findings and their replacements; remove them: it passes.
 
-- [ ] T005 [US2] Write `scripts/check-styles.mjs` with the TSX, class and CSS rules, the `style-ok` escape and the replacement hints (plan Decisions "TSX rule", "Class rules", "CSS rules", "Replacement hint"), plus `--write-baseline`. Runs in under 5 s, no network. File: scripts/check-styles.mjs
-- [ ] T006 [P] [US2] Write `scripts/check-styles.test.ts`: each rule, the allowed literals, the three baseline rules (exceeds, new file, stale count), `components/ui/` checked only for arbitrary colours. File: scripts/check-styles.test.ts
-- [ ] T007 [US2] Run `--write-baseline` once into `design/style-baseline.json`, add `check:styles` to `check` in package.json. This is the only run that adds to the baseline. Files: design/style-baseline.json, package.json
+- [x] T005 [US2] Write `scripts/check-styles.mjs` with the TSX, class and CSS rules, the `style-ok` escape and the replacement hints (plan Decisions "TSX rule", "Class rules", "CSS rules", "Replacement hint"), plus `--write-baseline`. Runs in under 5 s, no network. File: scripts/check-styles.mjs
+- [x] T006 [P] [US2] Write `scripts/check-styles.test.ts`: each rule, the allowed literals, the three baseline rules (exceeds, new file, stale count), `components/ui/` checked only for arbitrary colours. File: scripts/check-styles.test.ts
+- [x] T007 [US2] Run `--write-baseline` once into `design/style-baseline.json`, add `check:styles` to `check` in package.json. This is the only run that adds to the baseline. Files: design/style-baseline.json, package.json
 
 **Checkpoint**: plan Check 2 passes.
 

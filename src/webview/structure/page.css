@@ -1,3 +1,4 @@
+@import "../tailwind.css";
 /* The project-structure page (049): toolbar, tabs, legend and the matrix; tokens only. */
 :root {
   --page: var(--vscode-editor-background);
