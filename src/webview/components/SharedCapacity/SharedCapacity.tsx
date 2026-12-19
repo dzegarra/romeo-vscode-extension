@@ -430,6 +430,90 @@ function withTyped(
   };
 }
 
+/**
+ * The person's day bars as the hours of a gesture draw them (056/D3, FR-005): the written days plus, on the days of
+ * each sprint with typed hours, the difference between those and the bar's written ones. A day the sprint does not
+ * cover, or that is off for the person or the team, keeps its object.
+ */
+function withPendingDays(
+  person: PersonRow,
+  typed: Readonly<Record<string, Readonly<Record<string, number>>>>,
+  activities: readonly ActivityInfo[],
+): DayBar[] {
+  const order = (key: string): number => {
+    const i = key === "" ? activities.length : activities.findIndex((a) => a.key === key);
+    return i < 0 ? 1e9 : i;
+  };
+  let days = person.days;
+  for (const [key, hours] of Object.entries(typed)) {
+    const [teamId, sprintId] = key.split("/");
+    const lane = person.lanes.find((l) =>
+      l.bars.some((b) => b.teamId === teamId && b.sprintId === sprintId),
+    );
+    const bar = lane?.bars.find((b) => b.teamId === teamId && b.sprintId === sprintId);
+    if (!lane || !bar) continue;
+    const was = Object.fromEntries(bar.segments.map((g) => [g.key, g.hours]));
+    const delta: Record<string, number> = {};
+    for (const k of new Set([...Object.keys(was), ...Object.keys(hours)]))
+      if ((hours[k] ?? 0) !== (was[k] ?? 0)) delta[k] = (hours[k] ?? 0) - (was[k] ?? 0);
+    if (Object.keys(delta).length === 0) continue;
+    days = days.map((d) => {
+      if (d.day < bar.start || d.day >= bar.end || d.off) return d;
+      if (d.card.teams.some((t) => t.team === lane.team && t.teamOff)) return d;
+      const sum: Record<string, number> = Object.fromEntries(
+        d.segments.map((g) => [g.key, g.hours]),
+      );
+      for (const [k, v] of Object.entries(delta)) sum[k] = Math.max(0, (sum[k] ?? 0) + v);
+      const segments = Object.entries(sum)
+        .filter(([, v]) => v > 0)
+        .map(([k, v]) => ({ key: k, hours: round1(v) }))
+        .sort((a, b) => order(a.key) - order(b.key));
+      return { ...d, segments, total: round1(segments.reduce((n, g) => n + g.hours, 0)) };
+    });
+  }
+  return days;
+}
+
+/** The day columns of a person's header: they alone read the hours typed on this person's bars (056/D3). */
+const PersonDays = memo(function PersonDays({
+  person,
+  target,
+  activities,
+  x,
+  hoverDay,
+}: {
+  person: PersonRow;
+  target: number;
+  activities: readonly ActivityInfo[];
+  x: (d: Day) => number;
+  hoverDay: Day | undefined;
+}) {
+  // The person's own entry of the store: the same object until one of their bars is stepped.
+  const typed = useCapacityUi((st) => st.pending[person.id]);
+  const days = useMemo(
+    () => (typed ? withPendingDays(person, typed, activities) : person.days),
+    [person, typed, activities],
+  );
+  return (
+    <>
+      {days
+        .filter((b) => b.total > 0)
+        .map((b, i, drawn) => (
+          <DayColumn
+            key={b.day}
+            bar={b}
+            personId={person.id}
+            target={target}
+            activities={activities}
+            x={x}
+            on={hoverDay === b.day}
+            after={drawn[i - 1]}
+          />
+        ))}
+    </>
+  );
+});
+
 /** A team sprint's bar in its lane: activities in proportion, a state, and an address for each piece (T031). */
 const SprintBarView = memo(function SprintBarView({
   bar: written,
@@ -1074,20 +1158,13 @@ const PersonSection = memo(
               <i className={s.target} aria-hidden>
                 <em>{`${hText(target)} ${u}`}</em>
               </i>
-              {person.days
-                .filter((b) => b.total > 0)
-                .map((b, i, drawn) => (
-                  <DayColumn
-                    key={b.day}
-                    bar={b}
-                    personId={person.id}
-                    target={target}
-                    activities={model.activities}
-                    x={x}
-                    on={hovered?.day === b.day}
-                    after={drawn[i - 1]}
-                  />
-                ))}
+              <PersonDays
+                person={person}
+                target={target}
+                activities={model.activities}
+                x={x}
+                hoverDay={hovered?.day}
+              />
               {person.off.map((o) => (
                 <OffBandView
                   key={`${String(o.start)}${o.status ?? ""}`}

@@ -172,6 +172,7 @@
 /* Rows */
 .person {
   border-bottom: 1px solid var(--hairline);
+  contain: layout style;
 }
 .opened {
   background: color-mix(in oklab, var(--page-bg), var(--fg) 2%);

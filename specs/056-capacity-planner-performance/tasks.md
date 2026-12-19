@@ -78,9 +78,9 @@
 
 ## Phase 6b: Owner's findings after Chat C
 
-- [ ] T020 In T005's test, time a step until its first change is painted (FR-003: the frame after it is drawn, e.g. a `setTimeout(0)` from the frame callback), then re-measure the baseline on the code before any fix (`6bd0734`, in a worktree) and replace spec.md "Baseline"; report the current numbers next to it.
-- [ ] T021 Fold and unfold within SC-001 (60 ms) By team and By person, and their height animation without stutter as in Members capacity: measure where the time goes (board build, React, layout during the animation), then fix the slowest part; the fold limits of FR-007 stay on.
-- [ ] T022 The day bars of a person's header follow the pending value during a bar edit again (FR-005, lost in T007): only that person's day columns read the pending hours of their bars; update the FR-005 limit in T005's test.
+- [x] T020 In T005's test, time a step until its first change is painted (FR-003: the frame after it is drawn, e.g. a `setTimeout(0)` from the frame callback), then re-measure the baseline on the code before any fix (`6bd0734`, in a worktree) and replace spec.md "Baseline"; report the current numbers next to it.
+- [ ] T021 Fold and unfold within SC-001 (60 ms) By team and By person, and their height animation without stutter as in Members capacity: measure where the time goes (board build, React, layout during the animation), then fix the slowest part; the fold limits of FR-007 stay on. Done: paint containment per band and person row, `useMoveMotion` reads once per pass; all folds within 60 ms except By team unfold (~67 ms: mounting 7 lanes and 84 cards in dev React). Open: owner to choose drawing cards a frame later or a smaller overscan (037/FR-006), or accept.
+- [x] T022 The day bars of a person's header follow the pending value during a bar edit again (FR-005, lost in T007): only that person's day columns read the pending hours of their bars; update the FR-005 limit in T005's test.
 
 ## Phase 7: User Story 5 - Opening within its target (P3, only if the baseline misses SC-003)
 

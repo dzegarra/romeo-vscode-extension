@@ -160,41 +160,79 @@ If the baseline shows the Capacity planner opening (or switching views) slower t
 
 ## Baseline
 
-_Filled in by story 1 (FR-004): per view, open / fold / unfold / fold all / switch / 10 wheel steps / leave bar: time (ms) and renders per component kind._
+Code of 6bd0734 (before any fix), time of a step until its first change is painted (FR-003).
 
-Capacity planner, large fixture (700 px). Times in ms: first frame / settled. Counts: renders per kind.
+```
+Capacity planner, large fixture (700 px). Times in ms: first change painted / settled. Counts: renders per kind.
 
 View: By team
-step first settled Group Lane Cell Card Person Section Bar Meter Avatar
-open 3170 3187 20 71 426 708 26 0 0 234 71
-fold 511 749 10 25 150 84 15 0 0 180 25
-unfold 523 749 10 25 150 84 15 0 0 180 25
-fold all 1317 1582 10 18 108 1702 14 0 0 132 18
-switch 1527 1547 62 76 456 912 62 0 0 1054 60
-wheel x10 n/a: bars only in Members capacity
-leave bar n/a: bars only in Members capacity
+step       first settled     Group    Lane    Cell    Card  Person Section     Bar   Meter  Avatar
+open       2141  2147         30     147     426     708      26       0       0     234      71
+fold        545   765         11      32     150      84      15       0       0     180      25
+unfold      538   766         10      25     150      84      15       0       0     180      25
+fold all    853  1100         10      18     108    1702      14       0       0     132      18
+switch      847   880         62      76     456     912      62       0       0    1054      60
+wheel x10   n/a: bars only in Members capacity
+leave bar   n/a: bars only in Members capacity
 
 View: By person
-step first settled Group Lane Cell Card Person Section Bar Meter Avatar
-open 1644 1661 155 190 1140 2280 155 0 0 1581 120
-fold 578 813 62 74 444 888 62 0 0 1042 60
-unfold 412 634 62 74 444 888 62 0 0 1042 60
-fold all 1831 2192 62 76 456 8598 62 0 0 1054 60
-switch 870 903 0 0 4971 0 90 90 0 0 90
-wheel x10 n/a: bars only in Members capacity
-leave bar n/a: bars only in Members capacity
+step       first settled     Group    Lane    Cell    Card  Person Section     Bar   Meter  Avatar
+open       1529  1542        155     190    1140    2280     155       0       0    1581     120
+fold        624   830         64      76     444     888      62       0       0    1042      60
+unfold      597   783         63      76     444     888      62       0       0    1042      60
+fold all   1647  2017         62      76     456    8598      62       0       0    1054      60
+switch      936   963          0       0    4971       0      90      90       0       0      90
+wheel x10   n/a: bars only in Members capacity
+leave bar   n/a: bars only in Members capacity
 
 View: Members capacity
-step first settled Group Lane Cell Card Person Section Bar Meter Avatar
-open 1724 1741 0 0 4971 0 90 90 0 0 90
-fold 344 580 0 0 1657 0 30 30 0 0 30
-unfold 308 545 0 2 1657 0 30 30 12 0 30
-fold all n/a: no Fold all button
-switch 500 531 10 11 66 84 12 0 0 78 11
-wheel x10 645 652 0 2 1657 0 30 30 12 0 30
-leave bar 280 298 0 2 1657 0 30 30 12 0 30
+step       first settled     Group    Lane    Cell    Card  Person Section     Bar   Meter  Avatar
+open       1753  1762          0       0    4971       0      90      90       0       0      90
+fold        507   656          0       0    1657       0      30      33       0       0      30
+unfold      346   581          0       4    1657       0      30      31      12       0      30
+fold all    n/a: no Fold all button
+switch      524   547         10      11      66      84      12       0       0      78      11
+wheel x10   666   676          0       2    1657       0      30      30      12       0      30
+leave bar   297   298          0       2    1657       0      30      30      12       0      30
+```
 
 Release planner renders (FR-014): {"open":{"PlannerView":1},"click epic":{},"click feature":{}}
+
+### Current (after Chat C)
+
+```
+Capacity planner, large fixture (700 px). Times in ms: first change painted / settled. Counts: renders per kind.
+
+View: By team
+step       first settled     Group    Lane    Cell    Card  Person Section     Bar   Meter  Avatar
+open       1309  1317         15      60     360     624       7       0       0     144      49
+fold         69   299          1      10      60       0       2       0       0      66      10
+unfold       71   299          1       7      42      84       1       0       0      42       7
+fold all    563   733          5       9      54     767       0       0       0      54       0
+switch      681   714         62      76     456     912      31       0       0     755      30
+wheel x10   n/a: bars only in Members capacity
+leave bar   n/a: bars only in Members capacity
+
+View: By person
+step       first settled     Group    Lane    Cell    Card  Person Section     Bar   Meter  Avatar
+open        891   907        124     152     912    1824      31       0       0     755      30
+fold         49   262          1       0       0       0       1       0       0       0       0
+unfold       69   270          1       2      12      24       1       0       0      12       0
+fold all   1067  1414         30      38     228    3843       0       0       0     228       0
+switch      498   531          0       0    1657       0      30      60       0       0      30
+wheel x10   n/a: bars only in Members capacity
+leave bar   n/a: bars only in Members capacity
+
+View: Members capacity
+step       first settled     Group    Lane    Cell    Card  Person Section     Bar   Meter  Avatar
+open        833   846          0       0    1657       0      30      60       0       0      30
+fold         63   431          0       0       0       0       1       1       0       0       0
+unfold       90   425          0       2       0       0       1       1      12       0       0
+fold all    n/a: no Fold all button
+switch      137   164          6      13      66      84       7       1       1      78      11
+wheel x10    21    30          0       0       0       0       0       0       1       0       0
+leave bar    54    54          0       2       4       0       1       1       1       0       0
+```
 
 ## Success Criteria _(mandatory)_
 

@@ -30,19 +30,20 @@ const FADE_ID = "flipFade";
 
 const px = (n: number): string => `${String(n)}px`;
 
-/** The offset of `node`'s offset parent from `root` (0 when it is `root`). */
-function parentOffset(node: HTMLElement, root: HTMLElement): { x: number; y: number } {
-  let x = 0;
-  let y = 0;
-  for (
-    let p = node.offsetParent as HTMLElement | null;
-    p && p !== root && root.contains(p);
-    p = p.offsetParent as HTMLElement | null
-  ) {
-    x += p.offsetLeft + p.clientLeft;
-    y += p.offsetTop + p.clientTop;
-  }
-  return { x, y };
+/** The offset of `node`'s offset parent from `root` (0 when it is `root`); one per parent in a pass (`seen`). */
+function parentOffset(
+  node: HTMLElement,
+  root: HTMLElement,
+  seen: Map<HTMLElement, { x: number; y: number }>,
+): { x: number; y: number } {
+  const p = node.offsetParent as HTMLElement | null;
+  if (!p || p === root || !root.contains(p)) return { x: 0, y: 0 };
+  const known = seen.get(p);
+  if (known) return known;
+  const up = parentOffset(p, root, seen);
+  const here = { x: up.x + p.offsetLeft + p.clientLeft, y: up.y + p.offsetTop + p.clientTop };
+  seen.set(p, here);
+  return here;
 }
 
 /** Remembers the boxes of each new `layout`; with `active`, animates each one that moved from its old place. */
@@ -66,12 +67,21 @@ export function useMoveMotion(
     const dy = was && now ? was.top - now.top : 0;
     const animate = active && typeof el.animate === "function" && !skip();
     const next = new Map<string, Rect>();
+    // One read for the whole board: the slides of this hook that are still running, by box.
+    const sliding = new Map<Element, Animation[]>();
+    if (typeof el.getAnimations === "function")
+      for (const a of el.getAnimations({ subtree: true })) {
+        if (a.id !== FLIP_ID) continue;
+        const target = (a.effect as KeyframeEffect | null)?.target;
+        if (target) sliding.set(target, [...(sliding.get(target) ?? []), a]);
+      }
+    const offsets = new Map<HTMLElement, { x: number; y: number }>();
     for (const node of el.querySelectorAll<HTMLElement>("[data-flip]")) {
       const key = node.dataset["flip"] ?? "";
       // A slide still running (a second render soon after the move, as the capacity that follows the plan): where
       // the box is drawn now is where the next slide starts; measured once the slide is stopped, so `last` keeps
       // the places of the layout, not a frame of the slide.
-      const running = node.getAnimations?.().filter((a) => a.id === FLIP_ID) ?? [];
+      const running = sliding.get(node) ?? [];
       const drawn =
         running.length > 0
           ? (() => {
@@ -85,7 +95,7 @@ export function useMoveMotion(
             })()
           : undefined;
       for (const a of running) a.cancel();
-      const base = options.fromRoot ? parentOffset(node, el) : { x: 0, y: 0 };
+      const base = options.fromRoot ? parentOffset(node, el, offsets) : { x: 0, y: 0 };
       const rect = {
         x: node.offsetLeft,
         y: node.offsetTop,

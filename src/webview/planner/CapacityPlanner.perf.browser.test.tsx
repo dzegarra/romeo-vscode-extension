@@ -15,7 +15,7 @@ import { App } from "./App.tsx";
 // 056 FR-003 / plan D1: time and render counts per component kind (Cap.*) of the Capacity planner on the large
 // fixture, per view: open, fold and unfold one group, fold all, switch view, 10 wheel steps on one bar, leave the
 // bar. Timings are printed (compared with SC-001–SC-003 by hand: `npm run perf:planner`); the render counts are
-// asserted. The limits of FR-005 (wheel) and FR-007 (fold, unfold) are asserted; the FR-007 view switch stays `test.fails` until it is one draw (D6): when it starts to pass, the test says so and its `.fails` goes. Also records the Release planner's counts (FR-014, D8).
+// asserted. A step's `first` ends when its first change is painted (a `setTimeout(0)` from the frame callback, FR-003). The limits of FR-005 (wheel) and FR-007 (fold, unfold) are asserted; the FR-007 view switch stays `test.fails` until it is one draw (D6): when it starts to pass, the test says so and its `.fails` goes. Also records the Release planner's counts (FR-014, D8).
 
 const KINDS = [
   "Cap.Group",
@@ -41,7 +41,7 @@ type Step = "open" | "fold" | "unfold" | "fold all" | "switch" | "wheel x10" | "
 const STEPS: Step[] = ["open", "fold", "unfold", "fold all", "switch", "wheel x10", "leave bar"];
 
 interface Result {
-  /** Time until the next frame was painted, and until the animation settled (ms). */
+  /** Time until the step's first change was painted, and until the animation settled (ms). */
   first: number;
   settled: number;
   counts: Counts;
@@ -49,6 +49,8 @@ interface Result {
   na?: string;
   /** DOM elements that carry rows, before and after (to bound an unfold). */
   mounted?: [number, number];
+  /** The day columns in the header of the person whose bar was stepped (wheel x10). */
+  personDays?: number;
   /** DOM cells (a board cell, a day column) and cards present after the step. */
   present?: { cells: number; cards: number };
   /** The lanes, cells and cards in the DOM before the step: an open row that "Fold all" closes draws again, once. */
@@ -72,6 +74,9 @@ afterEach(async () => {
 });
 
 const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
+/** Resolves once the next frame has been painted: a `setTimeout(0)` from inside the frame callback runs after that frame's paint. */
+const painted = (): Promise<void> =>
+  new Promise((r) => requestAnimationFrame(() => setTimeout(() => r(), 0)));
 const frames = async (n: number): Promise<void> => {
   for (let i = 0; i < n; i++) await frame();
 };
@@ -114,7 +119,7 @@ const laneEls = (): Map<string, HTMLElement> =>
     ]),
   );
 
-/** Runs `action`, then times it: the first painted frame, and the frame where the wrappers hold their height for two frames. */
+/** Runs `action`, then times it: until its first change is painted (the frame after it, plus a task), and the frame where the wrappers hold their height for two frames. */
 async function measure(action: () => Promise<void> | void, settle = true): Promise<Result> {
   await frames(2);
   takeRenderCounts();
@@ -130,7 +135,7 @@ async function measure(action: () => Promise<void> | void, settle = true): Promi
   await act(async () => {
     await action();
   });
-  await frame();
+  await painted();
   const first = performance.now() - t0;
   let settled = first;
   if (settle) {
@@ -190,7 +195,7 @@ async function mount(view: View): Promise<Result> {
   const t0 = performance.now();
   await act(async () => root!.render(<App today={TODAY} view="capacity" />));
   for (const m of messages(view)) await act(async () => harness!.send(m));
-  await frame();
+  await painted();
   const first = performance.now() - t0;
   await frames(1);
   const settled = performance.now() - t0;
@@ -255,6 +260,8 @@ async function runView(view: View): Promise<void> {
 
   // Wheel and leave: bars of Members capacity only. Open the first person with a writable bar.
   if (view === "members") {
+    // A row still closing (the fold step's) holds bars that leave the page when its height reaches 0: wait for it.
+    await frames(30);
     let part = barPart();
     for (let i = 0; !part && i < 30; i++) {
       const closed = headers(view).find((h) => h.getAttribute("aria-expanded") === "false");
@@ -265,15 +272,15 @@ async function runView(view: View): Promise<void> {
     }
     if (part) {
       const bar = part.closest<HTMLElement>("[data-bar]")!;
-      results.set(
-        keyOf(view, "wheel x10"),
-        await measure(async () => {
-          for (let i = 0; i < 10; i++)
-            part!.dispatchEvent(
-              new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true }),
-            );
-        }, false),
-      );
+      const personId = bar.dataset["person"];
+      const wheeled = await measure(async () => {
+        for (let i = 0; i < 10; i++)
+          part!.dispatchEvent(
+            new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true }),
+          );
+      }, false);
+      wheeled.personDays = host!.querySelectorAll(`i[data-day][data-person="${personId}"]`).length;
+      results.set(keyOf(view, "wheel x10"), wheeled);
       results.set(
         keyOf(view, "leave bar"),
         await measure(() => {
@@ -306,7 +313,7 @@ function table(): string {
   const lines: string[] = [];
   const short = (k: Kind): string => k.replace("Cap.", "");
   lines.push(
-    "Capacity planner, large fixture (700 px). Times in ms: first frame / settled. Counts: renders per kind.",
+    "Capacity planner, large fixture (700 px). Times in ms: first change painted / settled. Counts: renders per kind.",
   );
   for (const view of VIEWS) {
     lines.push("", `View: ${VIEW_TEXT[view]}`);
@@ -349,13 +356,16 @@ describe("Capacity planner performance (056)", () => {
     kinds.reduce((n, k) => n + (r.counts[k] ?? 0), 0);
   const others = (except: readonly Kind[]): Kind[] => KINDS.filter((k) => !except.includes(k));
 
-  // T009: FR-005, each wheel step redraws only its bar (10 steps: at most 10 bars, nothing else).
-  test("FR-005 (T009): 10 wheel steps redraw only that bar", () => {
+  // T009/T022: FR-005, each wheel step redraws its bar and the day columns of that person's header (the days of its
+  // sprint, never other people's): 10 steps are at most 10 bars and 10 times the person's day columns in the DOM; no
+  // other component draws.
+  test("FR-005 (T009/T022): 10 wheel steps redraw only that bar and that person's day columns", () => {
     const wheel = rows("members", "wheel x10");
     expect(wheel.length).toBe(1);
     for (const r of wheel) {
       expect(r.counts["Cap.Bar"] ?? 0).toBeLessThanOrEqual(10);
-      expect(sum(r, others(["Cap.Bar"]))).toBe(0);
+      expect(r.counts["Cap.Cell"] ?? 0).toBeLessThanOrEqual(10 * (r.personDays ?? 0));
+      expect(sum(r, others(["Cap.Bar", "Cap.Cell"]))).toBe(0);
     }
   });
 
