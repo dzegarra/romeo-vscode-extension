@@ -125,10 +125,6 @@ export interface CapacityBoardInput {
   capacity?: CapacityData;
   grouping: "team" | "person";
   today: Day;
-  /** The lanes shown whole (all their cards). */
-  open: ReadonlySet<string>;
-  /** The Unassigned section of By person is open though it has many items. */
-  unassignedOpen: boolean;
   onToggleUnassigned?: () => void;
   /** The Capacity page action of the No activity group: the team and the sprint's iteration path (or name). */
   onOpenCapacityPage?: (team: string, sprint: string) => void;
@@ -772,7 +768,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     const person = lane.person ?? "";
     return {
       key: lane.key,
-      open: input.open.has(lane.key),
+      open: false,
       cells: cellsOf(lane, (s) => {
         const model = personMeter(person, lane.team, s)?.model;
         return model && byPerson ? withTone(model) : model;
@@ -999,7 +995,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           return {
             key: lane.key,
             pool: true,
-            open: input.open.has(lane.key),
+            open: false,
             cells: cellsOf(lane, (s) =>
               poolActivity === undefined
                 ? undefined
@@ -1201,35 +1197,34 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
   });
   const un = layout.unassigned;
   if (un) {
-    const shown = !un.folded || input.unassignedOpen;
     groups.push({
       key: "unassigned",
       section: true,
       name: "Unassigned",
       sub: `${String(un.count)} items`,
+      // Many items: the board shows the lanes only while the page has the section open (056/T025).
       ...(un.folded
         ? {
-            action: {
-              text: input.unassignedOpen ? "Hide" : "Show",
+            reveal: {
+              show: "Show",
+              hide: "Hide",
               onClick: input.onToggleUnassigned ?? NO_ACTION,
             },
           }
         : {}),
-      lanes: shown
-        ? un.lanes.map((lane): PeopleLaneModel => {
-            laneKeys.push(lane.key);
-            return {
-              key: lane.key,
-              pool: true,
-              open: input.open.has(lane.key),
-              cells: cellsOf(lane, () => undefined),
-              label: {
-                name: lane.team,
-                lead: teamBadge(lane.team),
-              },
-            };
-          })
-        : [],
+      lanes: un.lanes.map((lane): PeopleLaneModel => {
+        laneKeys.push(lane.key);
+        return {
+          key: lane.key,
+          pool: true,
+          open: false,
+          cells: cellsOf(lane, () => undefined),
+          label: {
+            name: lane.team,
+            lead: teamBadge(lane.team),
+          },
+        };
+      }),
     });
   }
   return model(groups, { unassigned: layout.unassignedCount, withoutActivity: 0 });

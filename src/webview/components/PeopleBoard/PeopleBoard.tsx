@@ -75,7 +75,7 @@ export interface PeopleLaneModel {
   label: Omit<LaneLabelProps, "action" | "onToggle" | "folded">;
   /** A pool of unassigned items: a quiet frame. */
   pool?: boolean;
-  /** The row shows all its cards. */
+  /** The row shows all its cards, when the board is given no `openRows` (stories); with them, they say. */
   open: boolean;
   cells: readonly PeopleCellModel[];
 }
@@ -94,6 +94,12 @@ export interface PeopleGroupModel {
   /** The name in amber (a group of people with no activity). */
   warn?: boolean;
   action?: { text: string; onClick: () => void };
+  /**
+   * A section whose lanes show only while the board's `revealed` has its key (056/T025): the header action reads
+   * `hide` while they show, `show` while not. The model carries the lanes whatever the state, so a toggle never
+   * rebuilds it.
+   */
+  reveal?: { show: string; hide: string; onClick: () => void };
   /**
    * Folding (051/FR-001): the key of the group in the board's `folds` makes the header row a toggle (a click anywhere
    * in it, Enter or Space on its label) with LaneLabel's caret; while the key is in `folds` the caret shows ▸ and the
@@ -207,6 +213,8 @@ export interface PeopleBoardProps {
   teamColumn?: boolean;
   /** The folded keys (`PeopleGroupModel.fold`) and the click on a foldable header (051/FR-001). */
   folds?: Readonly<Record<string, true>>;
+  /** The keys of the groups with a `reveal` whose lanes show (056/T025). Without it, none does. */
+  revealed?: Readonly<Record<string, true>>;
   onToggleFold?: (key: string) => void;
   labels: PeopleBoardLabels;
   /** Loading: a skeleton. */
@@ -215,6 +223,11 @@ export interface PeopleBoardProps {
   note?: PeopleBoardNote;
   /** The days over of a cell, as text ("1.5d"); the board adds " over". */
   overText?: (meter: LoadMeterModel) => string;
+  /**
+   * The lanes that show all their cards, by key (056/T024): read from the page's own store, so that a Show more
+   * redraws that lane and moves the ones below without rebuilding the model. Without it, each lane's `open` says.
+   */
+  openRows?: Readonly<Record<string, true>>;
   onToggleRow?: (laneKey: string) => void;
   /**
    * The icon in the corner of the axis: it unfolds every row while one hides cards, folds them all when none does and
@@ -265,6 +278,7 @@ interface Band {
 
 interface PlacedLane {
   lane: PeopleLaneModel;
+  open: boolean;
   /** From the top of the group's lanes. */
   y: number;
   h: number;
@@ -278,8 +292,27 @@ const NO_FOLDS: Folds = {};
 /** The groups the board shows folded: the model's group without its lanes, one object per group (stable between draws). */
 const foldedOf = new WeakMap<PeopleGroupModel, PeopleGroupModel>();
 const foldedGroups = new WeakSet<PeopleGroupModel>();
-function withFolds(groups: readonly PeopleGroupModel[], folds: Folds): PeopleGroupModel[] {
+/** A `reveal` section as shown: [closed (no lanes, "Show"), open ("Hide")], one object each per group. */
+const revealOf = new WeakMap<PeopleGroupModel, [PeopleGroupModel, PeopleGroupModel]>();
+function withFolds(
+  groups: readonly PeopleGroupModel[],
+  folds: Folds,
+  revealed: Folds,
+): PeopleGroupModel[] {
   return groups.map((group) => {
+    const { reveal } = group;
+    if (reveal) {
+      let pair = revealOf.get(group);
+      if (!pair) {
+        const { reveal: _, ...rest } = group;
+        pair = [
+          { ...rest, lanes: [], action: { text: reveal.show, onClick: reveal.onClick } },
+          { ...rest, action: { text: reveal.hide, onClick: reveal.onClick } },
+        ];
+        revealOf.set(group, pair);
+      }
+      return group.key in revealed ? pair[1] : pair[0];
+    }
     if (typeof group.fold !== "string" || !(group.fold in folds)) return group;
     let folded = foldedOf.get(group);
     if (!folded) {
@@ -291,14 +324,31 @@ function withFolds(groups: readonly PeopleGroupModel[], folds: Folds): PeopleGro
   });
 }
 
+/** The open rows of a group's lanes (the groups of a tree): one object while the same keys are open, so a Show more elsewhere leaves it. */
+const openSubsets = new WeakMap<PeopleGroupModel, { sig: string; rec: Folds }>();
+function openIn(groups: readonly PeopleGroupModel[], open: Folds): Folds {
+  const first = groups[0];
+  if (!first) return NO_FOLDS;
+  const keys: string[] = [];
+  for (const g of groups) for (const lane of g.lanes) if (lane.key in open) keys.push(lane.key);
+  if (keys.length === 0) return NO_FOLDS;
+  const sig = keys.join("\n");
+  const known = openSubsets.get(first);
+  if (known?.sig === sig) return known.rec;
+  const rec: Record<string, true> = {};
+  for (const k of keys) rec[k] = true;
+  openSubsets.set(first, { sig, rec });
+  return rec;
+}
+
 const bandHOf = (group: PeopleGroupModel, teamColumn: boolean): number =>
   group.section ? (teamColumn ? SPRINTS_H : SECTION_H) : GROUP_H;
 
 /** The lanes of a group placed from `y`: pure. */
-function placeLanes(lanes: readonly PeopleLaneModel[], y0: number): PlacedLane[] {
+function placeLanes(lanes: readonly PeopleLaneModel[], y0: number, open: Folds): PlacedLane[] {
   let y = y0;
   return lanes.map((lane) => {
-    const box = place(lane, y);
+    const box = place(lane, y, lane.key in open);
     y += box.h + GAP_LANES;
     return box;
   });
@@ -308,13 +358,14 @@ function placeLanes(lanes: readonly PeopleLaneModel[], y0: number): PlacedLane[]
 function layoutBands(
   groups: readonly PeopleGroupModel[],
   teamColumn: boolean,
+  open: Folds,
 ): { bands: Band[]; height: number } {
   let y = 0;
   const bands = groups.map((group): Band => {
     const top = y;
     const bandH = bandHOf(group, teamColumn);
     y += bandH;
-    const placed = placeLanes(group.lanes, y);
+    const placed = placeLanes(group.lanes, y, open);
     for (const p of placed) y = p.y + p.h + GAP_LANES;
     return { group, top, bandH, placed };
   });
@@ -408,15 +459,16 @@ interface LaneSize {
   shown: Map<number, readonly PlanItemModel[]>;
   more: Map<number, number>;
 }
-const sizes = new WeakMap<PeopleLaneModel, LaneSize>();
-function sizeOf(lane: PeopleLaneModel): LaneSize {
-  const known = sizes.get(lane);
+const sizes = new WeakMap<PeopleLaneModel, [closed?: LaneSize, open?: LaneSize]>();
+function sizeOf(lane: PeopleLaneModel, open: boolean): LaneSize {
+  const pair = sizes.get(lane) ?? [];
+  const known = pair[open ? 1 : 0];
   if (known) return known;
   const shown = new Map<number, readonly PlanItemModel[]>();
   const more = new Map<number, number>();
   let tallest = 0;
   for (const cell of lane.cells) {
-    const visible = lane.open ? cell.items : cell.items.slice(0, CLOSED_ITEMS);
+    const visible = open ? cell.items : cell.items.slice(0, CLOSED_ITEMS);
     const hidden = cell.items.length - visible.length;
     shown.set(cell.col, visible);
     more.set(cell.col, hidden);
@@ -425,11 +477,12 @@ function sizeOf(lane: PeopleLaneModel): LaneSize {
     tallest = Math.max(tallest, meter + cards + (hidden > 0 ? MORE_H : 0));
   }
   const size = { h: Math.max(MIN_LANE_H, PAD * 2 + tallest), shown, more };
-  sizes.set(lane, size);
+  pair[open ? 1 : 0] = size;
+  sizes.set(lane, pair);
   return size;
 }
-function place(lane: PeopleLaneModel, y: number): PlacedLane {
-  return { lane, y, ...sizeOf(lane) };
+function place(lane: PeopleLaneModel, y: number, open: boolean): PlacedLane {
+  return { lane, open, y, ...sizeOf(lane, open) };
 }
 
 /** A card of a cell: drawn again only when its own model, place or state changes. */
@@ -487,9 +540,10 @@ const RailMeter = memo(function RailMeter({
   );
 });
 
-/** One lane: its label and cells; drawn again only when its model, place or drop state changes. */
+/** One lane: its place (moved by the lanes above, without drawing its body again) around its body. */
 const LaneView = memo(function LaneView({
   lane,
+  open,
   top,
   h,
   shown,
@@ -499,6 +553,7 @@ const LaneView = memo(function LaneView({
   ctx,
 }: {
   lane: PeopleLaneModel;
+  open: boolean;
   top: number;
   h: number;
   shown: Map<number, readonly PlanItemModel[]>;
@@ -509,25 +564,58 @@ const LaneView = memo(function LaneView({
   dragId: number | undefined;
   ctx: BoardCtx;
 }) {
-  const { lw, colW, labels, onToggleRow, overText, reduceMotion, pending } = ctx;
-  const toggles = lane.open || [...more.values()].some((count) => count > 0);
+  return (
+    <motion.div
+      className={cx(s.lane, lane.pool && s.pool, drop && (drop.refused ? s.dropNo : s.dropOk))}
+      initial={false}
+      animate={{ top, height: h }}
+      transition={{ duration: ctx.reduceMotion ? 0.1 : 0.2, ease: EASE }}
+      data-lane={lane.key}
+      data-open={open || undefined}
+    >
+      <LaneBody
+        lane={lane}
+        open={open}
+        shown={shown}
+        more={more}
+        drop={drop}
+        dragId={dragId}
+        ctx={ctx}
+      />
+    </motion.div>
+  );
+});
+
+/** A lane's label and cells; drawn again only when its model, open state or drop state changes. */
+const LaneBody = memo(function LaneBody({
+  lane,
+  open,
+  shown,
+  more,
+  drop,
+  dragId,
+  ctx,
+}: {
+  lane: PeopleLaneModel;
+  open: boolean;
+  shown: Map<number, readonly PlanItemModel[]>;
+  more: Map<number, number>;
+  drop: PeopleDrop | undefined;
+  dragId: number | undefined;
+  ctx: BoardCtx;
+}) {
+  const { lw, colW, labels, onToggleRow, overText, pending } = ctx;
+  const toggles = open || [...more.values()].some((count) => count > 0);
   return (
     <RenderCount id="Cap.Lane">
-      <motion.div
-        className={cx(s.lane, lane.pool && s.pool, drop && (drop.refused ? s.dropNo : s.dropOk))}
-        initial={false}
-        animate={{ top, height: h }}
-        transition={{ duration: reduceMotion ? 0.1 : 0.2, ease: EASE }}
-        data-lane={lane.key}
-        data-open={lane.open || undefined}
-      >
+      <>
         <div className={s.labels}>
           <LaneLabel
             {...lane.label}
             {...(toggles && onToggleRow
               ? {
                   action: {
-                    text: lane.open ? labels.showLess : labels.showMore,
+                    text: open ? labels.showLess : labels.showMore,
                     onClick: () => onToggleRow(lane.key),
                   },
                 }
@@ -604,7 +692,7 @@ const LaneView = memo(function LaneView({
             </RenderCount>
           );
         })}
-      </motion.div>
+      </>
     </RenderCount>
   );
 });
@@ -729,6 +817,7 @@ const GroupView = memo(
     group,
     folded,
     stickyTop,
+    open,
     dragging,
     inView,
     ctx,
@@ -736,12 +825,13 @@ const GroupView = memo(
     group: PeopleGroupModel;
     folded: boolean;
     stickyTop: number;
+    open: Folds;
     dragging: Dragging;
     inView: ReadonlySet<string> | undefined;
     ctx: BoardCtx;
   }) {
     const { reduceMotion } = ctx;
-    const placed = useMemo(() => placeLanes(group.lanes, 0), [group]);
+    const placed = useMemo(() => placeLanes(group.lanes, 0, open), [group, open]);
     const lanesH = placed.reduce((n, p) => n + p.h + GAP_LANES, 0);
     const mounted = (key: string): boolean => inView === undefined || inView.has(key);
     return (
@@ -759,7 +849,7 @@ const GroupView = memo(
               // clip, not hidden: the sticky label column must keep its horizontal scroll parent
               style={{ overflow: "clip" }}
             >
-              {placed.map(({ lane, y, h, shown, more }) => {
+              {placed.map(({ lane, open: laneOpen, y, h, shown, more }) => {
                 if (!mounted(lane.key)) return null;
                 const here = dragging?.drop?.lane === lane.key;
                 const holds =
@@ -769,6 +859,7 @@ const GroupView = memo(
                   <LaneView
                     key={lane.key}
                     lane={lane}
+                    open={laneOpen}
                     top={y}
                     h={h}
                     shown={shown}
@@ -789,6 +880,7 @@ const GroupView = memo(
     a.group === b.group &&
     a.folded === b.folded &&
     a.stickyTop === b.stickyTop &&
+    a.open === b.open &&
     a.dragging === b.dragging &&
     a.ctx === b.ctx &&
     sameWindow(a.inView, b.inView, [a.group]),
@@ -799,19 +891,22 @@ const TreeNode = memo(
   function TreeNode({
     group,
     kids,
+    open,
     dragging,
     inView,
     ctx,
   }: {
     group: PeopleGroupModel;
     kids: readonly PeopleGroupModel[];
+    open: Folds;
     dragging: Dragging;
     inView: ReadonlySet<string> | undefined;
     ctx: BoardCtx;
   }) {
     const { teamColumn, axisH, width } = ctx;
     const bandHeight = (g: PeopleGroupModel): number =>
-      bandHOf(g, teamColumn) + g.lanes.reduce((n, lane) => n + sizeOf(lane).h + GAP_LANES, 0);
+      bandHOf(g, teamColumn) +
+      g.lanes.reduce((n, lane) => n + sizeOf(lane, lane.key in open).h + GAP_LANES, 0);
     const bandMounted = (g: PeopleGroupModel): boolean =>
       g.lanes.length === 0 || g.lanes.some((lane) => inView === undefined || inView.has(lane.key));
     const total = [group, ...kids].reduce((n, g) => n + bandHeight(g), 0);
@@ -822,6 +917,7 @@ const TreeNode = memo(
           group={group}
           folded={foldedGroups.has(group)}
           stickyTop={axisH}
+          open={open}
           dragging={dragging}
           inView={inView}
           ctx={ctx}
@@ -833,6 +929,7 @@ const TreeNode = memo(
                 group={child}
                 folded={foldedGroups.has(child)}
                 stickyTop={axisH + bandHOf(group, teamColumn)}
+                open={open}
                 dragging={dragging}
                 inView={inView}
                 ctx={ctx}
@@ -858,6 +955,7 @@ const TreeNode = memo(
     a.group === b.group &&
     a.kids.length === b.kids.length &&
     a.kids.every((k, i) => k === b.kids[i]) &&
+    a.open === b.open &&
     a.dragging === b.dragging &&
     a.ctx === b.ctx &&
     sameWindow(a.inView, b.inView, [a.group, ...a.kids]),
@@ -879,11 +977,13 @@ export function PeopleBoard({
   onLabelWidth,
   teamColumn = false,
   folds = NO_FOLDS,
+  revealed = NO_FOLDS,
   onToggleFold,
   labels,
   loading,
   note,
   overText = defaultOver,
+  openRows,
   onToggleRow,
   onFoldAll,
   onOpen,
@@ -925,11 +1025,18 @@ export function PeopleBoard({
   const lw = resizable ? clampLabelWidth(liveW, panelWidth) : (labelWidth ?? LABEL_W);
   // A card given to another person changes lane (another parent): measured from the board.
   // The groups as shown: a folded one has no lanes (056/D2: the model keeps them, so a fold does not rebuild it).
-  const shownGroups = useMemo(() => withFolds(groups, folds), [groups, folds]);
+  const shownGroups = useMemo(() => withFolds(groups, folds, revealed), [groups, folds, revealed]);
   useMoveMotion(root, shownGroups, moved, { fromRoot: true });
+  // The open lanes by key: the page's (a Show more changes only these), or what each lane's `open` says.
+  const open = useMemo<Folds>(() => {
+    if (openRows) return openRows;
+    const rec: Record<string, true> = {};
+    for (const g of groups) for (const lane of g.lanes) if (lane.open) rec[lane.key] = true;
+    return rec;
+  }, [openRows, groups]);
   const { bands, height } = useMemo(
-    () => layoutBands(shownGroups, teamColumn),
-    [shownGroups, teamColumn],
+    () => layoutBands(shownGroups, teamColumn, open),
+    [shownGroups, teamColumn, open],
   );
   // One virtual item per lane; the header row of its band is counted in the band's first lane.
   const flat = useMemo(() => {
@@ -1041,9 +1148,11 @@ export function PeopleBoard({
     );
   }
   const off = teamColumn ? TEAM_COL_W : 0;
-  const anyOpen = shownGroups.some((group) => group.lanes.some((lane) => lane.open));
+  const anyOpen = bands.some(({ placed }) => placed.some((p) => p.open));
   const hides = bands.some(({ placed }) =>
-    placed.some(({ lane, more }) => !lane.open && [...more.values()].some((count) => count > 0)),
+    placed.some(
+      ({ open: isOpen, more }) => !isOpen && [...more.values()].some((count) => count > 0),
+    ),
   );
   const foldMode = hides ? "unfold" : anyOpen ? "fold" : undefined;
   const foldLabel = foldMode === "unfold" ? (labels.unfoldAll ?? "Unfold all") : labels.foldAll;
@@ -1168,6 +1277,7 @@ export function PeopleBoard({
             key={group.key}
             group={group}
             kids={kids}
+            open={openIn([group, ...kids], open)}
             dragging={dragging}
             inView={inView}
             ctx={ctx}

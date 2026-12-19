@@ -23,8 +23,6 @@ const build = (messages: PlannerHostMessage[], grouping: "team" | "person" = "te
     ...of(messages),
     grouping,
     today: TODAY,
-    open: new Set(),
-    unassignedOpen: false,
   });
 
 describe("capacity board (035/FR-001–FR-004)", () => {
@@ -81,8 +79,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
         capacity: capacity && { ...capacity, units },
         grouping: "team",
         today: TODAY,
-        open: new Set(),
-        unassignedOpen: false,
       });
     const named = unitsOf({
       estimateUnit: { plural: "story points", short: "pts" },
@@ -103,8 +99,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       },
       grouping: "team",
       today: TODAY,
-      open: new Set(),
-      unassignedOpen: false,
     });
     expect(board.unit).toBe("d");
     expect(board.summary).toBe("Task hours · days off counted · activity days are a guide");
@@ -120,8 +114,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       capacity,
       grouping: "team",
       today: TODAY,
-      open: new Set(),
-      unassignedOpen: false,
     });
     expect(rest.length).toBeGreaterThan(0);
     expect(board.axisRows).toHaveLength(1);
@@ -217,8 +209,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       },
       grouping: "team",
       today: TODAY,
-      open: new Set(),
-      unassignedOpen: false,
     });
     expect(board.noVelocity).toEqual(["Team B"]);
   });
@@ -241,8 +231,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       capacity,
       grouping: "person",
       today: TODAY,
-      open: new Set(),
-      unassignedOpen: false,
     });
     const un = board.groups.find((g) => g.name === "Unassigned");
     const ids = un?.lanes.flatMap((l) => l.cells.flatMap((c) => c.items.map((i) => i.id))) ?? [];
@@ -304,8 +292,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
         },
         grouping: "team",
         today: TODAY,
-        open: new Set(),
-        unassignedOpen: false,
       });
     };
     const cards = (board: ReturnType<typeof withActivity>) =>
@@ -379,8 +365,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
         },
         grouping: "team",
         today: TODAY,
-        open: new Set(),
-        unassignedOpen: false,
         onOpenCapacityPage: (team, sprint) => calls.push([team, sprint]),
       });
       const group = board.groups.find((g) => g.name === "No activity");
@@ -403,8 +387,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
         },
         grouping: "team",
         today: TODAY,
-        open: new Set(),
-        unassignedOpen: false,
       });
     };
     const task = (
@@ -491,8 +473,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       capacity,
       grouping: "team",
       today,
-      open: new Set(),
-      unassignedOpen: false,
     });
     const meters = board.groups.flatMap((g) => [
       ...g.lanes.flatMap((l) => l.cells.flatMap((c) => (c.meter ? [c.meter] : []))),
@@ -516,8 +496,6 @@ describe("capacity board (035/FR-001–FR-004)", () => {
         capacity,
         grouping: "team",
         today,
-        open: new Set(),
-        unassignedOpen: false,
       })
         .groups.flatMap((g) => g.lanes.flatMap((l) => l.cells.flatMap((c) => c.items)))
         .filter((i) => i.noCapacity !== undefined).length;

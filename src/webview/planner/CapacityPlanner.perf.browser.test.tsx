@@ -37,8 +37,31 @@ const VIEW_TEXT: Record<View, string> = {
   person: "By person",
   members: "Members capacity",
 };
-type Step = "open" | "fold" | "unfold" | "fold all" | "switch" | "wheel x10" | "leave bar";
-const STEPS: Step[] = ["open", "fold", "unfold", "fold all", "switch", "wheel x10", "leave bar"];
+type Step =
+  | "open"
+  | "fold"
+  | "unfold"
+  | "fold all"
+  | "show more"
+  | "show less"
+  | "show unassigned"
+  | "hide unassigned"
+  | "switch"
+  | "wheel x10"
+  | "leave bar";
+const STEPS: Step[] = [
+  "open",
+  "fold",
+  "unfold",
+  "fold all",
+  "show more",
+  "show less",
+  "show unassigned",
+  "hide unassigned",
+  "switch",
+  "wheel x10",
+  "leave bar",
+];
 
 interface Result {
   /** Time until the step's first change was painted, and until the animation settled (ms). */
@@ -254,6 +277,53 @@ async function runView(view: View): Promise<void> {
   if (!results.has(keyOf(view, "fold"))) na("fold", "no group header");
   if (!results.has(keyOf(view, "unfold"))) na("unfold", "no group header");
 
+  // Show more / Show less (T024): the first lane (the board's, not a person's header) that has a "+N more" button.
+  if (view !== "members") {
+    await frames(30);
+    const lane = [...host!.querySelectorAll<HTMLElement>("[data-lane]:not([data-open])")].find(
+      (l) => [...l.querySelectorAll("button")].some((b) => b.textContent === "▾ Show more"),
+    );
+    const key = lane?.getAttribute("data-lane");
+    const act1 = (label: string): HTMLElement | undefined =>
+      [...host!.querySelectorAll<HTMLElement>(`[data-lane="${key}"] button`)].find(
+        (b) => b.textContent === label || b.getAttribute("aria-label") === label,
+      );
+    const more = key ? act1("▾ Show more") : undefined;
+    if (more) {
+      results.set(keyOf(view, "show more"), await measure(() => click(more)));
+      await frames(15);
+      const less = act1("▴ Show less");
+      if (less) results.set(keyOf(view, "show less"), await measure(() => click(less)));
+    }
+  }
+  if (!results.has(keyOf(view, "show more"))) na("show more", "no lane with more cards");
+  if (!results.has(keyOf(view, "show less"))) na("show less", "no lane with more cards");
+
+  // Show / Hide of By person's Unassigned (T025): scroll to the end, where the section is, and click its action.
+  if (view === "person") {
+    const scrollers = [host!, ...host!.querySelectorAll<HTMLElement>("*")].filter(
+      (e) =>
+        e.scrollHeight > e.clientHeight + 50 && /auto|scroll/.test(getComputedStyle(e).overflowY),
+    );
+    const unassigned = (label: string): HTMLElement | undefined =>
+      [...host!.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent === label);
+    for (const sc of scrollers) sc.scrollTop = sc.scrollHeight;
+    await frames(15);
+    const show = unassigned("Show");
+    if (show) {
+      results.set(keyOf(view, "show unassigned"), await measure(() => click(show)));
+      await frames(30);
+      for (const sc of scrollers) sc.scrollTop = sc.scrollHeight;
+      await frames(15);
+      const hide = unassigned("Hide");
+      if (hide) results.set(keyOf(view, "hide unassigned"), await measure(() => click(hide)));
+    }
+  }
+  if (!results.has(keyOf(view, "show unassigned")))
+    na("show unassigned", view === "person" ? "no folded Unassigned" : "By person only");
+  if (!results.has(keyOf(view, "hide unassigned")))
+    na("hide unassigned", view === "person" ? "no folded Unassigned" : "By person only");
+
   const foldAll = host!.querySelector<HTMLElement>(
     "button[aria-label='Fold all'], button[aria-label='Unfold all']",
   );
@@ -420,6 +490,49 @@ describe("Capacity planner performance (056)", () => {
       }
     });
   }
+
+  // T024: FR-007, Show more / Show less redraws only that lane (with its cards mounted or unmounted); the lanes below
+  // move without drawing again. Lanes that come into the window as the others move mount, as in a fold.
+  for (const view of ["team", "person"] as const) {
+    test(`FR-007 (T024): Show more and Show less redraw only their lane (${VIEW_TEXT[view]})`, () => {
+      const pair = [...rows(view, "show more"), ...rows(view, "show less")];
+      expect(pair.length).toBe(2);
+      for (const [i, r] of pair.entries()) {
+        const { lanes = 0, cells = 0, cards = 0, groups = 0 } = r.entered ?? {};
+        // The toggled lane draws once; so does each lane that entered the window.
+        expect(r.counts["Cap.Lane"] ?? 0).toBeLessThanOrEqual(1 + lanes);
+        // Its cells (up to 6 sprints) and those of the lanes that entered.
+        expect(r.counts["Cap.Cell"] ?? 0).toBeLessThanOrEqual(6 + cells);
+        // A group that comes into the window draws its header's meters, as in a fold.
+        expect(r.counts["Cap.Meter"] ?? 0).toBeLessThanOrEqual(6 + cells + 16 * groups);
+        // Each card drawn is mounted: never more than the DOM holds after, and none for a lane that only closes.
+        expect(r.counts["Cap.Card"] ?? 0).toBeLessThanOrEqual(
+          i === 1 ? cards : (r.present?.cards ?? 0),
+        );
+        // The group of the lane draws its band once (its height changes); no person, bar, section or other avatar.
+        expect(sum(r, ["Cap.Group", "Cap.Person"])).toBeLessThanOrEqual(2 + 2 * groups);
+        expect(sum(r, ["Cap.Bar", "Cap.Section"])).toBe(0);
+      }
+    });
+  }
+
+  // T025: FR-007, Show / Hide of Unassigned (By person) draws that section only: its group, and its lanes, cells and
+  // cards while they mount; Hide draws no lane. Lanes that enter the window as the others move mount, as in a fold.
+  test("FR-007 (T025): Show and Hide of Unassigned draw only that section (By person)", () => {
+    const pair = [...rows("person", "show unassigned"), ...rows("person", "hide unassigned")];
+    expect(pair.length).toBe(2);
+    for (const r of pair) {
+      // What enters the window mounts once (the section's lanes on Show); Hide and the others draw nothing more.
+      const { lanes = 0, cells = 0, cards = 0, groups = 0 } = r.entered ?? {};
+      expect(r.counts["Cap.Lane"] ?? 0).toBeLessThanOrEqual(lanes);
+      expect(r.counts["Cap.Cell"] ?? 0).toBeLessThanOrEqual(cells);
+      expect(r.counts["Cap.Card"] ?? 0).toBeLessThanOrEqual(cards);
+      expect(r.counts["Cap.Meter"] ?? 0).toBeLessThanOrEqual(cells + 16 * groups);
+      // The section's band, and the groups that enter the window.
+      expect(sum(r, ["Cap.Group", "Cap.Person"])).toBeLessThanOrEqual(2 + 2 * groups);
+      expect(sum(r, ["Cap.Bar", "Cap.Section"])).toBe(0);
+    }
+  });
 
   // T012/T013: FR-007, fold all and a view switch are one step. Fold all draws what it shows once: the groups (headers),
   // and the rows that move up into the window (they mount, as in a single fold); no row that stays is drawn again. A

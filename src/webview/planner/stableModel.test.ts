@@ -22,8 +22,6 @@ const inputOf = (messages: PlannerHostMessage[], grouping: "team" | "person") =>
     capacity: data as CapacityData,
     grouping,
     today: TODAY,
-    open: new Set<string>(),
-    unassignedOpen: false,
     onJoin: () => undefined,
     onToggleUnassigned: () => undefined,
     onOpenCapacityPage: () => undefined,
@@ -42,18 +40,6 @@ describe("stable models (056/D5)", () => {
       const kept = keepBoard(first, again);
       expect(kept).toEqual(again);
       kept.groups.forEach((g, i) => expect(g).toBe(first.groups[i]));
-    });
-
-    it(`${name}: an open lane changes that lane's group only`, () => {
-      const input = inputOf(messages, grouping);
-      const first = buildCapacityBoard(input);
-      const lane = first.groups.flatMap((g) => g.lanes)[0];
-      if (!lane) throw new Error("fixture");
-      const next = keepBoard(first, buildCapacityBoard({ ...input, open: new Set([lane.key]) }));
-      const changed = next.groups.filter((g, i) => g !== first.groups[i]);
-      expect(changed.map((g) => g.lanes.some((l) => l.key === lane.key))).not.toContain(false);
-      expect(changed.length).toBeGreaterThan(0);
-      expect(changed.length).toBeLessThan(first.groups.length);
     });
   }
 

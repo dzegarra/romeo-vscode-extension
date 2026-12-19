@@ -122,7 +122,7 @@ If the baseline shows the Capacity planner opening (or switching views) slower t
 
 - **FR-005**: While a bar is edited (wheel, drag, keys, 045/FR-006–FR-009), each step MUST redraw only that bar, its labels and the day bars of that person's header, which follow the pending value. No other component reads the pending value until the edit is written (051/FR-010).
 - **FR-006**: When an edit is written or answered (writing, written, not saved, 051/FR-012), only the components showing the edited person, activity and sums MUST redraw.
-- **FR-007**: Folding or unfolding an activity (051/FR-001), a person By person (051/FR-002) or a person in Members capacity (051/FR-019) MUST redraw only that group's header and mount or unmount its rows; no other group, lane, card or bar renders.
+- **FR-007**: Folding or unfolding an activity (051/FR-001), a person By person (051/FR-002) or a person in Members capacity (051/FR-019) MUST redraw only that group's header and mount or unmount its rows; no other group, lane, card or bar renders. Show more or Show less on a lane (a cell with more than 2 cards) MUST redraw only that lane and mount or unmount its extra cards; the lanes below move without drawing again.
 - **FR-008**: A new model from the host MUST redraw only the components whose slice changed (037/FR-002), down to the single card, bar and meter.
 - **FR-009**: The board's folds, open people, open rows and pending edits MUST live in the page's store and be read by each component for its own key; they stay page state (037/FR-005) and are remembered as today (051/FR-003, FR-019).
 

@@ -49,6 +49,8 @@ import type { SprintOverlap } from "../../core/planner/cadences.ts";
 const NO_OVERLAPS: readonly SprintOverlap[] = [];
 import { usePlannerWrite } from "./usePlannerWrite.ts";
 
+const REVEAL_UNASSIGNED = { unassigned: true } as const;
+const NO_REVEAL = {} as const;
 const toggleUnassigned = (): void => capacityUi.getState().toggleUnassigned();
 const openCapacityPage = (team: string, sprint: string): void =>
   send({ type: "openCapacityPage", team, sprint });
@@ -115,9 +117,13 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   // Folds, open rows and people, hours held on the bars and marks live in the page's UI store (056/D2); a page opening
   // starts it from the rows kept in the page's saved state.
   useState(() => capacityUi.getState().reset(saved.open));
+  // The open rows are read by the board and the page's save only (056/T024): a Show more never rebuilds the model.
   const openRows = useCapacityUi((s) => s.openRows);
-  const open = useMemo<ReadonlySet<string>>(() => new Set(Object.keys(openRows)), [openRows]);
   const unassignedOpen = useCapacityUi((s) => s.unassignedOpen);
+  const revealed = useMemo(
+    () => (unassignedOpen ? REVEAL_UNASSIGNED : NO_REVEAL),
+    [unassignedOpen],
+  );
   // The third value of the view switch (045): the Members capacity view; By team and By person are the host's `grouping`.
   const [members, setMembers] = useState(saved.members === true);
   // The popover under the header, as the Sprint timeline's and the Release planner's: the settings (view options) or,
@@ -153,8 +159,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const loadingNow = useRef(true);
 
   useEffect(() => {
-    setSaved({ open: [...open], members });
-  }, [open, members, setSaved]);
+    setSaved({ open: Object.keys(openRows), members });
+  }, [openRows, members, setSaved]);
   const shared = useSharedCapacity({
     active: members,
     send,
@@ -333,8 +339,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
       ...(capacity ? { capacity } : {}),
       grouping,
       today,
-      open,
-      unassignedOpen,
       onToggleUnassigned: toggleUnassigned,
       onOpenCapacityPage: openCapacityPage,
       membership,
@@ -343,7 +347,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     // A group, lane, cell or card that did not change keeps its object (056/D5).
     lastBoard.current = keepBoard(lastBoard.current, built);
     return lastBoard.current;
-  }, [plan, capacity, grouping, today, open, unassignedOpen, membership, onJoin]);
+  }, [plan, capacity, grouping, today, membership, onJoin]);
   // Scroll (051/FR-007, FR-008): the first time each view is shown it opens on today; afterwards on its saved position.
   const view = members ? "members" : "board";
   const left = useRef<{ board?: number; members?: number }>({ ...saved.left });
@@ -707,6 +711,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               {...(board.note ? { note: board.note } : {})}
               loading={loading && !plan}
               overText={overText}
+              openRows={openRows}
+              revealed={revealed}
               onToggleRow={toggleRow}
               onFoldAll={foldAllRows}
               onOpen={openItem}
