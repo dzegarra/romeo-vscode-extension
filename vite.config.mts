@@ -8,7 +8,9 @@ import { playwright } from "@vitest/browser-playwright";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 
 // The browser tests use CHROME_PATH, else a Chrome or Chromium installed in a usual place, else
-// Playwright's own Chromium (`npx playwright install chromium`).
+// Playwright's own Chromium (`npx playwright install chromium`). `--disable-lcd-text`: grey text
+// anti-aliasing on every machine, so the pixel baselines do not depend on the desktop's fontconfig
+// (Ubuntu 26.04 turns on coloured subpixel text, which changes every glyph).
 const chrome = [
   process.env["CHROME_PATH"],
   "/usr/bin/google-chrome",
@@ -77,7 +79,10 @@ export default defineConfig(({ mode }) => ({
             enabled: true,
             headless: true,
             provider: playwright({
-              launchOptions: chrome ? { executablePath: chrome } : {},
+              launchOptions: {
+                ...(chrome ? { executablePath: chrome } : {}),
+                args: ["--disable-lcd-text"],
+              },
             }),
             instances: [{ browser: "chromium", maxWorkers: 1 }],
           },
@@ -95,7 +100,10 @@ export default defineConfig(({ mode }) => ({
             enabled: true,
             headless: true,
             provider: playwright({
-              launchOptions: chrome ? { executablePath: chrome } : {},
+              launchOptions: {
+                ...(chrome ? { executablePath: chrome } : {}),
+                args: ["--disable-lcd-text"],
+              },
             }),
             instances: [{ browser: "chromium", maxWorkers: 1 }],
           },
