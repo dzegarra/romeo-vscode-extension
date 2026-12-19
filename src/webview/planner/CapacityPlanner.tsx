@@ -85,6 +85,9 @@ export interface CapacityPlannerProps {
  * The Capacity planner's page (035): the header and the People board, from the plan the host sends and the capacity it
  * reads while this page is shown. The same bundle as the Release planner, booted with `view: "capacity"`.
  */
+/** The pause before the folds and open people are sent to the host (056/T023). */
+const KEEP_DELAY_MS = 300;
+
 export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const [page] = useState(() => createPageStore<PlanMessage>((m) => vsCodeApi().postMessage(m)));
   // Slices of the model, not the whole (056/D5): each part keeps its object through the store's `replaceEqualDeep`.
@@ -245,36 +248,66 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   };
   // Folds are per view (051/FR-003): By team folds activity groups, By person folds people.
   const foldName = grouping === "person" ? "foldedPeople" : "foldedActivities";
-  const foldedKeys = options?.[foldName];
-  // The host's folds (kept per view) go into the store, which the board reads.
-  useLayoutEffect(() => capacityUi.getState().setFolds(foldedKeys ?? []), [foldedKeys]);
-  const openMembers = options?.openMembers;
-  useLayoutEffect(() => capacityUi.getState().setPeople(openMembers ?? []), [openMembers]);
+  // The host's folds (kept per view) seed the store on the first plan and on a view switch only; a later message, the
+  // echo of a fold included, never overwrites what the reader did (056/T023).
+  const seeded = useRef<string | undefined>(undefined);
+  // The last value the page kept per option: the plan the page holds still has the host's older one (no echo).
+  const kept = useRef<Map<string, string[]>>(new Map());
+  const hasOptions = options !== undefined;
+  const hostFolds = options?.[foldName];
+  const hostOpen = options?.openMembers;
+  useLayoutEffect(() => {
+    if (!hasOptions || seeded.current === foldName) return;
+    seeded.current = foldName;
+    capacityUi.getState().setFolds(kept.current.get(foldName) ?? hostFolds ?? []);
+    capacityUi.getState().setPeople(kept.current.get("openMembers") ?? hostOpen ?? []);
+  }, [hasOptions, foldName, hostFolds, hostOpen]);
+  // What the page keeps is sent after a pause, the last value winning; the board does not wait for it.
+  const keep = useRef<Map<string, string[]>>(new Map());
+  const keepTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const flushKept = useCallback((): void => {
+    clearTimeout(keepTimer.current);
+    keepTimer.current = undefined;
+    const options = [...keep.current].map(([name, value]) => ({
+      name: name as "foldedActivities" | "foldedPeople" | "openMembers",
+      value,
+    }));
+    keep.current.clear();
+    if (options.length > 0) send({ type: "setOptions", options });
+  }, []);
+  useEffect(() => flushKept, [flushKept]);
+  const keepOption = useCallback(
+    (name: string, value: string[]): void => {
+      keep.current.set(name, value.slice(-MAX_FOLDED));
+      kept.current.set(name, value.slice(-MAX_FOLDED));
+      clearTimeout(keepTimer.current);
+      keepTimer.current = setTimeout(flushKept, KEEP_DELAY_MS);
+    },
+    [flushKept],
+  );
   // One handler for every group (056/D2): it reads the folds from the store, so the board's props stay the same
   // between folds.
+  const onOpenMembers = useCallback(
+    (ids: string[]): void => keepOption("openMembers", ids),
+    [keepOption],
+  );
   const toggleFold = useCallback(
     (key: string): void => {
-      const next = new Set(Object.keys(capacityUi.getState().folds));
-      if (!next.delete(key)) next.add(key);
+      capacityUi.getState().toggleFold(key);
+      const next = Object.keys(capacityUi.getState().folds);
       // At most 500 keys, the oldest dropped, so the host's validation never rejects it.
-      setOptionRef.current({ name: foldName, value: [...next].slice(-MAX_FOLDED) });
+      if (next.length > MAX_FOLDED) capacityUi.getState().setFolds(next.slice(-MAX_FOLDED));
+      keepOption(foldName, next);
     },
-    [foldName],
+    [foldName, keepOption],
   );
-  const setOption = (
-    option:
-      | { name: "grouping"; value: "team" | "person" }
-      | { name: "foldedActivities" | "foldedPeople" | "openMembers"; value: string[] },
-  ) => {
+  const setOption = (option: { name: "grouping"; value: "team" | "person" }) => {
     send({ type: "setOptions", options: [option] });
     // Shown at once; the host's next plan has the kept value.
     setMessage((m) =>
       m && m.options ? { ...m, options: { ...m.options, [option.name]: option.value } } : m,
     );
   };
-
-  const setOptionRef = useRef(setOption);
-  setOptionRef.current = setOption;
 
   const [overlapFolded, toggleOverlap, unfoldOverlap] = useOverlapFold(
     plan?.overlaps ?? NO_OVERLAPS,
@@ -636,10 +669,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               onCopyDaysOff={shared.copyDaysOff}
               onRemoveDaysOff={shared.removeDaysOff}
               onToggleDaysOff={shared.toggleDaysOff}
-              openMembers={options?.openMembers ?? []}
-              onOpenMembers={(ids) =>
-                setOption({ name: "openMembers", value: ids.slice(-MAX_FOLDED) })
-              }
+              onOpenMembers={onOpenMembers}
               {...(saved.labelWidth ? { labelWidth: saved.labelWidth } : {})}
               onLabelWidth={(labelWidth) => setSaved({ labelWidth })}
             />

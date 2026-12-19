@@ -142,6 +142,13 @@ export interface DateFields {
 }
 
 /** The page options kept per workspace (PLANNER-185); a missing one takes the setting's value. */
+/** The options only the page shows (folds, open people): saving them posts nothing (056/T023). */
+const UI_ONLY_OPTIONS: ReadonlySet<string> = new Set([
+  "foldedActivities",
+  "foldedPeople",
+  "openMembers",
+]);
+
 export interface PlannerOptions {
   levels?: LevelChoice;
   colourByEpic: boolean;
@@ -541,6 +548,9 @@ export class PlannerStore {
     const saved = this.deps.storage.get<Partial<PlannerOptions>>(OPTIONS_KEY) ?? {};
     const next = { ...saved, ...change };
     await this.deps.storage.update(OPTIONS_KEY, next);
+    // Folds and open people only live on the page (056/T023): saved for the next plan, nothing is posted.
+    const keys = Object.keys(change);
+    if (keys.length > 0 && keys.every((k) => UI_ONLY_OPTIONS.has(k))) return;
     this.changed.fire({ kind: "options" });
     if (change.levels) {
       this.stale = true;

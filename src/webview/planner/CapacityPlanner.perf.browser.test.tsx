@@ -511,6 +511,75 @@ describe("Capacity planner performance (056)", () => {
     expect(sum({ first: 0, settled: 0, counts }, ["Cap.Bar", "Cap.Section", "Cap.Avatar"])).toBe(0);
   }, 120_000);
 
+  // T023: a fold changes the UI store only; the host saves the folds and the plan that follows (an echo) draws nothing.
+  const echo = (folds: string[]): PlannerHostMessage => ({
+    ...LARGE.plan,
+    model: {
+      ...LARGE.plan.model,
+      options: { ...LARGE.plan.model.options, foldedActivities: folds },
+    },
+  });
+  const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+  const kept = (): string[][] =>
+    (harness!.posted as { type?: string; options?: { name: string; value: string[] }[] }[])
+      .filter((m) => m.type === "setOptions")
+      .flatMap((m) => (m.options ?? []).filter((o) => o.name === "foldedActivities"))
+      .map((o) => o.value);
+
+  test("T023: the host's echo of a fold draws nothing", async () => {
+    await mount("team");
+    await frames(3);
+    const header = headers("team")[0]!;
+    await act(async () => click(header));
+    await wait(700);
+    const sent = kept();
+    expect(sent).toHaveLength(1);
+    await frames(3);
+    takeRenderCounts();
+    await act(async () => harness!.send(echo(sent[0]!)));
+    await wait(1000);
+    const raw = takeRenderCounts();
+    for (const k of KINDS) expect(raw[k] ?? 0).toBe(0);
+  }, 120_000);
+
+  test("T023: three quick folds end with the three groups folded, whatever the echo says", async () => {
+    await mount("team");
+    await frames(3);
+    for (let i = 0; i < 3; i++) {
+      // Folding moves the groups below up: the next open header is the next group.
+      const open = headers("team").find((h) => h.getAttribute("aria-expanded") === "true");
+      expect(open).toBeDefined();
+      await act(async () => click(open));
+      await wait(50);
+    }
+    await wait(700);
+    const sent = kept();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toHaveLength(3);
+    // A late echo of the first fold only.
+    await act(async () => harness!.send(echo([sent[0]![0]!])));
+    await wait(300);
+    expect(Object.keys(capacityUi.getState().folds).sort()).toEqual([...sent[0]!].sort());
+  }, 120_000);
+
+  test("T023: a fold is kept across a view switch and back (no echo)", async () => {
+    await mount("team");
+    await frames(3);
+    await act(async () => click(headers("team")[0]));
+    const folded = Object.keys(capacityUi.getState().folds);
+    expect(folded).toHaveLength(1);
+    const to = async (view: View): Promise<void> => {
+      const radio = [...host!.querySelectorAll<HTMLElement>("[role='radio']")].find(
+        (r) => r.textContent === VIEW_TEXT[view],
+      );
+      await act(async () => click(radio));
+      await frames(5);
+    };
+    await to("person");
+    await to("team");
+    expect(Object.keys(capacityUi.getState().folds)).toEqual(folded);
+  }, 120_000);
+
   it("prints the table and the Release planner's counts", async () => {
     // Release planner (FR-014, D8): open the page, then unfold the first epic and feature.
     harness = installHarness("dark");

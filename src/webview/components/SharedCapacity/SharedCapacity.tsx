@@ -1426,13 +1426,13 @@ function SharedCapacityBoard({
   const time = model?.units?.time ?? unitsOf(undefined).time;
   // The people shown open live in the page's UI store; each section reads its own (056/D2). Controlled by the host
   // (`openMembers`), the store follows it; on its own, it starts with `initialOpen`.
-  const controlled = openMembers !== undefined && onOpenMembers !== undefined;
+  const controlled = onOpenMembers !== undefined;
   useState(() => {
     if (!controlled) capacityUi.getState().setPeople(initialOpen);
   });
   useLayoutEffect(() => {
-    if (controlled) capacityUi.getState().setPeople(openMembers);
-  }, [controlled, openMembers]);
+    if (openMembers !== undefined) capacityUi.getState().setPeople(openMembers);
+  }, [openMembers]);
   const reduceMotion = useReducedMotion() ?? false;
   const [hover, setHover] = useState<{ personId: string; day: Day } | undefined>(initialHover);
   const [band, setBand] = useState<BandSel | undefined>(initialBand);
