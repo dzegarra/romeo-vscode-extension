@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Day } from "../../../core/planner/dates.ts";
-import { LABEL_W, PERSON_LABEL_W, TEAM_COL_W } from "../../../core/planner/geometry.ts";
+import { PINNED_MIN_W, TEAM_COL_W } from "../../../core/planner/geometry.ts";
 import { clampLabelWidth } from "../../../core/timeline/labelWidth.ts";
 import { LabelResizer } from "../../LabelResizer.tsx";
 import { teamColour } from "../../../core/cards/teamInitials.ts";
@@ -198,10 +198,10 @@ export interface PeopleBoardProps {
   /** Width of a column (px). */
   colW?: number;
   groups: readonly PeopleGroupModel[];
-  /** The width of the pinned label column, px (default `LABEL_W`). */
+  /** The width of the pinned columns, px: the team column too with `teamColumn` (default `PINNED_MIN_W`, also the least). */
   labelWidth?: number;
   /**
-   * Makes the label column resizable (By person; not with `teamColumn`): a handle in the header corner. Called with the
+   * Makes the label column resizable (a handle at the right edge of the pinned columns). Called with the
    * width at the end of a drag, a double-click and after the last key, so the caller can keep it.
    */
   onLabelWidth?: (width: number) => void;
@@ -757,7 +757,7 @@ const GroupRail = memo(function GroupRail({
       {railNowX !== undefined && <NowLine x={railNowX} />}
       <RenderCount id="Cap.Person">
         <div
-          className={cx(s.group, resizable && group.section && s.fixedLabel)}
+          className={cx(s.group, resizable && !teamColumn && group.section && s.fixedLabel)}
           style={{ height: bandH - 1 }}
         >
           {typeof fold === "string" ? (
@@ -998,16 +998,17 @@ export function PeopleBoard({
   scroller,
 }: PeopleBoardProps) {
   const root = useRef<HTMLDivElement>(null);
-  const resizable = onLabelWidth !== undefined && !teamColumn;
+  const resizable = onLabelWidth !== undefined;
+  const off = teamColumn ? TEAM_COL_W : 0;
   const [panelWidth, setPanelWidth] = useState(() =>
     typeof window === "undefined" ? 1000 : window.innerWidth,
   );
-  const [liveW, setLiveW] = useState(labelWidth ?? LABEL_W);
+  const [liveW, setLiveW] = useState(labelWidth ?? PINNED_MIN_W);
   // A new width from the page (a view switch) is taken in the same draw, not by an effect that draws again (056/D6).
   const [liveFrom, setLiveFrom] = useState(labelWidth);
   if (liveFrom !== labelWidth) {
     setLiveFrom(labelWidth);
-    setLiveW(labelWidth ?? LABEL_W);
+    setLiveW(labelWidth ?? PINNED_MIN_W);
   }
   // Followed whether or not the label column resizes, so a switch to a view whose column does has the width at once.
   useEffect(() => {
@@ -1022,7 +1023,13 @@ export function PeopleBoard({
     return () => ro.disconnect();
   }, [scroller]);
   /** The live width of the label column: the one every x of the board counts from. */
-  const lw = resizable ? clampLabelWidth(liveW, panelWidth) : (labelWidth ?? LABEL_W);
+  // `labelWidth` is the whole pinned width (team column + labels, 051/FR-019); the label column takes what the team column leaves.
+  const pinned = clampLabelWidth(
+    resizable ? liveW : (labelWidth ?? PINNED_MIN_W),
+    panelWidth,
+    PINNED_MIN_W,
+  );
+  const lw = pinned - off;
   // A card given to another person changes lane (another parent): measured from the board.
   // The groups as shown: a folded one has no lanes (056/D2: the model keeps them, so a fold does not rebuild it).
   const shownGroups = useMemo(() => withFolds(groups, folds, revealed), [groups, folds, revealed]);
@@ -1147,7 +1154,6 @@ export function PeopleBoard({
       </div>
     );
   }
-  const off = teamColumn ? TEAM_COL_W : 0;
   const anyOpen = bands.some(({ placed }) => placed.some((p) => p.open));
   const hides = bands.some(({ placed }) =>
     placed.some(
@@ -1205,11 +1211,12 @@ export function PeopleBoard({
     <div ref={root} className={s.board} style={vars}>
       {resizable && (
         // The column's edge, over the whole board's height and pinned at the left, as Members capacity's.
-        <div className={s.edge}>
+        <div className={s.edge} style={{ ["--label-width" as string]: `${String(pinned)}px` }}>
           <div className={s.edgeSpan} style={{ height: axisH + height + PAD }}>
             <LabelResizer
-              width={lw}
-              defaultWidth={PERSON_LABEL_W}
+              width={pinned}
+              defaultWidth={PINNED_MIN_W}
+              minWidth={PINNED_MIN_W}
               panelWidth={panelWidth}
               onResize={setLiveW}
               onCommit={(w) => {

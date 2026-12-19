@@ -11,7 +11,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
-import { LABEL_W, PERSON_LABEL_W, TEAM_COL_W } from "../../core/planner/geometry.ts";
+import { PINNED_MIN_W } from "../../core/planner/geometry.ts";
 import { todayLeft } from "../../core/planner/scrollToday.ts";
 import { SHARED_PX_PER_WEEK } from "../components/SharedCapacity/SharedCapacity.tsx";
 import { PEOPLE_PX_PER_WEEK } from "../components/PeopleBoard/PeopleBoard.tsx";
@@ -82,10 +82,8 @@ interface Saved {
   open?: string[];
   /** The Members capacity view (045) is the one shown. */
   members?: boolean;
-  /** The width of the people column of Members capacity (T025). */
+  /** The width of the pinned columns, one for the three views (051/FR-019). */
   labelWidth?: number;
-  /** The width of the label column of By person (its own, apart from Members capacity's). */
-  personLabelWidth?: number;
   /** The scroll position of each view; they share one scroller with different scales (051/FR-007, FR-008). */
   left?: { board?: number; members?: number };
 }
@@ -354,10 +352,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const placed = useRef({ board: false, members: false });
   const sharedFrom = shared.model?.from;
   const viewReady = members ? sharedFrom !== undefined : board !== undefined;
-  const memberLabelW = saved.labelWidth ?? LABEL_W;
-  const boardLabelW = board?.teamColumn
-    ? LABEL_W + TEAM_COL_W
-    : (saved.personLabelWidth ?? PERSON_LABEL_W);
+  const pinnedW = Math.max(saved.labelWidth ?? PINNED_MIN_W, PINNED_MIN_W);
   const boardDates = board?.axisDates;
   useEffect(() => {
     const el = scroller;
@@ -371,7 +366,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             from: sharedFrom ?? today,
             to: shared.model?.to ?? today,
             pxPerWeek: SHARED_PX_PER_WEEK,
-            labelW: memberLabelW,
+            labelW: pinnedW,
             viewW: el.clientWidth,
           })
         : todayLeft({
@@ -379,7 +374,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             from: boardDates?.start ?? today,
             to: boardDates?.end ?? today,
             pxPerWeek: PEOPLE_PX_PER_WEEK,
-            labelW: boardLabelW,
+            labelW: pinnedW,
             viewW: el.clientWidth,
           });
       el.scrollLeft = at ?? 0;
@@ -687,7 +682,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               onRemoveDaysOff={shared.removeDaysOff}
               onToggleDaysOff={shared.toggleDaysOff}
               onOpenMembers={onOpenMembers}
-              {...(saved.labelWidth ? { labelWidth: saved.labelWidth } : {})}
+              labelWidth={pinnedW}
               onLabelWidth={(labelWidth) => setSaved({ labelWidth })}
             />
           ) : board ? (
@@ -700,12 +695,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               teamColumn={board.teamColumn}
               folds={folds}
               onToggleFold={toggleFold}
-              {...(board.teamColumn
-                ? {}
-                : {
-                    labelWidth: saved.personLabelWidth ?? PERSON_LABEL_W,
-                    onLabelWidth: (personLabelWidth: number) => setSaved({ personLabelWidth }),
-                  })}
+              labelWidth={pinnedW}
+              onLabelWidth={(labelWidth) => setSaved({ labelWidth })}
               labels={PEOPLE_LABELS}
               scroller={scroller}
               {...(board.note ? { note: board.note } : {})}

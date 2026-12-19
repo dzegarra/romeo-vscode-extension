@@ -20,7 +20,7 @@ import { dayToIso, parseDay, weekdayOf, type Day } from "../../../core/planner/d
 import { clampLabelWidth } from "../../../core/timeline/labelWidth.ts";
 import type { JoinEdit, LeaveEdit } from "../../../core/planner/people/participation.ts";
 import { workingDayList, type Hours } from "../../../core/planner/people/memberEdits.ts";
-import { dayX, LABEL_W } from "../../../core/planner/geometry.ts";
+import { dayX, PINNED_MIN_W } from "../../../core/planner/geometry.ts";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react-sync";
 import { CHILD_GROUP } from "../../motion.tsx";
 import { PersonAvatar } from "../Avatar/PersonAvatar.tsx";
@@ -66,9 +66,6 @@ import {
   type WheelState,
 } from "./barGesture.ts";
 import s from "./SharedCapacity.module.css";
-
-/** The label column's minimum in Members capacity: 50% over the timeline's 200 px. */
-const MEMBERS_MIN_LABEL_W = 300;
 
 /** The header's height scale: 1.5 x the daily target is this many pixels (FR-002); the row is 60 px. */
 const H_CAP = 42;
@@ -1448,8 +1445,8 @@ function SharedCapacityBoard({
   // The people column: its width while the pointer drags, the panel it is clamped to.
   const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null);
   const [panelWidth, setPanelWidth] = useState(() => window.innerWidth);
-  const [labelW, setLabelW] = useState(labelWidth ?? LABEL_W);
-  useEffect(() => setLabelW(labelWidth ?? LABEL_W), [labelWidth]);
+  const [labelW, setLabelW] = useState(labelWidth ?? PINNED_MIN_W);
+  useEffect(() => setLabelW(labelWidth ?? PINNED_MIN_W), [labelWidth]);
   useEffect(() => {
     const el = rootEl;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -1621,7 +1618,7 @@ function SharedCapacityBoard({
     (day: Day): number => (modelFrom !== undefined ? dayX(day, modelFrom, PX_PER_WEEK) : 0),
     [modelFrom],
   );
-  const labelPx = clampLabelWidth(labelW, panelWidth, MEMBERS_MIN_LABEL_W);
+  const labelPx = clampLabelWidth(labelW, panelWidth, PINNED_MIN_W);
   const daysW = model ? x(model.to + 1) : 0;
   // The latest of what the handlers read: they are made once, so the sections keep the props they were given.
   const ui = useRef({ model, hover, band, bandDrag, scroller, openMembers });
@@ -1866,9 +1863,9 @@ function SharedCapacityBoard({
         <div className={s.edge}>
           <LabelResizer
             width={labelPx}
-            defaultWidth={LABEL_W}
+            defaultWidth={PINNED_MIN_W}
             panelWidth={panelWidth}
-            minWidth={MEMBERS_MIN_LABEL_W}
+            minWidth={PINNED_MIN_W}
             onResize={setLabelW}
             onCommit={(w) => {
               setLabelW(w);
