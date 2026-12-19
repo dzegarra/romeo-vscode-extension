@@ -3,6 +3,7 @@
   "git": {
     "requireBranch": "main",
     "requireCleanWorkingDir": true,
+    "changelog": "node scripts/changelog.mjs",
     "commitMessage": "Release ${version}",
     "tagName": "v${version}",
     "tagAnnotation": "Release ${version}",
@@ -12,6 +13,6 @@
   "github": { "release": false },
   "hooks": {
     "before:init": "npm run check",
-    "before:bump": "node scripts/check-changelog.mjs ${version}"
+    "after:bump": "node scripts/changelog.mjs ${version}"
   }
 }
