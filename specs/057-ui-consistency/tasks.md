@@ -1,0 +1,121 @@
+# Tasks: One set of controls and styles
+
+**Input**: `specs/057-ui-consistency/` (spec.md, plan.md). Tests only where named. Cite FR ids and plan Decisions instead of restating them.
+
+**Format**: `[ID] [P?] [Story] [UI:…] Description`. `[P]` = different files, no dependency on an open task. Every UI implementation task ends with "Self-check: ui-check". Every task that adds a control checks baby-ui first (CLAUDE.md, FR-006) and says so in the wrapper's README.
+
+## Phase 1: Foundation (Tailwind + baby-ui, no visible change)
+
+**Checkpoint**: stories and built webviews look the same as before (plan Check 1).
+
+- [ ] T001 Run `shoot-stories` on all stories and keep the "before" shots in the scratchpad (not in the repo). Add `tailwindcss`, `@tailwindcss/vite`, `tailwind-variants`, `tailwind-merge`, `clsx`, `@base-ui/react`; add them to the third-party notices (`check:notices`). Files: package.json, vite.config.mts, .storybook/main.ts
+- [ ] T002 Make `design/scripts` emit the `@theme` block (`tailwind-theme.css`, plan Decisions "Tailwind setup", FR-019) and write `src/webview/tailwind.css` (`@import "tailwindcss"`, `--color-*: initial`, baby-ui colour names set from our tokens, no `.dark`). Import it first in every `page.css` and in the Storybook preview. Files: design/scripts/, src/webview/tailwind.css, src/webview/\*/page.css, .storybook/preview.\*
+- [ ] T003 Add the `@/*` → `src/webview/*` alias and `components.json` (aliases `@/components/ui`, `@/lib`; keep the @aceternity registry). Run `npx @baby-ui/cli add` for button, toggle-group, badge, input, search-input, number-input, select, checkbox, switch, field; commit the source untouched. Files: components.json, tsconfig\*.json, vite.config.mts, .storybook/main.ts, src/webview/components/ui/, src/webview/lib/
+- [ ] T004 Compare the new shots with T001's; fix each difference (preflight, plan Decisions "Preflight"; drop it for the baby-ui resets if more than a handful break). Run `csp.test.ts` and a CSP story: no `<style>` injection, no web font or image (spec Edge Cases; a bad part falls back per FR-006). Files: src/webview/tailwind.css, csp.test.ts
+
+---
+
+## Phase 2: User Story 2 - Drift fails the check (P1) 🎯 MVP
+
+**Goal**: drift stops now; the baseline only shrinks (FR-008–FR-011).
+
+**Independent Test**: add a raw `<button>` and `padding: 10px` to a component: `npm run check` fails with both findings and their replacements; remove them: it passes.
+
+- [ ] T005 [US2] Write `scripts/check-styles.mjs` with the TSX, class and CSS rules, the `style-ok` escape and the replacement hints (plan Decisions "TSX rule", "Class rules", "CSS rules", "Replacement hint"), plus `--write-baseline`. Runs in under 5 s, no network. File: scripts/check-styles.mjs
+- [ ] T006 [P] [US2] Write `scripts/check-styles.test.ts`: each rule, the allowed literals, the three baseline rules (exceeds, new file, stale count), `components/ui/` checked only for arbitrary colours. File: scripts/check-styles.test.ts
+- [ ] T007 [US2] Run `--write-baseline` once into `design/style-baseline.json`, add `check:styles` to `check` in package.json. This is the only run that adds to the baseline. Files: design/style-baseline.json, package.json
+
+**Checkpoint**: plan Check 2 passes.
+
+---
+
+## Phase 3: User Story 1 - One approved catalogue (P1)
+
+**Goal**: one approved set per family, built once, shown on "Design system / Catalogue".
+
+**Independent Test**: the catalogue page shows every approved variant × size × state, both themes, 300 and 700 px, and matches the boards.
+
+- [ ] T008 [US1] Inventory (sub-agent, read-only): per family, each distinct look in use today (file, story or screen, size, padding, radius, type, colours) and its nearest baby-ui component. Write it to the scratchpad and hand it to the four design tasks. Not committed.
+- [ ] T009 [P] [US1] [UI:variant] Design the button family board "Catalogue · Buttons" (`/ui-design`, ui-designer, Opus, dark; 700 px + a 300 px strip). Reference: baby-ui Button + Toggle Group on our tokens beside the inventory (FR-001, FR-002). Owner approves; record the board link here.
+- [ ] T010 [P] [US1] [UI:variant] Design the badge and chip board "Catalogue · Badges": tones, sizes, removable and clickable chips, what happens to the ten badge-likes and to Marker (FR-001, FR-004). Owner approves; record the link here.
+- [ ] T011 [P] [US1] [UI:variant] Design the form board "Catalogue · Forms": text, search, number, select, checkbox, switch, field, in the states of plan's UI table (FR-001, FR-003). Owner approves; record the link here.
+- [ ] T012 [P] [US1] [UI:variant] Design the board "Catalogue · Spacing and type": panel padding, section gap, row gap, dialog button row, every TYPE step in use, any new semantic token (FR-001, FR-005). Owner approves; record the link here. Updates `design/tokens.ts` only after approval.
+- [ ] T013 [US1] [UI:variant] Implement the button family: wrapper `Button` (and segments) over `ui/button` and `ui/toggle-group`, narrowed to the approved variants and sizes; delete its CSS module and unapproved variants with their stories (FR-002, FR-006, FR-015). Reference: T009 board. Files: src/webview/components/Button/. Self-check: ui-check
+- [ ] T014 [P] [US1] [UI:variant] Implement `Badge` tones and `Chip` over `ui/badge`; turn MetaBadge, PlanBadge, TeamBadge, ZzBadge, CoverageBadge, SnoozedChip, SprintChip, FilterChip into tones or thin style-free wrappers, or delete them with their stories (FR-004, FR-015). Reference: T010 board. Files: src/webview/components/{Badge,Chip,MetaBadge,PlanBadge,TeamBadge,ZzBadge,CoverageBadge,SnoozedChip,SprintChip,FilterChip,Marker}/. Self-check: ui-check
+- [ ] T015 [P] [US1] [UI:variant] Implement `TextField`, `Select`, checkbox/radio/switch and `Field` wrappers over the baby-ui form parts, each with label, hint, error and disabled states at its button's height (FR-003). Reference: T011 board. Files: src/webview/components/{TextField,Select,Field}/. Self-check: ui-check
+- [ ] T016 [US1] [UI:new] Design the catalogue page layout with `/ui-design` (the four approved boards on one page, dark, 300 and 700 px strips); owner approves; record the link here (depends on T009–T012).
+- [ ] T017 [US1] [UI:new] Implement `Catalogue.stories.tsx` "Design system / Catalogue": every approved variant × size × state, both themes, 300 and 700 px (FR-007). Reference: T016 board. Self-check: ui-check (depends on T013–T016). File: src/webview/components/Catalogue.stories.tsx
+
+**Checkpoint**: plan Check 4 passes.
+
+---
+
+## Phase 4: User Story 3 - The sidebar uses only the catalogue (P2)
+
+**Goal**: sidebar files reach zero baseline entries (FR-012).
+
+**Independent Test**: no sidebar entry left in `design/style-baseline.json`; ui-check on sidebar stories (300 px, both themes) finds no mismatch.
+
+For each task: migrate raw controls to the catalogue, CSS values to tokens (FR-005), keep `aria-*`, `title`, `data-testid` and handlers (FR-014), lower the baseline with `check-styles --write-baseline` (it only lowers), run `npm run test:changed`.
+
+- [ ] T018 [US3] [UI:variant] Shared components used by the sidebar and the panels (everything in `src/webview/components/` with a baseline entry that is not a board-internal file or a catalogue file): SearchBox, PeoplePicker, IterationPicker, AddTaskRow, PeriodSelect, MoveDialog, EstimateCard, SharedCapacity, ConfirmDialog, banners, cards, rows. Reference: Catalogue page. Self-check: ui-check. Files: src/webview/components/
+- [ ] T019 [P] [US3] [UI:variant] Migrate the Now tab and the PRs tab. Reference: Catalogue page. Self-check: ui-check at 300 px, both themes. Files: src/webview/myWork/ (Now, PRs), src/webview/popover/
+- [ ] T020 [P] [US3] [UI:variant] Migrate the Work tab, its filters and pickers. Reference: Catalogue page. Self-check: ui-check at 300 px, both themes. Files: src/webview/myWork/ (Work)
+- [ ] T021 [US3] Confirm no sidebar file remains in `design/style-baseline.json`; fix leftovers.
+
+**Checkpoint**: Checks 3 (sidebar part) and 5 (sidebar) pass.
+
+---
+
+## Phase 5: User Story 4 - The panels use only the catalogue (P2)
+
+**Goal**: panel files reach zero entries except the board-internal list (FR-013).
+
+**Independent Test**: only board-internal files remain in the baseline; ui-check on panel stories (700 px, both themes) finds no mismatch.
+
+Same per-task rules as Phase 4.
+
+- [ ] T022 [P] [US4] [UI:variant] Migrate Details (work item details). Reference: Catalogue page. Self-check: ui-check at 700 px. Files: src/webview/details/
+- [ ] T023 [P] [US4] [UI:variant] Migrate Timeline headers, toolbars, options panels and dialogs; toggles and segments become the catalogue's (US4-2). Board internals keep their entries (plan Decisions "Board-internal files"). Self-check: ui-check at 700 px. Files: src/webview/timeline/
+- [ ] T024 [P] [US4] [UI:variant] Migrate the Capacity planner toolbar, PlannerOptions, CapacitySettings, ActivityRules and Sync dialog; button rows match Move (US4-1). Fold buttons and menus in board files are migrated; geometry stays. Self-check: ui-check at 700 px. Files: src/webview/planner/
+- [ ] T025 [P] [US4] [UI:variant] Migrate Structure (`structure/App`) and Glossary. Self-check: ui-check at 700 px. Files: src/webview/structure/, src/webview/glossary/
+- [ ] T026 [US4] Check `design/style-baseline.json` lists only the board-internal files of plan Decisions (SC-002); fix leftovers.
+
+**Checkpoint**: Checks 3 and 5 pass.
+
+---
+
+## Phase 6: User Story 5 - The rule is written down (P3)
+
+**Goal**: design-system, architecture, constitution and ui-check carry the rule (FR-016, FR-017).
+
+**Independent Test**: ui-check on a story with a hand-styled button reports it as off-catalogue.
+
+- [ ] T027 [P] [US5] Update docs/design-system.md (catalogue link replaces "Approved reference components" for these families, closed "Gaps" removed, US5 rule, Tailwind theme and baby-ui rule) and docs/architecture.md (Styling row, library paragraph). Files: docs/design-system.md, docs/architecture.md
+- [ ] T028 [P] [US5] Add the constitution IX bullet (controls only from the catalogue; a new variant is approved and added first), bump to 1.6.0. File: .specify/memory/constitution.md
+- [ ] T029 [P] [US5] Make ui-check compare stories with the catalogue and report a control that matches no variant (FR-017); try it on a story with a hand-styled button. File: .claude/agents/ui-check.md
+
+---
+
+## Phase 7: Polish
+
+- [ ] T030 Run the Checks of plan.md (1–6; 6 by hand in the Extension Development Host). Run `npm run check` once, fix what fails, then commit.
+
+---
+
+## Dependencies
+
+- Phase 1 → everything. T002 → T003 → T004.
+- T005–T007 (guard) need only Phase 1; the rounds T008–T012 can run while it is built.
+- T013–T015 each need their round (T009, T010, T011; T012 informs all). T017 needs T013–T016.
+- Phases 4 and 5 need T017. T018 comes before T019–T020 and T022–T025.
+- Phase 6 can start after T017; T029 needs the catalogue page.
+
+## Implement chats
+
+1. **Foundation + guard**: T001–T007 (same build files; the guard is independent but small).
+2. **Rounds**: T008–T012, T016 (design only; owner approvals). Own chat so the approvals do not carry code context.
+3. **Catalogue**: T013–T015, T017 (after the approvals).
+4. **Sidebar**: T018–T021.
+5. **Panels**: T022–T026 (details + timeline in one sub-agent batch, planner and structure/glossary in another).
+6. **Docs and close**: T027–T030.
