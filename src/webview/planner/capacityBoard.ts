@@ -42,7 +42,7 @@ import type {
   PlanSnapshot,
   PlanType,
 } from "../plannerProtocol.ts";
-import { Avatar } from "../components/Avatar/Avatar.tsx";
+import { PersonAvatar } from "../components/Avatar/PersonAvatar.tsx";
 import { amountText, meterTip, type LoadMeterModel } from "../components/LoadMeter/LoadMeter.tsx";
 import {
   capacityBreakdown,
@@ -64,6 +64,7 @@ import type { OutsideMark, PlanItemModel } from "../components/PlanCard/planCard
 import { TeamBadge } from "../components/TeamBadge/TeamBadge.tsx";
 import type { TypeInfo } from "../components/types.ts";
 import { teamsOf } from "./board.ts";
+import { stableFn } from "./stableModel.ts";
 import type { DropLane } from "./capacityDrop.ts";
 
 /** Pixels per day of the board: a two-week sprint is 180 px. */
@@ -79,6 +80,22 @@ const dates = (s: CadenceSprint): string => {
   const b = monthDay(s.end);
   return a.slice(0, 3) === b.slice(0, 3) ? `${a} – ${b.slice(4)}` : `${a} – ${b}`;
 };
+
+// The same element for the same name at every build, so an equal lane stays equal (056/D5).
+const badges = new Map<string, ReturnType<typeof createElement>>();
+const teamBadge = (name: string) => {
+  let el = badges.get(name);
+  if (!el) badges.set(name, (el = createElement(TeamBadge, { name, size: "sm" })));
+  return el;
+};
+const faces = new Map<string, ReturnType<typeof createElement>>();
+const faceOf = (person: string, name: string) => {
+  const key = `${person}\0${name}`;
+  let el = faces.get(key);
+  if (!el) faces.set(key, (el = createElement(PersonAvatar, { person, name, size: "sm" })));
+  return el;
+};
+const NO_ACTION = (): void => undefined;
 
 const nameKey = (path: string): string => (path.split("\\").pop() ?? path).toLowerCase();
 const round1 = (n: number): number => Math.round(n * 10) / 10;
@@ -633,13 +650,17 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
               added: joinedOf(outPart).has(out.person),
               ...(input.onJoin
                 ? {
-                    onAdd: () =>
-                      input.onJoin?.({
-                        personId: out.person,
-                        teamId,
-                        fromSprintId: sprintId,
-                        onlyThis: true,
-                      }),
+                    onAdd: stableFn(
+                      input.onJoin,
+                      `card|${out.person}|${teamId}|${sprintId}`,
+                      () => () =>
+                        input.onJoin?.({
+                          personId: out.person,
+                          teamId,
+                          fromSprintId: sprintId,
+                          onlyThis: true,
+                        }),
+                    ),
                   }
                 : {}),
             };
@@ -714,12 +735,12 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       label: byPerson
         ? {
             name: lane.team,
-            lead: createElement(TeamBadge, { name: lane.team, size: "sm" }),
+            lead: teamBadge(lane.team),
             ...(activityText(lane) ? { sub: activityText(lane) } : {}),
           }
         : {
             name: lane.name ?? person,
-            lead: createElement(Avatar, { name: lane.name ?? person, size: "sm", card: false }),
+            lead: faceOf(person, lane.name ?? person),
             ...(activityText(lane) ? { sub: activityText(lane) } : {}),
           },
     };
@@ -866,7 +887,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         section: true,
         name: section.team,
         sub: `${String(count)} ${count === 1 ? "person" : "people"}`,
-        lead: createElement(TeamBadge, { name: section.team, size: "sm" }),
+        lead: teamBadge(section.team),
         starts: own.map((sp) => {
           const days = { path: sp.sprint.name, start: sp.sprint.start, finish: sp.sprint.end };
           const current = sp.sprint.start <= today && today <= sp.sprint.end;
@@ -898,8 +919,12 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
                   model: p.model,
                   ...(input.onJoin
                     ? {
-                        onAdd: (personId: string, onlyThis: boolean) =>
-                          input.onJoin?.({ personId, teamId, fromSprintId: sprintId, onlyThis }),
+                        onAdd: stableFn(
+                          input.onJoin,
+                          `people|${teamId}|${sprintId}`,
+                          () => (personId: string, onlyThis: boolean) =>
+                            input.onJoin?.({ personId, teamId, fromSprintId: sprintId, onlyThis }),
+                        ),
                       }
                     : {}),
                 },
@@ -1025,15 +1050,19 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
             ? {
                 action: {
                   text: "Open Capacity page",
-                  onClick: () =>
-                    input.onOpenCapacityPage?.(
-                      section.team,
+                  onClick: (() => {
+                    const path =
                       plan.items.find(
                         (i) =>
                           i.lane === section.team &&
                           nameKey(i.iterationPath) === nameKey(roomSprint.name),
-                      )?.iterationPath ?? roomSprint.name,
-                    ),
+                      )?.iterationPath ?? roomSprint.name;
+                    return stableFn(
+                      input.onOpenCapacityPage ?? NO_ACTION,
+                      `${section.team}|${path}`,
+                      () => () => input.onOpenCapacityPage?.(section.team, path),
+                    );
+                  })(),
                 },
               }
             : {}),
@@ -1119,7 +1148,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       fold: foldable ? section.person : null,
       name: section.name,
       sub: `${String(section.lanes.length)} ${section.lanes.length === 1 ? "team" : "teams"}`,
-      lead: createElement(Avatar, { name: section.name, size: "sm", card: false }),
+      lead: faceOf(section.person, section.name),
       ...(meters.length ? { meters } : {}),
       // A folded person keeps the thick meters; the board shows no lane of it (051/FR-002).
       lanes: section.lanes.map((lane) => personLane(lane, true)),
@@ -1137,7 +1166,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         ? {
             action: {
               text: input.unassignedOpen ? "Hide" : "Show",
-              onClick: () => input.onToggleUnassigned?.(),
+              onClick: input.onToggleUnassigned ?? NO_ACTION,
             },
           }
         : {}),
@@ -1151,7 +1180,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
               cells: cellsOf(lane, () => undefined),
               label: {
                 name: lane.team,
-                lead: createElement(TeamBadge, { name: lane.team, size: "sm" }),
+                lead: teamBadge(lane.team),
               },
             };
           })

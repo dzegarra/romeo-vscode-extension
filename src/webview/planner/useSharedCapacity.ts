@@ -30,6 +30,7 @@ import type {
   BarEdits,
   RepeatPreview,
 } from "../components/SharedCapacity/SharedCapacity.tsx";
+import { keepShared } from "./stableModel.ts";
 import type { SharedModel } from "../components/SharedCapacity/model.ts";
 import type {
   CapacityData,
@@ -296,22 +297,23 @@ export function useSharedCapacity(input: {
     () => (data ? withMembership(data, membership) : undefined),
     [data, membership],
   );
-  const model = useMemo(
-    () =>
-      shown && releaseEnd !== undefined
-        ? buildSharedModel({
-            data: shown,
-            today,
-            releaseEnd,
-            ...(releaseName ? { releaseName } : {}),
-            names,
-            activities: capacity?.activities ?? [],
-            daysOff,
-            hoursEdits: hours,
-          })
-        : undefined,
-    [shown, today, releaseEnd, releaseName, names, capacity?.activities, daysOff, hours],
-  );
+  const lastModel = useRef<SharedModel | undefined>(undefined);
+  const model = useMemo(() => {
+    if (!(shown && releaseEnd !== undefined)) return undefined;
+    const built = buildSharedModel({
+      data: shown,
+      today,
+      releaseEnd,
+      ...(releaseName ? { releaseName } : {}),
+      names,
+      activities: capacity?.activities ?? [],
+      daysOff,
+      hoursEdits: hours,
+    });
+    // A person whose row did not change keeps their object (056/D5): a bar left redraws that person only.
+    lastModel.current = keepShared(lastModel.current, built);
+    return lastModel.current;
+  }, [shown, today, releaseEnd, releaseName, names, capacity?.activities, daysOff, hours]);
 
   const sprints = data?.sprints;
   const putHours = useCallback((next: SharedEdits["hours"]): void => {

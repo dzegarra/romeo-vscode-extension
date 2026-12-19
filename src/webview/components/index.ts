@@ -2,6 +2,7 @@
 // from the README.md next to it. A component here is the only copy: the canvas mounts it from the
 // Boards UI bundle (see docs/architecture.md, Design).
 export { Avatar, type AvatarProps } from "./Avatar/Avatar.tsx";
+export { PersonAvatar, type PersonAvatarProps } from "./Avatar/PersonAvatar.tsx";
 export { Badge, type BadgeProps } from "./Badge/Badge.tsx";
 export { Banner, type BannerProps } from "./Banner/Banner.tsx";
 export {

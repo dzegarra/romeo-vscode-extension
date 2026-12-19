@@ -3,6 +3,7 @@ import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { withPhotos } from "../storyPhotos.tsx";
 import { Avatar } from "./Avatar.tsx";
+import { PersonAvatar } from "./PersonAvatar.tsx";
 import { AvatarFace } from "./AvatarFace.tsx";
 import styles from "./AvatarStories.module.css";
 
@@ -91,4 +92,24 @@ export const LargeYouWithPhoto: Story = {
 /** No letter or digit: the person glyph at 18 px. */
 export const LargeNoLetters: Story = {
   render: () => <AvatarFace name="<<>>" size="lg" />,
+};
+
+/** `PersonAvatar` (056/D4): the avatar of a person by key, in a row: a photo, no photo yet, and a photo that cannot be drawn. */
+export const ByKey: Story = {
+  parameters: { frame: 700 },
+  render: () => (
+    <>
+      {[
+        ["key-2", "User 2"],
+        ["key-none", "User 3"],
+        ["key-broken", "User 4"],
+        ["key-me", "You"],
+      ].map(([key, name]) => (
+        <span key={key} style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
+          <PersonAvatar person={key!} name={name!} size="md" />
+          <PersonAvatar person={key!} name={name!} size="sm" />
+        </span>
+      ))}
+    </>
+  ),
 };

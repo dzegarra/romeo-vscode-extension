@@ -67,10 +67,10 @@
 
 **Independent Test**: deliver one person's photo: only that person's avatars render; one item's remaining work changes: only its bars, cards and meters render.
 
-- [ ] T013 [US4] In `src/webview/planner/CapacityPlanner.tsx`, stop selecting the whole model (`page.usePage((m) => m)`, line 76): select slices; split the builders of `capacityBoard.ts` and `sharedBoard.ts` per team and per person with a `WeakMap` memo on the input slice (plan D5, constitution VI); Node tests for the split builders (same output as before; unchanged group keeps its object). Then switch on FR-006 (leave bar) and FR-007 fold all and switch view in T005's test.
-- [ ] T014 [US4] Add `PersonAvatar({ person, size })` (and the person card by the same pattern) in `src/webview/components/Avatar/`: reads the person by key and the photo with `usePhoto`; `Avatar` stays presentational (D4). Use it in `SharedCapacity.tsx` (FR-011; fixes the call near line 1237) and in `PeopleBoard.tsx`. Story: photo and no-photo states in both themes at 700 px.
-- [ ] T015 [US4] Extract `createWantList(kind, post)` from `src/webview/avatars.tsx` into `src/webview/wants.ts` (D9b): reference counted, one flush per microtask, chunks, never re-ask a held or posted key. Move avatars onto it; unit test it. Behaviour of avatars unchanged.
-- [ ] T016 [US4] In `src/store/data/reader.ts`, give `Reader.want` a collect window (one macrotask, ~5 ms) that merges pending asks per shape into batches of 200, then resolves each caller (D9c, FR-019, 006/FR-003); Node test: 50 asks of one id each cost one request. Then switch on the photo-arrives and item-changes limits in T005's test.
+- [x] T013 [US4] In `src/webview/planner/CapacityPlanner.tsx`, stop selecting the whole model (`page.usePage((m) => m)`, line 76): select slices; split the builders of `capacityBoard.ts` and `sharedBoard.ts` per team and per person with a `WeakMap` memo on the input slice (plan D5, constitution VI); Node tests for the split builders (same output as before; unchanged group keeps its object). Then switch on FR-006 (leave bar) and FR-007 fold all and switch view in T005's test. Built: whole-board rebuild kept equal per part by `replaceEqualDeep` (`stableModel.ts`), see D5. FR-007 switch view stays `test.fails` (three draws per switch), carried to T017.
+- [x] T014 [US4] Add `PersonAvatar({ person, size })` (and the person card by the same pattern) in `src/webview/components/Avatar/`: reads the person by key and the photo with `usePhoto`; `Avatar` stays presentational (D4). Use it in `SharedCapacity.tsx` (FR-011; fixes the call near line 1237) and in `PeopleBoard.tsx`. Story: photo and no-photo states in both themes at 700 px.
+- [x] T015 [US4] Extract `createWantList(kind, post)` from `src/webview/avatars.tsx` into `src/webview/wants.ts` (D9b): reference counted, one flush per microtask, chunks, never re-ask a held or posted key. Move avatars onto it; unit test it. Behaviour of avatars unchanged.
+- [x] T016 [US4] In `src/store/data/reader.ts`, give `Reader.want` a collect window (one macrotask, ~5 ms) that merges pending asks per shape into batches of 200, then resolves each caller (D9c, FR-019, 006/FR-003); Node test: 50 asks of one id each cost one request. Then switch on the photo-arrives and item-changes limits in T005's test.
 
 **Checkpoint**: story 4 scenarios 1–3 pass; request log shows batches (plan Checks 5).
 
@@ -78,7 +78,7 @@
 
 ## Phase 7: User Story 5 - Opening within its target (P3, only if the baseline misses SC-003)
 
-- [ ] T017 [US5] Compare the baseline's open and switch times with SC-003. If met, tick this task with "met, no change". If not, measure host build, message size and first draw separately and fix the slowest part (D7, FR-012; 037/FR-004 if the message is the cause); re-run `npm run perf:planner`.
+- [ ] T017 [US5] Make a view switch one draw (FR-007, D6: derive the new view's folds and options in the same render, page store update inside the transition; unmark the `test.fails` in T005's test). Compare the baseline's open and switch times with SC-003. If met, tick this task with "met, no change". If not, measure host build, message size and first draw separately and fix the slowest part (D7, FR-012; 037/FR-004 if the message is the cause); re-run `npm run perf:planner`.
 
 ---
 

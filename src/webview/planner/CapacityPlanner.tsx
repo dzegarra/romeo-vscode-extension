@@ -35,7 +35,8 @@ import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
 import { TeamPaletteProvider } from "../teamPalette.tsx";
 import { createPageStore } from "../pageStore.ts";
 import { renderCapacityCard } from "./capacityCard.tsx";
-import { buildCapacityBoard, PEOPLE_LABELS } from "./capacityBoard.ts";
+import { buildCapacityBoard, PEOPLE_LABELS, type CapacityBoardModel } from "./capacityBoard.ts";
+import { keepBoard } from "./stableModel.ts";
 import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
 import { useCapacityDrag } from "./useCapacityDrag.ts";
 import { attachPan } from "./usePlannerScroll.ts";
@@ -48,6 +49,9 @@ import type { SprintOverlap } from "../../core/planner/cadences.ts";
 const NO_OVERLAPS: readonly SprintOverlap[] = [];
 import { usePlannerWrite } from "./usePlannerWrite.ts";
 
+const toggleUnassigned = (): void => capacityUi.getState().toggleUnassigned();
+const openCapacityPage = (team: string, sprint: string): void =>
+  send({ type: "openCapacityPage", team, sprint });
 const send = (m: PlannerMessage): void => vsCodeApi().postMessage(m);
 /** The host keeps at most this many folded keys per list. */
 const MAX_FOLDED = 500;
@@ -83,7 +87,12 @@ export interface CapacityPlannerProps {
  */
 export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const [page] = useState(() => createPageStore<PlanMessage>((m) => vsCodeApi().postMessage(m)));
-  const message = page.usePage((m) => m);
+  // Slices of the model, not the whole (056/D5): each part keeps its object through the store's `replaceEqualDeep`.
+  const plan = page.usePage((m) => m.plan);
+  const options = page.usePage((m) => m.options);
+  const footer = page.usePage((m) => m.footer);
+  const teamPalette = page.usePage((m) => m.teamPalette);
+  const hasModel = page.usePage(() => true) === true;
   /** The reader's own option shows at once; the host's next plan has the kept value. */
   const setMessage = useCallback(
     (change: (cur: PlanMessage | undefined) => PlanMessage | undefined): void =>
@@ -141,7 +150,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const shared = useSharedCapacity({
     active: members,
     send,
-    plan: message?.plan,
+    plan,
     capacity,
     today,
     error,
@@ -226,7 +235,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     if (!members) setPanel((p) => (p === "legend" ? undefined : p));
   }, [members]);
 
-  const grouping = message?.options?.grouping ?? "team";
+  const grouping = options?.grouping ?? "team";
   const setGrouping = (value: "team" | "person" | "members"): void => {
     // One step (056/D6): the board of the other view draws once, without holding the click.
     startTransition(() => {
@@ -236,10 +245,10 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   };
   // Folds are per view (051/FR-003): By team folds activity groups, By person folds people.
   const foldName = grouping === "person" ? "foldedPeople" : "foldedActivities";
-  const foldedKeys = message?.options?.[foldName];
+  const foldedKeys = options?.[foldName];
   // The host's folds (kept per view) go into the store, which the board reads.
   useLayoutEffect(() => capacityUi.getState().setFolds(foldedKeys ?? []), [foldedKeys]);
-  const openMembers = message?.options?.openMembers;
+  const openMembers = options?.openMembers;
   useLayoutEffect(() => capacityUi.getState().setPeople(openMembers ?? []), [openMembers]);
   // One handler for every group (056/D2): it reads the folds from the store, so the board's props stay the same
   // between folds.
@@ -267,28 +276,28 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const setOptionRef = useRef(setOption);
   setOptionRef.current = setOption;
 
-  const plan = message?.plan;
   const [overlapFolded, toggleOverlap, unfoldOverlap] = useOverlapFold(
     plan?.overlaps ?? NO_OVERLAPS,
   );
-  const board = useMemo(
-    () =>
-      plan
-        ? buildCapacityBoard({
-            plan,
-            ...(capacity ? { capacity } : {}),
-            grouping,
-            today,
-            open,
-            unassignedOpen,
-            onToggleUnassigned: () => capacityUi.getState().toggleUnassigned(),
-            onOpenCapacityPage: (team, sprint) => send({ type: "openCapacityPage", team, sprint }),
-            membership,
-            onJoin,
-          })
-        : undefined,
-    [plan, capacity, grouping, today, open, unassignedOpen, membership, onJoin],
-  );
+  const lastBoard = useRef<CapacityBoardModel | undefined>(undefined);
+  const board = useMemo(() => {
+    if (!plan) return undefined;
+    const built = buildCapacityBoard({
+      plan,
+      ...(capacity ? { capacity } : {}),
+      grouping,
+      today,
+      open,
+      unassignedOpen,
+      onToggleUnassigned: toggleUnassigned,
+      onOpenCapacityPage: openCapacityPage,
+      membership,
+      onJoin,
+    });
+    // A group, lane, cell or card that did not change keeps its object (056/D5).
+    lastBoard.current = keepBoard(lastBoard.current, built);
+    return lastBoard.current;
+  }, [plan, capacity, grouping, today, open, unassignedOpen, membership, onJoin]);
   // Scroll (051/FR-007, FR-008): the first time each view is shown it opens on today; afterwards on its saved position.
   const view = members ? "members" : "board";
   const left = useRef<{ board?: number; members?: number }>({ ...saved.left });
@@ -490,7 +499,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
         : capacityBusy
           ? "Reading capacity…"
           : loading
-            ? (message?.footer ?? "")
+            ? (footer ?? "")
             : "");
   const warnings: { text: string; title?: string }[] = [];
   const notes: { text: string; title?: string }[] = [];
@@ -533,7 +542,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   };
 
   return (
-    <TeamPaletteProvider palette={message?.teamPalette}>
+    <TeamPaletteProvider palette={teamPalette}>
       <div className="pl-screen" ref={screenRef}>
         <div className="pl-head">
           <CapacityHeader
@@ -627,7 +636,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               onCopyDaysOff={shared.copyDaysOff}
               onRemoveDaysOff={shared.removeDaysOff}
               onToggleDaysOff={shared.toggleDaysOff}
-              openMembers={message?.options?.openMembers ?? []}
+              openMembers={options?.openMembers ?? []}
               onOpenMembers={(ids) =>
                 setOption({ name: "openMembers", value: ids.slice(-MAX_FOLDED) })
               }
@@ -704,7 +713,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             write.progress !== undefined ||
             (marked.size > 0 && !write.dialog)
           }
-          upToDate={message !== undefined && !loading && !capacityBusy}
+          upToDate={hasModel && !loading && !capacityBusy}
           warnings={warnings}
           notes={notes}
           {...(shared.writeError !== undefined

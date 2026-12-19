@@ -765,12 +765,13 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     };
     t.store.rebuildCapacity();
     await vi.waitFor(() => expect(tagged()).toBe(true));
+    await new Promise((r) => setTimeout(r, 20));
     const reads = t.wiqls.length;
     t.capacity.raw = {
       [KEY]: { mode: "pbiEstimates", activityRules: [{ source: "tag", value: "b" }] },
     };
     t.store.rebuildCapacity();
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 20));
     expect(t.wiqls).toHaveLength(reads);
   });
 

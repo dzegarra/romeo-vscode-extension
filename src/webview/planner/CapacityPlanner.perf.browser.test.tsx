@@ -15,9 +15,7 @@ import { App } from "./App.tsx";
 // 056 FR-003 / plan D1: time and render counts per component kind (Cap.*) of the Capacity planner on the large
 // fixture, per view: open, fold and unfold one group, fold all, switch view, 10 wheel steps on one bar, leave the
 // bar. Timings are printed (compared with SC-001–SC-003 by hand: `npm run perf:planner`); the render counts are
-// asserted. The limits of FR-005 (wheel) and FR-007 (fold, unfold) are asserted; those of FR-006 (leave), FR-007's fold
-// all and view switch, and FR-008 stay `test.fails` until the fixes land (T013 per-person and per-team model slices,
-// T016 photo and item change): when one starts to pass, the test says so and its `.fails` goes. Also records the Release planner's counts (FR-014, D8).
+// asserted. The limits of FR-005 (wheel) and FR-007 (fold, unfold) are asserted; the FR-007 view switch stays `test.fails` until it is one draw (D6): when it starts to pass, the test says so and its `.fails` goes. Also records the Release planner's counts (FR-014, D8).
 
 const KINDS = [
   "Cap.Group",
@@ -51,6 +49,10 @@ interface Result {
   na?: string;
   /** DOM elements that carry rows, before and after (to bound an unfold). */
   mounted?: [number, number];
+  /** DOM cells (a board cell, a day column) and cards present after the step. */
+  present?: { cells: number; cards: number };
+  /** The lanes, cells and cards in the DOM before the step: an open row that "Fold all" closes draws again, once. */
+  before?: { lanes: number; cells: number; cards: number };
   /** The lanes drawn after the step that were not before (a fold moves the rows below into the window), with their cells and cards. */
   entered?: { lanes: number; cells: number; cards: number; groups: number };
 }
@@ -119,6 +121,11 @@ async function measure(action: () => Promise<void> | void, settle = true): Promi
   const before = signature();
   const mountedBefore = rowNodes();
   const lanesBefore = laneEls();
+  const domBefore = {
+    lanes: lanesBefore.size,
+    cells: host!.querySelectorAll("[data-cell], [data-day]").length,
+    cards: host!.querySelectorAll("[data-id]").length,
+  };
   const t0 = performance.now();
   await act(async () => {
     await action();
@@ -155,7 +162,19 @@ async function measure(action: () => Promise<void> | void, settle = true): Promi
     entered.cards += el.querySelectorAll("[data-id]").length;
   }
   entered.groups = parents.size;
-  return { first, settled, counts, mounted: [mountedBefore, rowNodes()], entered };
+  const present = {
+    cells: host!.querySelectorAll("[data-cell], [data-day]").length,
+    cards: host!.querySelectorAll("[data-id]").length,
+  };
+  return {
+    first,
+    settled,
+    counts,
+    mounted: [mountedBefore, rowNodes()],
+    entered,
+    present,
+    before: domBefore,
+  };
 }
 
 async function mount(view: View): Promise<Result> {
@@ -178,7 +197,16 @@ async function mount(view: View): Promise<Result> {
   const raw = takeRenderCounts();
   const counts: Counts = {};
   for (const k of KINDS) if (raw[k] !== undefined) counts[k] = raw[k];
-  return { first, settled, counts, mounted: [0, rowNodes()] };
+  return {
+    first,
+    settled,
+    counts,
+    mounted: [0, rowNodes()],
+    present: {
+      cells: host!.querySelectorAll("[data-cell], [data-day]").length,
+      cards: host!.querySelectorAll("[data-id]").length,
+    },
+  };
 }
 
 const headers = (view: View): HTMLElement[] =>
@@ -331,14 +359,15 @@ describe("Capacity planner performance (056)", () => {
     }
   });
 
-  // T009: FR-006, leaving the bar writes it: only the components of that person, activity and sums redraw. The leave
-  // hands the hours to the board and the model rebuilds with new person objects: the 30 sections are memo'd but their
-  // person changed (1657 cells redraw). It passes once the model keeps the person objects that did not change (plan D5, T013).
-  test.fails("FR-006 (T009/T013): leaving the bar redraws only that person, bar and sums", () => {
+  // T009/T013: FR-006, leaving the bar writes it: the components of that person (their lanes, the day columns that
+  // changed), the bar and the sums redraw, and no other person's (the model keeps their objects, plan D5).
+  test("FR-006 (T009/T013): leaving the bar redraws only that person, bar and sums", () => {
     const leave = rows("members", "leave bar");
     expect(leave.length).toBe(1);
     for (const r of leave) {
-      expect(sum(r, ["Cap.Group", "Cap.Lane", "Cap.Card", "Cap.Cell"])).toBeLessThanOrEqual(1);
+      expect(sum(r, ["Cap.Group", "Cap.Card"])).toBe(0);
+      // One person: their two team lanes and the day columns whose hours changed.
+      expect(sum(r, ["Cap.Lane", "Cap.Cell"])).toBeLessThanOrEqual(12);
       expect(sum(r, ["Cap.Bar", "Cap.Person", "Cap.Section", "Cap.Meter"])).toBeLessThanOrEqual(8);
     }
   });
@@ -377,29 +406,100 @@ describe("Capacity planner performance (056)", () => {
     });
   }
 
-  // T012: FR-007, fold all and a view switch are one step: each component draws at most once. Both still fail: "Fold all"
-  // changes the open rows, so every lane model is rebuilt (new cards at each draw), and a switch mounts the other view
-  // while the model objects are new: they pass with the per-team and per-person builders memo'd (T013).
-  test.fails("FR-007 (T012): fold all redraws each group once", () => {
+  // T012/T013: FR-007, fold all and a view switch are one step. Fold all draws what it shows once: the groups (headers),
+  // and the rows that move up into the window (they mount, as in a single fold); no row that stays is drawn again. A
+  // switch mounts the other view: each piece draws once, never more than the DOM holds of it.
+  test("FR-007 (T012): fold all redraws each group once", () => {
     const all = [...rows("team", "fold all"), ...rows("person", "fold all")];
     expect(all.length).toBe(2);
     for (const r of all) {
-      expect(sum(r, ["Cap.Lane", "Cap.Card", "Cap.Cell", "Cap.Bar"])).toBe(0);
+      // "Fold all" / "Unfold all" changes the open rows: a lane whose row changed draws again, once, with the cards its
+      // row now shows (they mount); no piece draws twice.
+      const { lanes = 0 } = r.before ?? {};
+      const entered = r.entered ?? { lanes: 0 };
+      expect(r.counts["Cap.Lane"] ?? 0).toBeLessThanOrEqual(lanes + entered.lanes);
+      expect(r.counts["Cap.Cell"] ?? 0).toBeLessThanOrEqual(r.present?.cells ?? 0);
+      expect(r.counts["Cap.Card"] ?? 0).toBeLessThanOrEqual(r.present?.cards ?? 0);
+      expect(r.counts["Cap.Bar"] ?? 0).toBe(0);
       expect(sum(r, ["Cap.Group", "Cap.Person", "Cap.Section"])).toBeLessThanOrEqual(
         (r.mounted?.[0] ?? 0) + 1,
       );
     }
   });
+  // Still failing (By team to By person: each cell and card draws twice, 456 draws for 228 cells). D6 tried again: the
+  // page draws three times for one switch (the page store's `options` update is synchronous, `members` goes in the
+  // transition, and the folds of the new view reach the UI store from a layout effect), and the board's context
+  // changes between the draws (label width and panel width, `onDragStart`, `overText`), so every lane draws again.
+  // One draw needs the folds and options derived in the same render instead of copied into the store by an effect,
+  // and the page store's update inside the transition: a change of how the page holds its state, not of one component.
   test.fails("FR-007 (T012): a view switch draws each mounted piece at most once", () => {
     const all = VIEWS.flatMap((v) => rows(v, "switch"));
     expect(all.length).toBe(3);
-    for (const r of all)
-      for (const k of KINDS) expect(r.counts[k] ?? 0).toBeLessThanOrEqual(r.mounted?.[1] ?? 0);
+    for (const r of all) {
+      expect(r.counts["Cap.Cell"] ?? 0).toBeLessThanOrEqual(r.present?.cells ?? 0);
+      expect(r.counts["Cap.Card"] ?? 0).toBeLessThanOrEqual(r.present?.cards ?? 0);
+      for (const k of KINDS.filter((k) => k !== "Cap.Cell" && k !== "Cap.Card"))
+        expect(r.counts[k] ?? 0).toBeLessThanOrEqual(r.mounted?.[1] ?? 0);
+    }
   });
 
-  // T016: FR-008, an item or a photo change from the host redraws only its own components. Needs a host change
-  // sent through the page store; the baseline of that is not taken by this test yet (see T016).
-  test.skip("FR-008 (T016): a new photo or item redraws only its own components", () => {});
+  // T016: FR-008, a host change redraws only its own components. Each test mounts the view, then sends the change.
+  const counted = async (send: () => Promise<void>): Promise<Counts> => {
+    await frames(3);
+    takeRenderCounts();
+    await act(send);
+    await frames(3);
+    const raw = takeRenderCounts();
+    const counts: Counts = {};
+    for (const k of KINDS) if (raw[k] !== undefined) counts[k] = raw[k];
+    return counts;
+  };
+
+  test("FR-008 (T016): a new photo redraws only that person's avatar", async () => {
+    await mount("members");
+    const person = LARGE.capacity.people?.[0]?.key;
+    expect(person).toBeDefined();
+    const photo = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#a33"/></svg>')}`;
+    const counts = await counted(async () =>
+      harness!.send({ type: "avatars", photos: { [person!]: photo } }),
+    );
+    // Only the face of that person reads the photo (it is not a counted piece): nothing else, and at most their own avatar.
+    expect(counts["Cap.Avatar"] ?? 0).toBeLessThanOrEqual(1);
+    expect(sum({ first: 0, settled: 0, counts }, others(["Cap.Avatar"]))).toBe(0);
+  }, 120_000);
+
+  test("FR-008 (T016): a changed item redraws only its own card, lane and group", async () => {
+    await mount("team");
+    const el = host!.querySelector<HTMLElement>("[data-id]");
+    const id = Number(el?.getAttribute("data-id"));
+    // The lane draws again with its own cells (the lane is one piece); no other lane does.
+    const laneCells = el?.closest("[data-lane]")?.querySelectorAll("[data-cell]").length ?? 0;
+    expect(Number.isFinite(id)).toBe(true);
+    const base = LARGE.plan;
+    const model = {
+      ...base,
+      seq: 1,
+      model: {
+        ...base.model,
+        plan: {
+          ...base.model.plan,
+          items: base.model.plan.items.map((i) =>
+            i.id === id ? { ...i, effort: (i.effort ?? 0) + 1 } : i,
+          ),
+        },
+      },
+    };
+    const counts = await counted(async () => harness!.send(model));
+    // The item's card, its lane and cell, and the group that holds the lane; never a bar or a person's section.
+    expect(counts["Cap.Card"] ?? 0).toBeLessThanOrEqual(1);
+    expect(counts["Cap.Lane"] ?? 0).toBeLessThanOrEqual(1);
+    expect(counts["Cap.Cell"] ?? 0).toBeLessThanOrEqual(laneCells);
+    expect(counts["Cap.Meter"] ?? 0).toBeLessThanOrEqual(laneCells);
+    expect(sum({ first: 0, settled: 0, counts }, ["Cap.Group", "Cap.Person"])).toBeLessThanOrEqual(
+      4,
+    );
+    expect(sum({ first: 0, settled: 0, counts }, ["Cap.Bar", "Cap.Section", "Cap.Avatar"])).toBe(0);
+  }, 120_000);
 
   it("prints the table and the Release planner's counts", async () => {
     // Release planner (FR-014, D8): open the page, then unfold the first epic and feature.

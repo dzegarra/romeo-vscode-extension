@@ -9,6 +9,7 @@ import {
 import type { PersonKey } from "../core/avatars/descriptor";
 import { MAX_AVATAR_KEYS, type AvatarsWantedMessage } from "./avatarMessages";
 import { vsCodeApi } from "./vscode.ts";
+import { createWantList } from "./wants";
 
 // The page's side of the avatars (016 T017): components register the people they draw, the
 // store asks the host for their photos in batches and holds the answers. A photo reaches only the
@@ -29,55 +30,21 @@ export interface AvatarStore {
 export function createAvatarStore(
   post: (message: AvatarsWantedMessage) => void = (m) => vsCodeApi().postMessage(m),
 ): AvatarStore {
-  const counts = new Map<PersonKey, number>();
-  const posted = new Set<PersonKey>();
-  const pending = new Set<PersonKey>();
   let photos = new Map<PersonKey, string>();
   let me: PersonKey | undefined;
   let enabled = true;
-  let scheduled = false;
+  const wants = createWantList<PersonKey>(
+    (keys) => post({ type: "avatarsWanted", keys }),
+    MAX_AVATAR_KEYS,
+  );
   const listeners = new Map<string, Set<() => void>>();
 
   const notify = (keys: Iterable<string>) => {
     for (const key of keys) for (const l of listeners.get(key) ?? []) l();
   };
 
-  const flush = () => {
-    scheduled = false;
-    if (!enabled) return;
-    const keys = [...pending].filter((k) => counts.has(k));
-    pending.clear();
-    for (let i = 0; i < keys.length; i += MAX_AVATAR_KEYS) {
-      const chunk = keys.slice(i, i + MAX_AVATAR_KEYS);
-      chunk.forEach((k) => posted.add(k));
-      post({ type: "avatarsWanted", keys: chunk });
-    }
-  };
-  const schedule = () => {
-    if (scheduled) return;
-    scheduled = true;
-    queueMicrotask(flush);
-  };
-
   return {
-    register(key) {
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-      if (!posted.has(key)) {
-        pending.add(key);
-        schedule();
-      }
-      let done = false;
-      return () => {
-        if (done) return;
-        done = true;
-        const n = (counts.get(key) ?? 1) - 1;
-        if (n > 0) counts.set(key, n);
-        else {
-          counts.delete(key);
-          pending.delete(key);
-        }
-      };
-    },
+    register: (key) => wants.register(key),
     receive(data) {
       const m = data as
         | {
@@ -94,14 +61,15 @@ export function createAvatarStore(
           ? Object.entries(m.photos as Record<string, unknown>)
           : [];
       const changed = new Set<string>([""]);
-      if (typeof m.enabled === "boolean") enabled = m.enabled;
+      if (typeof m.enabled === "boolean") {
+        enabled = m.enabled;
+        wants.setEnabled(enabled);
+      }
       if (m.full === true) {
         for (const k of photos.keys()) changed.add(k);
         photos = new Map();
         me = typeof m.me === "string" ? m.me : undefined;
-        posted.clear();
-        for (const k of counts.keys()) pending.add(k);
-        schedule();
+        wants.resync();
       } else if (typeof m.me === "string") me = m.me;
       for (const [key, value] of entries) {
         if (typeof value === "string" && IMAGE.test(value)) photos.set(key, value);

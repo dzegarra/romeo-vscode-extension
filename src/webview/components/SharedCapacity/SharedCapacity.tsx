@@ -23,7 +23,7 @@ import { workingDayList, type Hours } from "../../../core/planner/people/memberE
 import { dayX, LABEL_W } from "../../../core/planner/geometry.ts";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react-sync";
 import { CHILD_GROUP } from "../../motion.tsx";
-import { Avatar } from "../Avatar/Avatar.tsx";
+import { PersonAvatar } from "../Avatar/PersonAvatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { DaysOffCalendar } from "../DaysOffCalendar/DaysOffCalendar.tsx";
 import { DaysOffPopover } from "../DaysOffCalendar/DaysOffPopover.tsx";
@@ -931,6 +931,13 @@ function sameWrites(
   return left.length === right.length && left.every(([k, v]) => b?.[k] === v);
 }
 
+const shallowEqual = (a: object, b: object): boolean => {
+  const x = a as Record<string, unknown>;
+  const y = b as Record<string, unknown>;
+  const keys = Object.keys(x);
+  return keys.length === Object.keys(y).length && keys.every((k) => Object.is(x[k], y[k]));
+};
+
 /** A person's section: the header with its day bars, and the lane of each team when it is open. */
 const PersonSection = memo(
   function PersonSection({
@@ -982,7 +989,7 @@ const PersonSection = memo(
                   aria-label={`${person.name}: ${isOpen ? "hide" : "show"} teams`}
                   onClick={() => h.toggle(person.id)}
                 >
-                  <Avatar name={person.name} size="md" card={false} />
+                  <PersonAvatar person={person.id} name={person.name} size="md" />
                   <span className={s.name}>
                     <span className={s.nameText}>{person.name}</span>
                     <span className={s.meta}>
@@ -1271,8 +1278,17 @@ const PersonSection = memo(
     );
   },
   (a, b) => {
-    for (const k of Object.keys(a) as (keyof SectionProps)[])
-      if (k !== "writeStates" && !Object.is(a[k], b[k])) return false;
+    for (const k of Object.keys(a) as (keyof SectionProps)[]) {
+      if (k === "writeStates") continue;
+      // A section never reads the other people: the model counts as equal when all but `people` is (056/D5).
+      if (k === "model") {
+        const { people: _a, ...rest } = a.model;
+        const { people: _b, ...other } = b.model;
+        if (!shallowEqual(rest, other)) return false;
+        continue;
+      }
+      if (!Object.is(a[k], b[k])) return false;
+    }
     return sameWrites(a.writeStates, b.writeStates, a.person.id);
   },
 );
@@ -1522,9 +1538,11 @@ function SharedCapacityBoard({
     };
   }, [rootEl]);
 
+  // Only the first day matters: a person's change leaves `x`, and so every section's props, as they were (056/D5).
+  const modelFrom = model?.from;
   const x = useCallback(
-    (day: Day): number => (model ? dayX(day, model.from, PX_PER_WEEK) : 0),
-    [model],
+    (day: Day): number => (modelFrom !== undefined ? dayX(day, modelFrom, PX_PER_WEEK) : 0),
+    [modelFrom],
   );
   const labelPx = clampLabelWidth(labelW, panelWidth, MEMBERS_MIN_LABEL_W);
   const daysW = model ? x(model.to + 1) : 0;
