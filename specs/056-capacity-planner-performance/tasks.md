@@ -76,9 +76,15 @@
 
 ---
 
+## Phase 6b: Owner's findings after Chat C
+
+- [ ] T020 In T005's test, time a step until its first change is painted (FR-003: the frame after it is drawn, e.g. a `setTimeout(0)` from the frame callback), then re-measure the baseline on the code before any fix (`6bd0734`, in a worktree) and replace spec.md "Baseline"; report the current numbers next to it.
+- [ ] T021 Fold and unfold within SC-001 (60 ms) By team and By person, and their height animation without stutter as in Members capacity: measure where the time goes (board build, React, layout during the animation), then fix the slowest part; the fold limits of FR-007 stay on.
+- [ ] T022 The day bars of a person's header follow the pending value during a bar edit again (FR-005, lost in T007): only that person's day columns read the pending hours of their bars; update the FR-005 limit in T005's test.
+
 ## Phase 7: User Story 5 - Opening within its target (P3, only if the baseline misses SC-003)
 
-- [ ] T017 [US5] Make a view switch one draw (FR-007, D6: derive the new view's folds and options in the same render, page store update inside the transition; unmark the `test.fails` in T005's test). Compare the baseline's open and switch times with SC-003. If met, tick this task with "met, no change". If not, measure host build, message size and first draw separately and fix the slowest part (D7, FR-012; 037/FR-004 if the message is the cause); re-run `npm run perf:planner`.
+- [ ] T017 [US5] Opening and switching views (SC-003): split the time into data wait and the page's part (board build, first draw) and bring the page's part within SC-003: draw only what is in view and in open rows (037/FR-006), components that read their own data from the store instead of props, smaller components; show that data is being collected while it is. Make a view switch one draw (FR-007, D6: derive the new view's folds and options in the same render, page store update inside the transition; unmark the `test.fails` in T005's test); re-run `npm run perf:planner`.
 
 ---
 
@@ -93,7 +99,7 @@
 
 - T001 → T002 → stories. T003 → T004, T005 → T006 (owner gate) → T007 onward.
 - US2 and US3 depend on T002 and share files; US4 depends on T002 and on the board split not clashing with US3's memo (do after US3). T015–T016 are independent of T013–T014 and can go to a parallel sub-agent.
-- T017 needs T006's numbers. T018–T019 come last.
+- T020 first (the numbers the others are judged by); T021, T022 and T017 need SC-001–SC-003. T018–T019 come last.
 
 ## Implementation Strategy
 
@@ -104,6 +110,8 @@ MVP is US1: the baseline, because every later claim is judged against it. Then U
 1. **Chat A: T001–T006** (setup, store, US1). Ends with the owner setting SC-001–SC-003. T002 can move to chat B if this one gets heavy.
 2. **Chat B: T007–T012** (US2 + US3): same two components and the same store, so one chat.
 3. **Chat C: T013–T016** (US4). If heavy, move T015–T016 (wants list, host gathering) out to their own chat; they touch other files.
-4. **Chat D: T017–T019** (US5 if needed, docs, spec edits, final check).
+4. **Chat D: T020–T022** (measure until painted and re-take the baseline, folds within SC-001, header day bars): the same test and the same two components.
+5. **Chat E: T017** (opening and view switch, SC-003).
+6. **Chat F: T018–T019** (docs, spec edits, final check).
 
 Each chat delegates its tasks to Sonnet sub-agents and commits at its end with the tasks ticked.

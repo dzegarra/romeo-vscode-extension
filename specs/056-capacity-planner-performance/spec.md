@@ -115,12 +115,12 @@ If the baseline shows the Capacity planner opening (or switching views) slower t
 
 - **FR-001**: A generated fixture MUST build, from a fixed seed, a Capacity planner model of 5 teams, 30 people (some in two teams), 5,000 items across features, stories and tasks, several sprints per team, activities, capacities, days off and remaining work, in the shapes the host sends. It is used by browser tests and one Storybook story, never by the shipped extension.
 - **FR-002**: The render counts of 037/FR-001 MUST also cover, in the Capacity planner, each kind of board component: team cell, activity group, lane, card, person row, person section, bar, meter and avatar.
-- **FR-003**: A measuring browser test MUST report, per view, the time and the render counts per component kind for: open, fold and unfold one group, fold all, switch view, 10 wheel steps on one bar and leaving the bar. It fails if a render count exceeds the limits of FR-005–FR-008; timings are reported, and checked against SC-001–SC-003 once set.
+- **FR-003**: A measuring browser test MUST report, per view, the time and the render counts per component kind for: open, fold and unfold one group, fold all, switch view, 10 wheel steps on one bar and leaving the bar. It fails if a render count exceeds the limits of FR-005–FR-008; timings are reported, and checked against SC-001–SC-003 once set. A step's time runs from the action until its first change is painted (the frame after it is drawn, not the frame callback before it).
 - **FR-004**: The baseline numbers of FR-003, taken before any fix, MUST be written in this spec (section "Baseline"), and SC-001–SC-003 filled in by the owner from them before stories 2–5 start.
 
 **Redraw only what changes**
 
-- **FR-005**: While a bar is edited (wheel, drag, keys, 045/FR-006–FR-009), each step MUST redraw only that bar and its labels. The pending value is held so that no other component reads it until the edit is written (051/FR-010).
+- **FR-005**: While a bar is edited (wheel, drag, keys, 045/FR-006–FR-009), each step MUST redraw only that bar, its labels and the day bars of that person's header, which follow the pending value. No other component reads the pending value until the edit is written (051/FR-010).
 - **FR-006**: When an edit is written or answered (writing, written, not saved, 051/FR-012), only the components showing the edited person, activity and sums MUST redraw.
 - **FR-007**: Folding or unfolding an activity (051/FR-001), a person By person (051/FR-002) or a person in Members capacity (051/FR-019) MUST redraw only that group's header and mount or unmount its rows; no other group, lane, card or bar renders.
 - **FR-008**: A new model from the host MUST redraw only the components whose slice changed (037/FR-002), down to the single card, bar and meter.
@@ -200,9 +200,9 @@ Release planner renders (FR-014): {"open":{"PlannerView":1},"click epic":{},"cli
 
 ### Measurable Outcomes
 
-- **SC-001**: Folding or unfolding one group, in any view, on the large fixture, responds within **[set from baseline]** ms on the owner's machine.
-- **SC-002**: A wheel step on a bar updates it within **[set from baseline]** ms, and 10 steps render no component other than that bar.
-- **SC-003**: The Capacity planner opens, and switches views, within **[set from baseline]** ms after the data has arrived.
+- **SC-001**: Folding or unfolding one group (an activity, a person), in any view, on the large fixture, shows its first change within **60 ms** on the owner's machine, and its height animation runs without stutter in all three views.
+- **SC-002**: A wheel step on a bar updates it, and that person's header day bars, within **65 ms**; 10 steps render nothing else (FR-005).
+- **SC-003**: Opening the Capacity planner and switching views are measured in two parts. Waiting for the data may take seconds (the page shows that data is being collected). The page's own part, from the data's arrival to the first painted view (board build and first draw), stays within **500 ms**; it draws only what is in view and in open rows (037/FR-006).
 - **SC-004**: The owner, using the three views on the large fixture, no longer notices stutter when folding, editing bars or switching views.
 - **SC-005**: Every existing test and story passes; the Release planner's render counts do not go up; no request budget goes up.
 
