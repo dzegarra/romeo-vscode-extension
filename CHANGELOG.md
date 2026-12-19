@@ -4,6 +4,11 @@ All notable changes to Romeo are listed here. The format follows [Keep a Changel
 
 ## Unreleased
 
+## 0.11.4 (pre-release) - 2026-12-19
+
+- Capacity planner performance
+- Browser tests: grey text anti-aliasing, 10-pixel slack on tab baselines
+
 ## 0.11.3 (pre-release) - 2026-12-18
 
 - Stop the saved copy from leaking old cache blobs.
