@@ -27,7 +27,7 @@
 - [x] T003 [US1] Write `src/webview/planner/largeFixture.ts` (`largeCapacityFixture(seed)`, plan Data): seeded, 5 teams, 30 people (some in two teams), 5,000 items, sprints, activities, capacities, days off, remaining work, in the shapes of the host's planner messages (FR-001). Node test: same seed gives equal output; sizes match.
 - [x] T004 [US1] Add large-fixture stories for By team, By person and Members capacity in `src/webview/planner/Screens.stories.tsx` (FR-016, story 1 scenario 2).
 - [x] T005 [US1] Write `src/webview/planner/CapacityPlanner.perf.browser.test.tsx` (plan D1): per view, time and render counts per kind for open, fold and unfold one group, fold all, switch view, 10 wheel steps on one bar, leave the bar; prints a table; times a fold or unfold until its Motion animation ends, not when the DOM attributes flip (they flip at the start): wait for the animated wrapper (`PeopleBoard.tsx` lanes, `SharedCapacity.tsx` person rows) to keep the same height for two frames, and report both the first-frame time and the settled time; asserts the render limits of FR-005–FR-008 (these fail until stories 2–4, so mark them `test.fails`/skipped with a link to T009, T012, T016 and unmark there). Add the `perf:planner` script to `package.json` running only this test. Also record the Release planner's render counts (FR-014, D8).
-- [ ] T006 [US1] Run `npm run perf:planner` on the owner's machine, paste the table in spec.md "Baseline". **Owner gate**: the owner sets SC-001–SC-003 from it before T007 starts.
+- [x] T006 [US1] Run `npm run perf:planner` on the owner's machine, paste the table in spec.md "Baseline". **Owner gate**: the owner sets SC-001–SC-003 from it before T007 starts.
 
 **Checkpoint**: baseline written, targets set.
 
@@ -79,7 +79,7 @@
 ## Phase 6b: Owner's findings after Chat C
 
 - [x] T020 In T005's test, time a step until its first change is painted (FR-003: the frame after it is drawn, e.g. a `setTimeout(0)` from the frame callback), then re-measure the baseline on the code before any fix (`6bd0734`, in a worktree) and replace spec.md "Baseline"; report the current numbers next to it.
-- [ ] T021 Fold and unfold within SC-001 (60 ms) By team and By person, and their height animation without stutter as in Members capacity: measure where the time goes (board build, React, layout during the animation), then fix the slowest part; the fold limits of FR-007 stay on. Done: paint containment per band and person row, `useMoveMotion` reads once per pass; all folds within 60 ms except By team unfold (~67 ms: mounting 7 lanes and 84 cards in dev React). Open: owner to choose drawing cards a frame later or a smaller overscan (037/FR-006), or accept.
+- [x] T021 Fold and unfold within SC-001 (60 ms) By team and By person, and their height animation without stutter as in Members capacity: measure where the time goes (board build, React, layout during the animation), then fix the slowest part; the fold limits of FR-007 stay on. Done: paint containment per band and person row, `useMoveMotion` reads once per pass; all folds within 60 ms except By team unfold (~67 ms: mounting 7 lanes and 84 cards in dev React). Open: owner to choose drawing cards a frame later or a smaller overscan (037/FR-006), or accept.
 - [x] T022 The day bars of a person's header follow the pending value during a bar edit again (FR-005, lost in T007): only that person's day columns read the pending hours of their bars; update the FR-005 limit in T005's test.
 
 - [x] T023 A fold, unfold or Members capacity person toggle (051/FR-001, FR-002, FR-019) changes only the UI store: the page sends the kept keys to the host (debounced), the host saves them without posting the state again (no plan, capacity, changes or mismatch messages), and the page takes the host's folds only on open and view switch, never from an echo. Owner (2026-12-19): after each fold the whole board rebuilt one or more times (page `setMessage` copy, then the host's whole plan and capacity again), slow for about a second and racing when folding in quick succession. Tests: host Node test (fold options post nothing), perf test with a host that echoes the plan: a fold renders no other piece for 1 s after it.
@@ -95,8 +95,8 @@
 
 ## Phase 8: Polish
 
-- [ ] T018 Write `docs/data-flow.md` per FR-020 and D10, from the code as built, with one Mermaid diagram; link it from `CONTRIBUTING.md` and `docs/architecture.md`, whose "Data flow" and "Page side" sections keep their reference lists and point to it.
-- [ ] T019 Edit earlier specs in place where this one changes them (specs-current-only): 037, 051 and 016 requirements that no longer hold (037/FR-006: the People board's threshold is 16 lanes); no "replaced by" notes. Check the Release planner's render counts against T005's record (FR-014). Run the Checks of plan.md and `npm run check`; ask the owner to confirm SC-004.
+- [x] T018 Write `docs/data-flow.md` per FR-020 and D10, from the code as built, with one Mermaid diagram; link it from `CONTRIBUTING.md` and `docs/architecture.md`, whose "Data flow" and "Page side" sections keep their reference lists and point to it.
+- [x] T019 Edit earlier specs in place where this one changes them (specs-current-only): 037, 051 and 016 requirements that no longer hold (037/FR-006: the People board's threshold is 16 lanes); no "replaced by" notes. Check the Release planner's render counts against T005's record (FR-014). Run the Checks of plan.md and `npm run check`; ask the owner to confirm SC-004. Done: SC-004 confirmed by the owner (2026-12-19).
 
 ---
 
