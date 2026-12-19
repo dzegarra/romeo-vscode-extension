@@ -97,7 +97,17 @@ const faceOf = (person: string, name: string) => {
 };
 const NO_ACTION = (): void => undefined;
 
-const nameKey = (path: string): string => (path.split("\\").pop() ?? path).toLowerCase();
+const nameKeys = new Map<string, string>();
+/** The sprint's name in lower case; remembered, as the builder asks for it in loops over the whole data. */
+const nameKey = (path: string): string => {
+  let key = nameKeys.get(path);
+  if (key === undefined) {
+    key = (path.split("\\").pop() ?? path).toLowerCase();
+    if (nameKeys.size > 5000) nameKeys.clear();
+    nameKeys.set(path, key);
+  }
+  return key;
+};
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 
 export const PEOPLE_LABELS: PeopleBoardLabels = {
@@ -383,12 +393,46 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     velocity: capacity?.velocity ?? [],
     ...(conversion ? { conversion } : {}),
   };
-  const sprintReads = (person: string, team: string, sprint: CadenceSprint) =>
-    personMeterOf(meterData, mode ?? "pbiEstimates", [person], team, {
-      path: sprint.teamPaths?.[team] ?? sprint.name,
-      start: sprint.start,
-      end: sprint.end,
-    });
+  // The meter reads only the availability and the loads of its team and sprint: grouped once.
+  const bucket = <T>(rows: readonly T[], at: (r: T) => [string, string]): Map<string, T[]> => {
+    const out = new Map<string, T[]>();
+    for (const r of rows) {
+      const [team, path] = at(r);
+      const key = `${team}|${path.toLowerCase()}`;
+      const list = out.get(key);
+      if (list) list.push(r);
+      else out.set(key, [r]);
+    }
+    return out;
+  };
+  const availBy = bucket(availability, (a) => [a.team, a.sprint]);
+  const loadsBy = bucket(loads, (l) => [l.team, l.sprint]);
+  const sprintSlices = new Map<string, typeof meterData>();
+  const sprintData = (team: string, path: string): typeof meterData => {
+    const key = `${team}|${path.toLowerCase()}`;
+    let slice = sprintSlices.get(key);
+    if (!slice) {
+      slice = { ...meterData, availability: availBy.get(key) ?? [], loads: loadsBy.get(key) ?? [] };
+      sprintSlices.set(key, slice);
+    }
+    return slice;
+  };
+  // One read per person, team and sprint: the meter, the days off and the free room ask for the same one.
+  const reads = new Map<string, ReturnType<typeof personMeterOf>>();
+  const sprintReads = (person: string, team: string, sprint: CadenceSprint) => {
+    const key = `${person}|${team}|${sprint.name}`;
+    let read = reads.get(key);
+    if (!read) {
+      const path = sprint.teamPaths?.[team] ?? sprint.name;
+      read = personMeterOf(sprintData(team, path), mode ?? "pbiEstimates", [person], team, {
+        path,
+        start: sprint.start,
+        end: sprint.end,
+      });
+      reads.set(key, read);
+    }
+    return read;
+  };
   const availOf = (person: string, team: string, sprint: CadenceSprint): Availability | undefined =>
     sprintReads(person, team, sprint).availability;
   const itemsIn = (team: string, sprint: CadenceSprint, who?: string): LoadItem[] =>
@@ -608,8 +652,9 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
 
   // Cards.
   const teamIndex = (team: string): number => Math.max(0, teams.indexOf(team));
+  const cardById = new Map(cardsRaw.map((i) => [i.id, i]));
   const cardModel = (id: number): PlanItemModel | undefined => {
-    const item = cardsRaw.find((i) => i.id === id);
+    const item = cardById.get(id);
     if (!item) return undefined;
     const load = loadOf.get(id);
     const amount = mode === "pbiEstimates" ? load?.amount : undefined;

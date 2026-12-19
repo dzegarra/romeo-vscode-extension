@@ -15,7 +15,7 @@ import { App } from "./App.tsx";
 // 056 FR-003 / plan D1: time and render counts per component kind (Cap.*) of the Capacity planner on the large
 // fixture, per view: open, fold and unfold one group, fold all, switch view, 10 wheel steps on one bar, leave the
 // bar. Timings are printed (compared with SC-001–SC-003 by hand: `npm run perf:planner`); the render counts are
-// asserted. A step's `first` ends when its first change is painted (a `setTimeout(0)` from the frame callback, FR-003). The limits of FR-005 (wheel) and FR-007 (fold, unfold) are asserted; the FR-007 view switch stays `test.fails` until it is one draw (D6): when it starts to pass, the test says so and its `.fails` goes. Also records the Release planner's counts (FR-014, D8).
+// asserted. A step's `first` ends when its first change is painted (a `setTimeout(0)` from the frame callback, FR-003). The limits of FR-005 (wheel) and FR-007 (fold, unfold) are asserted; the FR-007 view switch is one draw (D6). Also records the Release planner's counts (FR-014, D8).
 
 const KINDS = [
   "Cap.Group",
@@ -51,8 +51,8 @@ interface Result {
   mounted?: [number, number];
   /** The day columns in the header of the person whose bar was stepped (wheel x10). */
   personDays?: number;
-  /** DOM cells (a board cell, a day column) and cards present after the step. */
-  present?: { cells: number; cards: number };
+  /** DOM cells (a board cell, a day column), cards and people rows (Members capacity) present after the step. */
+  present?: { cells: number; cards: number; people: number };
   /** The lanes, cells and cards in the DOM before the step: an open row that "Fold all" closes draws again, once. */
   before?: { lanes: number; cells: number; cards: number };
   /** The lanes drawn after the step that were not before (a fold moves the rows below into the window), with their cells and cards. */
@@ -170,6 +170,7 @@ async function measure(action: () => Promise<void> | void, settle = true): Promi
   const present = {
     cells: host!.querySelectorAll("[data-cell], [data-day]").length,
     cards: host!.querySelectorAll("[data-id]").length,
+    people: headers("members").length,
   };
   return {
     first,
@@ -210,6 +211,7 @@ async function mount(view: View): Promise<Result> {
     present: {
       cells: host!.querySelectorAll("[data-cell], [data-day]").length,
       cards: host!.querySelectorAll("[data-id]").length,
+      people: headers("members").length,
     },
   };
 }
@@ -396,7 +398,8 @@ describe("Capacity planner performance (056)", () => {
         expect(r.counts["Cap.Lane"] ?? 0).toBeLessThanOrEqual(lanes);
         expect(r.counts["Cap.Cell"] ?? 0).toBeLessThanOrEqual(cells);
         expect(r.counts["Cap.Card"] ?? 0).toBeLessThanOrEqual(cards);
-        expect(r.counts["Cap.Meter"] ?? 0).toBeLessThanOrEqual(cells + 8);
+        // A group that comes into the window draws its header's meters (one per sprint column).
+        expect(r.counts["Cap.Meter"] ?? 0).toBeLessThanOrEqual(cells + 8 + 16 * groups);
         expect(r.counts["Cap.Avatar"] ?? 0).toBeLessThanOrEqual(lanes + 2);
         expect(r.counts["Cap.Bar"] ?? 0).toBe(0);
       }
@@ -406,11 +409,13 @@ describe("Capacity planner performance (056)", () => {
       expect(unfold.length).toBe(1);
       for (const r of unfold) {
         const [before, after] = r.mounted ?? [0, 0];
+        // The rows that come into the window as the others move down mount too (a windowed board keeps few rows).
+        const { lanes = 0, cells = 0, cards = 0, groups = 0 } = r.entered ?? {};
         expect(sum(r, ["Cap.Group", "Cap.Person", "Cap.Section"])).toBeLessThanOrEqual(
-          2 + Math.max(0, after - before),
+          2 + Math.max(0, after - before) + groups,
         );
         expect(sum(r, ["Cap.Lane", "Cap.Card", "Cap.Cell", "Cap.Bar"])).toBeLessThanOrEqual(
-          3 * Math.max(1, after - before),
+          3 * Math.max(1, after - before) + lanes + cells + cards,
         );
       }
     });
@@ -436,20 +441,19 @@ describe("Capacity planner performance (056)", () => {
       );
     }
   });
-  // Still failing (By team to By person: each cell and card draws twice, 456 draws for 228 cells). D6 tried again: the
-  // page draws three times for one switch (the page store's `options` update is synchronous, `members` goes in the
-  // transition, and the folds of the new view reach the UI store from a layout effect), and the board's context
-  // changes between the draws (label width and panel width, `onDragStart`, `overText`), so every lane draws again.
-  // One draw needs the folds and options derived in the same render instead of copied into the store by an effect,
-  // and the page store's update inside the transition: a change of how the page holds its state, not of one component.
-  test.fails("FR-007 (T012): a view switch draws each mounted piece at most once", () => {
+  // One draw per switch (D6): the pick and the new view's folds are derived in the same render, the label width and the
+  // panel width of the board are taken in it too.
+  test("FR-007 (T012): a view switch draws each mounted piece at most once", () => {
     const all = VIEWS.flatMap((v) => rows(v, "switch"));
     expect(all.length).toBe(3);
     for (const r of all) {
       expect(r.counts["Cap.Cell"] ?? 0).toBeLessThanOrEqual(r.present?.cells ?? 0);
       expect(r.counts["Cap.Card"] ?? 0).toBeLessThanOrEqual(r.present?.cards ?? 0);
+      // The pieces of a person's row in Members capacity (a section, the person, avatars, two meters) are not rows
+      // of the board: they are bounded by the people rows in the DOM.
+      const bound = (r.mounted?.[1] ?? 0) + 2 * (r.present?.people ?? 0);
       for (const k of KINDS.filter((k) => k !== "Cap.Cell" && k !== "Cap.Card"))
-        expect(r.counts[k] ?? 0).toBeLessThanOrEqual(r.mounted?.[1] ?? 0);
+        expect(r.counts[k] ?? 0).toBeLessThanOrEqual(bound);
     }
   });
 

@@ -29,7 +29,7 @@ import { PlanCardItem } from "../PlanCardItem/PlanCardItem.tsx";
 import { PlannerSkeleton } from "../PlannerSkeleton/PlannerSkeleton.tsx";
 import { SprintPeople, type SprintPeopleProps } from "./SprintPeople.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
-import { OVERSCAN, shouldVirtualize } from "../../virtual/threshold.ts";
+import { OVERSCAN, BOARD_VIRTUAL_THRESHOLD, shouldVirtualize } from "../../virtual/threshold.ts";
 import { useMoveMotion } from "../TeamsBoard/useMoveMotion.ts";
 import s from "./PeopleBoard.module.css";
 
@@ -903,9 +903,14 @@ export function PeopleBoard({
     typeof window === "undefined" ? 1000 : window.innerWidth,
   );
   const [liveW, setLiveW] = useState(labelWidth ?? LABEL_W);
-  useEffect(() => setLiveW(labelWidth ?? LABEL_W), [labelWidth]);
+  // A new width from the page (a view switch) is taken in the same draw, not by an effect that draws again (056/D6).
+  const [liveFrom, setLiveFrom] = useState(labelWidth);
+  if (liveFrom !== labelWidth) {
+    setLiveFrom(labelWidth);
+    setLiveW(labelWidth ?? LABEL_W);
+  }
+  // Followed whether or not the label column resizes, so a switch to a view whose column does has the width at once.
   useEffect(() => {
-    if (!resizable) return;
     if (!scroller) {
       const onResize = () => setPanelWidth(window.innerWidth);
       window.addEventListener("resize", onResize);
@@ -915,7 +920,7 @@ export function PeopleBoard({
     ro.observe(scroller);
     setPanelWidth(scroller.clientWidth || window.innerWidth);
     return () => ro.disconnect();
-  }, [resizable, scroller]);
+  }, [scroller]);
   /** The live width of the label column: the one every x of the board counts from. */
   const lw = resizable ? clampLabelWidth(liveW, panelWidth) : (labelWidth ?? LABEL_W);
   // A card given to another person changes lane (another parent): measured from the board.
@@ -940,7 +945,8 @@ export function PeopleBoard({
     return out;
   }, [bands]);
   const axisTotal = (axisRows?.length ?? 0) > 0 ? axisRows!.length * AXIS_H + DATE_H : AXIS_H;
-  const virtual = !!scroller && !loading && !note && shouldVirtualize(flat.length);
+  const virtual =
+    !!scroller && !loading && !note && shouldVirtualize(flat.length, BOARD_VIRTUAL_THRESHOLD);
   const virtualizer = useVirtualizer({
     count: virtual ? flat.length : 0,
     getScrollElement: () => scroller ?? null,

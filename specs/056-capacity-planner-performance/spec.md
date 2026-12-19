@@ -234,6 +234,44 @@ wheel x10    21    30          0       0       0       0       0       0       1
 leave bar    54    54          0       2       4       0       1       1       1       0       0
 ```
 
+### Current (after Chat E)
+
+Open and view switch (T017): `capacityBoard.ts` reads each person's meter once per sprint from the availability and loads of its team and sprint (the board build fell from ~300 to ~40 ms), the People board is windowed from 16 lanes (`BOARD_VIRTUAL_THRESHOLD`) instead of 100, the pick of a view and its folds are derived in the render of the switch (inside the transition), and Members capacity builds its model only while shown. Times vary by about 50 ms between runs; By team open is the first test and carries the cold start (493–531 ms).
+
+```
+Capacity planner, large fixture (700 px). Times in ms: first change painted / settled. Counts: renders per kind.
+
+View: By team
+step       first settled     Group    Lane    Cell    Card  Person Section     Bar   Meter  Avatar
+open        506   508         12      34     204     312       7       0       0     144      23
+fold         56   281          1      10      60       0       2       0       0      66      10
+unfold       50   266          1       7      42      84       1       0       0      42       7
+fold all    371   547          5       9      54     767       0       0       0      54       0
+switch      131   164         11      11      66     132      11       0       0     143      10
+wheel x10   n/a: bars only in Members capacity
+leave bar   n/a: bars only in Members capacity
+
+View: By person
+step       first settled     Group    Lane    Cell    Card  Person Section     Bar   Meter  Avatar
+open        205   205         35      34     204     408      12       0       0     209      11
+fold         33   264          3       2      12      24       3       0       0      41       2
+unfold       31   249          1       2      12      24       1       0       0      12       0
+fold all    344   523          8       9      54     957       0       0       0      54       0
+switch      413   446          0       0    1657       0      30      60       0       0      30
+wheel x10   n/a: bars only in Members capacity
+leave bar   n/a: bars only in Members capacity
+
+View: Members capacity
+step       first settled     Group    Lane    Cell    Card  Person Section     Bar   Meter  Avatar
+open        301   312          0       0    1657       0      30      60       0       0      30
+fold         26   165          0       0       0       0       1       1       0       0       0
+unfold       34   192          0       2       0       0       1       1      12       0       0
+fold all    n/a: no Fold all button
+switch      131   165          6      11      66      84       7       0       0      78      11
+wheel x10    30    30          0       0       7       0       0       0       1       0       0
+leave bar    43    43          0       2       7       0       1       1       1       0       0
+```
+
 ## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes

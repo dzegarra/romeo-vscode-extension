@@ -56,6 +56,18 @@ const send = (m: PlannerMessage): void => vsCodeApi().postMessage(m);
 /** The host keeps at most this many folded keys per list. */
 const MAX_FOLDED = 500;
 const NO_IDS: ReadonlySet<number> = new Set();
+const NO_KEYS: readonly string[] = [];
+const keysOfFolds = (keys: readonly string[]): Readonly<Record<string, true>> =>
+  Object.fromEntries(keys.map((k) => [k, true as const]));
+/** Folds with the same keys: the board keeps the object it has. */
+const sameKeys = (
+  a: Readonly<Record<string, true>>,
+  b: Readonly<Record<string, true>>,
+): boolean => {
+  if (a === b) return true;
+  const ka = Object.keys(a);
+  return ka.length === Object.keys(b).length && ka.every((k) => k in b);
+};
 /** The longest a pending mark waits for the plan that follows its write. */
 const MARK_WAIT_MS = 30_000;
 /** How long the cards slide after the plan that follows a write (the Release planner's MOVE_MS). */
@@ -96,12 +108,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const footer = page.usePage((m) => m.footer);
   const teamPalette = page.usePage((m) => m.teamPalette);
   const hasModel = page.usePage(() => true) === true;
-  /** The reader's own option shows at once; the host's next plan has the kept value. */
-  const setMessage = useCallback(
-    (change: (cur: PlanMessage | undefined) => PlanMessage | undefined): void =>
-      page.store.setState((s) => ({ model: change(s.model) })),
-    [page],
-  );
   const [capacity, setCapacity] = useState<CapacityMessage | undefined>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | undefined>();
@@ -112,7 +118,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const openRows = useCapacityUi((s) => s.openRows);
   const open = useMemo<ReadonlySet<string>>(() => new Set(Object.keys(openRows)), [openRows]);
   const unassignedOpen = useCapacityUi((s) => s.unassignedOpen);
-  const folds = useCapacityUi((s) => s.folds);
   // The third value of the view switch (045): the Members capacity view; By team and By person are the host's `grouping`.
   const [members, setMembers] = useState(saved.members === true);
   // The popover under the header, as the Sprint timeline's and the Release planner's: the settings (view options) or,
@@ -238,12 +243,20 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     if (!members) setPanel((p) => (p === "legend" ? undefined : p));
   }, [members]);
 
-  const grouping = options?.grouping ?? "team";
+  // The reader's pick shows in the render that follows the click, inside the transition (056/D6): the page store holds
+  // the host's `grouping` and is not part of it. The host's next plan has the kept value, and the pick is dropped then.
+  const [picked, setPicked] = useState<"team" | "person" | undefined>();
+  const hostGrouping = options?.grouping ?? "team";
+  const grouping = picked ?? hostGrouping;
+  useEffect(() => {
+    if (picked !== undefined && hostGrouping === picked) setPicked(undefined);
+  }, [picked, hostGrouping]);
   const setGrouping = (value: "team" | "person" | "members"): void => {
     // One step (056/D6): the board of the other view draws once, without holding the click.
+    if (value !== "members") send({ type: "setOptions", options: [{ name: "grouping", value }] });
     startTransition(() => {
       setMembers(value === "members");
-      if (value !== "members") setOption({ name: "grouping", value });
+      if (value !== "members") setPicked(value);
     });
   };
   // Folds are per view (051/FR-003): By team folds activity groups, By person folds people.
@@ -256,6 +269,14 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const hasOptions = options !== undefined;
   const hostFolds = options?.[foldName];
   const hostOpen = options?.openMembers;
+  const viewFolds = kept.current.get(foldName) ?? hostFolds ?? NO_KEYS;
+  // The folds of the view shown: the store's once it was seeded for it; in the render of a switch, the view's own, so
+  // the board draws once (the store follows in the layout effect below with the same keys).
+  const storeFolds = useCapacityUi((s) => s.folds);
+  const wanted = seeded.current === foldName || !hasOptions ? storeFolds : keysOfFolds(viewFolds);
+  const foldsRef = useRef(wanted);
+  if (!sameKeys(foldsRef.current, wanted)) foldsRef.current = wanted;
+  const folds = foldsRef.current;
   useLayoutEffect(() => {
     if (!hasOptions || seeded.current === foldName) return;
     seeded.current = foldName;
@@ -301,14 +322,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     },
     [foldName, keepOption],
   );
-  const setOption = (option: { name: "grouping"; value: "team" | "person" }) => {
-    send({ type: "setOptions", options: [option] });
-    // Shown at once; the host's next plan has the kept value.
-    setMessage((m) =>
-      m && m.options ? { ...m, options: { ...m.options, [option.name]: option.value } } : m,
-    );
-  };
-
   const [overlapFolded, toggleOverlap, unfoldOverlap] = useOverlapFold(
     plan?.overlaps ?? NO_OVERLAPS,
   );

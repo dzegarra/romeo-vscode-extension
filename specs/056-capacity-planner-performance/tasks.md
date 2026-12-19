@@ -86,14 +86,14 @@
 
 ## Phase 7: User Story 5 - Opening within its target (P3, only if the baseline misses SC-003)
 
-- [ ] T017 [US5] Opening and switching views (SC-003): split the time into data wait and the page's part (board build, first draw) and bring the page's part within SC-003: draw only what is in view and in open rows (037/FR-006), components that read their own data from the store instead of props, smaller components; show that data is being collected while it is. Make a view switch one draw (FR-007, D6: derive the new view's folds and options in the same render, page store update inside the transition; unmark the `test.fails` in T005's test); re-run `npm run perf:planner`.
+- [x] T017 [US5] Opening and switching views (SC-003): split the time into data wait and the page's part (board build, first draw) and bring the page's part within SC-003: draw only what is in view and in open rows (037/FR-006), components that read their own data from the store instead of props, smaller components; show that data is being collected while it is. Make a view switch one draw (FR-007, D6: derive the new view's folds and options in the same render, page store update inside the transition; unmark the `test.fails` in T005's test); re-run `npm run perf:planner`. Done: board build cached per team and sprint (`capacityBoard.ts`), People board windowed past 16 lanes (`BOARD_VIRTUAL_THRESHOLD`), Members model built only when shown, a switch is one draw (local view pick in the transition). By team open 495–530 ms (cold start of the first test): accepted by the owner (2026-12-19).
 
 ---
 
 ## Phase 8: Polish
 
 - [ ] T018 Write `docs/data-flow.md` per FR-020 and D10, from the code as built, with one Mermaid diagram; link it from `CONTRIBUTING.md` and `docs/architecture.md`, whose "Data flow" and "Page side" sections keep their reference lists and point to it.
-- [ ] T019 Edit earlier specs in place where this one changes them (specs-current-only): 037, 051 and 016 requirements that no longer hold; no "replaced by" notes. Check the Release planner's render counts against T005's record (FR-014). Run the Checks of plan.md and `npm run check`; ask the owner to confirm SC-004.
+- [ ] T019 Edit earlier specs in place where this one changes them (specs-current-only): 037, 051 and 016 requirements that no longer hold (037/FR-006: the People board's threshold is 16 lanes); no "replaced by" notes. Check the Release planner's render counts against T005's record (FR-014). Run the Checks of plan.md and `npm run check`; ask the owner to confirm SC-004.
 
 ---
 

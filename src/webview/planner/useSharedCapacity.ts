@@ -299,7 +299,8 @@ export function useSharedCapacity(input: {
   );
   const lastModel = useRef<SharedModel | undefined>(undefined);
   const model = useMemo(() => {
-    if (!(shown && releaseEnd !== undefined)) return undefined;
+    // Built when Members capacity is shown, in the render that shows it: the data of the view that is not shown waits.
+    if (!(active && shown && releaseEnd !== undefined)) return undefined;
     const built = buildSharedModel({
       data: shown,
       today,
@@ -313,7 +314,7 @@ export function useSharedCapacity(input: {
     // A person whose row did not change keeps their object (056/D5): a bar left redraws that person only.
     lastModel.current = keepShared(lastModel.current, built);
     return lastModel.current;
-  }, [shown, today, releaseEnd, releaseName, names, capacity?.activities, daysOff, hours]);
+  }, [active, shown, today, releaseEnd, releaseName, names, capacity?.activities, daysOff, hours]);
 
   const sprints = data?.sprints;
   const putHours = useCallback((next: SharedEdits["hours"]): void => {
