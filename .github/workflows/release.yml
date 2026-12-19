@@ -41,7 +41,8 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
-    # The owner adds required reviewers to this environment: publishing waits for approval.
+    # No required reviewers: a v* tag publishes as soon as the build passes. The environment stays because the
+    # trusted publishing policies name it, and it only accepts v* tags.
     environment: release
     permissions:
       id-token: write # Marketplace and Open VSX trusted publishing (OIDC)
