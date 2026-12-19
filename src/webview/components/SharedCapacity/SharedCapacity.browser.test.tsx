@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../../tokens.css";
 import type { Day } from "../../../core/planner/dates.ts";
+import { capacityUi } from "../../planner/capacityUiStore.ts";
 import { buildSharedModel } from "../../planner/sharedBoard.ts";
 import {
   SHARED_ACTIVITIES,
@@ -170,6 +171,37 @@ describe("edits on a bar", () => {
     bar().focus();
     await userEvent.keyboard("{ArrowRight}{Delete}");
     expect(bars.remove).toHaveBeenCalled();
+  });
+});
+
+describe("the header follows the hours typed on a bar (056/FR-005)", () => {
+  it("only that person's day bars change, before anything is written", () => {
+    render();
+    const column = (person: string): HTMLElement =>
+      host!.querySelector<HTMLElement>(`i[data-day][data-person="${person}"]`)!;
+    const height = (el: HTMLElement): string =>
+      el.querySelector<HTMLElement>("span")!.style.getPropertyValue("--t");
+    const other = [...host!.querySelectorAll<HTMLElement>("i[data-day][data-person]")].find(
+      (el) => el.dataset["person"] !== "u2",
+    );
+    const lane = model.people.find((p) => p.id === "u2")!.lanes[0]!;
+    const sprint = lane.bars.find((b) => b.total > 0)!;
+    const day = model.people.find((p) => p.id === "u2")!.days.find((d) => d.day >= sprint.start)!;
+    const col = host!.querySelector<HTMLElement>(
+      `i[data-day="${String(day.day)}"][data-person="u2"]`,
+    )!;
+    const before = height(col);
+    const otherBefore = other ? height(other) : undefined;
+    act(() =>
+      capacityUi.getState().setPending({
+        u2: { [`${sprint.teamId}/${sprint.sprintId}`]: { "": sprint.total + 2 } },
+      }),
+    );
+    expect(height(col)).not.toBe(before);
+    if (other) expect(height(other)).toBe(otherBefore);
+    expect(column("u2")).toBeTruthy();
+    act(() => capacityUi.getState().clearPending());
+    expect(height(col)).toBe(before);
   });
 });
 

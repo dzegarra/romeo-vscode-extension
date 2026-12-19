@@ -1,4 +1,5 @@
 import type { PersonKey } from "../../../core/avatars/descriptor";
+import { RenderCount } from "../../pageStore.ts";
 import { useMyKey } from "../../avatars.tsx";
 import { PersonHover, type PersonHoverReviewer } from "../PersonCard/PersonHover.tsx";
 import type { Assignee } from "../types.ts";
@@ -23,11 +24,18 @@ export interface AvatarProps {
 export function Avatar({ card, ...face }: AvatarProps) {
   const myKey = useMyKey();
   const { name, person } = face;
-  if (card === false || !name || name === "Unassigned") return <AvatarFace {...face} />;
+  if (card === false || !name || name === "Unassigned")
+    return (
+      <RenderCount id="Cap.Avatar">
+        <AvatarFace {...face} />
+      </RenderCount>
+    );
   const key = (name === "You" ? myKey : person) ?? name;
   return (
-    <PersonHover name={name} personKey={key} {...(person ? { person } : {})} {...card}>
-      <AvatarFace {...face} untitled />
-    </PersonHover>
+    <RenderCount id="Cap.Avatar">
+      <PersonHover name={name} personKey={key} {...(person ? { person } : {})} {...card}>
+        <AvatarFace {...face} untitled />
+      </PersonHover>
+    </RenderCount>
   );
 }

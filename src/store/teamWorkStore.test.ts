@@ -158,8 +158,11 @@ function noPrLinks(w: World): void {
 }
 
 const settle = async (): Promise<void> => {
-  for (let i = 0; i < 20; i++) await Promise.resolve();
-  await new Promise((r) => setTimeout(r, 0));
+  // Each read waits for the reader's collect window (D9c); the store reads in up to three steps.
+  for (let step = 0; step < 4; step++) {
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    await new Promise((r) => setTimeout(r, 8));
+  }
 };
 
 describe("what asks nothing (FR-004, FR-007, SC-003)", () => {

@@ -116,7 +116,7 @@ describe("PeopleBoard", () => {
         return null;
       },
     });
-    expect(seen).toBe(2 + 200 + 160);
+    expect(seen).toBe(2 + 312 + 160);
   });
 
   it("counts every x from the label width and draws a resizer only when it can be resized", () => {
@@ -125,11 +125,13 @@ describe("PeopleBoard", () => {
       seen = width;
       return null;
     };
-    board(false, 8, { overlay, labelWidth: 250 });
-    expect(seen).toBe(250 + 160);
+    board(false, 8, { overlay, labelWidth: 350 });
+    expect(seen).toBe(350 + 160);
     const axisRows = [{ key: "a", teams: [], columns: [{ key: "a", label: "Sprint 1" }] }];
-    const fixed = board(false, 8, { axisRows, labelWidth: 250 });
-    expect(fixed).toContain("--label-width:250px");
+    const fixed = board(false, 8, { axisRows, labelWidth: 350 });
+    expect(fixed).toContain("--label-width:350px");
+    // Never under the pinned minimum (By team's two columns, 312 px).
+    expect(board(false, 8, { axisRows, labelWidth: 250 })).toContain("--label-width:312px");
     expect(fixed).not.toContain('role="separator"');
     const resizable = board(false, 8, {
       axisRows,
@@ -146,8 +148,7 @@ describe("PeopleBoard", () => {
       key: "p|1",
       section: true,
       name: "A very long name",
-      folded: false,
-      onToggle: () => undefined,
+      fold: "1",
       lanes: [],
     };
     const out = renderToStaticMarkup(

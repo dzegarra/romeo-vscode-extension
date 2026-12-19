@@ -47,6 +47,7 @@ Romeo is built with spec-driven development: every feature has a specification, 
 - [.specify/memory/constitution.md](.specify/memory/constitution.md): the principles every change follows (any process, unknown means silent, small request budget, secrets stay secret…).
 - [specs/](specs/README.md): the features, in build order, each with `spec.md`, `plan.md` and `tasks.md`.
 - [docs/architecture.md](docs/architecture.md): the stack, the modules and their rules.
+- [docs/data-flow.md](docs/data-flow.md): how data reaches a component and the rules for keeping redraws small.
 - [docs/azure-devops-api.md](docs/azure-devops-api.md): verified facts about the Azure DevOps REST API.
 - [docs/boards/](docs/boards/README.md): how Azure Boards works.
 - [docs/design-system.md](docs/design-system.md): read it before any UI work.

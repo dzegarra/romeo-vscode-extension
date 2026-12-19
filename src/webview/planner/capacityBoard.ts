@@ -42,7 +42,7 @@ import type {
   PlanSnapshot,
   PlanType,
 } from "../plannerProtocol.ts";
-import { Avatar } from "../components/Avatar/Avatar.tsx";
+import { PersonAvatar } from "../components/Avatar/PersonAvatar.tsx";
 import { amountText, meterTip, type LoadMeterModel } from "../components/LoadMeter/LoadMeter.tsx";
 import {
   capacityBreakdown,
@@ -64,6 +64,7 @@ import type { OutsideMark, PlanItemModel } from "../components/PlanCard/planCard
 import { TeamBadge } from "../components/TeamBadge/TeamBadge.tsx";
 import type { TypeInfo } from "../components/types.ts";
 import { teamsOf } from "./board.ts";
+import { stableFn } from "./stableModel.ts";
 import type { DropLane } from "./capacityDrop.ts";
 
 /** Pixels per day of the board: a two-week sprint is 180 px. */
@@ -80,7 +81,33 @@ const dates = (s: CadenceSprint): string => {
   return a.slice(0, 3) === b.slice(0, 3) ? `${a} – ${b.slice(4)}` : `${a} – ${b}`;
 };
 
-const nameKey = (path: string): string => (path.split("\\").pop() ?? path).toLowerCase();
+// The same element for the same name at every build, so an equal lane stays equal (056/D5).
+const badges = new Map<string, ReturnType<typeof createElement>>();
+const teamBadge = (name: string) => {
+  let el = badges.get(name);
+  if (!el) badges.set(name, (el = createElement(TeamBadge, { name, size: "sm" })));
+  return el;
+};
+const faces = new Map<string, ReturnType<typeof createElement>>();
+const faceOf = (person: string, name: string) => {
+  const key = `${person}\0${name}`;
+  let el = faces.get(key);
+  if (!el) faces.set(key, (el = createElement(PersonAvatar, { person, name, size: "sm" })));
+  return el;
+};
+const NO_ACTION = (): void => undefined;
+
+const nameKeys = new Map<string, string>();
+/** The sprint's name in lower case; remembered, as the builder asks for it in loops over the whole data. */
+const nameKey = (path: string): string => {
+  let key = nameKeys.get(path);
+  if (key === undefined) {
+    key = (path.split("\\").pop() ?? path).toLowerCase();
+    if (nameKeys.size > 5000) nameKeys.clear();
+    nameKeys.set(path, key);
+  }
+  return key;
+};
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 
 export const PEOPLE_LABELS: PeopleBoardLabels = {
@@ -98,16 +125,6 @@ export interface CapacityBoardInput {
   capacity?: CapacityData;
   grouping: "team" | "person";
   today: Day;
-  /** The lanes shown whole (all their cards). */
-  open: ReadonlySet<string>;
-  /**
-   * The folded groups of the current view (051/FR-001–FR-003): By team, activity groups by key `team|activity`;
-   * By person, people by person key. Keys of no group are ignored.
-   */
-  folded?: ReadonlySet<string>;
-  onToggleFold?: (key: string) => void;
-  /** The Unassigned section of By person is open though it has many items. */
-  unassignedOpen: boolean;
   onToggleUnassigned?: () => void;
   /** The Capacity page action of the No activity group: the team and the sprint's iteration path (or name). */
   onOpenCapacityPage?: (team: string, sprint: string) => void;
@@ -372,12 +389,46 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     velocity: capacity?.velocity ?? [],
     ...(conversion ? { conversion } : {}),
   };
-  const sprintReads = (person: string, team: string, sprint: CadenceSprint) =>
-    personMeterOf(meterData, mode ?? "pbiEstimates", [person], team, {
-      path: sprint.teamPaths?.[team] ?? sprint.name,
-      start: sprint.start,
-      end: sprint.end,
-    });
+  // The meter reads only the availability and the loads of its team and sprint: grouped once.
+  const bucket = <T>(rows: readonly T[], at: (r: T) => [string, string]): Map<string, T[]> => {
+    const out = new Map<string, T[]>();
+    for (const r of rows) {
+      const [team, path] = at(r);
+      const key = `${team}|${path.toLowerCase()}`;
+      const list = out.get(key);
+      if (list) list.push(r);
+      else out.set(key, [r]);
+    }
+    return out;
+  };
+  const availBy = bucket(availability, (a) => [a.team, a.sprint]);
+  const loadsBy = bucket(loads, (l) => [l.team, l.sprint]);
+  const sprintSlices = new Map<string, typeof meterData>();
+  const sprintData = (team: string, path: string): typeof meterData => {
+    const key = `${team}|${path.toLowerCase()}`;
+    let slice = sprintSlices.get(key);
+    if (!slice) {
+      slice = { ...meterData, availability: availBy.get(key) ?? [], loads: loadsBy.get(key) ?? [] };
+      sprintSlices.set(key, slice);
+    }
+    return slice;
+  };
+  // One read per person, team and sprint: the meter, the days off and the free room ask for the same one.
+  const reads = new Map<string, ReturnType<typeof personMeterOf>>();
+  const sprintReads = (person: string, team: string, sprint: CadenceSprint) => {
+    const key = `${person}|${team}|${sprint.name}`;
+    let read = reads.get(key);
+    if (!read) {
+      const path = sprint.teamPaths?.[team] ?? sprint.name;
+      read = personMeterOf(sprintData(team, path), mode ?? "pbiEstimates", [person], team, {
+        path,
+        start: sprint.start,
+        end: sprint.end,
+      });
+      reads.set(key, read);
+    }
+    return read;
+  };
   const availOf = (person: string, team: string, sprint: CadenceSprint): Availability | undefined =>
     sprintReads(person, team, sprint).availability;
   const itemsIn = (team: string, sprint: CadenceSprint, who?: string): LoadItem[] =>
@@ -597,8 +648,9 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
 
   // Cards.
   const teamIndex = (team: string): number => Math.max(0, teams.indexOf(team));
+  const cardById = new Map(cardsRaw.map((i) => [i.id, i]));
   const cardModel = (id: number): PlanItemModel | undefined => {
-    const item = cardsRaw.find((i) => i.id === id);
+    const item = cardById.get(id);
     if (!item) return undefined;
     const load = loadOf.get(id);
     const amount = mode === "pbiEstimates" ? load?.amount : undefined;
@@ -639,13 +691,17 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
               added: joinedOf(outPart).has(out.person),
               ...(input.onJoin
                 ? {
-                    onAdd: () =>
-                      input.onJoin?.({
-                        personId: out.person,
-                        teamId,
-                        fromSprintId: sprintId,
-                        onlyThis: true,
-                      }),
+                    onAdd: stableFn(
+                      input.onJoin,
+                      `card|${out.person}|${teamId}|${sprintId}`,
+                      () => () =>
+                        input.onJoin?.({
+                          personId: out.person,
+                          teamId,
+                          fromSprintId: sprintId,
+                          onlyThis: true,
+                        }),
+                    ),
                   }
                 : {}),
             };
@@ -712,7 +768,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     const person = lane.person ?? "";
     return {
       key: lane.key,
-      open: input.open.has(lane.key),
+      open: false,
       cells: cellsOf(lane, (s) => {
         const model = personMeter(person, lane.team, s)?.model;
         return model && byPerson ? withTone(model) : model;
@@ -720,12 +776,12 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       label: byPerson
         ? {
             name: lane.team,
-            lead: createElement(TeamBadge, { name: lane.team, size: "sm" }),
+            lead: teamBadge(lane.team),
             ...(activityText(lane) ? { sub: activityText(lane) } : {}),
           }
         : {
             name: lane.name ?? person,
-            lead: createElement(Avatar, { name: lane.name ?? person, size: "sm", card: false }),
+            lead: faceOf(person, lane.name ?? person),
             ...(activityText(lane) ? { sub: activityText(lane) } : {}),
           },
     };
@@ -735,7 +791,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     groups: PeopleGroupModel[],
     counts: { unassigned: number; withoutActivity: number },
   ): CapacityBoardModel => {
-    const empty = groups.every((g) => g.lanes.length === 0 && !g.action && !g.folded);
+    const empty = groups.every((g) => g.lanes.length === 0 && !g.action && g.fold == null);
     return {
       axisRows,
       axisDates,
@@ -872,7 +928,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         section: true,
         name: section.team,
         sub: `${String(count)} ${count === 1 ? "person" : "people"}`,
-        lead: createElement(TeamBadge, { name: section.team, size: "sm" }),
+        lead: teamBadge(section.team),
         starts: own.map((sp) => {
           const days = { path: sp.sprint.name, start: sp.sprint.start, finish: sp.sprint.end };
           const current = sp.sprint.start <= today && today <= sp.sprint.end;
@@ -904,8 +960,12 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
                   model: p.model,
                   ...(input.onJoin
                     ? {
-                        onAdd: (personId: string, onlyThis: boolean) =>
-                          input.onJoin?.({ personId, teamId, fromSprintId: sprintId, onlyThis }),
+                        onAdd: stableFn(
+                          input.onJoin,
+                          `people|${teamId}|${sprintId}`,
+                          () => (personId: string, onlyThis: boolean) =>
+                            input.onJoin?.({ personId, teamId, fromSprintId: sprintId, onlyThis }),
+                        ),
                       }
                     : {}),
                 },
@@ -925,17 +985,17 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       groups.push(header);
       for (const g of section.groups) {
         const key = `${section.team}|${g.activity ?? ""}`;
-        // A group with no lanes has nothing to fold; a folded one builds no lane at all (051/FR-001).
+        // A group with no lanes has nothing to fold. The lanes are built whatever the folds: the board hides a folded
+        // group's (056/D2), so a fold never rebuilds the model (051/FR-001).
         const foldable = g.lanes.length > 0;
-        const folded = foldable && (input.folded?.has(key) ?? false);
-        const lanes = (folded ? [] : g.lanes).map((lane): PeopleLaneModel => {
+        const lanes = g.lanes.map((lane): PeopleLaneModel => {
           if (lane.kind === "person") return personLane(lane, false);
           laneKeys.push(lane.key);
           const poolActivity = mode === "pbiEstimates" ? lane.activity : undefined;
           return {
             key: lane.key,
             pool: true,
-            open: input.open.has(lane.key),
+            open: false,
             cells: cellsOf(lane, (s) =>
               poolActivity === undefined
                 ? undefined
@@ -1018,8 +1078,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           .reduce((n, l) => n + l.cells.reduce((m, c) => m + c.cardIds.length, 0), 0);
         groups.push({
           key,
-          folded,
-          ...(foldable ? { onToggle: () => input.onToggleFold?.(key) } : {}),
+          fold: foldable ? key : null,
           name: g.activity ?? "No activity",
           sub: [
             ...(members > 0 ? [`${String(members)} ${members === 1 ? "person" : "people"}`] : []),
@@ -1032,15 +1091,19 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
             ? {
                 action: {
                   text: "Open Capacity page",
-                  onClick: () =>
-                    input.onOpenCapacityPage?.(
-                      section.team,
+                  onClick: (() => {
+                    const path =
                       plan.items.find(
                         (i) =>
                           i.lane === section.team &&
                           nameKey(i.iterationPath) === nameKey(roomSprint.name),
-                      )?.iterationPath ?? roomSprint.name,
-                    ),
+                      )?.iterationPath ?? roomSprint.name;
+                    return stableFn(
+                      input.onOpenCapacityPage ?? NO_ACTION,
+                      `${section.team}|${path}`,
+                      () => () => input.onOpenCapacityPage?.(section.team, path),
+                    );
+                  })(),
                 },
               }
             : {}),
@@ -1061,7 +1124,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         for (const activity of missing)
           groups.push({
             key: `${section.team}|${activity}`,
-            folded: false,
+            fold: null,
             name: activity,
             sub: `no one has ${units.time.long}`,
             meters: activityBars(section.team, own, activity),
@@ -1120,51 +1183,48 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         })
       : [];
     const foldable = section.lanes.length > 0;
-    const folded = foldable && (input.folded?.has(section.person) ?? false);
     return {
       key: `person|${section.person}`,
       section: true,
-      folded,
-      ...(foldable ? { onToggle: () => input.onToggleFold?.(section.person) } : {}),
+      fold: foldable ? section.person : null,
       name: section.name,
       sub: `${String(section.lanes.length)} ${section.lanes.length === 1 ? "team" : "teams"}`,
-      lead: createElement(Avatar, { name: section.name, size: "sm", card: false }),
+      lead: faceOf(section.person, section.name),
       ...(meters.length ? { meters } : {}),
-      // A folded person keeps the thick meters; no lane is built, so no drop target (051/FR-002).
-      lanes: folded ? [] : section.lanes.map((lane) => personLane(lane, true)),
+      // A folded person keeps the thick meters; the board shows no lane of it (051/FR-002).
+      lanes: section.lanes.map((lane) => personLane(lane, true)),
     };
   });
   const un = layout.unassigned;
   if (un) {
-    const shown = !un.folded || input.unassignedOpen;
     groups.push({
       key: "unassigned",
       section: true,
       name: "Unassigned",
       sub: `${String(un.count)} items`,
+      // Many items: the board shows the lanes only while the page has the section open (056/T025).
       ...(un.folded
         ? {
-            action: {
-              text: input.unassignedOpen ? "Hide" : "Show",
-              onClick: () => input.onToggleUnassigned?.(),
+            reveal: {
+              show: "Show",
+              hide: "Hide",
+              onClick: input.onToggleUnassigned ?? NO_ACTION,
             },
           }
         : {}),
-      lanes: shown
-        ? un.lanes.map((lane): PeopleLaneModel => {
-            laneKeys.push(lane.key);
-            return {
-              key: lane.key,
-              pool: true,
-              open: input.open.has(lane.key),
-              cells: cellsOf(lane, () => undefined),
-              label: {
-                name: lane.team,
-                lead: createElement(TeamBadge, { name: lane.team, size: "sm" }),
-              },
-            };
-          })
-        : [],
+      lanes: un.lanes.map((lane): PeopleLaneModel => {
+        laneKeys.push(lane.key);
+        return {
+          key: lane.key,
+          pool: true,
+          open: false,
+          cells: cellsOf(lane, () => undefined),
+          label: {
+            name: lane.team,
+            lead: teamBadge(lane.team),
+          },
+        };
+      }),
     });
   }
   return model(groups, { unassigned: layout.unassignedCount, withoutActivity: 0 });

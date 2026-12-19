@@ -105,6 +105,7 @@
 /* A section or a group: its header row, then its lanes; in the flow, so the header can stick */
 .band {
   position: relative;
+  contain: layout style;
 }
 
 /* The lanes of a band: placed inside it (inline top), under its header row */

@@ -70,6 +70,7 @@ describe("the linked work items read up front (canvas v208)", () => {
     expect(store.value.get(31)).toEqual({ status: "reading", id: 31 });
     // A second hover while it is read asks nothing.
     await store.readOne("org", 31);
+    await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1));
     release();
     await first;
     expect(read).toHaveBeenCalledTimes(1);

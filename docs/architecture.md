@@ -85,6 +85,8 @@ Rules:
 
 ## Data flow
 
+The path of a piece of data, with a diagram and the rules for new views: [data-flow.md](data-flow.md). The reference list:
+
 1. `extension.ts` resolves the connection (001) and the signed-in identity, then loads the saved copy of each project (036/FR-015) so views draw before any read.
 2. Stores ask the **reader** (`store/data/reader.ts`) for ids and fields; it reads only the gaps, in batches, and shares reads in flight. Members, sprints, days off and process models go through the `QueryClient`.
 3. Answers are merged into the collections by `core/data/merge.ts` (rev rule); stores build their models with `core/<view>` from plain arrays.
@@ -117,7 +119,7 @@ People's photos, read by the host and given to the pages as `data:` URIs. A page
 
 ## Page side (037)
 
-What a page receives and how it redraws. The host side is the data flow above.
+What a page receives and how it redraws. The host side is the data flow above; why it keeps redraws small is in [data-flow.md](data-flow.md).
 
 - **Page channel** (`views/pageChannel.ts`, one per page): every post is numbered (`model { seq }` or `patch { seq, base, delta }`). A page that sees a gap, or starts, posts `resync` and gets the whole model. A hidden view is sent the latest model when it is shown.
 - **Patches**: `jsondiffpatch` diffs the last model sent against the new one on the host (rows match by `id` or `key`); the page applies the delta with Immer. Only the sidebar gets patches (its model is 68 KB, the others are under 20 KB); the other views get whole models.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Day } from "../../core/planner/dates.ts";
+import { capacityUi, useCapacityUi } from "./capacityUiStore.ts";
 import {
   NO_MEMBERSHIP_EDITS,
   takesPartIn,
@@ -29,6 +30,7 @@ import type {
   BarEdits,
   RepeatPreview,
 } from "../components/SharedCapacity/SharedCapacity.tsx";
+import { keepShared } from "./stableModel.ts";
 import type { SharedModel } from "../components/SharedCapacity/model.ts";
 import type {
   CapacityData,
@@ -185,12 +187,13 @@ export function useSharedCapacity(input: {
   const [data, setData] = useState<SharedData | undefined>();
   const [daysOff, setDaysOff] = useState<Record<string, DayRange[]>>({});
   const heldOff = useRef(daysOff);
-  const [hours, setHours] = useState<SharedEdits["hours"]>({});
-  // The same edits, current at once: several pointer or wheel events may come before the page draws again.
-  const heldHours = useRef(hours);
+  // The hours typed on the bars, marks and busy keys live in the page's UI store (056/D2); `getState()` is current at
+  // once, as several pointer or wheel events may come before the page draws again.
+  // The board reads the hours handed to the write only (`held`); a step on a bar goes to `pending`, read by that bar.
+  const hours = useCapacityUi((s) => s.held);
   const [membership, setMembership] = useState<MembershipEdits>(NO_MEMBERSHIP_EDITS);
-  const [marks, setMarks] = useState<Record<string, BarWrite>>({});
-  const [busyKeys, setBusyKeys] = useState<ReadonlySet<string>>(new Set());
+  const marks = useCapacityUi((s) => s.marks);
+  const busyKeys = useCapacityUi((s) => s.busyKeys);
   const [writeError, setWriteError] = useState<string | undefined>();
   const latest = useRef({ data, locked, send });
   latest.current = { data, locked, send };
@@ -203,10 +206,11 @@ export function useSharedCapacity(input: {
   const markUnsaved = useCallback(
     (pairs: readonly (readonly [string, QueueItem])[], message: string) => {
       for (const [key, item] of pairs) unsavedItems.current.set(key, item);
-      setMarks((cur) => ({
-        ...cur,
-        ...Object.fromEntries(pairs.map(([k]) => [k, { state: "notSaved" as const, message }])),
-      }));
+      capacityUi
+        .getState()
+        .addMarks(
+          Object.fromEntries(pairs.map(([k]) => [k, { state: "notSaved" as const, message }])),
+        );
       setWriteError(message);
     },
     [],
@@ -238,7 +242,7 @@ export function useSharedCapacity(input: {
   const q = queue.current;
   // Writing shows only while a write is in flight: an edit held on its bar or waiting for its pause is not yet written.
   function syncBusy(): void {
-    setBusyKeys(q.sending());
+    capacityUi.getState().setBusy(q.sending());
   }
 
   // The page may start on this view (a hidden panel is not retained: its page starts again when shown and restores the
@@ -293,27 +297,28 @@ export function useSharedCapacity(input: {
     () => (data ? withMembership(data, membership) : undefined),
     [data, membership],
   );
-  const model = useMemo(
-    () =>
-      shown && releaseEnd !== undefined
-        ? buildSharedModel({
-            data: shown,
-            today,
-            releaseEnd,
-            ...(releaseName ? { releaseName } : {}),
-            names,
-            activities: capacity?.activities ?? [],
-            daysOff,
-            hoursEdits: hours,
-          })
-        : undefined,
-    [shown, today, releaseEnd, releaseName, names, capacity?.activities, daysOff, hours],
-  );
+  const lastModel = useRef<SharedModel | undefined>(undefined);
+  const model = useMemo(() => {
+    // Built when Members capacity is shown, in the render that shows it: the data of the view that is not shown waits.
+    if (!(active && shown && releaseEnd !== undefined)) return undefined;
+    const built = buildSharedModel({
+      data: shown,
+      today,
+      releaseEnd,
+      ...(releaseName ? { releaseName } : {}),
+      names,
+      activities: capacity?.activities ?? [],
+      daysOff,
+      hoursEdits: hours,
+    });
+    // A person whose row did not change keeps their object (056/D5): a bar left redraws that person only.
+    lastModel.current = keepShared(lastModel.current, built);
+    return lastModel.current;
+  }, [active, shown, today, releaseEnd, releaseName, names, capacity?.activities, daysOff, hours]);
 
   const sprints = data?.sprints;
   const putHours = useCallback((next: SharedEdits["hours"]): void => {
-    heldHours.current = next;
-    setHours(next);
+    capacityUi.getState().setHeld(next);
   }, []);
   const putOff = useCallback((next: Record<string, DayRange[]>): void => {
     heldOff.current = next;
@@ -321,16 +326,13 @@ export function useSharedCapacity(input: {
   }, []);
   const clearMark = useCallback((key: string): void => {
     unsavedItems.current.delete(key);
-    setMarks((cur) => {
-      if (!(key in cur)) return cur;
-      const { [key]: _gone, ...rest } = cur;
-      return rest;
-    });
+    capacityUi.getState().clearMark(key);
   }, []);
   /** The person's activities in a sprint: typed, else as read. */
   const hoursOf = (bar: BarAddress): Hours | undefined => {
     const key = sprintKey(bar);
-    const typed = heldHours.current[bar.personId]?.[key];
+    const ui = capacityUi.getState();
+    const typed = ui.pending[bar.personId]?.[key] ?? ui.held[bar.personId]?.[key];
     if (typed) return typed;
     const cap = data?.capacities.find((c) => sprintKey(c) === key);
     const entry = cap?.people[bar.personId];
@@ -339,21 +341,38 @@ export function useSharedCapacity(input: {
   /** The person's activities in a sprint as read from Azure DevOps. */
   const readOf = (bar: BarAddress): Hours | undefined =>
     data?.capacities.find((c) => sprintKey(c) === sprintKey(bar))?.people[bar.personId]?.activities;
-  /** Lets go of the hours held for the sprint. */
-  const dropBar = (bar: BarAddress): void => {
-    const cur = heldHours.current;
+  /** Lets go of the hours of the sprint in `layer` (the gesture's or the write's). */
+  const dropFrom = (layer: "pending" | "held", bar: BarAddress): void => {
+    const cur = capacityUi.getState()[layer];
     const key = sprintKey(bar);
     if (cur[bar.personId]?.[key] === undefined) return;
     const { [key]: _dropped, ...rest } = cur[bar.personId] ?? {};
     const { [bar.personId]: _person, ...others } = cur;
-    putHours(Object.keys(rest).length > 0 ? { ...others, [bar.personId]: rest } : others);
+    const next = Object.keys(rest).length > 0 ? { ...others, [bar.personId]: rest } : others;
+    if (layer === "pending") capacityUi.getState().setPending(next);
+    else putHours(next);
+  };
+  /** Lets go of the hours held for the sprint, typed or handed to the write. */
+  const dropBar = (bar: BarAddress): void => {
+    dropFrom("pending", bar);
+    dropFrom("held", bar);
+  };
+  /** The bar's gesture ends: its hours go to the write, and the board draws them (the person's pieces only). */
+  const handOver = (bar: BarAddress): void => {
+    const ui = capacityUi.getState();
+    const key = sprintKey(bar);
+    const typed = ui.pending[bar.personId]?.[key];
+    if (typed === undefined) return;
+    dropFrom("pending", bar);
+    const held = capacityUi.getState().held;
+    putHours({ ...held, [bar.personId]: { ...held[bar.personId], [key]: typed } });
   };
   /**
    * Holds the sprint's list and queues its write; a list back to what was read is not an edit (nothing to write),
    * unless a write of that bar is in flight: then the value read is written back after its result.
    */
   const setBar = (bar: BarAddress, next: Hours): void => {
-    const cur = heldHours.current;
+    const cur = capacityUi.getState().pending;
     const key = sprintKey(bar);
     const wk = writeKey(bar.personId, bar.teamId, bar.sprintId);
     clearMark(wk);
@@ -363,7 +382,7 @@ export function useSharedCapacity(input: {
       syncBusy();
       return;
     }
-    putHours({
+    capacityUi.getState().setPending({
       ...cur,
       [bar.personId]: { ...cur[bar.personId], [key]: next },
     });
@@ -382,7 +401,8 @@ export function useSharedCapacity(input: {
       .filter((c) => takesPartIn(c.people, personId))
       .map((c) => {
         const info = sprints?.find((s) => s.teamId === c.teamId && s.sprintId === c.sprintId);
-        const typed = heldHours.current[personId]?.[sprintKey(c)];
+        const ui = capacityUi.getState();
+        const typed = ui.pending[personId]?.[sprintKey(c)] ?? ui.held[personId]?.[sprintKey(c)];
         return {
           teamId: c.teamId,
           sprintId: c.sprintId,
@@ -444,13 +464,21 @@ export function useSharedCapacity(input: {
     // The exact-hours card's Done: written at once (FR-010).
     set: (bar, next) => {
       setBar(bar, next);
+      handOver(bar);
       q.flush(writeKey(bar.personId, bar.teamId, bar.sprintId));
       syncBusy();
     },
     // The pointer or the focus left the bar: its edit and a repeat's (the person's other sprints) go now.
     flush: (bar) => {
       const prefix = `${bar.personId}|`;
-      q.flush(q.waiting().filter((k) => k.startsWith(prefix) && !k.endsWith("|daysOff")));
+      const keys = q.waiting().filter((k) => k.startsWith(prefix) && !k.endsWith("|daysOff"));
+      // The gesture ends: the hours leave `pending` for the write, and the person's meters and totals draw them.
+      for (const [sk] of Object.entries(capacityUi.getState().pending[bar.personId] ?? {})) {
+        const [teamId = "", sprintId = ""] = sk.split("/");
+        if (keys.includes(writeKey(bar.personId, teamId, sprintId)))
+          handOver({ personId: bar.personId, teamId, sprintId });
+      }
+      q.flush(keys);
       syncBusy();
     },
     preview,
@@ -489,9 +517,13 @@ export function useSharedCapacity(input: {
             continue;
           }
           const sk = `${item.teamId}/${item.sprintId}`;
-          const heldNow = heldHours.current[item.personId]?.[sk];
-          if (heldNow && sameHours(heldNow, item.hours))
-            dropBar({ personId: item.personId, teamId: item.teamId, sprintId: item.sprintId });
+          const ui = capacityUi.getState();
+          const at = { personId: item.personId, teamId: item.teamId, sprintId: item.sprintId };
+          // What Azure DevOps holds now is what was sent: let go of it; a newer step on the bar stays shown.
+          const heldNow = ui.held[item.personId]?.[sk];
+          if (heldNow && sameHours(heldNow, item.hours)) dropFrom("held", at);
+          const typedNow = ui.pending[item.personId]?.[sk];
+          if (typedNow && sameHours(typedNow, item.hours)) dropFrom("pending", at);
           if (nowBy.has(key))
             next[key] = { state: "conflict", message: "Changed in Azure DevOps meanwhile" };
           else drop.push(key);
@@ -536,11 +568,7 @@ export function useSharedCapacity(input: {
         }
       }
       for (const k of drop) unsavedItems.current.delete(k);
-      setMarks((cur) => {
-        const rest = { ...cur };
-        for (const k of drop) delete rest[k];
-        return { ...rest, ...next };
-      });
+      capacityUi.getState().settleMarks(drop, next);
       const message = m.failed[0]?.message;
       setWriteError(message);
       syncBusy();
@@ -556,16 +584,18 @@ export function useSharedCapacity(input: {
           // A Refresh drops the edits that were not saved (FR-012); the ones waiting or in flight stay.
           const live = q.keys();
           const keep = (key: string): boolean => live.has(key);
-          putHours(
+          const kept = (layer: SharedEdits["hours"]): SharedEdits["hours"] =>
             Object.fromEntries(
-              Object.entries(heldHours.current).flatMap(([p, bySprint]) => {
-                const kept = Object.entries(bySprint).filter(([sk]) =>
+              Object.entries(layer).flatMap(([p, bySprint]) => {
+                const left = Object.entries(bySprint).filter(([sk]) =>
                   keep(`${p}|${sk.replace("/", "|")}`),
                 );
-                return kept.length > 0 ? [[p, Object.fromEntries(kept)] as const] : [];
+                return left.length > 0 ? [[p, Object.fromEntries(left)] as const] : [];
               }),
-            ),
-          );
+            );
+          // The gesture in progress stays shown (its key is waiting in the queue).
+          putHours(kept(capacityUi.getState().held));
+          capacityUi.getState().setPending(kept(capacityUi.getState().pending));
           putOff(
             Object.fromEntries(
               Object.entries(heldOff.current).filter(([p]) => keep(daysOffKey(p))),
@@ -577,7 +607,7 @@ export function useSharedCapacity(input: {
             leave: cur.leave.filter((e) => !dead.has(editKeys.current.get(e) ?? "")),
           }));
           unsavedItems.current.clear();
-          setMarks({});
+          capacityUi.getState().clearMarks();
           setWriteError(undefined);
           return true;
         }
@@ -655,7 +685,7 @@ export function useSharedCapacity(input: {
     if (latest.current.locked) return;
     const items = [...unsavedItems.current.entries()];
     unsavedItems.current.clear();
-    setMarks({});
+    capacityUi.getState().clearMarks();
     setWriteError(undefined);
     for (const [key, item] of items) {
       // The edit as the screen holds it now, when it was changed since.
@@ -664,7 +694,9 @@ export function useSharedCapacity(input: {
           ? {
               ...item,
               hours:
-                heldHours.current[item.personId]?.[`${item.teamId}/${item.sprintId}`] ?? item.hours,
+                capacityUi.getState().pending[item.personId]?.[`${item.teamId}/${item.sprintId}`] ??
+                capacityUi.getState().held[item.personId]?.[`${item.teamId}/${item.sprintId}`] ??
+                item.hours,
             }
           : item.kind === "daysOff"
             ? { ...item, ranges: heldOff.current[item.personId] ?? item.ranges }

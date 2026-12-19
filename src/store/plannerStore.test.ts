@@ -434,6 +434,23 @@ describe("planner store: options and release (kept in workspaceState)", () => {
     expect(t.store.state.plan!.levels.group).toBeUndefined();
   });
 
+  it("folds and open people are kept and nothing is posted (056/T023)", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const seen: string[] = [];
+    t.store.onDidChange((c) => seen.push(c.kind));
+    await t.store.setOptions({ foldedActivities: ["a"], foldedPeople: ["p"], openMembers: ["m"] });
+    expect(seen).toEqual([]);
+    expect(t.store.options).toMatchObject({
+      foldedActivities: ["a"],
+      foldedPeople: ["p"],
+      openMembers: ["m"],
+    });
+    await t.store.setOptions({ colourByEpic: false });
+    expect(seen).toEqual(["options", "state"]);
+  });
+
   it("choosing a release is kept and reads it", async () => {
     const t = setup();
     t.store.setVisible(true);
@@ -765,12 +782,13 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     };
     t.store.rebuildCapacity();
     await vi.waitFor(() => expect(tagged()).toBe(true));
+    await new Promise((r) => setTimeout(r, 20));
     const reads = t.wiqls.length;
     t.capacity.raw = {
       [KEY]: { mode: "pbiEstimates", activityRules: [{ source: "tag", value: "b" }] },
     };
     t.store.rebuildCapacity();
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 20));
     expect(t.wiqls).toHaveLength(reads);
   });
 

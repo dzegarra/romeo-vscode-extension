@@ -175,30 +175,29 @@ export const UnfoldedActivity: Story = {
     groups: [
       group(rows(false), {
         sub: "2",
-        folded: false,
-        onToggle: () => undefined,
+        fold: "g1",
         meters: [bar(0, 22), bar(180, 38)],
       }),
     ],
   },
 };
 
-/** Folded: its header row only (name, count, bars); its lanes are not built. */
+/** Folded: its header row only (name, count, bars); the board draws none of its lanes. */
 export const FoldedActivity: Story = {
   args: {
     columns,
     labels,
+    folds: { g2: true },
     groups: [
-      group(rows(false), { sub: "2", folded: false, onToggle: () => undefined }),
-      group([], {
+      group(rows(false), { sub: "2", fold: "g1" }),
+      group(rows(false), {
         key: "g2",
         name: "TESTING",
         sub: "2",
-        folded: true,
-        onToggle: () => undefined,
+        fold: "g2",
         meters: [bar(0, 22), bar(180, 38)],
       }),
-      group([], { key: "g3", name: "DESIGN", sub: "0", folded: false }),
+      group([], { key: "g3", name: "DESIGN", sub: "0", fold: null }),
     ],
   },
 };
@@ -208,14 +207,14 @@ export const FoldedPerson: Story = {
   args: {
     columns,
     labels,
+    folds: { you: true },
     groups: [
-      group([], {
+      group(rows(false), {
         key: "person|you",
         section: true,
         name: "You",
         sub: "2 teams",
-        folded: true,
-        onToggle: () => undefined,
+        fold: "you",
         meters: [bar(0, 22), bar(180, 38)],
       }),
       group(rows(false), {
@@ -223,8 +222,7 @@ export const FoldedPerson: Story = {
         section: true,
         name: "User 2",
         sub: "1 team",
-        folded: false,
-        onToggle: () => undefined,
+        fold: "u2",
         meters: [bar(0, 30)],
       }),
     ],
@@ -327,8 +325,7 @@ export const LongNameWideColumn: Story = {
         section: true,
         name: "Bartholomew Maximilian Featherstonehaugh-Cholmondeley",
         sub: "2 teams",
-        folded: false,
-        onToggle: () => undefined,
+        fold: "long",
         meters: [bar(0, 30)],
       }),
     ],
@@ -392,7 +389,7 @@ const team = (
 const activity = (key: string, name: string, lanes: PeopleLaneModel[]): PeopleGroupModel => ({
   key,
   name,
-  folded: false,
+  fold: null,
   lanes,
   meters: [0, 1, 2].map((i) => bar(i * 180, 6 + i * 2)),
 });

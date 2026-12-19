@@ -97,6 +97,22 @@ describe("reader.want (036/FR-003, FR-005, FR-008)", () => {
     expect(saved(s.log, "g")).toBe(1);
   });
 
+  it("collects asks of one window: 50 asks of one id each cost one request", async () => {
+    await Promise.all(
+      Array.from({ length: 50 }, () => s.reader.want([1], ["a"], { feature: "f" })),
+    );
+    expect(s.bodies).toHaveLength(1);
+  });
+
+  it("merges the ids and fields of one window into one request", async () => {
+    await Promise.all([
+      s.reader.want([1], ["a"], { feature: "f" }),
+      s.reader.want([2, 3], ["b"], { feature: "f" }),
+    ]);
+    expect(s.bodies).toHaveLength(1);
+    expect([...s.bodies[0]!.ids].sort((x, y) => x - y)).toEqual([1, 2, 3]);
+  });
+
   it("removes a held id the batch left out", async () => {
     await s.reader.want([1, 2], ["a"], { feature: "f" });
     const s2 = setup({ 1: item(1, { a: 2 }) });

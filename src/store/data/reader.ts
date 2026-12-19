@@ -28,6 +28,16 @@ export type ReadFn = (
 ) => Promise<BatchItem[]>;
 
 const PROJECT = "System.TeamProject";
+/** How long asks are collected before they are merged and sent. */
+const COLLECT_MS = 5;
+
+interface Ask {
+  ids: readonly number[];
+  fields: readonly string[];
+  opts: WantOptions;
+  resolve: () => void;
+  reject: (e: unknown) => void;
+}
 
 export class Reader {
   private readonly inFlight = new Map<string, Promise<void>>();
@@ -57,16 +67,56 @@ export class Reader {
   /** Set while the saved copy loads: every read waits for it (036/FR-015). */
   gate: Promise<unknown> | undefined;
 
-  async want(ids: readonly number[], fields: readonly string[], opts: WantOptions): Promise<void> {
+  private asks: Ask[] = [];
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  /**
+   * Asks made within one collect window (one macrotask, COLLECT_MS) are merged per shape (relations or
+   * fields, forced or not): their ids and fields are read in batches of 200 and every caller resolves
+   * when its group is done (FR-019, 006/FR-003).
+   */
+  want(ids: readonly number[], fields: readonly string[], opts: WantOptions): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      this.asks.push({ ids, fields, opts, resolve, reject });
+      this.timer ??= setTimeout(() => {
+        this.timer = undefined;
+        const asks = this.asks;
+        this.asks = [];
+        void this.flushAsks(asks);
+      }, COLLECT_MS);
+    });
+  }
+
+  private async flushAsks(asks: Ask[]): Promise<void> {
+    const groups = new Map<string, Ask[]>();
+    for (const ask of asks) {
+      const k = `${ask.opts.relations === true}|${ask.opts.force === true}`;
+      groups.set(k, [...(groups.get(k) ?? []), ask]);
+    }
+    await Promise.all(
+      [...groups.values()].map(async (group) => {
+        try {
+          await this.readGroup(group);
+          for (const a of group) a.resolve();
+        } catch (e) {
+          for (const a of group) a.reject(e);
+        }
+      }),
+    );
+  }
+
+  private async readGroup(group: Ask[]): Promise<void> {
     await this.gate;
     const org = this.layer.org;
-    const unique = [...new Set(ids)];
+    const first = group[0]!.opts;
+    const unique = [...new Set(group.flatMap((a) => a.ids))];
+    const fields = [...new Set(group.flatMap((a) => a.fields))];
     const held = new Map<number, WorkItemRow>();
     for (const id of unique) {
       const row = this.layer.collections.workItems.get(workItemKey(org, id));
       if (row) held.set(id, row);
     }
-    const reads = gaps(opts.force ? new Map() : held, unique, fields, opts.relations === true);
+    const reads = gaps(first.force ? new Map() : held, unique, fields, first.relations === true);
     let sent = 0;
     const pending = reads.map((read) => {
       const key = readKey(read);
@@ -74,20 +124,24 @@ export class Reader {
       if (shared) return shared;
       sent++;
       // The batch runs under the asking feature: the first asker of a shared read is billed.
-      const p = withFeature(opts.feature, () => this.run(read, fields)).finally(() =>
+      const p = withFeature(first.feature, () => this.run(read, fields)).finally(() =>
         this.inFlight.delete(key),
       );
       this.inFlight.set(key, p);
       return p;
     });
-    // Every request a plain read of these ids would have sent and this one did not (FR-008).
-    const saved = Math.ceil(unique.length / BATCH_SIZE) - sent;
-    for (let i = 0; i < saved; i++)
-      this.log.cacheHit(opts.feature, this.now(), {
-        source: "memory",
-        ids: unique.length,
-        path: "workitemsbatch",
-      });
+    // Every request a plain read of each caller's ids would have sent and this one did not (FR-008):
+    // the requests of the group are the first caller's; the others sent none.
+    group.forEach((a, i) => {
+      const n = new Set(a.ids).size;
+      const saved = Math.ceil(n / BATCH_SIZE) - (i === 0 ? sent : 0);
+      for (let j = 0; j < saved; j++)
+        this.log.cacheHit(a.opts.feature, this.now(), {
+          source: "memory",
+          ids: n,
+          path: "workitemsbatch",
+        });
+    });
     await Promise.all(pending);
   }
 
