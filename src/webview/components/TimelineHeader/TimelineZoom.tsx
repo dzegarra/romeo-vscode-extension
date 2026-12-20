@@ -28,6 +28,7 @@ export function TimelineZoom({
     <span className={s.zoomGroup} role="group" aria-label="Zoom of the timeline">
       <Button
         variant="icon"
+        compact
         icon="zoom-out"
         label={`Zoom out (${keyName} + wheel)`}
         disabled={!canZoomOut(zoom, fit)}
@@ -35,6 +36,7 @@ export function TimelineZoom({
       />
       <Button
         variant="icon"
+        compact
         icon="zoom-in"
         label={`Zoom in (${keyName} + wheel)`}
         disabled={shown >= MAX_ZOOM}
@@ -42,6 +44,7 @@ export function TimelineZoom({
       />
       <Button
         variant="icon"
+        compact
         icon="zoom-reset"
         label="Reset zoom (100 %)"
         disabled={shown === 100}

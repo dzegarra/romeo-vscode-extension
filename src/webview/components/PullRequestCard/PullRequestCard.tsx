@@ -454,6 +454,7 @@ function EventBox({ p }: { p: PullRequestCardProps }) {
         >
           <Button
             variant="icon"
+            compact
             icon="x"
             label="Dismiss events: mark these as seen"
             tabIndex={-1}
@@ -556,7 +557,7 @@ function FixNote({
             <span>{busyText}</span>
           </span>
         ) : (
-          <Button variant="mini" onClick={onPress}>
+          <Button variant="secondary" compact onClick={onPress}>
             {button}
           </Button>
         )}

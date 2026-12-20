@@ -302,7 +302,8 @@ function ChildRow({
         {row.action && !row.readOnly ? (
           <span className={s.action} style={{ left: day(end) } as CSSProperties}>
             <Button
-              variant="mini"
+              variant="secondary"
+              compact
               icon={row.action.kind === "createPr" ? "git-pr" : undefined}
               onClick={() => row.action && onAction?.(row.action)}
             >

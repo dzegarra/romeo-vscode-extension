@@ -28,6 +28,7 @@ export function RefreshButton({
   return (
     <Button
       variant="icon"
+      compact
       icon="refresh"
       label={label}
       busy={busy}

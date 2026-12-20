@@ -9,3 +9,7 @@ The team of a work item or a pull request: its initials on a colour taken from i
 ## Rules
 
 Initials are the first letters of the name's words (three at most), or the first three letters of a single word; the word "Team" is dropped. The colour is one of six hues at the lightness and saturation of the avatars'. The tooltip (`Hint`) says "Team: " and the full name; the badge is an image named the same. Outlined with the colour mixed into `--fg`, which keeps 4.5:1 in dark and light.
+
+## Built on
+
+A thin wrapper over `Badge` (baby-ui slug `badge`, `components/ui/badge`): tone color, the team palette colour as --tone; 12ch. No CSS module.

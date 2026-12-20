@@ -75,6 +75,7 @@ export function DaysOffCalendar({
         </div>
         <Button
           variant="icon"
+          compact
           icon="chevron-left"
           label="Previous month"
           disabled={start === 0}
@@ -82,6 +83,7 @@ export function DaysOffCalendar({
         />
         <Button
           variant="icon"
+          compact
           icon="chevron-right"
           label="Next month"
           disabled={start + VISIBLE >= months.length}

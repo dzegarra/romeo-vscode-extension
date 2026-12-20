@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import "../../tokens.css";
+import "../../tailwind.css";
 import { FilterPanel, type FilterGroup, type OpenGroupChoice } from "./FilterPanel.tsx";
 
 // FilterPanel in a real browser (019 T011, T029, FR-002, FR-013): one line per group, one open at a
@@ -174,9 +175,11 @@ describe("FilterPanel layout (019 T029)", () => {
   it("a state chip carries the process colour of the state, in its marker and border", async () => {
     await draw(GROUPS, { initial: "state" });
     const state = chipGroups().find((g) => g.getAttribute("aria-label") === "State")!;
-    const [active, done] = [...state.querySelectorAll<HTMLElement>("button")];
-    expect(active!.style.getPropertyValue("--m")).toBe("#007acc");
-    expect(done!.style.getPropertyValue("--m")).toBe("#339933");
+    const [active, done] = [...state.querySelectorAll<HTMLElement>("button")].map((b) =>
+      b.closest<HTMLElement>("[data-slot=badge]")!,
+    );
+    expect(active!.style.getPropertyValue("--tone")).toBe("#007acc");
+    expect(done!.style.getPropertyValue("--tone")).toBe("#339933");
     const dot = (b: HTMLElement) =>
       [...b.querySelectorAll<HTMLElement>("span")].find(
         (e) =>

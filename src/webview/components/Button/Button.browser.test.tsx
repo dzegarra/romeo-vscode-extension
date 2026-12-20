@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../../tokens.css";
+import "../../tailwind.css";
 import { Button } from "./Button.tsx";
 
 let root: Root | undefined;
@@ -68,20 +69,23 @@ describe("Button busy (014 Refresh)", () => {
       "--vscode-descriptionForeground",
       "rgb(128, 128, 128)",
     );
-    await render(refresh(true, () => {}));
+    await render(refresh(false, () => {}));
     const glyph = host!.querySelector("svg")!;
-    expect(glyph.classList.length).toBe(3);
+    const baseClasses = glyph.classList.length;
+    await render(refresh(true, () => {}));
+    expect(glyph.classList.length).toBeGreaterThan(baseClasses);
     const busyColour = getComputedStyle(glyph).color;
     await render(refresh(false, () => {}));
     // Still turning: the class goes only when the turn is done, and the last turn keeps the colour.
-    expect(glyph.classList.length).toBe(3);
+    expect(glyph.classList.length).toBeGreaterThan(baseClasses);
     expect(getComputedStyle(glyph).color).toBe(busyColour);
     await act(async () => {
       host!
         .querySelector("button")!
         .dispatchEvent(new AnimationEvent("animationiteration", { bubbles: true }));
     });
-    expect(glyph.classList.length).toBe(2);
-    expect(getComputedStyle(glyph).color).not.toBe(busyColour);
+    expect(glyph.classList.length).toBe(baseClasses);
+    // The kit eases the colour back, so it settles a moment later.
+    await expect.poll(() => getComputedStyle(glyph).color).not.toBe(busyColour);
   });
 });

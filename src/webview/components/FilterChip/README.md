@@ -16,3 +16,7 @@ One value of a filter of the Work tab: a type, state, PR status, priority, waiti
 
 - A toggle button (`aria-pressed`, pressed = shown). Its name says the value and whether it is shown or hidden: "Bug, hidden" (FR-014).
 - Enter or Space toggles it; it keeps the focus.
+
+## Built on
+
+A thin wrapper over `Badge` (baby-ui slug `badge`, via `Chip`): a toggle Chip. No CSS module.

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { cx } from "../cx.ts";
+import { Chip } from "../Chip/Chip.tsx";
 import { Glyph, type GlyphName } from "../icons.tsx";
-import s from "./FilterChip.module.css";
 
 /** What a chip carries before its label: the marker its cards use. */
 export type FilterChipMarker =
@@ -22,18 +21,7 @@ export interface FilterChipProps {
   onToggle?: () => void;
 }
 
-function Marker({ marker }: { marker: FilterChipMarker }) {
-  if ("glyph" in marker) return <Glyph name={marker.glyph} size={11} className={s.mk} />;
-  if ("node" in marker) return <>{marker.node}</>;
-  return (
-    <span
-      className={cx(marker.kind === "dot" ? s.dot : s.sw, marker.hollow && s.hollow)}
-      aria-hidden="true"
-    />
-  );
-}
-
-/** One value of a filter: shown or hidden. A toggle button that says which (FR-014). */
+/** One value of a filter: shown or hidden. A toggle Chip that says which (FR-014). */
 export function FilterChip({
   label,
   hidden,
@@ -44,21 +32,42 @@ export function FilterChip({
   onToggle,
 }: FilterChipProps) {
   const cards = count === undefined ? "" : `, ${count} ${count === 1 ? "card" : "cards"}`;
+  const lead =
+    marker && "glyph" in marker ? (
+      <Glyph name={marker.glyph} size={11} className="text-(--tone)" />
+    ) : marker && "node" in marker ? (
+      marker.node
+    ) : marker && marker.kind === "swatch" ? (
+      <span
+        aria-hidden="true"
+        className={
+          marker.hollow
+            ? "size-2 rounded-xs border border-fg-muted"
+            : "size-2 rounded-xs bg-(--tone)"
+        }
+      />
+    ) : undefined;
   return (
-    <button
-      type="button"
-      className={cx(s.root, hidden && s.hidden, focused && s.focused)}
-      style={color ? { ["--m" as string]: color } : undefined}
-      aria-pressed={!hidden}
+    <Chip
+      label={label}
+      off={hidden}
+      pressed={!hidden}
       aria-label={`${label}${cards}, ${hidden ? "hidden" : "shown"}`}
-      onClick={onToggle}
-    >
-      {marker ? <Marker marker={marker} /> : null}
-      <span className={s.label} title={label}>
-        {label}
-      </span>
-      {count === undefined ? null : <span className={s.count}>{count}</span>}
-      {hidden ? <Glyph name="eye-off" size={11} className={s.off} /> : null}
-    </button>
+      onClick={onToggle ?? (() => {})}
+      {...(color ? { color } : {})}
+      {...(marker && "kind" in marker && marker.kind === "dot" && !marker.hollow
+        ? { dot: true }
+        : {})}
+      {...(lead ? { lead } : {})}
+      {...(marker && "kind" in marker && marker.kind === "dot" && marker.hollow
+        ? {
+            lead: (
+              <span aria-hidden="true" className="size-2 rounded-full border border-fg-muted" />
+            ),
+          }
+        : {})}
+      {...(count === undefined ? {} : { count })}
+      {...(focused ? { focused } : {})}
+    />
   );
 }

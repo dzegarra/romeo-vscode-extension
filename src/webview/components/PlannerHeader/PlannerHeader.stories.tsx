@@ -28,8 +28,8 @@ const releases = [
   { path: "Project\\Release 3", name: "Release 3" },
   { path: "Project\\Release 4", name: "Release 4" },
 ];
-const legend = <Button variant="icon" icon="info" label="Legend" />;
-const options = <Button variant="icon" icon="sliders" label="View options" />;
+const legend = <Button variant="icon" compact icon="info" label="Legend" />;
+const options = <Button variant="icon" compact icon="sliders" label="View options" />;
 
 export const Locked: Story = {
   args: {

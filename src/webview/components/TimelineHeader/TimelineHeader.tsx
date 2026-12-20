@@ -56,6 +56,7 @@ export function TimelineHeader({
         {onLegend && (
           <Button
             variant="icon"
+            compact
             icon="info"
             label="Legend"
             expanded={legendOpen ?? false}
@@ -66,6 +67,7 @@ export function TimelineHeader({
         {onOptions && (
           <Button
             variant="icon"
+            compact
             icon="sliders"
             label="View options"
             expanded={optionsOpen ?? false}

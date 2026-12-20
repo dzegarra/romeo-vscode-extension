@@ -1,6 +1,5 @@
 import type { PlanBadgeName } from "../../plannerProtocol.ts";
-import { cx } from "../cx.ts";
-import s from "./PlanBadge.module.css";
+import { Badge, type BadgeTone } from "../Badge/Badge.tsx";
 
 export interface PlanBadgeProps {
   kind: PlanBadgeName;
@@ -35,19 +34,26 @@ export const PLAN_BADGE_INFO: Readonly<
   },
 };
 
-/** A badge of a card: warnings are neutral, errors red, hints faint. */
+const TONE: Record<"error" | "warn" | "soft", BadgeTone> = {
+  error: "danger",
+  warn: "warning",
+  soft: "outline",
+};
+
+/** A badge of a card: warnings amber, errors red, hints faint. */
 export function PlanBadge({ kind, tip }: PlanBadgeProps) {
   const info = PLAN_BADGE_INFO[kind];
   const text = tip === false ? undefined : (tip ?? info.tip);
   return (
-    <span
-      className={cx(s.badge, s[info.level])}
+    <Badge
+      size="sm"
+      tone={TONE[info.level]}
       data-badge={kind}
       title={text}
       aria-label={info.tip}
       role="img"
     >
       {info.label}
-    </span>
+    </Badge>
   );
 }

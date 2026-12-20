@@ -1,9 +1,9 @@
 import { Fragment, type ReactNode } from "react";
 import type { PersonKey } from "../../../core/avatars/descriptor";
 import { Avatar } from "../Avatar/Avatar.tsx";
-import { cx } from "../cx.ts";
+import { Badge } from "../Badge/Badge.tsx";
+import { Button } from "../Button/Button.tsx";
 import { Glyph } from "../icons.tsx";
-import s from "./Marker.module.css";
 
 export type MarkerProps =
   | { kind: "notAssigned"; assignee: string; personKey?: PersonKey }
@@ -17,9 +17,9 @@ function Ids({ ids, onSelectId }: { ids: number[]; onSelectId?: (id: number) => 
       {ids.map((id, i) => (
         <Fragment key={id}>
           {i > 0 && ", "}
-          <button type="button" className={s.id} tabIndex={-1} onClick={() => onSelectId?.(id)}>
-            #{id}
-          </button>
+          <Button variant="link" inline tabIndex={-1} onClick={() => onSelectId?.(id)}>
+            <span className="font-mono">#{id}</span>
+          </Button>
         </Fragment>
       ))}
     </>
@@ -33,7 +33,7 @@ export function Marker(props: MarkerProps & { onSelectId?: (id: number) => void 
   let text: ReactNode;
   switch (props.kind) {
     case "notAssigned":
-      lead = <Avatar name={props.assignee} person={props.personKey} size="sm" />;
+      lead = <Avatar name={props.assignee} person={props.personKey} size="xs" />;
       text = `Assigned to ${props.assignee}`;
       break;
     case "waiting":
@@ -61,9 +61,9 @@ export function Marker(props: MarkerProps & { onSelectId?: (id: number) => void 
       break;
   }
   return (
-    <span className={cx(s.root, s[props.kind])}>
-      <span className={s.lead}>{lead}</span>
-      <span className={s.text}>{text}</span>
-    </span>
+    <Badge tone={props.kind === "waiting" ? "warning" : "outline"} className="max-w-full">
+      <span className="inline-flex shrink-0">{lead}</span>
+      <span className="truncate">{text}</span>
+    </Badge>
   );
 }

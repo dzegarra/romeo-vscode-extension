@@ -1,8 +1,10 @@
+import type { CSSProperties } from "react";
 import type { PrChipState } from "../../../core/cards/models.ts";
-import { cx } from "../cx.ts";
+import { Badge, badgeClasses } from "../Badge/Badge.tsx";
+import { Button as KitButton } from "../ui/button/button.tsx";
+import { cn } from "../../lib/cn.ts";
 import { Glyph, TypeGlyph, type GlyphName } from "../icons.tsx";
 import type { Category, TypeInfo } from "../types.ts";
-import s from "./RefBadge.module.css";
 
 export type RefBadgePrState = "draft" | "active" | "merged" | "abandoned";
 
@@ -92,33 +94,72 @@ export function refBadgeTooltip(p: RefBadgeProps): string {
     .join(" · ");
 }
 
+/** How a state draws: the colour, and the edge and fill that set it apart. */
+interface Look {
+  tone: string;
+  dashed?: boolean;
+  solid?: boolean;
+  struck?: boolean;
+  /** Extra classes: a quiet edge, a transparent fill. */
+  extra?: string;
+}
+
+const QUIET = "border-hairline-strong";
+const FAINT = "bg-transparent";
+
+const CATEGORY: Record<Category | "neutral", Look> = {
+  neutral: { tone: "var(--fg-muted)", extra: `${QUIET} ${FAINT}` },
+  Unknown: { tone: "var(--fg-muted)" },
+  Proposed: { tone: "var(--fg-muted)", dashed: true },
+  InProgress: { tone: "var(--link)" },
+  Resolved: { tone: "var(--warning-fg)" },
+  Completed: { tone: "var(--success)", solid: true },
+  Removed: { tone: "var(--fg-muted)", struck: true, extra: QUIET },
+};
+
+const PR: Record<RefBadgePrState, Look> = {
+  draft: { tone: "var(--fg-muted)", dashed: true },
+  active: { tone: "var(--link)" },
+  merged: { tone: "var(--success)", solid: true },
+  abandoned: { tone: "var(--fg-muted)", struck: true, extra: QUIET },
+};
+
+const CHIP: Record<PrChipState, Look> = {
+  draft: { tone: "var(--fg-muted)", dashed: true, extra: FAINT },
+  inReview: { tone: "var(--link)" },
+  ciFailed: { tone: "var(--danger)", extra: "border-danger" },
+  ready: { tone: "var(--success)", extra: "border-success" },
+  completed: { tone: "var(--success)", solid: true },
+};
+
+const NEEDS_YOU: Look = { tone: "var(--warning-fg)", extra: "border-warning" };
+
 export function RefBadge(p: RefBadgeProps) {
   const size = p.size ?? "md";
   const tooltip = refBadgeTooltip(p);
-  const tone =
+  const look: Look =
     p.kind === "item"
-      ? p.category
-        ? s[p.category]
-        : s.neutral
+      ? CATEGORY[p.category ?? "neutral"]
       : p.kind === "prChip"
-        ? s[`chip${p.chip}`]
+        ? CHIP[p.chip]
         : p.needsYou
-          ? s.needsYou
-          : s[`pr${p.state}`];
-  const style = p.kind === "item" ? { ["--type" as string]: p.type.color } : undefined;
+          ? NEEDS_YOU
+          : PR[p.state];
+  const sm = size === "sm";
   const content = (
     <>
-      {p.kind === "item" ? (
-        <span className={s.icon}>
+      <span className="inline-grid flex-none place-items-center text-(--type,var(--tone)) group-data-[solid]:text-success-fg">
+        {p.kind === "item" ? (
           <TypeGlyph icon={p.type.icon} />
-        </span>
-      ) : (
-        <span className={s.icon}>
-          <Glyph name={p.kind === "prChip" ? CHIP_GLYPH[p.chip] : PR_GLYPH[p.state]} size={11} />
-        </span>
-      )}
+        ) : (
+          <Glyph
+            name={p.kind === "prChip" ? CHIP_GLYPH[p.chip] : PR_GLYPH[p.state]}
+            size={sm ? 10 : 11}
+          />
+        )}
+      </span>
       {p.abbrev ? <span>{p.abbrev}</span> : null}
-      <span className={s.id}>{p.id}</span>
+      <span className={look.struck ? "line-through" : undefined}>{p.id}</span>
     </>
   );
   const menu =
@@ -131,30 +172,52 @@ export function RefBadge(p: RefBadgeProps) {
           "data-pr-items": p.menu.workItems?.length ? p.menu.workItems.join(",") : undefined,
         }
       : undefined;
-  const className = cx(s.root, s[size], tone, p.onClick && s.button);
+  // The icon keeps the type colour; the whole badge takes the state's.
+  const style = {
+    "--tone": look.tone,
+    ...(p.kind === "item" ? { "--type": p.type.color } : {}),
+  } as CSSProperties;
+  const classes = cn(
+    "group flex-none align-middle font-mono text-(--tone)",
+    look.solid && "text-success-fg",
+    look.extra,
+  );
   if (!p.onClick)
     return (
-      <span
-        className={className}
+      <Badge
+        tone="color"
+        size={size}
+        dashed={look.dashed}
+        solid={look.solid}
         style={style}
+        className={classes}
         title={tooltip}
         role="img"
         aria-label={tooltip}
         tabIndex={p.tabIndex}
+        data-solid={look.solid ? "" : undefined}
         {...menu}
       >
         {content}
-      </span>
+      </Badge>
     );
   const onClick = p.onClick;
   return (
-    <button
-      type="button"
-      className={className}
+    <KitButton
+      variant="raw"
+      // The kit always renders the busy face: an empty label keeps it out of the button's text.
+      loadingLabel=""
       style={style}
+      className={cn(
+        badgeClasses({ tone: "color", size, dashed: look.dashed, solid: look.solid }),
+        "inline-flex h-5 cursor-pointer items-center rounded-xs border px-1.5 text-[length:var(--text-badge-size)] font-medium hover:[&_span:last-child]:underline",
+        sm && "h-4 px-1 text-[length:var(--text-badge-sm-size)]",
+        classes,
+      )}
       title={tooltip}
       aria-label={tooltip}
       tabIndex={p.tabIndex}
+      data-solid={look.solid ? "" : undefined}
       {...menu}
       onClick={(e) => {
         e.stopPropagation();
@@ -162,6 +225,6 @@ export function RefBadge(p: RefBadgeProps) {
       }}
     >
       {content}
-    </button>
+    </KitButton>
   );
 }

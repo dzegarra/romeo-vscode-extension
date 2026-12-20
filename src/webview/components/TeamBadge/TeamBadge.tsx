@@ -1,9 +1,7 @@
-import type { CSSProperties } from "react";
 import { teamColour, teamInitials } from "../../../core/cards/teamInitials.ts";
-import { cx } from "../cx.ts";
+import { Badge } from "../Badge/Badge.tsx";
 import { useTeamEntry } from "../../teamPalette.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
-import s from "./TeamBadge.module.css";
 
 export interface TeamBadgeProps {
   /** The full name of the team: the tooltip, and the source of the initials and the colour. */
@@ -35,19 +33,19 @@ export function TeamBadge({
   // The page's palette first (one colour per team in every view), then the props, then the name's hash.
   const entry = useTeamEntry(name);
   const index = entry?.colour ?? colour ?? teamColour(name);
-  const chosen = override ?? entry?.override;
-  // The one runtime value: the user's own colour, set as the badge's colour variable.
-  const style = chosen ? ({ "--t": chosen } as CSSProperties) : undefined;
+  const chosen = override ?? entry?.override ?? `var(--team-${index})`;
   const text = `Team: ${name}`;
   const badge = (
-    <span
-      className={cx(s.root, s[size], s[`c${index}`])}
-      style={style}
+    <Badge
+      tone="color"
+      color={chosen}
+      size={size}
+      className="max-w-[12ch] overflow-hidden text-ellipsis" // style-ok: name cap in characters
       role="img"
       aria-label={text}
     >
       {initials ?? teamInitials(name)}
-    </span>
+    </Badge>
   );
   return hint ? (
     <Hint text={text} {...(open ? { open } : {})}>

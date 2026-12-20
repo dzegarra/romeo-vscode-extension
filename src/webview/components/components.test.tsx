@@ -299,13 +299,13 @@ describe("RefBadge", () => {
 describe("Button busy (014 Refresh)", () => {
   it("renames itself and is aria-disabled, but not disabled", () => {
     const out = html(
-      <Button variant="icon" icon="refresh" label="Refresh" busy busyLabel="Refreshing…" />,
+      <Button variant="icon" compact icon="refresh" label="Refresh" busy busyLabel="Refreshing…" />,
     );
     expect(out).toContain('aria-label="Refreshing…"');
     expect(out).toContain('title="Refreshing…"');
-    expect(out).toContain('aria-disabled="true"');
-    expect(out).not.toMatch(/ disabled/);
-    expect(html(<Button variant="icon" icon="refresh" label="Refresh" />)).not.toContain(
+    // aria-disabled while busy is set in an effect: Button.browser.test.tsx checks it in a real page.
+    expect(out).not.toMatch(/ disabled=""/);
+    expect(html(<Button variant="icon" compact icon="refresh" label="Refresh" />)).not.toContain(
       "aria-disabled",
     );
   });
@@ -318,8 +318,8 @@ describe("RefreshButton", () => {
     expect(idle).not.toContain("aria-disabled");
     const out = html(<RefreshButton busy />);
     expect(out).toContain('aria-label="Refreshing…"');
-    expect(out).toContain('aria-disabled="true"');
-    expect(out).not.toMatch(/ disabled/);
+    // aria-disabled while busy is set in an effect: Button.browser.test.tsx checks it in a real page.
+    expect(out).not.toMatch(/ disabled=""/);
   });
 });
 
@@ -352,13 +352,15 @@ describe("TimelineCorner (014)", () => {
     expect(out).toContain('aria-label="Fold one level"');
     expect(out).toContain('aria-label="Unfold one level"');
     expect(out).toContain('title="Scroll to today"');
-    expect(out).not.toMatch(/ disabled/);
+    expect(out).not.toMatch(/ disabled=""/);
   });
   it("disables what would change nothing, and everything while loading", () => {
     expect(html(<TimelineCorner {...base} canToday={false} />)).toContain(
       'title="Today is outside these iterations"',
     );
-    expect(html(<TimelineCorner {...base} canFold={false} />).match(/ disabled/g)).toHaveLength(1);
-    expect(html(<TimelineCorner {...base} loading />).match(/ disabled/g)).toHaveLength(3);
+    expect(html(<TimelineCorner {...base} canFold={false} />).match(/ disabled=""/g)).toHaveLength(
+      1,
+    );
+    expect(html(<TimelineCorner {...base} loading />).match(/ disabled=""/g)).toHaveLength(3);
   });
 });

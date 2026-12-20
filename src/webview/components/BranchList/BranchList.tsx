@@ -91,7 +91,8 @@ export function BranchList({
               </span>
             ) : b.canCreatePullRequest ? (
               <Button
-                variant="mini"
+                variant="secondary"
+                compact
                 icon="git-pr"
                 onClick={() => onCreatePullRequest?.(repoId, b.name)}
               >

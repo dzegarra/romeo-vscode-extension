@@ -49,7 +49,7 @@ export function SyncBar({ items, progress, stopped, onSync, onCancel }: SyncBarP
           <span className={s.text}>
             Writing {progress.done} of {progress.total}…
           </span>
-          <Button variant="mini" onClick={onCancel}>
+          <Button variant="secondary" compact onClick={onCancel}>
             Cancel
           </Button>
         </div>
@@ -83,14 +83,15 @@ export function SyncBar({ items, progress, stopped, onSync, onCancel }: SyncBarP
         </span>
         <div className={s.actions}>
           <Button
-            variant="mini"
+            variant="secondary"
+            compact
             expanded={listed}
             controls={listId}
             onClick={() => setListed((v) => !v)}
           >
             Show them
           </Button>
-          <Button variant="mini" onClick={onSync}>
+          <Button variant="secondary" compact onClick={onSync}>
             Sync dates
           </Button>
         </div>

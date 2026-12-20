@@ -67,6 +67,9 @@
   --space-3: 12px;
   --space-4: 16px;
   --space-6: 24px;
+  --panel-pad: var(--space-4);
+  --section-gap: var(--space-4);
+  --row-gap: var(--space-1\.5);
   --row: 28px;
   --control: 28px;
   --ring-width: 1.5px;
@@ -77,6 +80,7 @@
   --tasks-bar-width: 56px;
   --tasks-bar-height: 4px;
   --signals-line: 14px;
+  --radius-2xs: 2px;
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -95,6 +99,12 @@
   --text-meta-line: 16px;
   --text-caption-size: 11px;
   --text-caption-line: 14px;
+  --text-page-size: 20px;
+  --text-page-line: 26px;
+  --text-badge-size: 10.5px;
+  --text-badge-line: 14px;
+  --text-badge-sm-size: 10px;
+  --text-badge-sm-line: 12px;
   --text-heading-size: 15px;
   --text-heading-line: 20px;
   --text-id-size: 11px;

@@ -59,6 +59,7 @@ export function TimelineCorner({
     <div className={s.root} role="toolbar" aria-label="Rows and today" onKeyDown={onKeyDown}>
       <Button
         variant="icon"
+        compact
         icon="fold-level"
         label="Fold one level"
         disabled={loading || !canFold}
@@ -66,13 +67,20 @@ export function TimelineCorner({
       />
       <Button
         variant="icon"
+        compact
         icon="unfold-level"
         label="Unfold one level"
         disabled={loading || !canUnfold}
         onClick={onUnfold}
       />
       <span className={s.right}>
-        <Button variant="mini" label={todayName} disabled={loading || !canToday} onClick={onToday}>
+        <Button
+          variant="secondary"
+          compact
+          label={todayName}
+          disabled={loading || !canToday}
+          onClick={onToday}
+        >
           <span className={s.cal}>
             <Glyph name="calendar-1" size={14} />
           </span>

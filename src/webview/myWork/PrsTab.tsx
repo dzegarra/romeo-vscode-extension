@@ -198,7 +198,11 @@ export function PrsTab({ prs, ui, setUi, menuFlags, linked, writes }: PrsTabProp
       return (
         <>
           {hidden === 0 && !shown ? null : (
-            <Button variant="mini" onClick={() => setOption("includeOptional", !shown)}>
+            <Button
+              variant="secondary"
+              compact
+              onClick={() => setOption("includeOptional", !shown)}
+            >
               {shown ? "Hide optional" : `Show optional (${hidden})`}
             </Button>
           )}
@@ -213,7 +217,11 @@ export function PrsTab({ prs, ui, setUi, menuFlags, linked, writes }: PrsTabProp
     }
     return (
       <>
-        <Button variant="mini" onClick={() => setOption("showDrafts", !options.showDrafts)}>
+        <Button
+          variant="secondary"
+          compact
+          onClick={() => setOption("showDrafts", !options.showDrafts)}
+        >
           {options.showDrafts ? "Hide drafts" : "Show drafts"}
         </Button>
         <PeriodSelect

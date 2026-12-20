@@ -89,6 +89,9 @@ export const SPACING = [
   { name: "space-3", value: "12px", usage: "Card padding (sides)." },
   { name: "space-4", value: "16px", usage: "View side padding; banner padding." },
   { name: "space-6", value: "24px", usage: "View state padding." },
+  { name: "panel-pad", value: "var(--space-4)", usage: "Padding of a panel (8 in the sidebar: SidebarView sets it)." },
+  { name: "section-gap", value: "var(--space-4)", usage: "Between sections, lanes and page blocks (8 in the sidebar)." },
+  { name: "row-gap", value: "var(--space-1\\.5)", usage: "Between the cards of one list." },
   { name: "row", value: "28px", usage: "Task row and closed row height." },
   { name: "control", value: "28px", usage: "Button height." },
   { name: "ring-width", value: "1.5px", usage: "Avatar separation line; the ring of a photo." },
@@ -103,6 +106,7 @@ export const SPACING = [
 
 // prettier-ignore
 export const RADIUS = [
+  { name: "radius-2xs", value: "2px", usage: "Marks, highlights, small swatches." },
   { name: "radius-xs", value: "4px", usage: "Chips, type tiles." },
   { name: "radius-sm", value: "6px", usage: "Buttons, task rows, closed row." },
   { name: "radius-md", value: "8px", usage: "Cards." },
@@ -168,6 +172,9 @@ export const TYPE = [
   { group: "Text", family: "sans", name: "body", size: "13px", line: "18px", weight: 400, tracking: "-0.005em", usage: "Task titles, view state text." },
   { group: "Text", family: "sans", name: "meta", size: "12px", line: "16px", weight: 400, tracking: "0", usage: "Meta line, banner text." },
   { group: "Text", family: "sans", name: "caption", size: "11px", line: "14px", weight: 500, tracking: "0.01em", usage: "Chips, badges, section headers, counts." },
+  { group: "Text", family: "display", name: "page", size: "20px", line: "26px", weight: 600, tracking: "-0.015em", usage: "Panel title (Details header)." },
+  { group: "Text", family: "sans", name: "badge", size: "10.5px", line: "14px", weight: 500, tracking: "0.01em", usage: "Badges and chips." },
+  { group: "Text", family: "sans", name: "badge-sm", size: "10px", line: "12px", weight: 500, tracking: "0.02em", usage: "Axis ticks, PlanBadge, lane flags, avatar initials, small badges." },
   { group: "Text", family: "sans", name: "heading", size: "15px", line: "20px", weight: 600, tracking: "-0.015em", usage: "View state title." },
   { group: "Data", family: "mono", name: "id", size: "11px", line: "14px", weight: 500, tracking: "0", usage: "Work item ids (#24)." },
 ];

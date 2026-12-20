@@ -56,6 +56,7 @@ function Copyable({ text, label = text }: { text: string; label?: string }) {
       <span className="gl-code">{text}</span>
       <Button
         variant="icon"
+        compact
         icon="copy"
         label={`Copy ${label}`}
         onClick={() => send({ type: "copy", text })}
@@ -177,6 +178,7 @@ function TypeBlock({
         {t.disabled ? <Badge>Disabled</Badge> : t.hidden ? <Badge>Hidden</Badge> : null}
         <Button
           variant="icon"
+          compact
           icon="copy"
           label={`Copy work item type ${t.name}`}
           onClick={() => send({ type: "copy", text: t.name })}

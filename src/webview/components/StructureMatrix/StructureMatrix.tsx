@@ -302,9 +302,9 @@ export function StructureMatrix({
               </span>
               <span className={s.ellipsis}>{row.name}</span>
               {dates && <span className={s.dates}>{dates}</span>}
-              {row.hint?.kind === "noTeam" && <Badge tone="hint">No team</Badge>}
+              {row.hint?.kind === "noTeam" && <Badge ghost>No team</Badge>}
               {row.hint?.kind === "shared" && (
-                <Badge tone="hint">Shared by {row.hint.teams} teams</Badge>
+                <Badge tone="outline">Shared by {row.hint.teams} teams</Badge>
               )}
             </div>
             {teams.map((team) => {

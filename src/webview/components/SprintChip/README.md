@@ -13,3 +13,7 @@ The sprint of a work item row on the Sprint timeline (014): "S12". Shown only wh
 - `finished`, `nodates`: `fg-subtle`. `current`: `fg`, weight 500. `future`: `fg-subtle`, italic.
 - Tooltip (native `title`): the full name, then "23 Nov – 4 Dec 2026 · current" (finished, not started, no dates). `aria-label` is the same on one line (role `img`).
 - Not a link, not focusable, default cursor. At most one per row; normal density only, first on line 2 of an item row.
+
+## Built on
+
+A thin wrapper over `Badge` (baby-ui slug `badge`, `components/ui/badge`): ghost, info when current, else neutral. No CSS module.

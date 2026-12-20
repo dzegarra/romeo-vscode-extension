@@ -36,7 +36,13 @@ export function TeamLinksMenu({ teamName, items, open: forced }: TeamLinksMenuPr
     <RadixPopover.Root open={shown} onOpenChange={setOpen}>
       <RadixPopover.Trigger asChild>
         <span ref={anchor} className={s.trigger} data-open={shown || undefined}>
-          <Button variant="icon" icon="more" label={`${teamName} actions`} expanded={shown} />
+          <Button
+            variant="icon"
+            compact
+            icon="more"
+            label={`${teamName} actions`}
+            expanded={shown}
+          />
         </span>
       </RadixPopover.Trigger>
       <RadixPopover.Portal {...(themed ? { container: themed } : {})}>

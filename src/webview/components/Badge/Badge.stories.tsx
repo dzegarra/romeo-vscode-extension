@@ -14,17 +14,24 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const DaysLeft: Story = {
-  args: { tone: "accent", children: "5 days left" },
-};
-export const Ended: Story = {
-  args: { icon: "calendar", children: "Ended 13 Nov" },
-};
+export const DaysLeft: Story = { args: { tone: "accent", children: "5 days left" } };
+export const Ended: Story = { args: { icon: "calendar", children: "Ended 13 Nov" } };
 export const Starts: Story = {
-  args: { icon: "calendar", children: "Starts 23 Nov" },
+  args: { tone: "accent", icon: "calendar", children: "Starts 23 Nov" },
 };
-export const Hint: Story = { args: { tone: "hint", children: "Shared by 2 teams" } };
-export const Count: Story = { args: { tone: "count", children: "3" } };
+export const Outline: Story = { args: { tone: "outline", children: "Shared by 2 teams" } };
+export const Hint: Story = { args: { ghost: true, children: "No team" } };
+export const Count: Story = { args: { tone: "count", size: "sm", children: "3" } };
+export const CountSolid: Story = {
+  args: { tone: "count", size: "sm", solid: true, children: "2" },
+};
+export const Info: Story = { args: { tone: "info", children: "Review" } };
+export const Success: Story = { args: { tone: "success", children: "Ready" } };
+export const Warning: Story = { args: { tone: "warning", size: "sm", children: "zZ 3d" } };
+export const Danger: Story = { args: { tone: "danger", icon: "x", children: "CI failed" } };
+export const Color: Story = {
+  args: { tone: "color", color: "var(--team-3)", children: "Platform" },
+};
 export const Snoozed: Story = {
-  args: { tone: "snoozed", icon: "bell-off", children: "2 snoozed" },
+  args: { tone: "outline", size: "sm", icon: "bell-off", children: "2 snoozed" },
 };

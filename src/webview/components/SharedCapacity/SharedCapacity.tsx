@@ -260,7 +260,13 @@ function WriteMark({
             {locked ? "Click Edit plan, then Retry." : "It is kept here. Refresh drops it."}
           </span>
           <span className={s.actions}>
-            <Button variant="mini" icon="refresh" disabled={locked === true} onClick={onRetry}>
+            <Button
+              variant="secondary"
+              compact
+              icon="refresh"
+              disabled={locked === true}
+              onClick={onRetry}
+            >
               Retry
             </Button>
           </span>
@@ -1119,6 +1125,7 @@ const PersonSection = memo(
                     >
                       <Button
                         variant="icon"
+                        compact
                         label="Days off…"
                         expanded={calendarOpen}
                         onClick={() => h.setCalendar(calendarOpen ? undefined : person.id)}
@@ -1131,6 +1138,7 @@ const PersonSection = memo(
                   )}
                   <Button
                     variant="icon"
+                    compact
                     icon={isOpen ? "chevron-down" : "chevron-right"}
                     label={isOpen ? "Hide teams" : "Show teams"}
                     folds={isOpen ? "open" : "closed"}

@@ -1,5 +1,4 @@
-import { cx } from "../cx.ts";
-import s from "./MetaBadge.module.css";
+import { Badge } from "../Badge/Badge.tsx";
 
 export type MetaBadgeProps = {
   /** As high as a RefBadge: `md` 20 px, `sm` 16 px. */
@@ -12,17 +11,18 @@ export function MetaBadge({ tag, priority, size = "md", title }: MetaBadgeProps)
   if (priority !== undefined) {
     const level = String(priority);
     return (
-      <span
-        className={cx(s.root, s[size], level === "1" && s.p1, level === "2" && s.p2)}
+      <Badge
+        size={size}
+        tone={level === "1" ? "danger" : level === "2" ? "warning" : "neutral"}
         title={title ?? `Priority ${level}`}
       >
         P{level}
-      </span>
+      </Badge>
     );
   }
   return (
-    <span className={cx(s.root, s[size])} title={title}>
+    <Badge size={size} {...(title ? { title } : {})}>
       {tag}
-    </span>
+    </Badge>
   );
 }

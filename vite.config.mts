@@ -5,6 +5,7 @@ import { bundledModules } from "./scripts/bundled-modules-plugin.mts";
 import { reactCompiler } from "./scripts/react-compiler-plugin.mts";
 import { webviewAlias } from "./scripts/webview-alias.mts";
 import { scopedName } from "./design/scripts/cssNames.ts";
+import tailwindcss from "@tailwindcss/vite";
 import { playwright } from "@vitest/browser-playwright";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 
@@ -74,6 +75,8 @@ export default defineConfig(({ mode }) => ({
         extends: true,
         // Whether the run is on CI (the pixel baselines are skipped there).
         define: { __IN_CI__: JSON.stringify(process.env["CI"] !== undefined) },
+        // Tailwind classes (components over baby-ui) need their CSS in the page, as in the webview build.
+        plugins: [tailwindcss()],
         test: {
           // The webview pages in a real Chromium (004 T016).
           name: "browser",

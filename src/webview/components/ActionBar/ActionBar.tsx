@@ -294,6 +294,7 @@ export function ActionBar({
         <span className={cx(s.anchor, !idle && s.wait)}>
           <Button
             variant="icon"
+            compact
             icon="more"
             label="More actions"
             tabIndex={idle ? undefined : -1}

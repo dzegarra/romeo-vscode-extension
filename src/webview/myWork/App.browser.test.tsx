@@ -2353,7 +2353,8 @@ const PANEL = (
 });
 
 describe("Work tab filter chips, from the host's model (T011)", () => {
-  const m = (c: HTMLElement) => c.style.getPropertyValue("--m");
+  // 057: the chip's colour is `--tone` on its Badge (the button's parent), no longer `--m` on the button.
+  const m = (c: HTMLElement) => c.parentElement!.style.getPropertyValue("--tone");
   it("a Type chip carries the type marker of its icon, one without icon keeps the swatch; Priority swatches take the card badge's colours", async () => {
     const h = installHarness();
     const first = groups[0]!;
@@ -2385,14 +2386,14 @@ describe("Work tab filter chips, from the host's model (T011)", () => {
     const bug = chip("Bug");
     expect(bug.querySelector('[role="img"][aria-label="Bug"]')).not.toBeNull();
     expect(chip("Chore").querySelector('[role="img"]')).toBeNull();
-    expect(chip("Chore").querySelector("span[class*='sw']")).not.toBeNull();
+    expect(chip("Chore").querySelector("span[class*='bg-(--tone)']")).not.toBeNull();
     await showGroup("Priority");
     expect(m(chip("P1"))).toBe("var(--danger)");
     expect(m(chip("P2"))).toBe("var(--warning)");
     expect(m(chip("P3"))).toBe("var(--fg-muted)");
     expect(m(chip("None"))).toBe("var(--fg-subtle)");
-    expect(chip("None").querySelector("span[class*='hollow']")).not.toBeNull();
-    expect(chip("P1").querySelector("span[class*='hollow']")).toBeNull();
+    expect(chip("None").querySelector("span[class*='border-fg-muted']")).not.toBeNull();
+    expect(chip("P1").querySelector("span[class*='border-fg-muted']")).toBeNull();
   });
 });
 
@@ -2493,8 +2494,9 @@ describe("Work tab, 019 US1", () => {
     const state = document.querySelector('[role="group"][aria-label="State"]')!;
     const chips = [...state.querySelectorAll<HTMLElement>("button")];
     expect(chips.map((c) => c.textContent)).toEqual(["Active2", "Done1", "Old1"]);
-    expect(chips[0]!.style.getPropertyValue("--m")).toBe("#007acc");
-    expect(chips[1]!.style.getPropertyValue("--m")).toBe("#339933");
+    // 057: the colour is `--tone` on the chip's Badge, the button's parent.
+    expect(chips[0]!.parentElement!.style.getPropertyValue("--tone")).toBe("#007acc");
+    expect(chips[1]!.parentElement!.style.getPropertyValue("--tone")).toBe("#339933");
     expect(state.textContent).toContain("Not in the process");
     expect(state.textContent!.indexOf("Not in the process")).toBeLessThan(
       state.textContent!.indexOf("Old"),
@@ -2565,12 +2567,12 @@ describe("Work tab, 019 T015 sticky details (FR-015)", () => {
         expect(css.marginBottom).toBe("0px");
         expect(css.paddingBottom).toBe("8px");
         // The toolbar's own box holds the gap, so offsetHeight is what the headers stick under.
-        expect(tb.offsetHeight).toBe(open ? 231 : 44);
+        expect(tb.offsetHeight).toBe(open ? 235 : 44); // 057: 4 px more with open filters (buttons 32 px, were 28)
         // Resting layout, as measured before the gap became padding: first header and first card.
-        expect(heads()[0]!.getBoundingClientRect().top).toBe(open ? 273 : 86); // the lane's 1 px border
+        expect(heads()[0]!.getBoundingClientRect().top).toBe(open ? 277 : 86); // 057: +4 open; the lane's 1 px border
         expect(
           document.querySelector('[role="treeitem"][data-density]')!.getBoundingClientRect().top,
-        ).toBe(open ? 335 : 148);
+        ).toBe(open ? 339 : 148);
         await at(300);
         await vi.waitFor(() => expect(heads()[0]!.hasAttribute("data-stuck")).toBe(true));
         expect(heads()[0]!.getBoundingClientRect().top).toBeCloseTo(

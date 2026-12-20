@@ -68,3 +68,16 @@ export const WithoutCount: Story = {
 export const KeyboardFocus: Story = {
   args: { label: "Resolved", hidden: false, focused: true, marker: { kind: "dot" }, count: 1 },
 };
+
+export const ToneBug: Story = {
+  args: { label: "Bug", hidden: false, color: "var(--danger)", marker: { kind: "dot" }, count: 4 },
+};
+export const ToneApproved: Story = {
+  args: {
+    label: "Approved",
+    hidden: false,
+    color: "var(--success)",
+    marker: { kind: "dot" },
+    count: 3,
+  },
+};

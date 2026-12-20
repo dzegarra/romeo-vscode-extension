@@ -63,7 +63,7 @@ export function TimelineFooter({
           >
             {`The team's work could not be read${team.error ? `: ${team.error}` : ""}`}
           </span>
-          <Button variant="mini" onClick={onRetry}>
+          <Button variant="secondary" compact onClick={onRetry}>
             Retry
           </Button>
         </span>

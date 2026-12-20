@@ -106,6 +106,7 @@ export function CapacityHeader({
         {onLegend && grouping === "members" && (
           <Button
             variant="icon"
+            compact
             icon="info"
             label="Legend"
             expanded={legendOpen}
@@ -119,6 +120,7 @@ export function CapacityHeader({
         ) : (
           <Button
             variant="icon"
+            compact
             icon="sliders"
             label="View options"
             expanded={settingsOpen}

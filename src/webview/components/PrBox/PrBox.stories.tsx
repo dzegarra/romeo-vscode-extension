@@ -40,7 +40,11 @@ function Toggle({ value = "normal" }: { value?: Density }) {
   const [v, setV] = useState(value);
   return <DensityToggle value={v} onChange={setV} />;
 }
-const options = <Button variant="mini">Show optional (1)</Button>;
+const options = (
+  <Button variant="secondary" compact>
+    Show optional (1)
+  </Button>
+);
 
 const cards = (density: Density) => (
   <ul
@@ -152,7 +156,11 @@ export const ReviewsOptionalShown: Story = {
   args: {
     ...base,
     sub: <LateSub overdue={1} />,
-    options: <Button variant="mini">Hide optional</Button>,
+    options: (
+      <Button variant="secondary" compact>
+        Hide optional
+      </Button>
+    ),
     children: reviewCards("normal", true),
   },
 };
@@ -160,13 +168,17 @@ export const ReviewsOptionalShown: Story = {
 // ---- Options rows and periods (020 US5, board prs-020-1): Reviewed · N, Completed · N, hidden counts
 const reviewedOptions = (
   <>
-    <Button variant="mini">Show optional (1)</Button>
+    <Button variant="secondary" compact>
+      Show optional (1)
+    </Button>
     <PeriodSelect title="Reviewed period" options={REVIEWED_PERIODS} value="fortnight" />
   </>
 );
 const mineOptions = (showDrafts: boolean, period: "hidden" | "day" | "week") => (
   <>
-    <Button variant="mini">{showDrafts ? "Hide drafts" : "Show drafts"}</Button>
+    <Button variant="secondary" compact>
+      {showDrafts ? "Hide drafts" : "Show drafts"}
+    </Button>
     <PeriodSelect title="Completed period" options={COMPLETED_PERIODS} value={period} />
   </>
 );

@@ -52,7 +52,7 @@ export function ChangeLogPanel({
         <span className={s.title}>Changes</span>
         <span className={s.subtitle}>{subtitle}</span>
         <span className={s.close}>
-          <Button variant="icon" icon="x" label="Close" onClick={onClose} />
+          <Button variant="icon" compact icon="x" label="Close" onClick={onClose} />
         </span>
       </div>
       <div className={s.list}>
@@ -93,7 +93,8 @@ export function ChangeLogPanel({
               {group.state !== "undone" && (
                 <span className={s.undo}>
                   <Button
-                    variant="mini"
+                    variant="secondary"
+                    compact
                     label={
                       locked
                         ? `Undo ${group.title}: click "Edit plan" first`

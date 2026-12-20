@@ -31,10 +31,6 @@
     "css-color": 2,
     "css-font": 4
   },
-  "src/webview/components/Badge/Badge.module.css": {
-    "css-font": 2,
-    "css-length": 11
-  },
   "src/webview/components/Banner/Banner.module.css": {
     "css-font": 3,
     "css-length": 8
@@ -78,10 +74,6 @@
   },
   "src/webview/components/Breadcrumb/Breadcrumb.tsx": {
     "raw-control": 1
-  },
-  "src/webview/components/Button/Button.module.css": {
-    "css-font": 3,
-    "css-length": 6
   },
   "src/webview/components/CapacityBreakdownCard/CapacityBreakdownCard.module.css": {
     "css-font": 1,
@@ -130,9 +122,6 @@
   },
   "src/webview/components/ConfirmDialog/ConfirmDialog.module.css": {
     "css-length": 1
-  },
-  "src/webview/components/CoverageBadge/CoverageBadge.module.css": {
-    "css-font": 1
   },
   "src/webview/components/DaysOffCalendar/DaysOffCalendar.module.css": {
     "css-font": 3,
@@ -194,12 +183,6 @@
   "src/webview/components/FieldList/FieldList.tsx": {
     "raw-control": 1
   },
-  "src/webview/components/FilterChip/FilterChip.module.css": {
-    "css-length": 1
-  },
-  "src/webview/components/FilterChip/FilterChip.tsx": {
-    "raw-control": 1
-  },
   "src/webview/components/FilterPanel/FilterPanel.module.css": {
     "css-length": 5
   },
@@ -234,17 +217,6 @@
   "src/webview/components/LoadMeter/LoadMeter.module.css": {
     "css-font": 2,
     "css-length": 4
-  },
-  "src/webview/components/Marker/Marker.module.css": {
-    "css-font": 2,
-    "css-length": 4
-  },
-  "src/webview/components/Marker/Marker.tsx": {
-    "raw-control": 1
-  },
-  "src/webview/components/MetaBadge/MetaBadge.module.css": {
-    "css-font": 1,
-    "css-length": 2
   },
   "src/webview/components/MiniTrack/MiniTrack.module.css": {
     "css-length": 2
@@ -321,11 +293,6 @@
   "src/webview/components/PhaseTimeline/PhaseTimeline.module.css": {
     "css-font": 2,
     "css-length": 13,
-    "css-radius": 1
-  },
-  "src/webview/components/PlanBadge/PlanBadge.module.css": {
-    "css-font": 2,
-    "css-length": 1,
     "css-radius": 1
   },
   "src/webview/components/PlanCard/PlanCard.module.css": {
@@ -408,13 +375,6 @@
   "src/webview/components/PullRequestCard/PullRequestCard.tsx": {
     "raw-control": 1
   },
-  "src/webview/components/RefBadge/RefBadge.module.css": {
-    "css-font": 2,
-    "css-length": 9
-  },
-  "src/webview/components/RefBadge/RefBadge.tsx": {
-    "raw-control": 1
-  },
   "src/webview/components/ReleaseStrip/ReleaseStrip.module.css": {
     "css-font": 1,
     "css-length": 19
@@ -463,10 +423,6 @@
   "src/webview/components/SidebarView/SidebarView.module.css": {
     "css-font": 1,
     "css-length": 2
-  },
-  "src/webview/components/SprintChip/SprintChip.module.css": {
-    "css-font": 1,
-    "css-length": 1
   },
   "src/webview/components/SprintGroup/SprintGroup.module.css": {
     "css-length": 5
@@ -531,10 +487,6 @@
   "src/webview/components/TaskRow/TaskRow.module.css": {
     "css-font": 1,
     "css-length": 4
-  },
-  "src/webview/components/TeamBadge/TeamBadge.module.css": {
-    "css-font": 1,
-    "css-length": 3
   },
   "src/webview/components/TeamsBoard/TeamsBoard.module.css": {
     "css-font": 2,

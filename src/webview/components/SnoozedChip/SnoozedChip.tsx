@@ -1,7 +1,6 @@
 import type { CardSnoozed } from "../../../core/cards/models.ts";
 import { Badge } from "../Badge/Badge.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
-import s from "./SnoozedChip.module.css";
 
 /** What the chip says to a screen reader: the count and each snoozed alert with its end. */
 export function snoozedLabel(snoozed: readonly CardSnoozed[], noun: string): string {
@@ -13,17 +12,19 @@ export function snoozedLabel(snoozed: readonly CardSnoozed[], noun: string): str
 /** The tooltip of a snoozed chip: each alert and when it comes back. */
 export function SnoozedTip({ snoozed, noun }: { snoozed: readonly CardSnoozed[]; noun: string }) {
   return (
-    <span className={s.snoozedTip}>
+    <span className="flex flex-col gap-1.5">
       <b>
         {snoozed.length} snoozed {noun}
       </b>
       {snoozed.map((z) => (
-        <span key={`${z.message}:${z.until}`} className={s.snoozedTipRow}>
+        <span key={`${z.message}:${z.until}`} className="flex flex-col">
           <span>{z.message}</span>
-          <span className={s.snoozedTipUntil}>{z.until}</span>
+          <span className="text-caption text-fg-muted">{z.until}</span>
         </span>
       ))}
-      <span className={s.snoozedTipFoot}>Right-click › Unsnooze team rule alerts</span>
+      <span className="border-t border-hairline pt-1.5 text-caption text-fg-muted">
+        Right-click › Unsnooze team rule alerts
+      </span>
     </span>
   );
 }
@@ -32,17 +33,18 @@ export function SnoozedTip({ snoozed, noun }: { snoozed: readonly CardSnoozed[];
 export function SnoozedChip({ snoozed, noun }: { snoozed: readonly CardSnoozed[]; noun: string }) {
   return (
     <Hint text={<SnoozedTip snoozed={snoozed} noun={noun} />}>
-      <span
-        className={s.snoozedChip}
+      <Badge
+        tone="outline"
+        size="sm"
+        icon="bell-off"
         tabIndex={0}
         role="group"
         aria-label={snoozedLabel(snoozed, noun)}
         data-snoozed=""
+        className="self-start outline-offset-1 hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <Badge tone="snoozed" icon="bell-off">
-          {snoozed.length} snoozed
-        </Badge>
-      </span>
+        {snoozed.length} snoozed
+      </Badge>
     </Hint>
   );
 }

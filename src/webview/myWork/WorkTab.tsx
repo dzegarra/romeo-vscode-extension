@@ -422,6 +422,7 @@ export function WorkTab({
         <div className="work-toolbar__levels">
           <Button
             variant="icon"
+            compact
             icon="fold-level"
             label={levelLabel("collapse", collapseLevel)}
             disabled={collapseLevel === null}
@@ -429,6 +430,7 @@ export function WorkTab({
           />
           <Button
             variant="icon"
+            compact
             icon="unfold-level"
             label={levelLabel("expand", expandLevel)}
             disabled={expandLevel === null}

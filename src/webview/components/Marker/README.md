@@ -15,3 +15,7 @@ A chip on a card for something the user must know.
 ## Rules
 
 Neutral chips on `sunken`; waiting on `warning-soft` with the clock in `warning`; not on board on `info-soft`. Text is always `fg`. Ids select the item when it is listed, else open it.
+
+## Built on
+
+A thin wrapper over `Badge` (baby-ui slug `badge`, `components/ui/badge`): tone warning (waiting) or outline; avatar xs. No CSS module.

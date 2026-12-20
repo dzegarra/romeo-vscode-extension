@@ -66,7 +66,7 @@ export function CapacityFooter({
             <span className={s.failedText} title={error}>
               {error}
             </span>
-            <Button variant="mini" onClick={onRetry}>
+            <Button variant="secondary" compact onClick={onRetry}>
               Retry
             </Button>
           </span>

@@ -9,3 +9,7 @@ An in-progress item with no change for `romeo-azdo.cards.asleepAfterDays` workin
 ## Rules
 
 Mono, warning tint, in the head of the card before the state. Never alone as the only signal: the title says it in words.
+
+## Built on
+
+A thin wrapper over `Badge` (baby-ui slug `badge`, `components/ui/badge`): tone warning, 16 px. No CSS module.

@@ -768,6 +768,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             legend={
               <Button
                 variant="icon"
+                compact
                 icon="info"
                 label="Legend"
                 expanded={panel === "legend"}
@@ -777,6 +778,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             options={
               <Button
                 variant="icon"
+                compact
                 icon="sliders"
                 label="View options"
                 expanded={panel === "options"}

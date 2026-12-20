@@ -105,6 +105,7 @@ export function SprintOverlapNotice({ overlaps, folded, onToggle }: SprintOverla
         <span className={s.title}>{overlapTitle(overlaps)}</span>
         <Button
           variant="icon"
+          compact
           icon={folded ? "chevron-down" : "chevron-up"}
           label={folded ? "Unfold" : "Fold"}
           onClick={onToggle}

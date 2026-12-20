@@ -41,7 +41,11 @@ export function loadTokens(root = SCRIPT_ROOT) {
     name: m[1],
     px: Number(m[2]),
   }));
-  const css = readFileSync(join(root, "src/webview/tokens.css"), "utf8");
+  // tailwind-theme.css is generated from the same tokens (--text-badge--letter-spacing...).
+  const theme = join(root, "src/webview/tailwind-theme.css");
+  const css =
+    readFileSync(join(root, "src/webview/tokens.css"), "utf8") +
+    (existsSync(theme) ? readFileSync(theme, "utf8") : "");
   const vars = new Set([...css.matchAll(/--([\w\\.-]+)\s*:/g)].map((m) => m[1].replace(/\\/g, "")));
   return { space: px("space", "space-"), radius: px("radius", "radius-"), type, vars };
 }

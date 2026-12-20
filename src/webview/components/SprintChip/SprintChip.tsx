@@ -3,9 +3,7 @@ import {
   sprintLine,
   type SprintChipStatus,
 } from "../../../core/timeline/sprintShort.ts";
-import { cx } from "../cx.ts";
-import { Glyph } from "../icons.tsx";
-import s from "./SprintChip.module.css";
+import { Badge } from "../Badge/Badge.tsx";
 
 export interface SprintChipProps {
   /** The iteration's name or path: "Sprint 12", "Project\\Team\\Sprint 12". */
@@ -26,9 +24,15 @@ export function sprintChipText(p: SprintChipProps): { title: string; label: stri
 export function SprintChip(p: SprintChipProps) {
   const { title, label } = sprintChipText(p);
   return (
-    <span className={cx(s.root, s[p.status])} role="img" aria-label={label} title={title}>
-      <Glyph name="calendar" size={10} />
+    <Badge
+      ghost
+      tone={p.status === "current" ? "info" : "neutral"}
+      icon="calendar"
+      role="img"
+      aria-label={label}
+      title={title}
+    >
       <span>{sprintShort(p.name)}</span>
-    </span>
+    </Badge>
   );
 }

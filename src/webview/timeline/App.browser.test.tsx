@@ -226,7 +226,7 @@ describe("timeline page (014 T021)", () => {
         '[role="dialog"][aria-label^="#"] [aria-label="Team: Alpha Team"]',
       );
     await vi.waitFor(() => expect(badge()).not.toBeNull(), { timeout: 3000 });
-    expect(badge()!.style.getPropertyValue("--t")).toBe("#123456");
+    expect(badge()!.style.getPropertyValue("--tone")).toBe("#123456");
   });
 
   it("a patch replaces the row with the same id", async () => {
@@ -1382,9 +1382,12 @@ describe("Whole team: one section per person (015 US2)", () => {
     for (const r of rows) {
       expect(r.getAttribute("data-read-only")).toBe("true");
       // The badge (opens the PR) is the only control of the row.
-      expect([...r.querySelectorAll("button")].every((b) => b.className.includes("RefBadge"))).toBe(
-        true,
-      );
+      // 057: the RefBadge is a kit button now, no module class; its name is its tooltip.
+      expect(
+        [...r.querySelectorAll("button")].every((b) =>
+          b.getAttribute("aria-label")?.startsWith("Pull request"),
+        ),
+      ).toBe(true);
       expect(r.textContent).not.toContain("Checkout");
     }
     // The PR badge opens it in the browser, like another person's other PR rows.

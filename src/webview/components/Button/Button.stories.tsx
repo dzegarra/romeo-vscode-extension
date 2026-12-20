@@ -30,8 +30,23 @@ export const Ghost: Story = {
 export const Link: Story = {
   args: { variant: "link", icon: "plus", children: "New branch" },
 };
-export const Mini: Story = {
-  args: { variant: "mini", icon: "git-pr", children: "Create PR" },
+export const Compact: Story = {
+  args: { variant: "secondary", compact: true, icon: "git-pr", children: "Create PR" },
+};
+export const Raw: Story = {
+  args: { variant: "raw", inline: true, children: "Sprint 3 ▾" },
+};
+export const LinkInline: Story = {
+  args: { variant: "link", inline: true, children: "Show all" },
+};
+export const GhostCompact: Story = {
+  args: { variant: "ghost", compact: true, icon: "plus", children: "Add" },
+};
+export const Pressed: Story = {
+  args: { variant: "icon", icon: "filter", label: "Filter", pressed: true },
+};
+export const BusyText: Story = {
+  args: { variant: "primary", busy: true, busyLabel: "Saving…", children: "Save" },
 };
 export const LinkDisabled: Story = {
   args: {
@@ -46,6 +61,9 @@ export const Focused: Story = {
 };
 export const Icon: Story = {
   args: { variant: "icon", icon: "refresh", label: "Refresh" },
+};
+export const IconCompact: Story = {
+  args: { variant: "icon", compact: true, icon: "x", label: "Close" },
 };
 export const IconExternal: Story = {
   args: { variant: "icon", icon: "external", label: "Open in browser" },

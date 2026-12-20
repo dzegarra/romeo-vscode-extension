@@ -109,6 +109,7 @@ export function PlannerToolbar({
       <span className={s.nav} role="group" aria-label="Zoom and position">
         <Button
           variant="icon"
+          compact
           icon="chevron-left"
           label="Back one sprint"
           disabled={loading}
@@ -116,13 +117,20 @@ export function PlannerToolbar({
         />
         <Button
           variant="icon"
+          compact
           icon="chevron-right"
           label="Forward one sprint"
           disabled={loading}
           onClick={() => onMove?.("forward")}
         />
         {todayHidden && (
-          <Button variant="mini" label="Back to today (Home)" disabled={loading} onClick={onToday}>
+          <Button
+            variant="secondary"
+            compact
+            label="Back to today (Home)"
+            disabled={loading}
+            onClick={onToday}
+          >
             <Glyph name="chevron-left" size={12} />
             Today
           </Button>
@@ -130,6 +138,7 @@ export function PlannerToolbar({
         <span className={s.zoomSep} aria-hidden="true" />
         <Button
           variant="icon"
+          compact
           icon="zoom-out"
           label={at === 0 ? "Already the widest view" : "Zoom out (Ctrl + wheel)"}
           disabled={loading || at === 0}
@@ -137,6 +146,7 @@ export function PlannerToolbar({
         />
         <Button
           variant="icon"
+          compact
           icon="zoom-in"
           label={
             at === ZOOM_STEPS.length - 1 ? "Already the closest view" : "Zoom in (Ctrl + wheel)"

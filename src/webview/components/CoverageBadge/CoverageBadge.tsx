@@ -1,6 +1,6 @@
 import type { CoverageLevel } from "../../../core/cards/coverage.ts";
-import { cx } from "../cx.ts";
-import s from "./CoverageBadge.module.css";
+import { Badge, type BadgeTone } from "../Badge/Badge.tsx";
+import { cn } from "../../lib/cn.ts";
 
 export type { CoverageLevel };
 
@@ -19,7 +19,13 @@ export interface CoverageBadgeProps {
 /** Rounded down: 94.8% is not "95%", which would be a level above the one it has. */
 export const percentText = (percent: number): string => `${Math.floor(percent)}%`;
 
-/** Lines covered by a CI run, "65%": in the colour of its level (no change since another run). */
+const TONE: Partial<Record<CoverageLevel, BadgeTone>> = {
+  low: "danger",
+  fair: "warning",
+  good: "success",
+};
+
+/** Lines covered by a CI run, "65%": a ghost badge in the colour of its level. */
 export function CoverageBadge({
   percent,
   level = percent === undefined ? "unknown" : "neutral",
@@ -28,11 +34,19 @@ export function CoverageBadge({
   strong = false,
 }: CoverageBadgeProps) {
   return (
-    <span className={s.coverage} title={tip} data-level={level}>
-      {labelled ? <span className={s.label}>Coverage</span> : null}
-      <span className={cx(s.percent, s[level], strong && s.strong)}>
-        {percent === undefined ? "–" : percentText(percent)}
-      </span>
-    </span>
+    <Badge
+      ghost
+      tone={TONE[level] ?? "neutral"}
+      title={tip}
+      data-level={level}
+      className={cn(
+        level === "neutral" && "text-inherit",
+        level === "excellent" && "font-semibold text-gold",
+        strong && "font-semibold",
+      )}
+    >
+      {labelled ? <span className="text-fg-muted">Coverage</span> : null}
+      <span>{percent === undefined ? "–" : percentText(percent)}</span>
+    </Badge>
   );
 }

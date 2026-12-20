@@ -7,10 +7,10 @@ export interface ZzBadgeProps {
   title?: string;
 }
 
-/** An in-progress item with no change for days (FR-012): a variant of Badge on the warning tint. */
+/** An in-progress item with no change for days (FR-012): a Badge on the warning tone, 16 px. */
 export function ZzBadge({ text, title }: ZzBadgeProps) {
   return (
-    <Badge tone="warning" {...(title ? { title } : {})}>
+    <Badge tone="warning" size="sm" {...(title ? { title } : {})}>
       {text}
     </Badge>
   );

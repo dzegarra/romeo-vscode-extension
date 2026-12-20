@@ -450,10 +450,10 @@ function Replay() {
   return (
     <div>
       <div style={{ display: "flex", gap: 8, padding: 8 }}>
-        <Button variant="mini" onClick={() => setExpanded((e) => !e)}>
+        <Button variant="secondary" compact onClick={() => setExpanded((e) => !e)}>
           {expanded ? "Collapse" : "Expand"}
         </Button>
-        <Button variant="mini" onClick={() => setAuto((a) => !a)}>
+        <Button variant="secondary" compact onClick={() => setAuto((a) => !a)}>
           {auto ? "Stop auto" : "Auto"}
         </Button>
       </div>

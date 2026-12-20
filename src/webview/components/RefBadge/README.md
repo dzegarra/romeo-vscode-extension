@@ -13,3 +13,7 @@ An item without `category` is neutral; with one it takes the category colour (Pr
 ## PR chip
 
 `kind="prChip"` tells a PR in a card fold by glyph, edge and colour: draft (`git-pr-draft`, dashed, muted), in review (`git-pr`, solid, `--link`), CI failed (`git-pr`, 1 px `--danger` edge, tinted), ready to merge (`git-pr`, solid `--success` edge), completed (`git-pr`, filled `--success`). The tooltip reads `PR <id> · <state>` (Draft, In review, CI failed, Ready to merge, Completed); the row shows the title. `menu` takes the same right-click attributes as `pr`.
+
+## Built on
+
+A thin wrapper over `Badge` (baby-ui slug `badge`, `components/ui/badge`), tone `color` with `--tone` from the state; a clickable one is the baby-ui `button` (`raw`) drawn with the same classes. Done and merged are `solid`, draft and proposed `dashed`, removed and abandoned struck. No CSS module.
