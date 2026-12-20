@@ -44,7 +44,7 @@ If an old component looks bad or is too tied to the old requirements, it takes t
 4. Write stories for every relevant state (loading, empty, error, disabled), using generic data.
 5. Run the `ui-check` agent. It renders the stories, screenshots them and compares them with the reference and this file. Fix what it reports before showing the result.
 
-The owner's review in Storybook is a quick fidelity check, not a second design review. Once built, the code is the source of truth, and the canvas is not updated to follow it.
+The owner's review in Storybook is a quick fidelity check, not a second design review. Once built, the code and its stories are the source of truth, and the feature's boards are deleted from the canvas.
 
 ## Approved reference components
 

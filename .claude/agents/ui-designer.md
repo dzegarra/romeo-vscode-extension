@@ -36,7 +36,7 @@ The final pages hold only the current design of the product: no proposals, alter
 - Remove the exploration board and any alternative the owner did not choose (file set to `null`, entries taken out of `canvas.json` `boards` and `order`).
 - In `specs/<spec>/tasks.md`, record the board's name, its page and the canvas link in the design task, and tick it. Report in one line.
 
-The approved board is the reference: implementers reproduce it and do not reinterpret it. Once the feature is built, its Storybook stories are the reference and the board is frozen: don't redraw boards to match what was built; touch a built board only when a new design round changes it.
+The approved board is the reference: implementers reproduce it and do not reinterpret it. Once the feature is built, its Storybook stories are the only reference and the implement chat deletes its boards. To change a built screen or component, draw it from its stories and code (render them with `scripts/shoot-stories.mjs`, or read the component), never from an old board; any board still on the canvas for it may be out of date.
 
 ## Report
 
