@@ -1076,9 +1076,6 @@
   color: var(--fg-muted);
   font: 700 var(--text-caption-size) / 1 var(--font-sans);
 }
-button.mk {
-  cursor: pointer;
-}
 .mk svg {
   width: var(--text-caption-size);
   height: var(--text-caption-size);
@@ -1091,8 +1088,8 @@ button.mk {
   box-shadow: inset 0 0 0 var(--ring-width) var(--warning);
   color: var(--warning-fg);
 }
-.mk:focus-visible,
-.mk[aria-expanded="true"] {
+:focus-visible > .mk,
+[aria-expanded="true"] > .mk {
   outline: var(--ring-width) solid var(--fg);
   outline-offset: 1px;
 }

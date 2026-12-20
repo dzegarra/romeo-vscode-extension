@@ -32,7 +32,7 @@ body {
   border-bottom: 1px solid var(--hairline);
 }
 .st-tabs {
-  width: 240px;
+  width: var(--measure);
 }
 .st-sp {
   flex: 1;
@@ -42,17 +42,17 @@ body {
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-2) var(--space-3);
-  min-height: 28px;
+  min-height: 28px; /* style-ok: row height */
 }
 .st-tools > * {
-  line-height: 20px;
+  line-height: var(--text-body-line);
 }
 .st-link button {
   font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }
 .st-link svg {
-  width: 14px;
-  height: 14px;
+  width: var(--space-3);
+  height: var(--space-3);
 }
 .st-toggle {
   display: inline-flex;
@@ -60,13 +60,6 @@ body {
   gap: var(--space-1\.5);
   color: var(--fg-muted);
   cursor: pointer;
-}
-.st-toggle:has(input:checked) {
-  color: var(--fg);
-}
-.st-toggle input {
-  margin: 0;
-  accent-color: var(--accent);
 }
 .st-legend {
   display: flex;
@@ -87,8 +80,8 @@ body {
 .st-key {
   display: inline-grid;
   place-items: center;
-  min-width: 28px;
-  height: 20px;
+  min-width: 28px; /* style-ok: key cell width */
+  height: var(--space-4);
 }
 .st-quiet {
   margin: 0 var(--space-3) var(--space-2);
@@ -118,7 +111,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 360px;
+  min-height: 360px; /* style-ok: empty state height */
 }
 
 /* The skeleton of the matrix while the first read runs. */
@@ -136,13 +129,13 @@ body {
   border-bottom: 1px solid var(--hairline);
 }
 .st-skel-head {
-  height: 48px;
+  height: 48px; /* style-ok: skeleton height */
   padding: 0 var(--space-2);
   border-bottom-color: var(--hairline-strong);
 }
 .st-skel-tree,
 .st-skel-cell {
-  height: 28px;
+  height: 28px; /* style-ok: skeleton height */
 }
 .st-skel-cell {
   justify-content: center;
@@ -153,7 +146,7 @@ body {
   background: var(--raised);
 }
 .st-bar {
-  height: 10px;
+  height: var(--space-2);
   border-radius: var(--radius-xs);
   width: 60%;
 }
@@ -198,14 +191,14 @@ body {
 }
 .st-pill {
   width: 70%;
-  height: 18px;
+  height: var(--space-4);
   border-radius: var(--radius-full);
 }
 
 .st-story-frame {
-  width: 600px;
+  width: 600px; /* style-ok: story frame */
   max-width: 100%;
-  min-height: 420px;
+  min-height: 420px; /* style-ok: story frame */
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
 }

@@ -46,9 +46,17 @@
 .foot:hover {
   background: var(--raised-hover);
 }
-.foot:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
+.foot > button {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 /* A folded lane: the cards running in a span */
 .pill {

@@ -1,29 +1,7 @@
 /* The count in a team sprint's header: a quiet pill; amber with the mark when a member has work here and no part */
 .count {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: 20px;
   margin-left: var(--space-2);
-  padding: 0 var(--space-1\.5);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fg-muted);
-  font: 400 var(--text-caption-size) / 18px var(--font-sans);
-  letter-spacing: 0;
-  text-transform: none;
-  cursor: default;
   pointer-events: auto;
-}
-
-.count:hover {
-  background: var(--raised-hover);
-}
-
-.count:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
 }
 
 .warn {
@@ -101,31 +79,4 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
-}
-
-.add,
-.pick {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: 20px;
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--sunken);
-  color: var(--link);
-  font: 400 var(--text-caption-size) / 18px var(--font-sans);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.add:hover,
-.pick:hover {
-  background: var(--raised-hover);
-}
-
-.add:focus-visible,
-.pick:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
 }

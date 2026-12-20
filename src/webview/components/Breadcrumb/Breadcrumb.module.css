@@ -42,7 +42,7 @@
 .near {
   flex: 0 10000 auto;
   /* Tile + id + a few characters of the title: it keeps an ellipsis cue. */
-  grid-template-columns: auto auto minmax(3ch, max-content);
+  grid-template-columns: auto auto minmax(3ch, max-content); /* style-ok: column sized in characters */
 }
 .title {
   overflow: hidden;

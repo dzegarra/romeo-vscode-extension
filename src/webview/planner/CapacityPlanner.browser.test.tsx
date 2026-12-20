@@ -172,7 +172,7 @@ describe("Capacity planner header rows", () => {
     );
     const name = (rail: HTMLElement) =>
       [...rail.querySelectorAll<HTMLElement>("span:not([aria-hidden])")].find(
-        (el) => el.textContent !== "",
+        (el) => el.textContent !== "" && !el.querySelector("span"),
       )!;
     expect(getComputedStyle(name(activity!)).textTransform).toBe("uppercase");
     expect(name(team!).textContent).toBe("Team sprints");

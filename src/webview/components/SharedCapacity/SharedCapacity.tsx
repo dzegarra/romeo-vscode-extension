@@ -215,9 +215,9 @@ function WriteMark({
     return (
       <b className={wrap} {...swallow}>
         <Hint text={text}>
-          <button type="button" className={cx(s.mk, s.mkConflict)} aria-label={text}>
-            !
-          </button>
+          <Button variant="raw" ariaLabel={text}>
+            <span className={cx(s.mk, s.mkConflict)}>!</span>
+          </Button>
         </Hint>
       </b>
     );
@@ -239,14 +239,9 @@ function WriteMark({
         }
       }}
     >
-      <button
-        type="button"
-        className={cx(s.mk, s.mkErr)}
-        aria-label="Not saved"
-        aria-expanded={open}
-      >
-        !
-      </button>
+      <Button variant="raw" ariaLabel="Not saved" folds={open ? "open" : "closed"}>
+        <span className={cx(s.mk, s.mkErr)}>!</span>
+      </Button>
       {open && (
         <span
           className={cx(s.pop, s.mkCard, side === "left" && s.mkCardL)}

@@ -8,6 +8,7 @@ import {
   TeamLinksMenu,
   ViewState,
 } from "../components";
+import { CheckboxField } from "../components/Field/ChoiceFields.tsx";
 import { Glyph } from "../components/icons.tsx";
 import { hidePast } from "../../core/structure/iterations.ts";
 import type { MarkKind, StructureModel, TeamColumn } from "../../core/structure/model.ts";
@@ -101,10 +102,12 @@ function Toggle({
   onChange: (on: boolean) => void;
 }) {
   return (
-    <label className="st-toggle">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      {label}
-    </label>
+    <CheckboxField
+      className="st-toggle"
+      label={<>{label}</>}
+      checked={checked}
+      onCheckedChange={onChange}
+    />
   );
 }
 

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "motion/react-sync";
 import type { ReactNode } from "react";
 import type { Section } from "../../../core/timeline/types.ts";
 import { FOLD, TRANSITION } from "../../motion.tsx";
+import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import s from "./TimelineSection.module.css";
@@ -25,23 +26,20 @@ export function TimelineSection({ section, onFold, children }: TimelineSectionPr
   return (
     <section aria-label={title}>
       <div className={cx(s.head, TONE[id])}>
-        <button
-          type="button"
-          className={s.toggle}
-          aria-expanded={!folded}
-          onClick={() => onFold?.(id)}
-        >
-          <motion.span
-            className={s.chev}
-            aria-hidden="true"
-            initial={false}
-            animate={{ rotate: folded ? 0 : 90 }}
-            transition={TRANSITION}
-          >
-            <Glyph name="chevron-right" size={14} />
-          </motion.span>
-          <span>{title}</span>
-        </button>
+        <Button variant="raw" folds={folded ? "closed" : "open"} onClick={() => onFold?.(id)}>
+          <span className={s.toggle}>
+            <motion.span
+              className={s.chev}
+              aria-hidden="true"
+              initial={false}
+              animate={{ rotate: folded ? 0 : 90 }}
+              transition={TRANSITION}
+            >
+              <Glyph name="chevron-right" size={14} />
+            </motion.span>
+            <span>{title}</span>
+          </span>
+        </Button>
         <span className={s.hint}>{summary}</span>
       </div>
       <AnimatePresence presenceAffectsLayout={false} initial={false}>

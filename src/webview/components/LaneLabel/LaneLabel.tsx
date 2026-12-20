@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import s from "./LaneLabel.module.css";
@@ -52,18 +53,20 @@ export function LaneLabel({
     <div className={s.label}>
       <div className={s.stick}>
         {onToggle ? (
-          <button
-            type="button"
-            className={cx(s.name, s.button)}
-            aria-expanded={!folded}
+          <Button
+            variant="raw"
+            inline
+            folds={folded ? "closed" : "open"}
             onClick={onToggle}
             title="Click to fold or unfold the lane"
           >
-            <span className={s.caret} aria-hidden="true">
-              {folded ? "▸" : "▾"}
+            <span className={s.name}>
+              <span className={s.caret} aria-hidden="true">
+                {folded ? "▸" : "▾"}
+              </span>
+              {title}
             </span>
-            {title}
-          </button>
+          </Button>
         ) : (
           <span className={s.name}>
             {lead}
@@ -106,9 +109,11 @@ export function LaneLabel({
           </span>
         ))}
         {action && (
-          <button type="button" className={s.action} onClick={action.onClick}>
-            {action.text}
-          </button>
+          <span className={s.action}>
+            <Button compact onClick={action.onClick}>
+              {action.text}
+            </Button>
+          </span>
         )}
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Fragment, memo, useEffect, useRef, type CSSProperties, type RefObject } from "react";
 import type { DrawnArrow, DrawnRelated, GoTo, Tag } from "../../../core/planner/arrows.ts";
@@ -177,8 +178,7 @@ function TagButton({
   onGoTo?: GoTo | undefined;
 }) {
   return (
-    <button
-      type="button"
+    <span
       className={cx(
         styles.tag,
         tag.align === "end" && styles.tagEnd,
@@ -195,13 +195,17 @@ function TagButton({
           ? `${String(tag.goto.x)} ${String(tag.goto.y)} ${String(tag.goto.w)} ${String(tag.goto.h)}`
           : undefined
       }
-      title={tag.tip}
-      onClick={() => {
-        if (tag.goto) onGoTo?.(tag.goto, tag.flash, tag.reveal);
-      }}
     >
-      {tag.text}
-    </button>
+      <Button
+        variant="raw"
+        title={tag.tip}
+        onClick={() => {
+          if (tag.goto) onGoTo?.(tag.goto, tag.flash, tag.reveal);
+        }}
+      >
+        {tag.text}
+      </Button>
+    </span>
   );
 }
 
@@ -227,6 +231,7 @@ function Unfolding({
   onUnfold,
   className,
   title,
+  children,
   ...rest
 }: {
   unfold: DrawnArrow["unfold"];
@@ -237,16 +242,23 @@ function Unfolding({
   "data-ids": string;
   children: React.ReactNode;
 }) {
-  if (!unfold || !onUnfold) return <span className={className} title={title} {...rest} />;
+  if (!unfold || !onUnfold)
+    return (
+      <span className={className} title={title} {...rest}>
+        {children}
+      </span>
+    );
   return (
-    <button
-      type="button"
-      className={cx(className, styles.unfolds)}
-      title={`${title}: click to unfold`}
-      data-nopan=""
-      onClick={() => onUnfold(unfold)}
-      {...rest}
-    />
+    <span className={cx(className, styles.unfolds)} {...rest}>
+      <Button
+        variant="raw"
+        title={`${title}: click to unfold`}
+        data-nopan=""
+        onClick={() => onUnfold(unfold)}
+      >
+        {children}
+      </Button>
+    </span>
   );
 }
 

@@ -68,7 +68,7 @@ describe("glossary page (053)", () => {
     });
     expect(host!.textContent).toContain("Process: Agile Custom (inherits Agile)");
     expect(host!.textContent).not.toContain("System.Title");
-    const toggle = host!.querySelector<HTMLButtonElement>(".gl-block .gl-toggle")!;
+    const toggle = host!.querySelector<HTMLButtonElement>(".gl-block button:has(.gl-toggle)")!;
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     await click(toggle);
     expect(h.posted).toContainEqual({ type: "loadType", name: "Bug" });
@@ -94,7 +94,7 @@ describe("glossary page (053)", () => {
       tags: { state: "loading" },
       teams: { state: "loading" },
     });
-    await click(host!.querySelector(".gl-block .gl-toggle")!);
+    await click(host!.querySelector(".gl-block button:has(.gl-toggle)")!);
     expect(host!.textContent).toContain("Fields could not be read.");
     expect(host!.textContent).toContain("Proposed");
   });
@@ -135,7 +135,7 @@ describe("glossary page (053)", () => {
       "Tasks",
       "Other work item types",
     ]);
-    await click(host!.querySelectorAll(".gl-block .gl-toggle")[1]!);
+    await click(host!.querySelectorAll(".gl-block button:has(.gl-toggle)")[1]!);
     expect(host!.textContent).toContain("backlog is a team setting");
   });
 
@@ -164,11 +164,13 @@ describe("glossary page (053)", () => {
     expect(host!.querySelectorAll(".gl-level")).toHaveLength(1);
     expect(host!.textContent).toContain("X.ReproSteps");
     expect(host!.textContent).not.toContain("Title");
-    expect(host!.querySelector(".gl-block .gl-toggle")!.getAttribute("aria-expanded")).toBe("true");
+    expect(
+      host!.querySelector(".gl-block button:has(.gl-toggle)")!.getAttribute("aria-expanded"),
+    ).toBe("true");
     await userEvent.clear(input);
     expect(host!.querySelectorAll(".gl-block")).toHaveLength(2);
-    expect(host!.querySelector(".gl-block .gl-toggle")!.getAttribute("aria-expanded")).toBe(
-      "false",
-    );
+    expect(
+      host!.querySelector(".gl-block button:has(.gl-toggle)")!.getAttribute("aria-expanded"),
+    ).toBe("false");
   });
 });

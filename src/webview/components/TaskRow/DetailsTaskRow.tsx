@@ -180,9 +180,11 @@ export function DetailsTaskRow({
       }}
     >
       <RefBadge kind="item" id={id} type={type} size="sm" />
-      <button type="button" className={s.title} onClick={onOpen}>
-        {title}
-      </button>
+      <span className={s.title}>
+        <Button variant="raw" inline onClick={onOpen}>
+          <span className={s.titleText}>{title}</span>
+        </Button>
+      </span>
       {branches && branches.length > 0 ? (
         <LinkIcon
           kind="branches"

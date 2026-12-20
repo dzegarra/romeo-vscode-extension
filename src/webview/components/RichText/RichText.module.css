@@ -14,7 +14,7 @@
 
 .body {
   --line: var(--text-body-line);
-  max-width: 72ch;
+  max-width: 72ch; /* style-ok: reading measure in characters */
   min-width: 0;
   color: var(--fg);
   font: 400 var(--text-body-size) / var(--line) var(--font-sans);

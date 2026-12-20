@@ -1,3 +1,4 @@
+import { Button } from "../components/Button/Button.tsx";
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ActionBar,
@@ -101,9 +102,11 @@ const ChildItem = memo(function ChildItem({ c }: { c: ChildRowModel }) {
         size="sm"
       />
       <span className="children-id">#{c.id}</span>
-      <button type="button" className="children-title" onClick={() => openItem(c.id)}>
-        {c.title}
-      </button>
+      <span className="children-title">
+        <Button variant="raw" inline onClick={() => openItem(c.id)}>
+          <span className="children-title-text">{c.title}</span>
+        </Button>
+      </span>
       {c.assignee ? <Avatar name={c.assignee} person={c.personKey} size="sm" /> : null}
       <span className="children-state">
         <StateMarker

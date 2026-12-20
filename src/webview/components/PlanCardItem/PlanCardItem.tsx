@@ -1,5 +1,6 @@
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { Avatar } from "../Avatar/Avatar.tsx";
+import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { PlanBadge } from "../PlanBadge/PlanBadge.tsx";
 import type { PlanCardCallbacks, PlanItemModel } from "../PlanCard/planCardTypes.ts";
@@ -46,11 +47,11 @@ export function PlanCardItem({
     model.pending === "move" && model.spinner ? (
       <span className={s.spinner} role="status" aria-label="Writing" />
     ) : onEstimate && !model.pending ? (
-      <button
-        type="button"
-        className={cx(effortClass, s.effortButton)}
+      <Button
+        variant="raw"
+        inline
         title={model.effortTip ?? "Edit the estimate"}
-        aria-label={`Estimate of #${String(id)}: ${model.effort}`}
+        ariaLabel={`Estimate of #${String(id)}: ${model.effort}`}
         aria-expanded={estimateEditor ? true : undefined}
         // A click here edits the estimate: it is neither a pick nor the start of a drag.
         onPointerDown={(event) => event.stopPropagation()}
@@ -59,8 +60,8 @@ export function PlanCardItem({
           onEstimate(id);
         }}
       >
-        {model.effort}
-      </button>
+        <span className={cx(effortClass, s.effortButton)}>{model.effort}</span>
+      </Button>
     ) : (
       <span className={effortClass} title={model.effortTip}>
         {model.effort}
@@ -149,16 +150,13 @@ export function PlanCardItem({
               data-popup=""
               onPointerDown={(event) => event.stopPropagation()}
             >
-              <button
-                type="button"
-                className={cx(s.noCapacity, s.outsideButton)}
-                aria-label={model.outside.text}
-                aria-haspopup="true"
-              >
-                <svg viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M8 1.5 15 14H1L8 1.5Zm-.8 4.5v4h1.6V6H7.2Zm0 5v1.6h1.6V11H7.2Z" />
-                </svg>
-              </button>
+              <Button variant="raw" inline ariaLabel={model.outside.text} haspopup="true">
+                <span className={cx(s.noCapacity, s.outsideButton)}>
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 1.5 15 14H1L8 1.5Zm-.8 4.5v4h1.6V6H7.2Zm0 5v1.6h1.6V11H7.2Z" />
+                  </svg>
+                </span>
+              </Button>
               {/* Padded at the top, so the pointer can cross from the mark into the popup */}
               <span className={s.outsideWrap}>
                 <span className={s.outsidePop} role="group" aria-label={model.outside.text}>
@@ -167,16 +165,16 @@ export function PlanCardItem({
                     <span className={s.outsideDone}>Added to this sprint</span>
                   ) : (
                     model.outside.onAdd && (
-                      <button
-                        type="button"
-                        className={s.outsideAdd}
+                      <Button
+                        variant="link"
+                        inline
                         onClick={(event) => {
                           event.stopPropagation();
                           model.outside?.onAdd?.();
                         }}
                       >
                         {model.outside.action}
-                      </button>
+                      </Button>
                     )
                   )}
                 </span>
@@ -208,21 +206,22 @@ export function PlanCardItem({
       )}
       {/* Centred ON the right border (half outside); an item card does not clip */}
       {linkHandle && !model.pending && (
-        <button
-          type="button"
-          className={cx(s.linkHandle, hideLinkHandle && s.linkHandleHidden)}
-          aria-label={`Draw a link from #${String(id)}`}
-          title="Drag onto another card to link them"
-          data-link-handle=""
-          data-nopan=""
-          tabIndex={hideLinkHandle ? -1 : undefined}
-          onPointerDown={(event) => {
-            if (event.button === 0) {
-              event.stopPropagation();
-              linkHandle.onStart(event, id);
-            }
-          }}
-        />
+        <span className={cx(s.linkHandle, hideLinkHandle && s.linkHandleHidden)}>
+          <Button
+            variant="raw"
+            ariaLabel={`Draw a link from #${String(id)}`}
+            title="Drag onto another card to link them"
+            data-link-handle=""
+            data-nopan=""
+            {...(hideLinkHandle ? { tabIndex: -1 } : {})}
+            onPointerDown={(event) => {
+              if (event.button === 0) {
+                event.stopPropagation();
+                linkHandle.onStart(event, id);
+              }
+            }}
+          />
+        </span>
       )}
     </div>
   );

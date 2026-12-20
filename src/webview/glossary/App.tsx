@@ -165,16 +165,18 @@ function TypeBlock({
   return (
     <div className="gl-block">
       <div className="gl-block-head">
-        <button type="button" className="gl-toggle" aria-expanded={open} onClick={toggle}>
-          {open ? "▾" : "▸"}{" "}
-          <span className="gl-name">
-            <TypeMarker
-              size="sm"
-              type={{ name: t.name, color: t.color ?? MUTED, icon: t.icon ?? "" }}
-            />
-            {t.name}
+        <Button variant="raw" inline folds={open ? "open" : "closed"} onClick={toggle}>
+          <span className="gl-toggle">
+            {open ? "▾" : "▸"}{" "}
+            <span className="gl-name">
+              <TypeMarker
+                size="sm"
+                type={{ name: t.name, color: t.color ?? MUTED, icon: t.icon ?? "" }}
+              />
+              {t.name}
+            </span>
           </span>
-        </button>
+        </Button>
         {t.disabled ? <Badge>Disabled</Badge> : t.hidden ? <Badge>Hidden</Badge> : null}
         <Button
           variant="icon"
@@ -390,18 +392,20 @@ function GlossaryPage({
         return (
           <section key={id} className="gl-section">
             <h2 className="gl-heading">
-              <button
-                type="button"
-                className="gl-toggle"
-                aria-expanded={open}
+              <Button
+                variant="raw"
+                inline
+                folds={open ? "open" : "closed"}
                 onClick={() =>
                   update((c) => ({
                     folded: open ? [...c.folded, id] : c.folded.filter((f) => f !== id),
                   }))
                 }
               >
-                {open ? "▾" : "▸"} {title}
-              </button>
+                <span className="gl-toggle">
+                  {open ? "▾" : "▸"} {title}
+                </span>
+              </Button>
             </h2>
             <Fold open={open}>{body(id)}</Fold>
           </section>

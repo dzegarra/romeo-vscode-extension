@@ -53,12 +53,12 @@ a:hover {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
-  font: 600 13px/18px var(--font-sans);
+  font: 600 var(--text-group-size) / var(--text-group-line) var(--font-sans);
   letter-spacing: -0.01em;
   color: var(--fg);
 }
 .children-count {
-  font: 400 12px/16px var(--font-sans);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
   color: var(--fg-muted);
 }
 .children-list {
@@ -83,41 +83,40 @@ a:hover {
   border-top: 0;
 }
 .children-id {
-  font: 500 11px/14px var(--font-mono);
+  font: 500 var(--text-id-size) / var(--text-id-line) var(--font-mono);
   color: var(--fg-muted);
 }
 .children-title {
   flex: 1;
   min-width: 0;
+  display: flex;
+  color: var(--fg);
+}
+.children-title button {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  min-width: 0;
+  color: inherit;
+  text-align: left;
+}
+.children-title-text {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--fg);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  border-radius: var(--radius-xs);
 }
 .children-title:hover {
   text-decoration: underline;
-}
-.children-title:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
 }
 .children-state {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1\.5);
-  height: 22px;
+  height: calc(var(--space-6) - var(--space-0\.5));
   padding: 0 var(--space-2) 0 var(--space-1\.5);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-full);
   color: var(--fg);
-  font: 500 11px/14px var(--font-sans);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
 }
 
@@ -133,7 +132,7 @@ a:hover {
 }
 .dpanel-title {
   margin: 0;
-  font: 600 13px/18px var(--font-sans);
+  font: 600 var(--text-group-size) / var(--text-group-line) var(--font-sans);
 }
 .dpanel-body {
   padding-top: var(--space-2);

@@ -15,11 +15,11 @@ import { PINNED_MIN_W, TEAM_COL_W } from "../../../core/planner/geometry.ts";
 import { clampLabelWidth } from "../../../core/timeline/labelWidth.ts";
 import { LabelResizer } from "../../LabelResizer.tsx";
 import { teamColour } from "../../../core/cards/teamInitials.ts";
+import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { EASE } from "../../motion.tsx";
 import { useTeamEntry } from "../../teamPalette.tsx";
 import { RenderCount } from "../../pageStore.ts";
-import { Glyph } from "../icons.tsx";
 import { LaneLabel, type LaneLabelProps } from "../LaneLabel/LaneLabel.tsx";
 import { BARE_METER_WIDTH, LoadMeter, type LoadMeterModel } from "../LoadMeter/LoadMeter.tsx";
 import type { PlanCardCallbacks, PlanItemModel } from "../PlanCard/planCardTypes.ts";
@@ -678,14 +678,16 @@ const LaneBody = memo(function LaneBody({
                       top: PAD + meterH + cards.length * (ITEM_H + GAP),
                     }}
                   >
-                    <button
-                      type="button"
-                      className={cx(s.more, over && s.over)}
+                    <Button
+                      variant="ghost"
+                      compact
                       title={labels.moreTip}
                       onClick={() => onToggleRow?.(lane.key)}
                     >
-                      {labels.more(hidden, over && cell.meter ? overText(cell.meter) : undefined)}
-                    </button>
+                      <span className={cx(over && s.over)}>
+                        {labels.more(hidden, over && cell.meter ? overText(cell.meter) : undefined)}
+                      </span>
+                    </Button>
                   </div>
                 )}
               </div>
@@ -761,22 +763,24 @@ const GroupRail = memo(function GroupRail({
           style={{ height: bandH - 1 }}
         >
           {typeof fold === "string" ? (
-            <button
-              type="button"
+            <Button
+              variant="raw"
+              inline
               data-fold=""
-              className={s.groupButton}
-              aria-expanded={!folded}
+              folds={folded ? "closed" : "open"}
               title="Click to fold or unfold the group"
             >
-              {text}
-            </button>
+              <span className={s.groupButton}>{text}</span>
+            </Button>
           ) : (
             text
           )}
           {group.action && (
-            <button type="button" className={s.setActivities} onClick={group.action.onClick}>
-              {group.action.text}
-            </button>
+            <span className={s.setActivities}>
+              <Button compact onClick={group.action.onClick}>
+                {group.action.text}
+              </Button>
+            </span>
           )}
         </div>
       </RenderCount>
@@ -1190,15 +1194,13 @@ export function PeopleBoard({
   const rows: readonly PeopleAxisRow[] = axisRows ?? [];
   const foldButton =
     foldMode && onFoldAll ? (
-      <button
-        type="button"
-        className={s.fold}
-        aria-label={foldLabel}
-        title={foldLabel}
+      <Button
+        variant="icon"
+        compact
+        label={foldLabel}
+        icon={foldMode === "unfold" ? "unfold-level" : "fold-level"}
         onClick={() => onFoldAll(foldMode)}
-      >
-        <Glyph name={foldMode === "unfold" ? "unfold-level" : "fold-level"} size={14} />
-      </button>
+      />
     ) : null;
   // A section (a team, By team) holds the groups after it, so its header stays on top while they scroll.
   const tree: { group: PeopleGroupModel; kids: PeopleGroupModel[] }[] = [];

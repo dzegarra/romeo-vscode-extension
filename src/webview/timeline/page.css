@@ -18,11 +18,11 @@ body {
 }
 
 .tl-screen {
-  --label-width: 300px;
+  --label-width: 300px; /* style-ok: the boards' pinned label column */
   /* The pinned first column, frosted (ported from the old Planner: 72% of the page colour, blur 5px, a faint right edge). */
-  --gutter: 20px;
+  --gutter: 20px; /* style-ok: the boards' lane-label padding */
   --frost-bg: color-mix(in srgb, var(--page) 72%, transparent);
-  --frost-filter: blur(5px);
+  --frost-filter: blur(var(--space-1));
   --frost-edge: color-mix(in srgb, var(--fg) 14%, transparent);
   position: relative;
   box-sizing: border-box;
@@ -44,9 +44,9 @@ body {
   /* The room kept at the edges of the page. */
   --pop-edge: var(--space-4);
   /* The legend sits under the info button: this far from the right edge when there is room... */
-  --legend-inset: 66px;
+  --legend-inset: 66px; /* style-ok: aligns the legend under the info button */
   /* ...and this much room is needed for that: the legend's 760 px plus an edge on each side. */
-  --legend-room: 792px;
+  --legend-room: calc(var(--sheet) + 2 * var(--pop-edge));
   position: absolute;
   top: calc(100% - var(--space-1));
   z-index: 40;
@@ -60,10 +60,10 @@ body {
 }
 .tl-pop-options {
   right: var(--pop-edge);
-  width: min(360px, calc(100% - 2 * var(--pop-edge)));
+  width: min(var(--overlay), calc(100% - 2 * var(--pop-edge)));
 }
 .tl-pop-legend {
-  width: min(760px, calc(100% - 2 * var(--pop-edge)));
+  width: min(var(--sheet), calc(100% - 2 * var(--pop-edge)));
   right: max(var(--pop-edge), min(var(--legend-inset), calc(100% - var(--legend-room))));
 }
 .tl-head > header {
@@ -133,7 +133,7 @@ body.tl-panning * {
   top: 100%;
   left: 0;
   right: 0;
-  height: 7px;
+  height: var(--space-2);
   background: var(--page);
 }
 /* The body: the grid sits behind the rows, after the label column. */
@@ -192,7 +192,7 @@ body.tl-panning * {
   display: grid;
   grid-template-columns: var(--label-width) calc(var(--days, 12) * var(--day-width));
   align-items: center;
-  height: 54px;
+  height: 54px; /* style-ok: the board row's height */
   box-sizing: border-box;
 }
 .sk-row > .sk-lane {
@@ -215,17 +215,17 @@ body.tl-panning * {
 }
 .sk-pill {
   display: block;
-  width: 44px;
-  height: 14px;
+  width: calc(var(--space-6) * 2);
+  height: var(--space-3);
   border-radius: var(--radius-full);
   background: var(--track);
 }
 .sk-pill.short {
-  width: 28px;
+  width: var(--space-6);
 }
 .sk-line {
   display: block;
-  height: 12px;
+  height: var(--space-3);
   border-radius: var(--radius-full);
   background: var(--track);
 }
@@ -235,8 +235,8 @@ body.tl-panning * {
 }
 .sk-bar {
   position: absolute;
-  top: 17px;
-  height: 20px;
+  top: 17px; /* style-ok: mirrors the board's bar geometry */
+  height: 20px; /* style-ok: mirrors the board's bar geometry */
   border-radius: var(--radius-xs);
   background: var(--track);
 }

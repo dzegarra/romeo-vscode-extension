@@ -84,7 +84,7 @@
 }
 .id {
   flex: none;
-  min-width: 46px;
+  min-width: calc(var(--space-6) * 2);
   color: var(--link);
 }
 .error {

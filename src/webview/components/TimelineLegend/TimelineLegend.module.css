@@ -218,7 +218,7 @@
 .day {
   display: inline-block;
   flex: none;
-  width: 30px;
+  width: 30px; /* style-ok: day swatch matches the stripe pattern below */
   height: var(--space-4);
   box-sizing: border-box;
   border: 1px solid var(--hairline-strong);

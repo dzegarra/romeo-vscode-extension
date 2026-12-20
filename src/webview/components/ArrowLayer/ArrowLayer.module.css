@@ -167,15 +167,17 @@
 .hit:hover {
   stroke: color-mix(in srgb, var(--link) 25%, transparent);
 }
-button.unfolds {
-  margin: 0;
+.unfolds {
   pointer-events: auto;
   cursor: pointer;
 }
-button.label.unfolds {
-  padding: 0;
-  border: 0;
-  background: none;
+.tag > button,
+.unfolds > button {
+  gap: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
 }
 .unfolds:hover {
   text-decoration: underline;

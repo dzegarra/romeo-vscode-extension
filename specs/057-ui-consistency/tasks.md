@@ -76,11 +76,11 @@ For each task: migrate raw controls to the catalogue, CSS values to tokens (FR-0
 
 Same per-task rules as Phase 4.
 
-- [ ] T022 [P] [US4] [UI:variant] Migrate Details (work item details). Reference: Catalogue page. Self-check: ui-check at 700 px. Files: src/webview/details/
-- [ ] T023 [P] [US4] [UI:variant] Migrate Timeline headers, toolbars, options panels and dialogs; toggles and segments become the catalogue's (US4-2). Board internals keep their entries (plan Decisions "Board-internal files"). Self-check: ui-check at 700 px. Files: src/webview/timeline/
-- [ ] T024 [P] [US4] [UI:variant] Migrate the Capacity planner toolbar, PlannerOptions, CapacitySettings, ActivityRules and Sync dialog; button rows match Move (US4-1). Fold buttons and menus in board files are migrated; geometry stays. Self-check: ui-check at 700 px. Files: src/webview/planner/
-- [ ] T025 [P] [US4] [UI:variant] Migrate Structure (`structure/App`) and Glossary. Self-check: ui-check at 700 px. Files: src/webview/structure/, src/webview/glossary/
-- [ ] T026 [US4] Check `design/style-baseline.json` lists only the board-internal files of plan Decisions (SC-002); fix leftovers.
+- [x] T022 [P] [US4] [UI:variant] Migrate Details (work item details). Reference: Catalogue page. Self-check: ui-check at 700 px. Files: src/webview/details/
+- [x] T023 [P] [US4] [UI:variant] Migrate Timeline headers, toolbars, options panels and dialogs; toggles and segments become the catalogue's (US4-2). Board internals keep their entries (plan Decisions "Board-internal files"). Self-check: ui-check at 700 px. Files: src/webview/timeline/
+- [x] T024 [P] [US4] [UI:variant] Migrate the Capacity planner toolbar, PlannerOptions, CapacitySettings, ActivityRules and Sync dialog; button rows match Move (US4-1). Fold buttons and menus in board files are migrated; geometry stays. Self-check: ui-check at 700 px. Files: src/webview/planner/
+- [x] T025 [P] [US4] [UI:variant] Migrate Structure (`structure/App`) and Glossary. Self-check: ui-check at 700 px. Files: src/webview/structure/, src/webview/glossary/
+- [x] T026 [US4] Check `design/style-baseline.json` lists only the board-internal files of plan Decisions (SC-002); fix leftovers.
 
 **Checkpoint**: Checks 3 and 5 pass.
 

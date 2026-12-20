@@ -1,7 +1,7 @@
 import { useState } from "react";
+import { Button } from "../Button/Button.tsx";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
-import { Glyph } from "../icons.tsx";
 import { HoverPopover } from "../Popover/Popover.tsx";
 import s from "./SprintPeople.module.css";
 
@@ -87,37 +87,37 @@ export function SprintPeople({ model, onAdd, open, adding: start }: SprintPeople
                 <span className={s.name}>{p.name}</span>
                 {adding === p.key ? (
                   <span className={s.choice}>
-                    <button
-                      type="button"
-                      className={s.pick}
+                    <Button
+                      variant="link"
+                      compact
                       onClick={() => {
                         onAdd?.(p.key, true);
                         setAdding(undefined);
                       }}
                     >
                       This sprint only
-                    </button>
-                    <button
-                      type="button"
-                      className={s.pick}
+                    </Button>
+                    <Button
+                      variant="link"
+                      compact
                       onClick={() => {
                         onAdd?.(p.key, false);
                         setAdding(undefined);
                       }}
                     >
                       From this sprint on
-                    </button>
+                    </Button>
                   </span>
                 ) : (
-                  <button
-                    type="button"
-                    className={s.add}
-                    aria-label={`Add ${p.name}`}
+                  <Button
+                    variant="link"
+                    compact
+                    icon="plus"
+                    ariaLabel={`Add ${p.name}`}
                     onClick={() => setAdding(p.key)}
                   >
-                    <Glyph name="plus" size={12} />
                     Add
-                  </button>
+                  </Button>
                 )}
               </li>
             ))}
@@ -127,28 +127,32 @@ export function SprintPeople({ model, onAdd, open, adding: start }: SprintPeople
     </div>
   );
   return (
-    <HoverPopover
-      label={label}
-      content={body}
-      openOnFocus
-      minWidth={0}
-      side="bottom"
-      align="start"
-      {...(open ? { open } : {})}
-    >
-      <button
-        type="button"
-        className={cx(s.count, outside > 0 && s.warn)}
-        aria-label={`${label}${outside > 0 ? `; ${String(outside)} with work here and no part` : ""}`}
+    <span className={s.count}>
+      <HoverPopover
+        label={label}
+        content={body}
+        openOnFocus
+        minWidth={0}
+        side="bottom"
+        align="start"
+        {...(open ? { open } : {})}
       >
-        <Glyph name="users" size={12} />
-        {n}
-        {outside > 0 && (
-          <span className={s.mark} aria-hidden>
-            ⚠
+        <Button
+          variant="ghost"
+          compact
+          icon="users"
+          ariaLabel={`${label}${outside > 0 ? `; ${String(outside)} with work here and no part` : ""}`}
+        >
+          <span className={cx(outside > 0 && s.warn)}>
+            {n}
+            {outside > 0 && (
+              <span className={s.mark} aria-hidden>
+                ⚠
+              </span>
+            )}
           </span>
-        )}
-      </button>
-    </HoverPopover>
+        </Button>
+      </HoverPopover>
+    </span>
   );
 }

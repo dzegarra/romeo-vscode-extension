@@ -37,7 +37,7 @@ describe("structure page (049 T009)", () => {
     // Sprint 19 is past and nobody's current sprint: hidden. Sprint 21 is past but current: stays.
     expect(host!.textContent).not.toContain("Sprint 19");
     expect(host!.textContent).toContain("Sprint 21");
-    await userEvent.click(host!.querySelector<HTMLInputElement>('input[type="checkbox"]')!);
+    await userEvent.click(host!.querySelector<HTMLElement>('[role="checkbox"]')!);
     expect(host!.textContent).toContain("Sprint 19");
   });
 

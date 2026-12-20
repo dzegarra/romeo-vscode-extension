@@ -429,7 +429,7 @@ describe("planner page (032 T020)", () => {
         await linkTo(card, other, false);
         expect(other.hasAttribute("data-link-target")).toBe(true);
         expect(host!.querySelector(".pl-scroll")?.hasAttribute("data-dragging")).toBe(true);
-        expect(handleOf(other)!.className).toMatch(/linkHandleHidden/);
+        expect(handleOf(other)!.parentElement!.className).toMatch(/linkHandleHidden/);
         await act(async () =>
           window.dispatchEvent(
             new PointerEvent("pointerup", {

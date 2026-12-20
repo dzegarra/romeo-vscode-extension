@@ -4,7 +4,7 @@ import type {
   ActivityRule,
   ActivityRuleSource,
 } from "../../core/planner/people/settings.ts";
-import { CapacitySettings } from "../components/index.ts";
+import { Button, CapacitySettings } from "../components/index.ts";
 import type { RuleValuesState } from "../components/CapacitySettings/ActivityRules.tsx";
 import type { CapacityData, PlannerHostMessage, PlannerMessage } from "../plannerProtocol.ts";
 import { useHostMessages, vsCodeApi } from "../vscode.ts";
@@ -121,9 +121,7 @@ export function CapacitySettingsDialog({
     return (
       <div className={popover ? "pl-pop-loading" : "pl-modal"} role="status">
         Loading the capacity settings…
-        <button type="button" onClick={onClose}>
-          Cancel
-        </button>
+        <Button onClick={onClose}>Cancel</Button>
       </div>
     );
   }

@@ -19,6 +19,12 @@
   padding: var(--space-3) 10px var(--space-3) var(--space-3);
 }
 
+.stick > button {
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+}
+
 .name {
   display: flex;
   align-items: center;
@@ -31,15 +37,6 @@
   font-family: var(--font-sans);
   font-size: var(--text-title-size);
   text-align: left;
-}
-
-.button {
-  cursor: pointer;
-}
-
-.button:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
 }
 
 .name b {
@@ -116,18 +113,5 @@
 
 .action {
   align-self: flex-start;
-  height: 22px;
   margin: var(--space-1) 0 0 var(--space-4);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--hairline-strong);
-  border-radius: 5px;
-  background: var(--raised);
-  color: var(--fg);
-  font-size: 11.5px;
-  cursor: pointer;
-}
-
-.action:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
 }

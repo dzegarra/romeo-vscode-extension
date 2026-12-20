@@ -4,26 +4,11 @@
     "css-length": 5,
     "css-radius": 2
   },
-  "src/webview/components/ArrowLayer/ArrowLayer.tsx": {
-    "raw-control": 2
-  },
   "src/webview/components/ArrowLayer/ArrowLayerStories.module.css": {
     "css-length": 1
   },
   "src/webview/components/BranchLane/BranchLane.module.css": {
     "css-length": 3
-  },
-  "src/webview/components/Breadcrumb/Breadcrumb.module.css": {
-    "css-length": 1
-  },
-  "src/webview/components/CapacitySettings/CapacitySettings.module.css": {
-    "css-length": 1
-  },
-  "src/webview/components/ChangeLogPanel/ChangeLogPanel.module.css": {
-    "css-length": 1
-  },
-  "src/webview/components/DetailsLayout/DetailsLayout.module.css": {
-    "css-length": 5
   },
   "src/webview/components/DragLayer/DragLayer.module.css": {
     "css-font": 1,
@@ -31,12 +16,9 @@
     "css-radius": 1
   },
   "src/webview/components/LaneLabel/LaneLabel.module.css": {
-    "css-font": 3,
-    "css-length": 11,
-    "css-radius": 3
-  },
-  "src/webview/components/LaneLabel/LaneLabel.tsx": {
-    "raw-control": 2
+    "css-font": 2,
+    "css-length": 6,
+    "css-radius": 2
   },
   "src/webview/components/MiniTrack/MiniTrack.module.css": {
     "css-length": 2
@@ -45,21 +27,11 @@
     "css-font": 2
   },
   "src/webview/components/PeopleBoard/PeopleBoard.module.css": {
-    "css-font": 6,
-    "css-length": 21
-  },
-  "src/webview/components/PeopleBoard/PeopleBoard.tsx": {
-    "raw-control": 4
+    "css-font": 4,
+    "css-length": 14
   },
   "src/webview/components/PeopleBoard/SprintPeople.module.css": {
-    "css-font": 2,
-    "css-length": 5
-  },
-  "src/webview/components/PeopleBoard/SprintPeople.tsx": {
-    "raw-control": 4
-  },
-  "src/webview/components/PeopleBoard/SprintPeopleStories.module.css": {
-    "css-length": 2
+    "css-length": 1
   },
   "src/webview/components/PersonSection/PersonSection.module.css": {
     "css-font": 2,
@@ -76,11 +48,8 @@
   },
   "src/webview/components/PlanCard/PlanCard.module.css": {
     "css-font": 8,
-    "css-length": 41,
+    "css-length": 38,
     "css-radius": 2
-  },
-  "src/webview/components/PlanCardItem/PlanCardItem.tsx": {
-    "raw-control": 4
   },
   "src/webview/components/PlannerAxis/PlannerAxis.module.css": {
     "css-font": 5,
@@ -89,34 +58,16 @@
   "src/webview/components/PlannerBoard/PlannerBoard.module.css": {
     "css-length": 3
   },
-  "src/webview/components/PlannerLegend/PlannerLegend.module.css": {
-    "css-length": 1
-  },
   "src/webview/components/ReleaseStrip/ReleaseStrip.module.css": {
     "css-length": 15
   },
-  "src/webview/components/RichText/RichText.module.css": {
-    "css-length": 1
-  },
-  "src/webview/components/SharedCapacity/SharedCapacity.tsx": {
-    "raw-control": 2
-  },
   "src/webview/components/StateBar/StateBar.module.css": {
     "css-font": 3,
-    "css-length": 6
-  },
-  "src/webview/components/StateBar/StateBar.tsx": {
-    "raw-control": 2
-  },
-  "src/webview/components/TaskRow/DetailsTaskRow.tsx": {
-    "raw-control": 1
+    "css-length": 4
   },
   "src/webview/components/TeamsBoard/TeamsBoard.module.css": {
     "css-font": 2,
-    "css-length": 4
-  },
-  "src/webview/components/TeamsBoard/TeamsBoard.tsx": {
-    "raw-control": 1
+    "css-length": 3
   },
   "src/webview/components/TimelineAxis/TimelineAxis.module.css": {
     "css-font": 6,
@@ -139,9 +90,6 @@
   "src/webview/components/TimelineCorner/TimelineCornerFrame.module.css": {
     "css-length": 2
   },
-  "src/webview/components/TimelineLegend/TimelineLegend.module.css": {
-    "css-length": 1
-  },
   "src/webview/components/TimelineRow/TimelineRow.module.css": {
     "css-color": 1,
     "css-font": 9,
@@ -153,7 +101,6 @@
     "css-length": 7
   },
   "src/webview/components/TimelineSection/TimelineSection.tsx": {
-    "raw-control": 1,
     "style-literal": 1
   },
   "src/webview/components/TrackBars/TrackBars.module.css": {
@@ -162,34 +109,5 @@
   },
   "src/webview/components/TrackBars/TrackCaption.module.css": {
     "css-font": 1
-  },
-  "src/webview/details/App.tsx": {
-    "raw-control": 1
-  },
-  "src/webview/details/page.css": {
-    "css-font": 5,
-    "css-length": 3
-  },
-  "src/webview/glossary/App.tsx": {
-    "raw-control": 2
-  },
-  "src/webview/glossary/page.css": {
-    "css-length": 6
-  },
-  "src/webview/planner/CapacitySettingsDialog.tsx": {
-    "raw-control": 1
-  },
-  "src/webview/planner/page.css": {
-    "css-length": 5
-  },
-  "src/webview/structure/App.tsx": {
-    "raw-control": 1
-  },
-  "src/webview/structure/page.css": {
-    "css-font": 1,
-    "css-length": 13
-  },
-  "src/webview/timeline/page.css": {
-    "css-length": 15
   }
 }

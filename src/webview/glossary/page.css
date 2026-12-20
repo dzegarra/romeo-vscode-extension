@@ -39,13 +39,13 @@ body {
   font-weight: 600;
 }
 .gl-search {
-  flex: 1 1 200px;
-  max-width: 360px;
+  flex: 1 1 var(--measure);
+  max-width: var(--overlay);
 }
 .gl-status {
   margin: 0;
   /* Reserved width: "Copied <name>" must not resize the search box. */
-  flex: 0 1 28ch;
+  flex: 0 1 28ch; /* style-ok: reserved width in characters */
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -64,14 +64,7 @@ body {
   line-height: var(--text-group-line);
 }
 .gl-toggle {
-  all: unset;
-  cursor: pointer;
   font-weight: 600;
-  padding: var(--space-1) 0;
-}
-.gl-toggle:focus-visible {
-  outline: var(--ring-width) solid var(--ring);
-  outline-offset: 2px;
 }
 .gl-note {
   margin: var(--space-2) 0;
@@ -132,9 +125,9 @@ body {
 
 /* Storybook only: the editor panel's frame (600 px, plan Decisions). */
 .gl-story-frame {
-  width: 700px;
+  width: 700px; /* style-ok: story frame */
   max-width: 100%;
-  min-height: 420px;
+  min-height: 420px; /* style-ok: story frame */
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
 }

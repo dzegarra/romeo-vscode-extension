@@ -162,7 +162,7 @@
   color: var(--warning-fg);
 }
 .label {
-  width: 110px;
+  width: var(--measure);
   flex: none;
   color: var(--fg-muted);
 }

@@ -4,7 +4,7 @@
   gap: var(--space-4) var(--space-6);
   box-sizing: border-box;
   width: min(var(--sheet), calc(100vw - 2 * var(--space-4)));
-  max-height: calc(100vh - 90px);
+  max-height: calc(100vh - var(--space-6) * 4);
   padding: var(--space-3) var(--space-4);
   overflow-y: auto;
   border: 1px solid var(--hairline-strong);

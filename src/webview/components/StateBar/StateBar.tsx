@@ -136,24 +136,31 @@ export function StateBar({
             return (
               <RadixTooltip.Root key={o.name} {...(hovered === o.name ? { open: true } : {})}>
                 <RadixTooltip.Trigger asChild>
-                  <button
-                    type="button"
+                  <Button
+                    variant="raw"
                     data-state={o.name}
-                    className={cx(
-                      s.seg,
-                      (isWriting || (o.current && !writing)) && s.cur,
-                      (hovered === o.name || asking === o.name) && s.hov,
-                      asking === o.name && s.pend,
-                      busy && !isWriting && !o.current && s.dim,
-                    )}
                     aria-current={o.current ? "true" : undefined}
                     aria-busy={isWriting || undefined}
                     disabled={busy && !isWriting}
                     onClick={o.current || isWriting ? undefined : () => click(o)}
                   >
-                    {isWriting ? <Spinner /> : <StateMarker state={toInfo(o)} ringOnly size="sm" />}
-                    {o.name}
-                  </button>
+                    <span
+                      className={cx(
+                        s.seg,
+                        (isWriting || (o.current && !writing)) && s.cur,
+                        (hovered === o.name || asking === o.name) && s.hov,
+                        asking === o.name && s.pend,
+                        busy && !isWriting && !o.current && s.dim,
+                      )}
+                    >
+                      {isWriting ? (
+                        <Spinner />
+                      ) : (
+                        <StateMarker state={toInfo(o)} ringOnly size="sm" />
+                      )}
+                      {o.name}
+                    </span>
+                  </Button>
                 </RadixTooltip.Trigger>
                 <RadixTooltip.Portal {...(themed ? { container: themed } : {})}>
                   <RadixTooltip.Content
@@ -217,14 +224,15 @@ export function StateBar({
               Azure DevOps refused the move
               {refusedTo === undefined ? "" : ` to ${refusedTo}`}: “{refused}”
             </span>
-            <button
-              type="button"
-              className={s.dismiss}
-              aria-label="Dismiss"
-              onClick={() => setDismissed(refused)}
-            >
-              <Glyph name="x" size={14} />
-            </button>
+            <span className={s.dismiss}>
+              <Button
+                variant="icon"
+                compact
+                icon="x"
+                label="Dismiss"
+                onClick={() => setDismissed(refused)}
+              />
+            </span>
           </div>
         ) : null}
       </div>

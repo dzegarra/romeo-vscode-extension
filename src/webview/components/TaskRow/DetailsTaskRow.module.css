@@ -36,19 +36,22 @@
   padding-bottom: var(--space-2);
 }
 .title {
+  display: flex;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
   color: inherit;
-  font: inherit;
+}
+.title button {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  min-width: 0;
+  color: inherit;
   text-align: left;
+}
+.titleText {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: pointer;
 }
 .title:hover {
   text-decoration: underline;
@@ -98,10 +101,6 @@
   font: 500 var(--text-caption-size)/var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
   cursor: pointer;
-}
-.title:focus-visible {
-  outline: var(--space-0\.5) solid var(--ring);
-  outline-offset: 1px;
 }
 .busy {
   cursor: default;

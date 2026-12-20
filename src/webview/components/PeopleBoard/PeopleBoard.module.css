@@ -60,42 +60,8 @@
   text-transform: uppercase;
 }
 
-.fold {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fg-muted);
-  cursor: pointer;
-}
-
 .setActivities {
-  height: 20px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--warning);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--warning-fg);
-  font: 400 var(--text-caption-size) / 18px var(--font-sans);
-  cursor: pointer;
   pointer-events: auto;
-}
-
-.fold:hover,
-.setActivities:hover {
-  background: var(--raised-hover);
-}
-
-.fold:focus-visible,
-.setActivities:focus-visible,
-.more:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
 }
 
 .body {
@@ -164,21 +130,17 @@
 }
 
 /* The label is the button (051): the caret, the name and the count; the focus ring is inside the row */
+.group > button {
+  min-width: 0;
+  justify-content: flex-start;
+}
+
 .groupButton {
   display: flex;
+  min-width: 0;
   align-items: center;
   align-self: stretch;
   gap: var(--space-2);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-}
-
-.groupButton:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
 }
 
 /* A resizable column (By person): the row's label is as wide as the column; the name is cropped, the caret stays */
@@ -281,21 +243,6 @@
 .item:has([data-popup]:hover),
 .item:has([data-popup]:focus-within) {
   z-index: 7;
-}
-
-.more {
-  height: 18px;
-  padding: 0 var(--space-1\.5);
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--fg-muted);
-  font: 400 var(--text-caption-size) / 18px var(--font-sans);
-  cursor: pointer;
-}
-
-.more:hover {
-  background: var(--raised-hover);
 }
 
 .over {

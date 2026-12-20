@@ -4,6 +4,7 @@ import type { Day } from "../../../core/planner/dates.ts";
 import { inWindow, isEagle, type RenderWindow } from "../../../core/planner/geometry.ts";
 import type { NoSprintBox, TeamsLayout } from "../../../core/planner/layout.ts";
 import { cx } from "../cx.ts";
+import { Button } from "../Button/Button.tsx";
 import { DragLayer, dropAxis, dropLanes, type DropView } from "../DragLayer/DragLayer.tsx";
 import { LaneLabel, type LaneLabelProps } from "../LaneLabel/LaneLabel.tsx";
 import { PlanCard } from "../PlanCard/PlanCard.tsx";
@@ -352,17 +353,20 @@ export function TeamsBoard({
         .filter((box) => here(box.y, box.h, axis.releaseStart, axis.releaseStart + 28))
         .flatMap((box) =>
           box.links.map((link) => (
-            <button
+            <span
               key={link.key}
-              type="button"
               className={s.foot}
               style={{ ...place(box), width: box.w, height: box.h }}
               data-flip={link.key}
-              aria-expanded={link.unfolded}
-              onClick={() => onToggleDone?.(link.key)}
             >
-              {labels.done(link.count, link.unfolded)}
-            </button>
+              <Button
+                variant="raw"
+                folds={link.unfolded ? "open" : "closed"}
+                onClick={() => onToggleDone?.(link.key)}
+              >
+                {labels.done(link.count, link.unfolded)}
+              </Button>
+            </span>
           )),
         )}
       {layout.pills
