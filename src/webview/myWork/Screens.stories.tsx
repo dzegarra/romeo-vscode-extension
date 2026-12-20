@@ -482,7 +482,7 @@ export const WorkFiltersOpen: Story = {
 /** The line of a filter group in the open panel. */
 const filterLine = (root: HTMLElement, name: string) =>
   [...root.querySelectorAll<HTMLButtonElement>("button[aria-expanded][aria-controls]")].find(
-    (b) => b.children[1]?.textContent === name,
+    (b) => b.querySelector("[data-line]")?.children[1]?.textContent === name,
   );
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Another group open: PR (a press on its line closes Type's and shows its chips). */

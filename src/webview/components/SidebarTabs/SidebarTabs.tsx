@@ -1,8 +1,4 @@
-import { motion } from "motion/react-sync";
-import { useId, useRef, type KeyboardEvent } from "react";
-import { SPRING } from "../../motion.tsx";
-import { cx } from "../cx.ts";
-import s from "./SidebarTabs.module.css";
+import { Tabs, type TabItem } from "../Tabs/Tabs.tsx";
 
 export interface SidebarTab {
   id: string;
@@ -27,84 +23,20 @@ export const tabElementId = (prefix: string, id: string) => `${prefix}-tab-${id}
 export const panelElementId = (prefix: string, id: string) => `${prefix}-panel-${id}`;
 
 /**
- * WAI-ARIA tabs (research R6): one tab stop (roving tabindex), ←/→ wrap, Home/End, and automatic
- * activation: moving the focus selects the tab.
+ * The sidebar's tabs (Now, Work, PRs) on the catalogue's `Tabs` (baby-ui `tabs`, underline): one tab
+ * stop, arrows wrap, Home/End, moving the focus selects, and the underline slides on the kit's 200 ms
+ * measured slide.
  */
 export function SidebarTabs({ tabs, selected, onSelect, idPrefix = "sidebar" }: SidebarTabsProps) {
-  const layoutId = `${useId()}-tab-indicator`;
-  const list = useRef<HTMLDivElement>(null);
-  const current = tabs.some((t) => t.id === selected) ? selected : tabs[0]?.id;
-
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const index = tabs.findIndex((t) => t.id === current);
-    let next: number;
-    switch (e.key) {
-      case "ArrowRight":
-        next = (index + 1) % tabs.length;
-        break;
-      case "ArrowLeft":
-        next = (index - 1 + tabs.length) % tabs.length;
-        break;
-      case "Home":
-        next = 0;
-        break;
-      case "End":
-        next = tabs.length - 1;
-        break;
-      default:
-        return;
-    }
-    e.preventDefault();
-    const tab = tabs[next];
-    if (!tab) return;
-    onSelect?.(tab.id);
-    list.current
-      ?.querySelector<HTMLElement>(`#${CSS.escape(tabElementId(idPrefix, tab.id))}`)
-      ?.focus();
-  };
-
-  return (
-    <div
-      ref={list}
-      className={s.root}
-      role="tablist"
-      aria-orientation="horizontal"
-      onKeyDown={onKeyDown}
-    >
-      {tabs.map((t) => {
-        const on = t.id === current;
-        const count =
-          t.count === 0 || t.count === undefined || t.count === "" ? undefined : t.count;
-        return (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            id={tabElementId(idPrefix, t.id)}
-            aria-controls={panelElementId(idPrefix, t.id)}
-            aria-selected={on}
-            aria-label={t.accessibleLabel}
-            tabIndex={on ? 0 : -1}
-            className={cx(s.tab, on && s.selected)}
-            onClick={() => onSelect?.(t.id)}
-          >
-            <span className={s.label}>{t.label}</span>
-            {count === undefined ? null : (
-              <span className={cx(s.count, t.highlight && s.highlight)} aria-hidden="true">
-                {count}
-              </span>
-            )}
-            {on ? (
-              <motion.span
-                layoutId={layoutId}
-                className={s.indicator}
-                data-tab-indicator=""
-                transition={SPRING}
-              />
-            ) : null}
-          </button>
-        );
-      })}
-    </div>
-  );
+  const current = tabs.some((t) => t.id === selected) ? selected : (tabs[0]?.id ?? "");
+  const items: TabItem[] = tabs.map((t) => ({
+    value: t.id,
+    label: t.label,
+    count: t.count,
+    highlight: t.highlight,
+    ariaLabel: t.accessibleLabel,
+    id: tabElementId(idPrefix, t.id),
+    controls: panelElementId(idPrefix, t.id),
+  }));
+  return <Tabs tabs={items} value={current} onValueChange={onSelect} />;
 }

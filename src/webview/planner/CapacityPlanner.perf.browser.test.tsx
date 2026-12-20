@@ -373,7 +373,7 @@ async function runView(view: View): Promise<void> {
 
   // Switch to the next view.
   const next = VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length]!;
-  const radio = [...host!.querySelectorAll<HTMLElement>("[role='radio']")].find(
+  const radio = [...host!.querySelectorAll<HTMLElement>("[data-slot='toggle-group-item']")].find(
     (r) => r.textContent === VIEW_TEXT[next],
   );
   if (radio) results.set(keyOf(view, "switch"), await measure(() => click(radio)));
@@ -686,9 +686,9 @@ describe("Capacity planner performance (056)", () => {
     const folded = Object.keys(capacityUi.getState().folds);
     expect(folded).toHaveLength(1);
     const to = async (view: View): Promise<void> => {
-      const radio = [...host!.querySelectorAll<HTMLElement>("[role='radio']")].find(
-        (r) => r.textContent === VIEW_TEXT[view],
-      );
+      const radio = [
+        ...host!.querySelectorAll<HTMLElement>("[data-slot='toggle-group-item']"),
+      ].find((r) => r.textContent === VIEW_TEXT[view]);
       await act(async () => click(radio));
       await frames(5);
     };

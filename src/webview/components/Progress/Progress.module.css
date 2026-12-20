@@ -1,6 +1,6 @@
 .root {
   position: relative;
-  height: 4px;
+  height: var(--tasks-bar-height);
   border-radius: var(--radius-full);
   background: var(--track);
   overflow: hidden;

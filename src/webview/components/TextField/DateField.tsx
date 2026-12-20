@@ -20,8 +20,6 @@ export interface DateFieldProps {
   className?: string;
 }
 
-const GROUP = "[&_[data-slot=date-picker-group]]";
-
 /** A segmented date with a calendar popover over baby-ui `date-picker`: label, hint, error, disabled. */
 export function DateField({
   label,
@@ -46,7 +44,12 @@ export function DateField({
         invalid={Boolean(error)}
         aria-label={label}
         aria-describedby={ids["aria-describedby"]}
-        className={cn(`${GROUP}:text-md`, compact && `${GROUP}:h-6 ${GROUP}:rounded-sm`, className)}
+        className={cn(
+          "[&_[data-slot=date-picker-group]]:gap-2 [&_[data-slot=date-picker-group]]:text-md",
+          compact &&
+            "[&_[data-slot=date-picker-group]]:h-6 [&_[data-slot=date-picker-group]]:rounded-sm",
+          className,
+        )}
       />
     </Field>
   );

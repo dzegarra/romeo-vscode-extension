@@ -1,4 +1,6 @@
 // Setup for the "browser" test project (vite.config.mts).
+// Tailwind classes (components over baby-ui) need their CSS in the page, as in the webview build.
+import "../tailwind.css";
 import * as React from "react";
 
 // The tests wrap their own steps in act(), while real browser events (hover, timers) update React

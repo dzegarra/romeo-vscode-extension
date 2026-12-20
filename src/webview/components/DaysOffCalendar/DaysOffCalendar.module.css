@@ -13,8 +13,8 @@
   gap: var(--space-2);
   box-sizing: border-box;
   /* Two months wide: the hint wraps; never wider than the room Radix leaves */
-  width: min(400px, var(--radix-popover-content-available-width, 400px));
-  padding: 10px var(--space-3);
+  width: min(var(--dialog), var(--radix-popover-content-available-width, var(--dialog)));
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-md);
   background: var(--raised-hover);
@@ -46,29 +46,29 @@
 }
 .month {
   display: grid;
-  grid-template-columns: repeat(7, 22px);
-  gap: 2px;
+  grid-template-columns: repeat(7, var(--space-6));
+  gap: var(--space-0\.5);
 }
 .mt {
   grid-column: 1 / -1;
-  padding-bottom: 2px;
+  padding-bottom: var(--space-0\.5);
   color: var(--fg);
-  font: 600 var(--text-caption-size) / 16px var(--font-display);
+  font: 600 var(--text-caption-size) / var(--text-caption-line) var(--font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .wd {
   color: var(--fg-muted);
-  font: 500 var(--text-caption-size) / 14px var(--font-sans);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   text-align: center;
 }
 .d {
   position: relative;
-  height: 20px;
-  border-radius: 3px;
+  height: var(--space-4);
+  border-radius: var(--radius-2xs);
   color: var(--fg);
   cursor: pointer;
-  font: 400 var(--text-caption-size) / 20px var(--font-mono);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-mono);
   text-align: center;
 }
 .d:hover {
@@ -112,7 +112,7 @@
 }
 .rm {
   outline: 1px dashed var(--fg-subtle);
-  outline-offset: -1px;
+  outline-offset: calc(var(--ring-width) * -1);
 }
 /* Toggled to a day off: the same fill in accent */
 .pendOff {
@@ -129,7 +129,7 @@
 /* Toggled back to a working day: no fill, a dashed accent outline, the number struck through */
 .pendOn {
   outline: 1px dashed var(--accent);
-  outline-offset: -1px;
+  outline-offset: calc(var(--ring-width) * -1);
   color: var(--fg-muted);
   text-decoration: line-through;
 }
@@ -140,10 +140,10 @@
 .wn::after {
   content: "";
   position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 4px;
-  height: 4px;
+  top: var(--space-0\.5);
+  right: var(--space-0\.5);
+  width: var(--space-1);
+  height: var(--space-1);
   border-radius: 50%;
   background: var(--warning);
 }

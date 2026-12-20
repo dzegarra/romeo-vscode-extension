@@ -5,13 +5,13 @@
   gap: var(--space-3);
   box-sizing: border-box;
   min-height: 0;
-  padding: var(--space-2) 20px;
+  padding: var(--space-2) var(--space-4);
   overflow: hidden;
 }
 .lane {
   display: flex;
   flex: none;
-  height: 120px;
+  height: calc(var(--space-6) * 5);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
   background: color-mix(in oklab, var(--bg), var(--fg) 3%);
@@ -23,7 +23,7 @@
   gap: var(--space-2);
   box-sizing: border-box;
   width: var(--label-width);
-  padding: 14px;
+  padding: var(--space-3);
 }
 .bars {
   position: relative;
@@ -44,8 +44,8 @@
 .bar {
   position: absolute;
   top: 50%;
-  height: 26px;
-  margin-top: -13px;
+  height: var(--space-6);
+  margin-top: calc(var(--space-3) * -1);
   border-radius: var(--radius-sm);
 }
 @media (prefers-reduced-motion: no-preference) {

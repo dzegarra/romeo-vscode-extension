@@ -3,7 +3,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import "../../tokens.css";
-import "../../tailwind.css";
 import { FilterPanel, type FilterGroup, type OpenGroupChoice } from "./FilterPanel.tsx";
 
 // FilterPanel in a real browser (019 T011, T029, FR-002, FR-013): one line per group, one open at a
@@ -104,7 +103,9 @@ async function draw(
 const panel = () => host!.querySelector<HTMLElement>('[role="group"][aria-label="Filters"]')!;
 const inner = () => panel().firstElementChild as HTMLElement;
 const lines = () => [...panel().querySelectorAll<HTMLButtonElement>("button[aria-expanded]")];
-const nameOf = (b: HTMLElement) => b.children[1]!.textContent;
+/** The name, the chevron and the summary of a line: the children of its inner row. */
+const parts = (b: HTMLElement) => b.querySelector("[data-line]")!.children;
+const nameOf = (b: HTMLElement) => parts(b)[1]!.textContent;
 const line = (name: string) => lines().find((b) => nameOf(b) === name)!;
 const chipGroups = () => [...panel().querySelectorAll<HTMLElement>('[role="group"][aria-label]')];
 const openNames = () =>
@@ -126,11 +127,11 @@ describe("FilterPanel layout (019 T029)", () => {
       const r = b.getBoundingClientRect();
       expect(r.height).toBe(24);
       expect(r.width).toBeCloseTo(list.clientWidth - 24, 0);
-      expect(getComputedStyle(b.children[1]!).textTransform).toBe("none");
+      expect(getComputedStyle(parts(b)[1]!).textTransform).toBe("none");
       expect(nameOf(b)).toMatch(/^[A-Z][a-z]*$|^PR$/);
     }
     expect(
-      new Set(lines().map((b) => Math.round(b.children[1]!.getBoundingClientRect().left))).size,
+      new Set(lines().map((b) => Math.round(parts(b)[1]!.getBoundingClientRect().left))).size,
     ).toBe(1);
   });
 
@@ -138,9 +139,9 @@ describe("FilterPanel layout (019 T029)", () => {
     await draw(GROUPS);
     const b = line("Type");
     const r = b.getBoundingClientRect();
-    expect(b.children[2]!.getBoundingClientRect().right).toBeCloseTo(r.right, 0);
-    expect(b.children[1]!.getBoundingClientRect().right).toBeLessThanOrEqual(
-      b.children[2]!.getBoundingClientRect().left,
+    expect(parts(b)[2]!.getBoundingClientRect().right).toBeCloseTo(r.right, 0);
+    expect(parts(b)[1]!.getBoundingClientRect().right).toBeLessThanOrEqual(
+      parts(b)[2]!.getBoundingClientRect().left,
     );
   });
 
@@ -259,7 +260,7 @@ describe("FilterPanel groups (019 T029)", () => {
       ],
       { hiddenInUse: 1 },
     );
-    const summary = (n: string) => line(n).children[2] as HTMLElement;
+    const summary = (n: string) => parts(line(n))[2] as HTMLElement;
     expect(summary("Type").textContent).toBe("2 shown");
     expect(getComputedStyle(summary("Type")).fontWeight).toBe("500");
     expect(summary("State").textContent).toBe("1 of 3 hidden");
@@ -268,7 +269,7 @@ describe("FilterPanel groups (019 T029)", () => {
 
   it("the chevron is turned when the group is closed", async () => {
     await draw(GROUPS);
-    const turn = (n: string) => getComputedStyle(line(n).children[0]!).transform;
+    const turn = (n: string) => getComputedStyle(parts(line(n))[0]!).transform;
     expect(turn("Type")).toBe("none");
     expect(turn("State")).not.toBe("none");
   });

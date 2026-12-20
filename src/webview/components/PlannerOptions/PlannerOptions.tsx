@@ -1,7 +1,7 @@
-import { useId, type ReactNode } from "react";
 import type { Levels, PlannerOption } from "../../plannerProtocol.ts";
-import { cx } from "../cx.ts";
-import { Glyph } from "../icons.tsx";
+import { Button } from "../Button/Button.tsx";
+import { SwitchField } from "../Field/ChoiceFields.tsx";
+import { Select } from "../Select/Select.tsx";
 import s from "./PlannerOptions.module.css";
 
 /** The choices of the panel (kept between openings, PLANNER-185). */
@@ -55,67 +55,28 @@ const SWITCHES: {
   },
 ];
 
-function Switch({
-  title,
-  text,
-  on,
-  onToggle,
-}: {
-  title: string;
-  text: string;
-  on: boolean;
-  onToggle: () => void;
-}) {
-  const id = useId();
-  return (
-    <div className={s.opt}>
-      <label className={s.text} htmlFor={id}>
-        <span className={s.title}>{title}</span>
-        <span className={s.desc}>{text}</span>
-      </label>
-      <button
-        id={id}
-        type="button"
-        role="switch"
-        aria-label={title}
-        aria-checked={on}
-        className={cx(s.switch, on && s.on)}
-        onClick={onToggle}
-      >
-        <span className={s.thumb} />
-      </button>
-    </div>
-  );
-}
-
 function Pick({
   label,
   value,
   disabled,
-  children,
+  options,
   onChange,
 }: {
   label: string;
   value: string;
   disabled?: boolean;
-  children: ReactNode;
+  options: readonly { value: string; label: string }[];
   onChange: (value: string) => void;
 }) {
   return (
-    <label className={s.pick}>
-      <span className={s.pickLabel}>{label}</span>
-      <span className={s.wrap}>
-        <select
-          className={s.select}
-          value={value}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
-        >
-          {children}
-        </select>
-        <Glyph name="chevron-down" size={12} className={s.chevron} />
-      </span>
-    </label>
+    <Select
+      label={label}
+      options={options}
+      value={value}
+      disabled={disabled}
+      compact
+      onValueChange={onChange}
+    />
   );
 }
 
@@ -150,6 +111,7 @@ export function PlannerOptions({
           label="Cards"
           value={value.levels.cardId}
           disabled={!choosable}
+          options={portfolio.map((l) => ({ value: l.id, label: l.name }))}
           onChange={(cardId) => {
             const at = portfolio.findIndex((l) => l.id === cardId);
             // Keep the group level when it is still above the new card level; else the one just above.
@@ -159,26 +121,17 @@ export function PlannerOptions({
               group >= 0 && group < at ? value.levels.groupId : (portfolio[at - 1]?.id ?? null),
             );
           }}
-        >
-          {portfolio.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.name}
-            </option>
-          ))}
-        </Pick>
+        />
         <Pick
           label="Grouped in"
           value={value.levels.groupId ?? ""}
           disabled={above.length === 0}
+          options={[
+            { value: "", label: "None" },
+            ...above.map((l) => ({ value: l.id, label: l.name })),
+          ]}
           onChange={(groupId) => setLevels(value.levels.cardId, groupId === "" ? null : groupId)}
-        >
-          <option value="">None</option>
-          {above.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.name}
-            </option>
-          ))}
-        </Pick>
+        />
         <span className={s.desc}>
           {choosable
             ? `${levels.requirement.name} sit inside the cards. Levels above the group are not drawn.`
@@ -186,12 +139,12 @@ export function PlannerOptions({
         </span>
       </div>
       {SWITCHES.map((o) => (
-        <Switch
+        <SwitchField
           key={o.name}
-          title={o.name === "colourByEpic" ? `${o.title} ${groupName}` : o.title}
-          text={o.text}
-          on={value[o.name]}
-          onToggle={() => onChange?.({ name: o.name, value: !value[o.name] })}
+          label={o.name === "colourByEpic" ? `${o.title} ${groupName}` : o.title}
+          hint={o.text}
+          checked={value[o.name]}
+          onCheckedChange={(on) => onChange?.({ name: o.name, value: on })}
         />
       ))}
       {onCapacitySettings && (
@@ -202,9 +155,9 @@ export function PlannerOptions({
               How this project counts capacity in the Capacity planner.
             </span>
           </span>
-          <button type="button" className={s.action} onClick={onCapacitySettings}>
+          <Button variant="secondary" compact onClick={onCapacitySettings}>
             Settings…
-          </button>
+          </Button>
         </div>
       )}
       {dateFieldProblems && dateFieldProblems.length > 0 && (

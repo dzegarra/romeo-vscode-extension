@@ -1,10 +1,33 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type MouseEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { Button as KitButton } from "../ui/button/button.tsx";
 import type { ButtonSize, ButtonVariant } from "../ui/button/variants.ts";
 import { cn } from "../../lib/cn.ts";
 import { Glyph, type GlyphName } from "../icons.tsx";
 
-export interface ButtonProps {
+/** DOM attributes passed through (Radix `asChild` triggers, `onPointerDown`, `data-*`…); never style. */
+type PassThrough = Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  | "className"
+  | "style"
+  | "type"
+  | "color"
+  | "onClick"
+  | "title"
+  | "disabled"
+  | "tabIndex"
+  | "children"
+>;
+
+export interface ButtonProps extends PassThrough {
+  ref?: Ref<HTMLButtonElement>;
   /** `raw` is a bare control (a disclosure, a name) with the focus ring only. */
   variant?: "primary" | "secondary" | "ghost" | "link" | "icon" | "raw";
   block?: boolean;
@@ -34,8 +57,16 @@ export interface ButtonProps {
   /** The accessible name and tooltip while `busy`, e.g. "Refreshing…". */
   busyLabel?: string;
   tabIndex?: number;
+  /** A tooltip for a text button with no `label` (the accessible name stays its text). */
+  title?: string;
+  /** The kind of popup it opens (`aria-haspopup`), with `expanded`. */
+  haspopup?: "menu" | "listbox" | "dialog" | "true";
+  /** The `aria-label` when it differs from the visible text. */
+  ariaLabel?: string;
+  /** Test hook. */
+  testId?: string;
   children?: ReactNode;
-  onClick?: () => void;
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
 }
 
 const KIT_VARIANT: Record<NonNullable<ButtonProps["variant"]>, ButtonVariant> = {
@@ -69,8 +100,13 @@ export function Button({
   busy,
   busyLabel,
   tabIndex,
+  title,
+  haspopup,
+  ariaLabel,
+  testId,
   children,
   onClick,
+  ...rest
 }: ButtonProps) {
   // The glyph keeps turning after `busy` ends, until the turn it is in is done.
   const [turning, setTurning] = useState(false);
@@ -123,11 +159,15 @@ export function Button({
       loading={busy && !isIcon}
       // The kit always renders the busy face: an empty label keeps it out of the button's text.
       loadingLabel={busy && !isIcon ? (busyLabel ?? (label ? `${label}…` : "Loading…")) : ""}
-      aria-label={isIcon || label ? name : undefined}
-      title={isIcon || label ? name : undefined}
+      aria-label={isIcon || label ? name : ariaLabel}
+      title={isIcon || label ? name : title}
+      aria-haspopup={haspopup}
+      data-testid={testId}
       aria-pressed={pressed}
       aria-expanded={expanded ?? (folds === undefined ? undefined : folds === "open")}
       aria-controls={controls}
+      // After the named attributes: a menu trigger's aria-expanded and aria-haspopup come in here.
+      {...rest}
       disabled={disabled}
       tabIndex={tabIndex}
       onClick={busy ? undefined : onClick}

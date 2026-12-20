@@ -1,5 +1,6 @@
 import "../src/webview/fonts.ts";
 import "../src/webview/tailwind.css";
+import { useEffect } from "react";
 import type { Preview } from "@storybook/react-vite";
 import { Theme, type ThemeProps } from "../design/bundle/Theme.tsx";
 import { themeCss } from "../design/tokens.ts";
@@ -17,6 +18,18 @@ const THEMES: { value: NonNullable<ThemeProps["theme"]>; title: string }[] = [
   { value: "hc-dark", title: "High contrast dark" },
   { value: "hc-light", title: "High contrast light" },
 ];
+
+/** The page behind the story takes the theme's page colour: a story whose height is not a whole pixel
+ * would otherwise show a 1 px white line under its frame when the root is screenshotted. */
+function PageColour({ theme }: { theme: string }) {
+  useEffect(() => {
+    const cls = `bu-theme-${theme}`;
+    document.body.classList.add(cls);
+    document.body.style.background = "var(--bg)";
+    return () => document.body.classList.remove(cls);
+  }, [theme]);
+  return null;
+}
 
 const preview: Preview = {
   globalTypes: {
@@ -36,6 +49,7 @@ const preview: Preview = {
     (Story, { globals }) => (
       <MotionRoot>
         <Theme theme={(globals["theme"] as ThemeProps["theme"]) ?? "dark"}>
+          <PageColour theme={(globals["theme"] as string | undefined) ?? "dark"} />
           <div style={{ padding: 16, boxSizing: "border-box" }}>
             <Story />
           </div>

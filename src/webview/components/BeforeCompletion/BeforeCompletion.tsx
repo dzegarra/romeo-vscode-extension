@@ -1,5 +1,6 @@
 import type { BeforeCompletionItem } from "../../detailsProtocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
+import { Button } from "../Button/Button.tsx";
 import { Glyph } from "../icons.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
 import { cx } from "../cx.ts";
@@ -35,9 +36,9 @@ function Item({ item, onOpen }: { item: BeforeCompletionItem; onOpen?: (id: numb
       <li className={s.item}>
         {item.state ? <StateMarker state={item.state} ringOnly size="sm" /> : null}
         <span className={s.text}>
-          <button type="button" className={s.link} onClick={() => onOpen?.(item.id)}>
+          <Button variant="link" inline onClick={() => onOpen?.(item.id)}>
             #{item.id} {item.title}
-          </button>
+          </Button>
           <br />
           <span className={s.meta}>
             {item.assignee ? `open predecessor, ${item.assignee}` : "open predecessor"}

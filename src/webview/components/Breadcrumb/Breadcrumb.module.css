@@ -1,9 +1,9 @@
 .root {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
-  font: 400 11.5px/14px var(--font-sans);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
   color: var(--fg-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -14,13 +14,13 @@
 .item {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   flex: none;
 }
 .last {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   flex: 0 1 auto;
   min-width: 0;
 }
@@ -33,11 +33,11 @@
   grid-auto-flow: column;
   grid-template-columns: auto auto minmax(0, max-content);
   align-items: center;
-  column-gap: 4px;
+  column-gap: var(--space-1);
 }
 .ancestor {
   flex: 0 1 auto;
-  max-width: 220px;
+  max-width: var(--measure);
 }
 .near {
   flex: 0 10000 auto;
@@ -52,23 +52,4 @@
 .sep {
   color: var(--fg-subtle);
   flex: none;
-}
-/* A crumb that opens its item: a button that looks like the text (a variant of the approved line). */
-.crumb {
-  border: 0;
-  background: transparent;
-  padding: 0 var(--space-0\.5);
-  margin: 0 calc(-1 * var(--space-0\.5));
-  border-radius: var(--radius-xs);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.crumb:hover {
-  color: var(--fg);
-  background: var(--raised-hover);
-}
-.crumb:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
 }

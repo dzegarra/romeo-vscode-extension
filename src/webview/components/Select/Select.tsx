@@ -70,7 +70,7 @@ export function Select({
       >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className="outline-none">
         {options.map((o) => (
           <SelectItem key={o.value} value={o.value} disabled={o.disabled}>
             {o.label}

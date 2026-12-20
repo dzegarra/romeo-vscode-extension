@@ -18,6 +18,8 @@ const CATALOGUE_DIRS = [
   "src/webview/components/Chip/",
   "src/webview/components/TextField/",
   "src/webview/components/Select/",
+  "src/webview/components/Menu/",
+  "src/webview/components/Tabs/",
   "src/webview/lib/",
 ];
 const UI_DIR = "src/webview/components/ui/";

@@ -14,7 +14,7 @@
 .cell {
   box-sizing: border-box;
   min-width: 0;
-  height: 28px;
+  height: var(--row);
   border-left: 1px solid var(--hairline);
   border-bottom: 1px solid var(--hairline);
   display: grid;
@@ -38,7 +38,7 @@
   top: 0;
   z-index: 2;
   height: auto;
-  min-height: 48px;
+  min-height: calc(var(--space-2) * 6);
   background: var(--page, var(--bg));
   border-bottom-color: var(--hairline-strong);
 }
@@ -67,8 +67,8 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  right: -4px;
-  width: 7px;
+  right: -4px; /* style-ok: hairline */
+  width: var(--space-1\.5);
   cursor: col-resize;
   touch-action: none;
   z-index: 1;
@@ -78,7 +78,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 3px;
+  left: var(--space-0\.5);
   width: 1px;
   background: transparent;
 }
@@ -104,7 +104,7 @@
 }
 
 .tree {
-  --indent: 14px;
+  --indent: var(--space-3);
   padding-left: calc(var(--space-1\.5) + var(--depth, 0) * var(--indent));
   display: flex;
   align-items: center;
@@ -119,28 +119,12 @@
   color: var(--fg-subtle);
 }
 .fold {
-  width: 16px;
-  height: 16px;
+  width: var(--space-4);
+  height: var(--space-4);
   flex: none;
   display: grid;
   place-items: center;
   color: var(--fg-subtle);
-}
-.foldButton {
-  all: unset;
-  box-sizing: border-box;
-  width: 16px;
-  height: 16px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-xs);
-  cursor: pointer;
-}
-.foldButton:hover {
-  color: var(--fg);
-}
-.foldButton:focus-visible {
-  outline: 1px solid var(--focus, var(--accent));
 }
 .ellipsis {
   flex: 1;
@@ -169,7 +153,7 @@
 .head:hover,
 .head:focus-within,
 .head:has([data-open]) {
-  padding-right: calc(var(--space-2) + 24px); /* the "…" button never sits on the name */
+  padding-right: calc(var(--space-2) + var(--space-6)); /* the "…" button never sits on the name */
 }
 .head:hover,
 .head:focus-visible {
@@ -177,14 +161,14 @@
 }
 .head:focus-visible {
   outline: 1px solid var(--focus, var(--accent));
-  outline-offset: -1px;
+  outline-offset: -1px; /* style-ok: hairline */
 }
 .badgeLine {
   display: flex;
   align-items: center;
   gap: var(--space-1\.5);
   min-width: 0;
-  height: 16px;
+  height: var(--space-4);
 }
 .teamName {
   display: flex;
@@ -215,7 +199,7 @@
 }
 .dotted {
   text-decoration: underline dotted;
-  text-underline-offset: 2px;
+  text-underline-offset: var(--space-0\.5);
   color: var(--fg-subtle);
 }
 .more {

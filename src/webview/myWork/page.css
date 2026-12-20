@@ -16,8 +16,8 @@ body {
 
 /* A listed item reached from a #id chip (flash.ts): an accent ring that fades out. */
 [data-flash] {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 2px solid var(--accent); /* style-ok: hairline */
+  outline-offset: 2px; /* style-ok: hairline */
   transition: outline-color 1.4s ease-out;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -62,7 +62,7 @@ body {
 body:has([data-stuck]) .work-toolbar::before {
   content: "";
   position: absolute;
-  inset: -1px;
+  inset: -1px; /* style-ok: hairline */
   background: var(--page);
   z-index: -1;
 }
@@ -103,7 +103,7 @@ body:has([data-stuck]) .work-toolbar::before {
   outline: none;
 }
 .prs-section:focus-visible > .prs-section-head {
-  box-shadow: 0 0 0 2px var(--ring);
+  box-shadow: 0 0 0 2px var(--ring); /* style-ok: hairline */
 }
 .prs-section-head {
   display: flex;
@@ -167,5 +167,5 @@ body:has([data-stuck]) .work-toolbar::before {
 }
 /* "N hidden by filters" under the last sprint: the gap between two sprints. */
 .work-hidden {
-  margin-top: 10px;
+  margin-top: var(--space-2);
 }

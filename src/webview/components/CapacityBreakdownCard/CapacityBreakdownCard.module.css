@@ -40,7 +40,7 @@
 }
 
 .sub {
-  margin-top: -6px;
+  margin-top: calc(var(--space-1\.5) * -1);
   color: var(--fg-muted);
   font-size: var(--text-caption-size);
   line-height: var(--text-caption-line);
@@ -59,7 +59,7 @@
 
 .bareNumber {
   color: var(--fg-subtle);
-  font: 400 var(--text-caption-size) / 16px var(--font-mono);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-mono);
 }
 
 .message {
@@ -82,9 +82,9 @@
 
 .lines {
   display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) auto;
+  grid-template-columns: var(--space-2) minmax(0, 1fr) auto;
   column-gap: var(--space-1\.5);
-  row-gap: 2px;
+  row-gap: var(--space-0\.5);
 }
 
 .row {
@@ -123,8 +123,8 @@
 }
 
 .result > * {
-  margin-top: 2px;
-  padding-top: 4px;
+  margin-top: var(--space-0\.5);
+  padding-top: var(--space-1);
   border-top: 1px solid var(--hairline);
 }
 
@@ -144,13 +144,13 @@
 
 .swatch {
   flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-2xs);
 }
 
 .tag {
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   border-radius: var(--radius-full);
   background: color-mix(in oklab, var(--danger) 18%, transparent);
   font-size: var(--text-caption-size);
@@ -158,7 +158,7 @@
 }
 
 .note {
-  margin: 2px 0 0;
+  margin: var(--space-0\.5) 0 0;
   color: var(--fg-muted);
   font-size: var(--text-caption-size);
   line-height: var(--text-caption-line);
@@ -185,7 +185,7 @@
   grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0\.5);
   padding: var(--space-1) 0;
 }
 

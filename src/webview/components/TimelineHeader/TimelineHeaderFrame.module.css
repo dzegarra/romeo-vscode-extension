@@ -2,6 +2,6 @@
   width: 100%;
   box-sizing: border-box;
   /* The gutter of the page's `.tl-head` (page.css). */
-  --gutter: 20px;
+  --gutter: var(--space-4);
   padding: var(--space-3) var(--gutter) var(--space-2);
 }

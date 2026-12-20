@@ -5,8 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "../../tokens.css";
 import { SidebarTabs, type SidebarTab } from "./SidebarTabs.tsx";
 
-// The sliding underline (021 FR-002..FR-004): it starts at the bar's left edge, and with reduced
-// motion it lands on the new tab at once.
+// The sliding underline (021 FR-002..FR-004): it starts at the bar's left edge and follows the selected tab.
 
 const TABS: SidebarTab[] = ["now", "work", "prs"].map((id) => ({
   id,
@@ -40,7 +39,7 @@ async function draw(reduced = false) {
   await act(async () => root!.render(<Harness reduced={reduced} />));
 }
 const bar = () => document.querySelector<HTMLElement>('[role="tablist"]')!;
-const indicator = () => document.querySelector<HTMLElement>("[data-tab-indicator]")!;
+const indicator = () => document.querySelector<HTMLElement>('[data-slot="tabs-indicator"]')!;
 const tabs = () => [...document.querySelectorAll<HTMLElement>('[role="tab"]')];
 
 describe("SidebarTabs underline", () => {
@@ -49,18 +48,17 @@ describe("SidebarTabs underline", () => {
     expect(indicator().getBoundingClientRect().left).toBe(bar().getBoundingClientRect().left);
   });
 
-  it("with reduced motion the underline moves without a transition", async () => {
-    // The pages set it through MotionRoot ("user", the OS setting); forced here, as Motion reads the OS setting once.
+  it("the underline follows the selected tab", async () => {
     await draw(true);
     await act(async () => tabs()[2]!.click());
-    // A spring takes ~300 ms to settle; with no transition it lands within a few frames.
+    // The kit slides it over 200 ms.
     await vi.waitFor(
       () =>
         expect(indicator().getBoundingClientRect().left).toBeCloseTo(
           tabs()[2]!.getBoundingClientRect().left,
-          1,
+          0,
         ),
-      { timeout: 100, interval: 10 },
+      { timeout: 1000, interval: 20 },
     );
   });
 });

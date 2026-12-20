@@ -17,7 +17,7 @@
   min-height: calc(var(--row) + var(--space-1));
   padding: 0 var(--space-2) 0 var(--space-3);
   color: var(--fg);
-  font: 400 13px/18px var(--font-sans);
+  font: 400 var(--text-group-size)/var(--text-group-line) var(--font-sans);
 }
 /* No overflow: hidden on the list: the states menu would be clipped. The ends are rounded instead. */
 .row:first-child {
@@ -74,7 +74,7 @@
   color: var(--link);
 }
 .link:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: var(--space-0\.5) solid var(--ring);
   outline-offset: 1px;
 }
 .tipLine {
@@ -89,49 +89,28 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1\.5);
-  height: 22px;
+  height: var(--space-6);
   padding: 0 var(--space-1\.5) 0 var(--space-1);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--fg);
-  font: 500 11px/14px var(--font-sans);
+  font: 500 var(--text-caption-size)/var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
   cursor: pointer;
 }
-.pill:hover,
-.open {
-  background: var(--raised-hover);
-}
-.open {
-  border-color: var(--accent-line);
-}
-.pill:focus-visible,
-.title:focus-visible,
-.add:focus-visible,
-.retry:focus-visible {
-  outline: 2px solid var(--ring);
+.title:focus-visible {
+  outline: var(--space-0\.5) solid var(--ring);
   outline-offset: 1px;
-}
-.pill:disabled {
-  /* The same dimming as StateBar's waiting segments. */
-  opacity: 0.45;
-  cursor: default;
-}
-.pill:disabled:hover {
-  background: transparent;
 }
 .busy {
   cursor: default;
   opacity: 1;
 }
-.chev {
-  color: var(--fg-muted);
-}
 .spin {
   flex: none;
   stroke: var(--accent);
-  stroke-width: 2px;
+  stroke-width: var(--space-0\.5);
   stroke-linecap: round;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -144,68 +123,22 @@
     transform: rotate(360deg);
   }
 }
-.pop {
-  position: absolute;
-  z-index: 2;
-  top: calc(100% + var(--space-1));
-  right: 0;
-}
-.menu {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  /* Board values: 180px menu, 26px items. */
-  min-width: 180px;
-  padding: var(--space-1);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
-  background: var(--raised);
-  box-shadow: var(--shadow-pop);
-}
-.item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  height: 26px;
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--fg);
-  font: 400 13px/18px var(--font-sans);
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.item:hover,
-.item:focus-visible {
-  background: var(--raised-hover);
-  outline: none;
-}
-.item[aria-disabled="true"] {
-  color: var(--fg-muted);
-  cursor: default;
-}
-.item[aria-disabled="true"]:hover {
-  background: transparent;
-}
 .strip {
   flex-basis: 100%;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) 10px;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
   background: var(--sunken);
   color: var(--fg);
-  font: 400 12px/16px var(--font-sans);
+  font: 400 var(--text-meta-size)/var(--text-meta-line) var(--font-sans);
 }
 .strip button {
-  height: 24px;
-  padding: 0 10px;
-  font-size: 12px;
+  height: var(--space-6);
+  padding: 0 var(--space-2);
+  font-size: var(--text-meta-size);
   box-shadow: none;
 }
 .strip .msg + button {
@@ -221,53 +154,16 @@
 .err {
   flex-basis: 100%;
   color: var(--danger);
-  font: 400 12px/16px var(--font-sans);
+  font: 400 var(--text-meta-size)/var(--text-meta-line) var(--font-sans);
 }
 .meta {
   color: var(--fg-muted);
-  font: 400 12px/16px var(--font-sans);
-}
-.add {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  height: calc(var(--row) + var(--space-1));
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--fg-muted);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.add:hover {
-  color: var(--fg);
+  font: 400 var(--text-meta-size)/var(--text-meta-line) var(--font-sans);
 }
 .field {
   flex: 1;
   display: flex;
   min-width: 0;
-}
-.input {
-  flex: 1;
-  min-width: 0;
-  height: 24px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--ring);
-  border-radius: var(--radius-xs);
-  background: var(--bg);
-  color: var(--fg);
-  font: 400 13px/18px var(--font-sans);
-  outline: none;
-}
-.sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 .muted {
   flex: 1;
@@ -276,19 +172,6 @@
   color: var(--fg-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.retry {
-  height: 24px;
-  padding: 0 10px;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fg);
-  font: 500 12px/16px var(--font-sans);
-  cursor: pointer;
-}
-.retry:hover {
-  background: var(--raised-hover);
 }
 
 /* The Add task rows: the board's padding is 12px on both sides (8px 12px when taller). */

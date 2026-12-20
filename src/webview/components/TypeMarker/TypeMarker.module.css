@@ -1,6 +1,6 @@
 .root {
-  width: 16px;
-  height: 16px;
+  width: var(--space-4);
+  height: var(--space-4);
   border-radius: var(--radius-xs);
   display: inline-grid;
   place-items: center;
@@ -9,17 +9,17 @@
   color: var(--type);
 }
 .root svg {
-  width: 11px;
-  height: 11px;
+  width: var(--space-3);
+  height: var(--space-3);
   display: block;
 }
 .md {
 }
 .sm {
-  width: 14px;
-  height: 14px;
+  width: var(--space-3);
+  height: var(--space-3);
 }
 .sm svg {
-  width: 10px;
-  height: 10px;
+  width: var(--space-2);
+  height: var(--space-2);
 }

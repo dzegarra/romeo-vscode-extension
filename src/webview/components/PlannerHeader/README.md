@@ -16,4 +16,4 @@ The head of the Release planner (032 FR-002, FR-017), a faithful port of the old
 
 ## Behaviour
 
-The tools are a toolbar; the menu is a listbox (Escape closes, focus goes to the first entry). The lock button is `aria-pressed` while editing. The error line is an alert.
+The tools are a toolbar; the menu is a Menu (components/Menu; checkbox rows, Escape closes). The lock button is `aria-pressed` while editing. The error line is an alert.

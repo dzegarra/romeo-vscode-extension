@@ -29,7 +29,7 @@ function More({ items, onOpen }: { items: readonly MoreEntry[]; onOpen?: (id: nu
       <ul className={s.moreList} data-more-linked="">
         {items.map((it) => (
           <li key={it.id}>
-            <button
+            <button /* style-ok: whole-card button */
               type="button"
               className={s.moreRow}
               data-more-row={it.id}

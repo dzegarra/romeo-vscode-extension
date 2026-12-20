@@ -112,7 +112,11 @@ describe("planner page (032 T020)", () => {
     const h = installHarness();
     await mount(h, ONE_CADENCE);
     await click(button("View options"));
-    await click(host!.querySelector('button[role="switch"][aria-label="Hide title prefixes"]'));
+    await click(
+      [...host!.querySelectorAll("label")]
+        .filter((l) => l.textContent === "Hide title prefixes")
+        .map((l) => document.getElementById(l.htmlFor))[0],
+    );
     expect(h.posted).toContainEqual({
       type: "setOptions",
       options: [{ name: "hideTitlePrefixes", value: true }],

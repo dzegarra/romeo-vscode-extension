@@ -1,7 +1,7 @@
 .pill {
   --rail: color-mix(in oklab, var(--tc, var(--accent)) 70%, var(--bg));
-  min-width: 60px;
-  height: 18px;
+  min-width: calc(var(--space-1) * 15);
+  height: var(--space-4);
   box-sizing: border-box;
   padding: 0 var(--space-1\.5);
   border-radius: var(--radius-full);
@@ -24,7 +24,7 @@
   letter-spacing: 0.01em;
   /* Centre the word on its capitals, not on the font's ascent and descent (measured: 1 px high still). */
   text-box: trim-both cap alphabetic;
-  padding-top: 2px;
+  padding-top: var(--space-0\.5);
 }
 .inherited {
   background: transparent;
@@ -37,9 +37,9 @@
   content: "";
   position: absolute;
   left: 50%;
-  margin-left: -1px;
-  width: 2px;
-  height: 6px;
+  margin-left: -1px; /* style-ok: hairline */
+  width: var(--space-0\.5);
+  height: var(--space-1\.5);
   background: var(--rail);
 }
 .down::after,

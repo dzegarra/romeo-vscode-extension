@@ -153,7 +153,7 @@ export const Filtered: Story = {
   args: { iterations: many(6, 20, 2), open: true, today: "2026-11-20" },
   render: (a) => <Live {...a} />,
   play: async ({ canvasElement }) => {
-    const input = canvasElement.querySelector("input[type=text]") as HTMLInputElement;
+    const input = canvasElement.querySelector("input[type=search]") as HTMLInputElement;
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
       input,
       "sprint 17",
@@ -168,7 +168,7 @@ export const EmptyFilter: Story = {
   args: { iterations: many(6, 20, 2), open: true, today: "2026-11-20" },
   render: (a) => <Live {...a} />,
   play: async ({ canvasElement }) => {
-    const input = canvasElement.querySelector("input[type=text]") as HTMLInputElement;
+    const input = canvasElement.querySelector("input[type=search]") as HTMLInputElement;
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
       input,
       "sprint 400",

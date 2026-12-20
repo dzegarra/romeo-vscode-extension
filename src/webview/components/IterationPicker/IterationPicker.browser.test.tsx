@@ -83,42 +83,42 @@ describe("IterationPicker", () => {
 
   it("lists the ticked ones first, under Chosen", async () => {
     const h = await draw(many(120, 22));
-    const first = h.querySelector("[role=group]") as HTMLElement;
+    const first = h.querySelector("[role=group][aria-label]") as HTMLElement;
     expect(first.getAttribute("aria-label")).toBe("Chosen");
-    expect(first.querySelectorAll("input:checked")).toHaveLength(22);
+    expect(first.querySelectorAll("[role=checkbox][aria-checked=true]")).toHaveLength(22);
   });
 
   it("filters by every word, and offers a way out when nothing matches", async () => {
     const h = await draw(many(120, 2));
-    const input = h.querySelector("input[type=text]") as HTMLInputElement;
+    const input = h.querySelector("input[type=search]") as HTMLInputElement;
     await type(input, "sprint 17 team 5");
-    expect(h.querySelectorAll("input[type=checkbox]")).toHaveLength(1);
+    expect(h.querySelectorAll("[role=checkbox]")).toHaveLength(1);
     await type(input, "sprint 400");
-    expect(h.querySelectorAll("input[type=checkbox]")).toHaveLength(0);
+    expect(h.querySelectorAll("[role=checkbox]")).toHaveLength(0);
     expect(h.querySelector("[role=status]")?.textContent).toContain("sprint 400");
     const clear = [...h.querySelectorAll("button")].find(
       (b) => b.textContent === "Clear the filter",
     );
     await act(async () => clear?.click());
-    expect(h.querySelectorAll("input[type=checkbox]")).toHaveLength(120);
+    expect(h.querySelectorAll("[role=checkbox]")).toHaveLength(120);
   });
 
   it("ticks post nothing, Apply posts once", async () => {
     const posted: string[][] = [];
     const h = await draw(many(6, 1), (ids) => posted.push(ids));
-    const boxes = () => [...h.querySelectorAll<HTMLInputElement>("input[type=checkbox]")];
+    const boxes = () => [...h.querySelectorAll<HTMLElement>("[role=checkbox]")];
     await act(async () =>
       boxes()
-        .find((b) => !b.checked)
+        .find((b) => b.getAttribute("aria-checked") !== "true")
         ?.click(),
     );
     await act(async () =>
       boxes()
-        .find((b) => !b.checked)
+        .find((b) => b.getAttribute("aria-checked") !== "true")
         ?.click(),
     );
     expect(posted).toHaveLength(0);
-    expect(boxes().filter((b) => b.checked)).toHaveLength(3);
+    expect(boxes().filter((b) => b.getAttribute("aria-checked") === "true")).toHaveLength(3);
     const button = (name: string) =>
       [...h.querySelectorAll("button")].find((b) => b.textContent === name);
     await act(async () => button("Apply")?.click());
@@ -134,10 +134,10 @@ describe("IterationPicker", () => {
     const button = (name: string) =>
       [...h.querySelectorAll("button")].find((b) => b.textContent === name);
     await act(async () => button("Reset")?.click());
-    expect(h.querySelectorAll("input:checked")).toHaveLength(0);
+    expect(h.querySelectorAll("[role=checkbox][aria-checked=true]")).toHaveLength(0);
     await act(async () => trigger().click());
     await act(async () => trigger().click());
     expect(posted).toHaveLength(0);
-    expect(h.querySelectorAll("input:checked")).toHaveLength(1);
+    expect(h.querySelectorAll("[role=checkbox][aria-checked=true]")).toHaveLength(1);
   });
 });

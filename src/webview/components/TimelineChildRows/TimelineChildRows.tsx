@@ -19,6 +19,7 @@ import { sprintShort } from "../../../core/timeline/sprintShort.ts";
 import { PR_ABBREV } from "../../../core/cards/refAbbrev.ts";
 import { Hint } from "../Tooltip/Hint.tsx";
 import { Badge, Bar, MarkView, day, itemTarget } from "../TimelineRow/parts.tsx";
+import { daysWidth } from "../TimelineAxis/grid.ts";
 import r from "../TimelineRow/TimelineRow.module.css";
 import s from "./TimelineChildRows.module.css";
 
@@ -300,7 +301,12 @@ function ChildRow({
         ) : null}
         {/* Another person's row has no button, whatever the model says (015 FR-010). */}
         {row.action && !row.readOnly ? (
-          <span className={s.action} style={{ left: day(end) } as CSSProperties}>
+          <span
+            className={s.action}
+            style={
+              { left: `min(${day(end)}, calc(${daysWidth} - var(--action-w)))` } as CSSProperties
+            }
+          >
             <Button
               variant="secondary"
               compact

@@ -46,7 +46,7 @@ export function BranchRunRow({
   const texts = runRowTexts(run, clock);
   const times = runTimes(run, now);
   return (
-    <button
+    <button /* style-ok: whole-card button */
       type="button"
       className={cx(s.row, red && s.red)}
       title={`Open run ${String(run.id)} in Azure DevOps`}

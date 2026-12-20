@@ -9,159 +9,17 @@
   opacity: 0.5;
   pointer-events: none;
 }
-.anchor {
-  position: relative;
-  display: inline-flex;
-}
-/* Another action runs: the quiet controls wait (the running button says what it does). */
-.wait {
-  opacity: 0.45;
-  pointer-events: none;
-}
-
-/* Checkout as the next step: one accent button whose right part opens the branch menu. */
-.split {
-  display: inline-flex;
-}
-.splitMain,
-.splitMenu {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--control);
-  border: 0;
-  background: var(--accent);
-  color: var(--accent-fg);
-  cursor: pointer;
-}
-.splitMain {
-  gap: var(--space-1\.5);
-  padding: 0 10px; /* board: padding 0 10px */
-  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
-  font: 500 12.5px/16px var(--font-sans);
-}
-.splitAlone {
-  border-radius: var(--radius-sm);
-}
-.splitMenu {
-  width: 24px;
-  border-left: 1px solid var(--accent-line);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  padding: 0;
-}
-/* Checkout beside the next step: outlined, muted; "Checked out" is a state, not a button. */
-.quiet {
-  border: 1px solid var(--hairline-strong);
-  background: transparent;
-  color: var(--fg-muted);
-}
-.splitMain.quiet {
-  padding: 0 var(--space-2) 0 var(--space-3); /* board: padding 0 8px 0 10px */
-}
-.splitMenu.quiet {
-  border-left: 0;
-}
-.splitMain:hover,
-.splitMenu:hover {
-  filter: brightness(1.08);
-}
-.quiet:is(button):hover {
-  background: var(--raised-hover);
-  color: var(--fg);
-  filter: none;
-}
-span.splitMain.quiet {
-  cursor: default;
-}
-.splitMain:focus-visible,
-.splitMenu:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
 /* The flow is running: the button says what it is doing and cannot be pressed. */
 .busy {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1\.5);
   height: var(--control);
-  padding: 0 10px; /* board: padding 0 10px */
+  padding: 0 var(--space-2); /* board: padding 0 10px */
   --spin-stroke: currentColor;
   border-radius: var(--radius-sm);
   background: var(--accent);
   color: var(--accent-fg);
   opacity: 0.7;
-  font: 500 12.5px/16px var(--font-sans);
-}
-
-.pop {
-  position: absolute;
-  z-index: 2;
-  top: calc(100% + var(--space-1));
-  left: 0;
-}
-.popEnd {
-  left: auto;
-  right: 0;
-}
-.menu {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  min-width: 200px; /* board: the Checkout split menu is 200px */
-  padding: var(--space-1);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  background: var(--raised);
-  box-shadow: var(--shadow-pop);
-}
-.popEnd .menu {
-  /* The board's ⋯ menu (about 220 px); a long branch name is cut with an ellipsis. */
-  width: calc(var(--control) * 8);
-  max-width: calc(100vw - var(--space-4));
-}
-.item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-width: 0;
-  height: var(--row);
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fg);
-  font: 400 13px/18px var(--font-sans);
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.item:hover,
-.item:focus-visible {
-  background: var(--raised-hover);
-  outline: none;
-}
-.item svg {
-  flex: none;
-  color: var(--fg-muted);
-}
-.itemText {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.danger,
-.danger svg {
-  color: var(--danger);
-}
-/* An item that reports the state ("Checked out: feature/…"): marked, and it does nothing. */
-.checked {
-  background: var(--accent-soft);
-  cursor: default;
-}
-.sep {
-  height: 1px;
-  margin: var(--space-1) 0;
-  background: var(--hairline);
+  font: 500 var(--text-group-size) / var(--text-group-line) var(--font-sans);
 }

@@ -1,3 +1,4 @@
+import { Button } from "../Button/Button.tsx";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { RichTextModel } from "../../detailsProtocol.ts";
 import { cx } from "../cx.ts";
@@ -89,17 +90,17 @@ export function RichText({
         onLoadCapture={measure}
       />
       {overflows && (
-        <button
-          type="button"
-          className={s.toggle}
-          aria-expanded={expanded}
+        <Button
+          variant="link"
+          compact
+          folds={expanded ? "open" : "closed"}
           onClick={() => {
             setExpanded(!expanded);
             onExpandedChange?.(!expanded);
           }}
         >
           {expanded ? "Show less" : "Show all"}
-        </button>
+        </Button>
       )}
     </section>
   );

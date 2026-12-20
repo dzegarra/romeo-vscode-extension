@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
-import { Glyph } from "../icons.tsx";
+import { TextField } from "../TextField/TextField.tsx";
 import { TypeMarker } from "../TypeMarker/TypeMarker.tsx";
 import type { TypeInfo } from "../types.ts";
 import { Spinner } from "./DetailsTaskRow.tsx";
@@ -22,12 +23,11 @@ export interface AddTaskRowProps {
 /** The last row of the details panel's tasks: "+ Add task", then an input (Enter adds, Esc cancels). */
 export function AddTaskRow({ taskType, adding, refused, onAdd, typing }: AddTaskRowProps) {
   const [text, setText] = useState<string | undefined>(typing);
-  const input = useRef<HTMLInputElement>(null);
-  const start = useRef<HTMLButtonElement>(null);
+  const row = useRef<HTMLLIElement>(null);
   const editing = text !== undefined;
 
   useEffect(() => {
-    if (editing && typing === undefined) input.current?.focus();
+    if (editing && typing === undefined) row.current?.querySelector("input")?.focus();
   }, [editing, typing]);
 
   if (adding !== undefined) {
@@ -43,9 +43,9 @@ export function AddTaskRow({ taskType, adding, refused, onAdd, typing }: AddTask
     return (
       <li className={cx(s.row, s.addRow, s.tall)}>
         <span className={s.muted}>{refused.title}</span>
-        <button type="button" className={s.retry} onClick={() => onAdd?.(refused.title)}>
+        <Button compact onClick={() => onAdd?.(refused.title)}>
           Try again
-        </button>
+        </Button>
         <span className={s.err} role="alert">
           Azure DevOps refused: “{refused.message}”
         </span>
@@ -55,16 +55,17 @@ export function AddTaskRow({ taskType, adding, refused, onAdd, typing }: AddTask
   if (text !== undefined) {
     const cancel = () => {
       setText(undefined);
-      requestAnimationFrame(() => start.current?.focus());
+      requestAnimationFrame(() => row.current?.querySelector("button")?.focus());
     };
     return (
-      <li className={cx(s.row, s.addRow)}>
+      <li ref={row} className={cx(s.row, s.addRow)}>
         {taskType ? <TypeMarker type={taskType} size="sm" /> : null}
-        <label className={s.field}>
-          <span className={s.sr}>Title of the new task</span>
-          <input
-            ref={input}
-            className={s.input}
+        <span className={s.field}>
+          <TextField
+            label="Title of the new task"
+            hideLabel
+            compact
+            className="min-w-0 flex-1"
             value={text}
             onChange={(e) => setText(e.target.value)}
             onBlur={() => {
@@ -84,17 +85,16 @@ export function AddTaskRow({ taskType, adding, refused, onAdd, typing }: AddTask
               }
             }}
           />
-        </label>
+        </span>
         <span className={s.meta}>Enter</span>
       </li>
     );
   }
   return (
-    <li className={cx(s.row, s.addRow)}>
-      <button type="button" ref={start} className={s.add} onClick={() => setText("")}>
-        <Glyph name="plus" size={14} />
+    <li ref={row} className={cx(s.row, s.addRow)}>
+      <Button variant="ghost" compact icon="plus" onClick={() => setText("")}>
         Add task
-      </button>
+      </Button>
     </li>
   );
 }

@@ -370,7 +370,7 @@ describe("timeline page (014 T021)", () => {
     const h = installHarness();
     await mount(h, READY);
     await userEvent.click(host!.querySelector('button[aria-expanded="false"][aria-haspopup]')!);
-    await userEvent.click(document.querySelector('input[type="checkbox"]:not(:checked)')!);
+    await userEvent.click(document.querySelector('[role="checkbox"][aria-checked="false"]')!);
     await userEvent.click(
       [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Apply")!,
     );
@@ -713,7 +713,11 @@ describe("timeline page (014 T021)", () => {
       await mount(h, READY);
       const count = h.posted.length;
       await userEvent.click(host!.querySelector('button[aria-label="View options"]')!);
-      const sw = host!.querySelector<HTMLElement>('[role="switch"][aria-label="Show weekends"]')!;
+      const sw = [...host!.querySelectorAll<HTMLElement>('[role="switch"]')].find(
+        (x) =>
+          document.getElementById(x.getAttribute("aria-labelledby")!)?.textContent ===
+          "Show weekends",
+      )!;
       expect(sw.getAttribute("aria-checked")).toBe("false");
       await userEvent.click(sw);
       expect(sw.getAttribute("aria-checked")).toBe("true");
@@ -953,9 +957,11 @@ describe("timeline page (014 T021)", () => {
 
 describe("Whole team: scope and people (015 US1)", () => {
   const radio = (name: string) =>
-    [...(host?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? [])].find(
-      (b) => b.textContent === name,
-    )!;
+    [
+      ...(host?.querySelectorAll<HTMLButtonElement>(
+        '[role="group"][aria-label="Whose work"] button',
+      ) ?? []),
+    ].find((b) => b.textContent === name)!;
   const peopleButton = () =>
     host!.querySelector<HTMLButtonElement>('.tl-head button[aria-label^="People"]');
   const panel = () => host!.querySelector<HTMLElement>('[role="dialog"][aria-label="People"]');
@@ -966,11 +972,16 @@ describe("Whole team: scope and people (015 US1)", () => {
     [...(panel()?.querySelectorAll("label") ?? [])].find((l) => l.textContent?.includes(name))!;
   const tick = (name: string) => rowOf(name).querySelector<HTMLInputElement>("input")!;
 
+  const box = (name: string) =>
+    [...panel()!.querySelectorAll<HTMLElement>('[role="checkbox"]')].find((c) =>
+      document.getElementById(c.getAttribute("aria-labelledby") ?? "")?.textContent?.includes(name),
+    )!;
+
   it("Mine: the scope toggle is there, People is not; choosing Whole team posts setScope", async () => {
     const h = installHarness();
     await mount(h, READY);
-    expect(host?.querySelector('[role="radiogroup"][aria-label="Whose work"]')).not.toBeNull();
-    expect(radio("Mine").getAttribute("aria-checked")).toBe("true");
+    expect(host?.querySelector('[role="group"][aria-label="Whose work"]')).not.toBeNull();
+    expect(radio("Mine").getAttribute("aria-pressed")).toBe("true");
     expect(peopleButton()).toBeNull();
     await userEvent.click(radio("Whole team"));
     expect(h.posted).toContainEqual({ type: "setScope", scope: "team" });
@@ -997,7 +1008,7 @@ describe("Whole team: scope and people (015 US1)", () => {
   it("Whole team, nobody chosen: People 0 beside the toggle, only your section, nothing else in the header", async () => {
     const h = installHarness();
     await mount(h, WHOLE_TEAM_NOBODY);
-    expect(radio("Whole team").getAttribute("aria-checked")).toBe("true");
+    expect(radio("Whole team").getAttribute("aria-pressed")).toBe("true");
     expect(peopleButton()?.getAttribute("aria-label")).toBe("People, nobody chosen");
     expect(peopleButton()?.textContent).toContain("0");
     expect(text()).toContain("In progress");
@@ -1013,7 +1024,7 @@ describe("Whole team: scope and people (015 US1)", () => {
     await open();
     expect(h.posted).toContainEqual({ type: "openPeople" });
     expect(panel()).not.toBeNull();
-    expect(document.activeElement).toBe(panel()!.querySelector('input[type="text"]'));
+    expect(document.activeElement).toBe(panel()!.querySelector('input[type="search"]'));
     expect(panel()!.textContent).toContain("Teams");
     expect(panel()!.textContent).toContain("Web team");
     expect(panel()!.textContent).toContain("4 members");
@@ -1028,12 +1039,12 @@ describe("Whole team: scope and people (015 US1)", () => {
     const h = installHarness();
     await mount(h, WHOLE_TEAM_NOBODY);
     await open();
-    await userEvent.click(tick("API team"));
+    await userEvent.click(box("API team"));
     expect(h.posted).toContainEqual({
       type: "toggleTeam",
       team: { id: "t2", name: "API team", projectId: "p1" },
     });
-    await userEvent.click(tick("Hugo Lambert"));
+    await userEvent.click(box("Hugo Lambert"));
     expect(h.posted).toContainEqual({
       type: "togglePerson",
       person: {
@@ -1062,7 +1073,7 @@ describe("Whole team: scope and people (015 US1)", () => {
     const h = installHarness();
     await mount(h, WHOLE_TEAM_CHOSEN);
     await open();
-    await userEvent.fill(panel()!.querySelector('input[type="text"]')!, "mend ir");
+    await userEvent.fill(panel()!.querySelector('input[type="search"]')!, "mend ir");
     expect(
       [...panel()!.querySelectorAll('input[type="checkbox"]')].map(
         (i) => i.closest("label")?.textContent,
@@ -1070,9 +1081,9 @@ describe("Whole team: scope and people (015 US1)", () => {
     ).toEqual([expect.stringContaining("Iris Mendel")]);
     expect(panel()!.querySelectorAll("mark").length).toBeGreaterThan(0);
     expect(panel()!.textContent).toContain("Teams: none match.");
-    await userEvent.fill(panel()!.querySelector('input[type="text"]')!, "zed");
+    await userEvent.fill(panel()!.querySelector('input[type="search"]')!, "zed");
     expect(panel()!.textContent).toContain("No team or person matches “zed”.");
-    await userEvent.click(panel()!.querySelector('button[aria-label="Clear the filter"]')!);
+    await userEvent.click(panel()!.querySelector('button[aria-label="Clear search"]')!);
     expect(panel()!.textContent).toContain("Web team");
   });
 

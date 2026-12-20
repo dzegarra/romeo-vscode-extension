@@ -3,14 +3,14 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 14px;
-  padding: 28px 16px 20px;
+  gap: var(--space-3);
+  padding: calc(var(--space-6) + var(--space-1)) var(--space-4) var(--space-4);
 }
 .art {
   position: relative;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
+  width: calc(var(--space-6) * 2);
+  height: calc(var(--space-6) * 2);
+  border-radius: var(--radius-lg);
   display: grid;
   place-items: center;
   background: var(--raised);
@@ -30,52 +30,52 @@
 }
 .title {
   margin: 0;
-  font: 600 15px/20px var(--font-sans);
+  font: 600 var(--text-heading-size)/var(--text-heading-line) var(--font-sans);
   letter-spacing: -0.015em;
   color: var(--fg);
   text-wrap: balance;
 }
 .text {
-  margin: -6px 0 0;
-  font: 400 12.5px/18px var(--font-sans);
+  margin: calc(-1 * var(--space-1\.5)) 0 0;
+  font: 400 var(--text-group-size)/var(--text-group-line) var(--font-sans);
   color: var(--fg-muted);
-  max-width: 30em;
+  max-width: 30em; /* style-ok: text measure in characters */
   text-wrap: pretty;
 }
 .actions {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1\.5);
   width: 100%;
-  max-width: 260px;
+  max-width: var(--measure);
 }
 .hint {
   margin: 0;
-  font: 400 11.5px/15px var(--font-sans);
+  font: 400 var(--text-meta-size)/var(--text-meta-line) var(--font-sans);
   color: var(--fg-muted);
 }
 .skel {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1\.5);
 }
 .skelHead {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px 8px 4px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-1);
 }
 .skelCard {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
+  gap: var(--space-2);
+  padding: var(--space-3);
   border-radius: var(--radius-md);
   border: 1px solid var(--hairline);
   background: var(--raised);
 }
 .line {
-  height: 9px;
+  height: var(--space-2);
   border-radius: var(--radius-full);
   background: linear-gradient(
       100deg,

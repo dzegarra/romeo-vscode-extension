@@ -4,10 +4,10 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(var(--label-width) - 4px);
+  left: calc(var(--label-width) - 4px); /* style-ok: resizer handle geometry */
   z-index: 13;
   box-sizing: border-box;
-  width: 8px;
+  width: 8px; /* style-ok: resizer handle geometry */
   cursor: col-resize;
   touch-action: none;
   outline: none;
@@ -23,15 +23,15 @@
 }
 /* The 2 px line, centred on the 1 px edge. */
 .tl-resize::before {
-  left: 3px;
-  width: 2px;
+  left: 3px; /* style-ok: resizer handle geometry */
+  width: 2px; /* style-ok: resizer handle geometry */
   background: var(--ring);
   transition: opacity 120ms ease;
 }
 /* The band, only while dragging or focused. */
 .tl-resize::after {
-  left: -4px;
-  width: 16px;
+  left: -4px; /* style-ok: resizer handle geometry */
+  width: 16px; /* style-ok: resizer handle geometry */
   background: color-mix(in srgb, var(--ring) 16%, transparent);
 }
 .tl-resize:hover::before {

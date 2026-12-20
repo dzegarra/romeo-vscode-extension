@@ -53,8 +53,8 @@ describe("CapacitySettings", () => {
   it("saves the ratio conversion", async () => {
     const onSave = vi.fn();
     render({ onSave });
-    await userEvent.click(host!.querySelectorAll<HTMLInputElement>("input[type=radio]")[2]!);
-    await userEvent.click(host!.querySelectorAll<HTMLInputElement>("input[type=radio]")[6]!);
+    await userEvent.click(host!.querySelectorAll<HTMLElement>("[role=radio]")[2]!);
+    await userEvent.click(host!.querySelectorAll<HTMLElement>("[role=radio]")[6]!);
     expect(host!.textContent).toContain("= 7.5 pts");
     expect(host!.textContent).not.toMatch(/ideal|focus/i);
     expect(button("Save").disabled).toBe(false);
@@ -160,7 +160,9 @@ describe("CapacitySettings", () => {
   it("disables Task hours and opens the guide by anchor", async () => {
     const onOpenGuide = vi.fn();
     render({ taskHoursAvailable: false, onOpenGuide });
-    expect(host!.querySelectorAll<HTMLInputElement>("input[type=radio]")[1]!.disabled).toBe(true);
+    expect(
+      host!.querySelectorAll<HTMLElement>("[role=radio]")[1]!.getAttribute("aria-disabled"),
+    ).toBe("true");
     await userEvent.click(button("Why is Task hours unavailable?"));
     expect(onOpenGuide).toHaveBeenCalledWith("why-is-task-hours-unavailable");
   });
@@ -187,9 +189,9 @@ describe("CapacitySettings", () => {
     const second = host!.querySelector<HTMLInputElement>('input[aria-label="Value of rule 2"]')!;
     expect(button("Save").disabled).toBe(true);
     await userEvent.fill(second, "b");
-    await userEvent.selectOptions(
-      host!.querySelector('select[aria-label="Activity of rule 2"]')!,
-      "Design",
+    await userEvent.click(host!.querySelector('[aria-label="Activity of rule 2"]')!);
+    await userEvent.click(
+      [...document.querySelectorAll('[role="option"]')].find((o) => o.textContent === "Design")!,
     );
     await userEvent.click(host!.querySelector('button[aria-label="Move rule 2 up"]')!);
     await userEvent.click(button("Pick…"));

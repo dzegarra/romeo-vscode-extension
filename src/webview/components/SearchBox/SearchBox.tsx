@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react-sync";
 import { useEffect, useId, useState } from "react";
+import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import s from "./SearchBox.module.css";
@@ -64,7 +65,7 @@ export function SearchBox({
       <label className={cx(s.box, focused && s.focused)}>
         <Glyph name="search" size={14} className={s.icon} />
         <span className={s.field}>
-          <input
+          <input /* style-ok: the animated hint cannot sit on SearchField (its placeholder is static) */
             className={s.input}
             type="search"
             value={value}
@@ -99,15 +100,13 @@ export function SearchBox({
           </span>
         </span>
         {value ? (
-          <button
-            type="button"
-            className={s.clear}
-            aria-label="Clear the search"
-            title="Clear the search"
+          <Button
+            variant="icon"
+            compact
+            icon="x"
+            label="Clear the search"
             onClick={() => onChange?.("")}
-          >
-            <Glyph name="x" size={12} />
-          </button>
+          />
         ) : null}
       </label>
       {noMatch ? (

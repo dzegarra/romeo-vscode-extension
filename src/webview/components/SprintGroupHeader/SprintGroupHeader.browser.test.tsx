@@ -2,7 +2,6 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../../tokens.css";
-import "../../tailwind.css";
 import { SprintGroup } from "../SprintGroup/SprintGroup.tsx";
 import { SprintGroupHeader } from "./SprintGroupHeader.tsx";
 

@@ -1,7 +1,8 @@
+import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
+import { Segments } from "../Button/Segments.tsx";
 import { EditLockButton } from "../EditLockButton/EditLockButton.tsx";
 import { RefreshButton } from "../RefreshButton/RefreshButton.tsx";
-import { cx } from "../cx.ts";
 import s from "./CapacityHeader.module.css";
 
 export type CapacityGrouping = "team" | "person" | "members";
@@ -68,32 +69,27 @@ export function CapacityHeader({
   return (
     <>
       <div className={s.root} role="toolbar" aria-label="Capacity planner">
-        <span className={s.group} role="radiogroup" aria-label="Group by">
-          {SWITCH.map((o) => (
-            <button
-              key={o.value}
-              type="button"
-              role="radio"
-              aria-checked={grouping === o.value}
-              className={cx(s.choice, grouping === o.value && s.on)}
-              onClick={() => onGrouping?.(o.value)}
-            >
-              {o.text}
-            </button>
-          ))}
-        </span>
+        <Segments
+          label="Group by"
+          compact
+          value={grouping}
+          options={SWITCH.map((o) => ({ value: o.value, label: o.text }))}
+          onChange={(v) => onGrouping?.(v)}
+        />
         <span className={s.fill} />
         {changes > 0 && (
-          <button
-            type="button"
-            className={cx(s.tool, logOpen && s.toolOn)}
-            aria-pressed={logOpen}
+          <Button
+            variant="secondary"
+            compact
+            pressed={logOpen}
             title="What the planner wrote to Azure DevOps, with Undo"
             onClick={onLog}
           >
             Changes
-            <span className={s.count}>{changes}</span>
-          </button>
+            <Badge tone="count" size="sm">
+              {changes}
+            </Badge>
+          </Button>
         )}
         {lock && (
           <EditLockButton
@@ -114,9 +110,9 @@ export function CapacityHeader({
           />
         )}
         {off ? (
-          <button type="button" className={s.link} onClick={onSettings}>
+          <Button variant="link" compact onClick={onSettings}>
             Choose how this project counts capacity…
-          </button>
+          </Button>
         ) : (
           <Button
             variant="icon"
@@ -134,9 +130,9 @@ export function CapacityHeader({
             <span className={s.lead}>How capacity is counted:</span> {summary}
           </span>
           {onGuide && (
-            <button type="button" className={s.guide} onClick={onGuide}>
+            <Button variant="link" compact onClick={onGuide}>
               Guide
-            </button>
+            </Button>
           )}
         </p>
       )}

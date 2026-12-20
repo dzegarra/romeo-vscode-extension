@@ -4,8 +4,8 @@
   align-items: center;
   gap: var(--space-1\.5);
   min-width: 0;
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
 }
 .mono {
   font-family: var(--font-mono);
@@ -51,9 +51,9 @@
 .title {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--text-group-size);
   font-weight: 500;
-  line-height: 1.35;
+  line-height: var(--text-group-line);
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -108,11 +108,19 @@
   gap: var(--space-2);
   margin-top: var(--space-1);
 }
+/* The fold button shrinks (its summary truncates) so the effort and the chevron stay inside the card. */
+.tasksLine > button {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.tasksButton > .chevron {
+  flex: none;
+}
 /* The track under the lines: a hairline above, like the board. */
 .effort {
   flex: none;
   margin-left: auto;
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 /* The tasks bar: the hit area is taller than the bar so it is easy to hover. */
 .bar {
@@ -168,14 +176,14 @@
     }
     70%,
     100% {
-      box-shadow: 0 0 0 6px transparent;
+      box-shadow: 0 0 0 var(--space-1\.5) transparent;
     }
   }
 }
 
 /* Compact: two lines, the card is 48 px high (WorkCard). */
 .compactHead {
-  font-size: 12px;
+  font-size: var(--text-meta-size);
 }
 .compactSignals {
   gap: var(--space-1\.5);
@@ -206,7 +214,7 @@
   height: var(--space-1\.5);
   border-radius: var(--radius-full);
   background: var(--accent);
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 25%, transparent);
+  box-shadow: 0 0 0 var(--space-0\.5) color-mix(in oklab, var(--accent) 25%, transparent);
 }
 .changedDotCompact {
   top: var(--space-1\.5);
@@ -262,14 +270,14 @@
   background: color-mix(in oklab, var(--fg) 8%, transparent);
 }
 .tasksButton:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: var(--space-0\.5) solid var(--ring);
   outline-offset: 1px;
 }
 .prCount {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-0\.5);
   color: var(--fg-muted);
   white-space: nowrap;
 }
@@ -296,7 +304,7 @@
 .foldRow {
   /* The old badge gap (the card's line gap, 6px; FR-015). */
   gap: var(--space-1\.5);
-  min-height: 20px;
+  min-height: var(--space-4);
 }
 .lonePr {
   gap: var(--space-1\.5);

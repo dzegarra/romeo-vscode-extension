@@ -61,8 +61,8 @@ export function ViewState({
     return (
       <div className={s.skel} role="status" aria-busy="true" aria-label={loadingLabel}>
         <div className={s.skelHead}>
-          <div className={s.line} style={{ width: "45%", height: 11 }} />
-          <div className={s.line} style={{ width: "100%", height: 4 }} />
+          <div className={s.line} style={{ width: "45%", height: "var(--space-3)" }} />
+          <div className={s.line} style={{ width: "100%", height: "var(--space-1)" }} />
         </div>
         {[
           [82, 40],
@@ -71,7 +71,7 @@ export function ViewState({
         ].map(([a, b]) => (
           <div key={a} className={s.skelCard}>
             <div className={s.line} style={{ width: `${a}%` }} />
-            <div className={s.line} style={{ width: `${b}%`, height: 7 }} />
+            <div className={s.line} style={{ width: `${b}%`, height: "var(--space-1\\.5)" }} />
           </div>
         ))}
       </div>

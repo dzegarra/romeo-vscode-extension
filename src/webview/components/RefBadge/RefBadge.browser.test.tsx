@@ -2,7 +2,6 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it } from "vitest";
 import "../../tokens.css";
-import "../../tailwind.css";
 import { PR_ABBREV, refAbbrev } from "../../../core/cards/refAbbrev.ts";
 import { RefBadge } from "./RefBadge.tsx";
 

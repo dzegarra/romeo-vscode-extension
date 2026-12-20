@@ -7,13 +7,13 @@
   outline: none;
 }
 .root:focus-visible > .head {
-  box-shadow: 0 0 0 2px var(--ring);
+  box-shadow: 0 0 0 var(--ring-width) var(--ring);
 }
 .head {
   display: flex;
   align-items: center;
   gap: var(--space-1\.5);
-  min-height: 26px;
+  min-height: var(--control);
   padding: 0 0 0 var(--space-2);
   border-radius: var(--radius-sm);
   color: var(--fg-muted);
@@ -74,20 +74,6 @@
 .failedText {
   flex: 1;
   min-width: 0;
-}
-.retry {
-  flex: none;
-  padding: 0 var(--space-0\.5);
-  border: 0;
-  background: none;
-  color: var(--link);
-  font: 500 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
-  cursor: pointer;
-}
-.retry:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
 }
 .busy {
   display: inline-flex;

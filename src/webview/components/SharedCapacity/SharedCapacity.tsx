@@ -34,6 +34,7 @@ import { PlannerAxis, rangeText } from "../PlannerAxis/PlannerAxis.tsx";
 import { POPOVER_WIDTH } from "../Popover/Popover.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
+import { TextField } from "../TextField/TextField.tsx";
 import { ViewState } from "../ViewState/ViewState.tsx";
 import { unitsOf, type CapacityUnits } from "../../../core/planner/people/units.ts";
 import { RenderCount } from "../../pageStore.ts";
@@ -1069,7 +1070,7 @@ const PersonSection = memo(
           <div className={s.row}>
             <RenderCount id="Cap.Person">
               <div className={s.lb}>
-                <button
+                <button /* style-ok: whole-card button */
                   type="button"
                   className={s.who}
                   aria-expanded={isOpen}
@@ -2088,21 +2089,25 @@ function OffEditor({
       </div>
       <div className={s.dates}>
         From
-        <input
+        <TextField
           type="date"
-          className={cx(s.input, s.date)}
+          compact
+          hideLabel
+          label="From"
+          className="w-32"
           value={start}
-          aria-label="From"
           aria-invalid={a === undefined || (b !== undefined && b < a) || undefined}
           autoFocus
           onChange={(e) => setStart(e.target.value)}
         />
         to
-        <input
+        <TextField
           type="date"
-          className={cx(s.input, s.date)}
+          compact
+          hideLabel
+          label="To"
+          className="w-32"
           value={end}
-          aria-label="To"
           aria-invalid={b === undefined || (a !== undefined && b < a) || undefined}
           onChange={(e) => setEnd(e.target.value)}
         />
@@ -2298,13 +2303,15 @@ export function ExactCard({
           return (
             <label key={f.key}>
               <span>{f.label}</span>
-              <input
-                className={s.ip}
+              <TextField
+                compact
+                hideLabel
+                label={`${f.label} ${long} per day`}
+                className="w-14 font-mono data-[edited]:border-accent"
                 data-edited={edited ? "" : undefined}
                 inputMode="decimal"
                 placeholder="–"
                 value={text}
-                aria-label={`${f.label} ${long} per day`}
                 aria-invalid={bad(f.key) || undefined}
                 autoFocus={i === 0}
                 onChange={(e) => setTexts((cur) => ({ ...cur, [f.key]: e.target.value }))}

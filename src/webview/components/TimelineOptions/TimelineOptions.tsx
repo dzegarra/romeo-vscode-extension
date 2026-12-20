@@ -1,5 +1,4 @@
-import { useId } from "react";
-import { cx } from "../cx.ts";
+import { SwitchField } from "../Field/ChoiceFields.tsx";
 import s from "./TimelineOptions.module.css";
 
 export interface ViewOptions {
@@ -40,39 +39,6 @@ const OPTIONS: { name: ViewOptionName; title: string; text: string }[] = [
   },
 ];
 
-function Option({
-  title,
-  text,
-  on,
-  onToggle,
-}: {
-  title: string;
-  text: string;
-  on: boolean;
-  onToggle: () => void;
-}) {
-  const id = useId();
-  return (
-    <div className={s.opt}>
-      <label className={s.text} htmlFor={id}>
-        <span className={s.title}>{title}</span>
-        <span className={s.desc}>{text}</span>
-      </label>
-      <button
-        id={id}
-        type="button"
-        role="switch"
-        aria-label={title}
-        aria-checked={on}
-        className={cx(s.switch, on && s.on)}
-        onClick={onToggle}
-      >
-        <span className={s.thumb} />
-      </button>
-    </div>
-  );
-}
-
 /** What an option reads as when the setting is unset. */
 const DEFAULTS: Partial<Record<(typeof OPTIONS)[number]["name"], boolean>> = { showReviews: true };
 
@@ -83,12 +49,12 @@ export function TimelineOptions({ value, onChange }: TimelineOptionsProps) {
     <div className={s.root} role="dialog" aria-label="View options">
       <span className={s.head}>View options</span>
       {OPTIONS.map((o) => (
-        <Option
+        <SwitchField
           key={o.name}
-          title={o.title}
-          text={o.text}
-          on={isOn(o.name)}
-          onToggle={() => onChange?.(o.name, !isOn(o.name))}
+          label={o.title}
+          hint={o.text}
+          checked={isOn(o.name)}
+          onCheckedChange={(on) => onChange?.(o.name, on)}
         />
       ))}
       <span className={s.note}>

@@ -72,14 +72,16 @@ export function CapacityFooter({
           </span>
         )}
         {unsaved > 0 && (
-          <button
-            type="button"
-            className={s.unsaved}
+          <Button
+            variant="link"
+            compact
             title="Show the first edit that was not saved"
             onClick={onShowUnsaved}
           >
-            ⨯ {unsaved} capacity {unsaved === 1 ? "edit" : "edits"} not saved
-          </button>
+            <span className={s.unsaved}>
+              ⨯ {unsaved} capacity {unsaved === 1 ? "edit" : "edits"} not saved
+            </span>
+          </Button>
         )}
       </span>
     </footer>

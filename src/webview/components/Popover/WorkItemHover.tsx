@@ -91,7 +91,7 @@ function Line({ line, onOpen }: { line: HoverChainLine; onOpen?: (id: number) =>
     return <li className={cx(s.line, line.dir === "self" && s.self)}>{inner}</li>;
   return (
     <li>
-      <button
+      <button /* style-ok: whole-card button */
         type="button"
         className={s.line}
         data-chain-line={line.id}

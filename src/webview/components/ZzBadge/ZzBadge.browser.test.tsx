@@ -2,7 +2,6 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
 import "../../tokens.css";
-import "../../tailwind.css";
 import { ZzBadge } from "./ZzBadge.tsx";
 
 it("shows the text and explains it in the title", async () => {

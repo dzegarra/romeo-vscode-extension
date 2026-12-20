@@ -1,11 +1,12 @@
 import type { PersonKey } from "../../../core/avatars/descriptor";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { StateOption } from "../../detailsProtocol.ts";
 import type { MenuLevel } from "../../../core/menu/target.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
+import { Menu, MenuItem } from "../Menu/Menu.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
 import { toInfo } from "../StateBar/StateBar.tsx";
@@ -132,27 +133,11 @@ export function DetailsTaskRow({
 }: DetailsTaskRowProps) {
   const [open, setOpen] = useState(menuOpen ?? false);
   const [pending, setPending] = useState<string | undefined>(confirming);
-  const pill = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
+  const anchor = useRef<HTMLSpanElement>(null);
   const strip = useRef<HTMLDivElement>(null);
-  const menuId = useId();
   const current = states.find((o) => o.current);
   const busy = writing !== undefined;
 
-  // The menu takes the focus on its first item that can be picked; a click outside closes it.
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => {
-      if (!(e.target instanceof Node) || !menu.current?.parentElement?.contains(e.target))
-        setOpen(false);
-    };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [open]);
-  useEffect(() => {
-    if (open && !menuOpen)
-      menu.current?.querySelector<HTMLElement>("[role=menuitem]:not([aria-disabled])")?.focus();
-  }, [open, menuOpen]);
   useEffect(() => {
     if (pending !== undefined && confirming === undefined)
       strip.current?.querySelector<HTMLElement>("button")?.focus();
@@ -165,20 +150,16 @@ export function DetailsTaskRow({
     }
   }, [busy]);
 
-  const closeMenu = () => {
-    setOpen(false);
-    pill.current?.focus();
-  };
   const cancel = () => {
     setPending(undefined);
-    pill.current?.focus();
+    anchor.current?.querySelector("button")?.focus();
   };
   const pick = (o: StateOption) => {
     if (o.current) return;
     setOpen(false);
     if (o.confirm) setPending(o.name);
     else {
-      pill.current?.focus();
+      anchor.current?.querySelector("button")?.focus();
       onMove?.(o.name);
     }
   };
@@ -227,66 +208,41 @@ export function DetailsTaskRow({
           {writing}
         </span>
       ) : current ? (
-        <span className={s.anchor}>
-          <button
-            type="button"
-            ref={pill}
-            className={cx(s.pill, (open || asking !== undefined) && s.open)}
-            title={`Move #${id}: choose a state`}
-            aria-label={`${current.name}. Move #${id}: choose a state`}
-            aria-haspopup="menu"
-            aria-expanded={open}
-            aria-controls={open ? menuId : undefined}
-            disabled={disabled}
-            onClick={() => setOpen(!open)}
-          >
-            <StateMarker state={toInfo(current)} ringOnly size="sm" />
-            {current.name}
-            <span className={s.chev}>
-              <Glyph name="chevron-down" size={10} />
-            </span>
-          </button>
-          {open ? (
-            <div className={s.pop}>
-              <div
-                id={menuId}
-                ref={menu}
-                className={s.menu}
-                role="menu"
-                aria-label={`States of #${id}`}
-                onKeyDown={(e) => {
-                  const nodes = [
-                    ...e.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]"),
-                  ];
-                  const at = nodes.indexOf(document.activeElement as HTMLElement);
-                  if (e.key === "Escape") {
-                    e.stopPropagation();
-                    closeMenu();
-                  } else if (e.key === "ArrowDown") nodes[(at + 1) % nodes.length]?.focus();
-                  else if (e.key === "ArrowUp")
-                    nodes[(at - 1 + nodes.length) % nodes.length]?.focus();
-                  else if (e.key === "Tab") setOpen(false);
-                  else return;
-                  if (e.key !== "Tab") e.preventDefault();
-                }}
+        <span ref={anchor} className={s.anchor}>
+          <Menu
+            compact
+            align="end"
+            open={open}
+            onOpenChange={setOpen}
+            label={`States of #${id}`}
+            trigger={
+              <Button
+                compact
+                expanded={open}
+                haspopup="menu"
+                title={`Move #${id}: choose a state`}
+                ariaLabel={`${current.name}. Move #${id}: choose a state`}
+                disabled={disabled}
               >
-                {states.map((o) => (
-                  <button
-                    key={o.name}
-                    type="button"
-                    role="menuitem"
-                    className={s.item}
-                    title={o.tooltip}
-                    aria-disabled={o.current || undefined}
-                    onClick={() => pick(o)}
-                  >
-                    <StateMarker state={toInfo(o)} ringOnly size="sm" />
-                    {o.current ? `${o.name} (current)` : o.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
+                <StateMarker state={toInfo(current)} ringOnly size="sm" />
+                {current.name}
+                <Glyph name="chevron-down" size={10} />
+              </Button>
+            }
+          >
+            {states.map((o) => (
+              <MenuItem
+                key={o.name}
+                lead={<StateMarker state={toInfo(o)} ringOnly size="sm" />}
+                end={o.current ? <Glyph name="check" size={12} /> : undefined}
+                state={o.current}
+                title={o.tooltip}
+                onSelect={() => pick(o)}
+              >
+                {o.name}
+              </MenuItem>
+            ))}
+          </Menu>
         </span>
       ) : null}
       {asking !== undefined ? (

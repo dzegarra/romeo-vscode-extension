@@ -2,7 +2,7 @@
   container-type: inline-size;
   background: var(--bg);
   color: var(--fg);
-  font: 400 13px/18px var(--font-sans);
+  font: 400 var(--text-body-size) / var(--text-body-line) var(--font-sans);
   letter-spacing: -0.005em;
 }
 .bar {
@@ -14,36 +14,11 @@
   border-bottom: 1px solid var(--hairline);
 }
 .meta {
-  font: 400 12px/16px var(--font-sans);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
   color: var(--fg-muted);
 }
 .grow {
   flex: 1;
-}
-.icon {
-  width: var(--space-6);
-  height: var(--space-6);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fg-muted);
-  padding: 0;
-  cursor: pointer;
-}
-.icon:hover {
-  background: var(--raised-hover);
-  color: var(--fg);
-}
-.icon:focus-visible {
-  outline: 1px solid var(--ring);
-  outline-offset: 1px;
-}
-.pinned {
-  color: var(--accent);
-  background: var(--accent-soft);
 }
 .page {
   padding: calc(var(--space-4) + var(--space-1)) calc(2 * var(--space-4))
@@ -134,28 +109,28 @@
 }
 /* Bar sizes of the board: width (px, or p for %) and height. */
 .w20 {
-  width: 20px;
+  width: var(--space-4);
 }
 .w48 {
-  width: 48px;
+  width: 48px; /* style-ok: skeleton placeholder */
 }
 .w56 {
-  width: 56px;
+  width: 56px; /* style-ok: skeleton placeholder */
 }
 .w64 {
-  width: 64px;
+  width: 64px; /* style-ok: skeleton placeholder */
 }
 .w72 {
-  width: 72px;
+  width: 72px; /* style-ok: skeleton placeholder */
 }
 .w88 {
-  width: 88px;
+  width: 88px; /* style-ok: skeleton placeholder */
 }
 .w120 {
-  width: 120px;
+  width: 120px; /* style-ok: skeleton placeholder */
 }
 .w220 {
-  width: 220px;
+  width: 220px; /* style-ok: skeleton placeholder */
 }
 .w30p {
   width: 30%;
@@ -191,16 +166,16 @@
   width: 100%;
 }
 .h10 {
-  height: 10px;
+  height: var(--space-2);
 }
 .h12 {
-  height: 12px;
+  height: var(--space-3);
 }
 .h18 {
-  height: 18px;
+  height: var(--space-4);
 }
 .h20 {
-  height: 20px;
+  height: var(--space-4);
 }
 .skRail {
   display: flex;

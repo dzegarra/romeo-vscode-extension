@@ -34,7 +34,7 @@
 }
 .faceCompact {
   gap: var(--space-0\.5);
-  line-height: 1.35;
+  line-height: var(--text-group-line);
 }
 .leaving {
   position: absolute;
@@ -94,22 +94,22 @@
 }
 .card:focus-visible {
   outline: var(--ring-width) solid var(--ring);
-  outline-offset: 2px;
+  outline-offset: var(--space-0\.5);
 }
 
 /* Your move on the Now queue's current card: the amber double frame. */
 .current {
   --tone: var(--warning);
   padding: calc(var(--space-2) - 1px);
-  border-width: 2px;
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--warning) 18%, transparent);
+  border-width: var(--space-0\.5);
+  box-shadow: 0 0 0 var(--space-1) color-mix(in oklab, var(--warning) 18%, transparent);
 }
 /* Selected: its work item is in the Details panel. */
 .selected {
   --tone: var(--ring);
   padding: calc(var(--space-2) - 1px);
-  border-width: 2px;
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--link) 22%, transparent);
+  border-width: var(--space-0\.5);
+  box-shadow: 0 0 0 var(--space-0\.5) color-mix(in oklab, var(--link) 22%, transparent);
 }
 /* Completed: green and faded. */
 .faded {
@@ -121,7 +121,7 @@
   --card-bg: var(--raised);
   --wash: transparent;
   padding: calc(var(--space-2) - 1px);
-  border-width: 2px;
+  border-width: var(--space-0\.5);
 }
 .compact.completed {
   padding: calc(var(--space-1) - 1px) calc(var(--space-1\.5) - 1px);
@@ -133,7 +133,7 @@
 
 /* The compact card: two lines in one fixed height. */
 .compact {
-  height: 48px;
+  height: calc(var(--space-2) * 6);
   justify-content: center;
   padding: var(--space-1) var(--space-1\.5);
   border-radius: var(--radius-sm);
@@ -150,7 +150,7 @@
 }
 .line {
   display: block;
-  height: 8px;
+  height: var(--space-2);
   border-radius: var(--radius-xs);
   background: var(--track);
 }

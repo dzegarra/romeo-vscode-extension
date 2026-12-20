@@ -199,6 +199,8 @@
   font-weight: 600;
 }
 .action {
+  /* The button never goes past the lane's right edge: its left edge stops this far from it. */
+  --action-w: calc(var(--space-6) * 7);
   position: absolute;
   top: 50%;
   z-index: 3;

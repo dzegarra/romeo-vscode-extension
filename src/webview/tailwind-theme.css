@@ -159,10 +159,10 @@ body, .bu-theme-dark, .bu-theme-light, .bu-theme-hc-dark, .bu-theme-hc-light {
   --border-strong: var(--hairline-strong);
   --input: var(--hairline-strong);
   --segment: var(--raised-hover);
-  --field: var(--sunken);
-  --field-edge: var(--hairline);
-  --field-edge-hover: var(--hairline-strong);
-  --field-lift: none;
+  --field: var(--raised-hover);
+  --field-edge: var(--hairline-strong);
+  --field-edge-hover: var(--fg-subtle);
+  --field-lift: 0 0 0 0 transparent;
   --surface-shadow: var(--shadow-card);
   --button-shadow: var(--shadow-card);
   --overlay-shadow: var(--shadow-pop);

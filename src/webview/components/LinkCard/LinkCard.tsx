@@ -102,14 +102,16 @@ export function LinkCard({
         return (
           <div key={describeLink(offer.link)} className={s.entry}>
             {heading && <span className={s.section}>{section(offer.link.kind)}</span>}
-            <button
-              type="button"
-              className={cx(s.option, offer.late && s.late)}
-              disabled={writing || offer.off !== undefined}
-              onClick={() => onChoose?.(offer.link)}
-            >
-              {label(offer.link)}
-            </button>
+            <div className={cx(s.option, offer.late && s.late)}>
+              <Button
+                variant="secondary"
+                block
+                disabled={writing || offer.off !== undefined}
+                onClick={() => onChoose?.(offer.link)}
+              >
+                {label(offer.link)}
+              </Button>
+            </div>
             {offer.off && <span className={s.note}>{REASON[offer.off]}</span>}
             {offer.late && !offer.off && offer.link.kind === "dependency" && (
               <span className={s.warning} role="alert">

@@ -81,15 +81,13 @@ export function TimelineFooter({
             const text = `${head(a.ref)} · ${a.title} · ${idle(a.days)}`;
             return (
               <span key={a.id} className={s.owned}>
-                <button
-                  type="button"
-                  className={s.item}
-                  title={a.owner && team ? `${text} · ${a.owner}` : text}
-                  aria-label={a.owner && team ? `${text} · ${a.owner}` : text}
+                <Button
+                  variant="raw"
+                  label={a.owner && team ? `${text} · ${a.owner}` : text}
                   onClick={() => onJump?.(a.id)}
                 >
                   <Badge info={a.ref} title="" onOpenItem={undefined} />
-                </button>
+                </Button>
                 {a.owner && team ? <span className={s.owner}>({ownerLabel(a.owner)})</span> : null}
               </span>
             );

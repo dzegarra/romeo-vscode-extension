@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { Button } from "./Button.tsx";
+import { Segments } from "./Segments.tsx";
+import { useState } from "react";
 
 const meta = {
   title: "Primitives/Button",
@@ -83,3 +85,21 @@ export const BusyReducedMotion: Story = { args: Busy.args };
 export const BusyFocused: Story = { args: { ...Busy.args, focused: true } };
 /** Idle icon button focused. Hover has no story: ui-check hovers `Icon` (fill and `--fg` colour). */
 export const IconFocused: Story = { args: { ...Icon.args, focused: true } };
+
+export const SegmentsRow: StoryObj = {
+  render: () => {
+    const [v, setV] = useState("mine");
+    return (
+      <Segments
+        label="Scope"
+        value={v}
+        onChange={setV}
+        options={[
+          { value: "mine", label: "Mine", icon: "user" },
+          { value: "team", label: "Team" },
+          { value: "all", label: "All", disabled: true },
+        ]}
+      />
+    );
+  },
+};

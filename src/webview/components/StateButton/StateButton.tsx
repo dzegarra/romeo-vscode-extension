@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { type StateInfo, isUnknown } from "../types.ts";
 import s from "./StateButton.module.css";
@@ -47,17 +48,20 @@ export function StateButton({
       </span>
     );
   return (
-    <button
-      type="button"
-      className={className}
+    <span
+      className={cx(s.wrap, hovered && s.hov, pressed && s.press, unknown && s.unknown)}
       style={style}
-      title={title ?? "Change state"}
-      onClick={(event) => {
-        event.stopPropagation();
-        onChangeState();
-      }}
     >
-      {state.name}
-    </button>
+      <Button
+        variant="raw"
+        title={title ?? "Change state"}
+        onClick={(event) => {
+          event.stopPropagation();
+          onChangeState();
+        }}
+      >
+        {state.name}
+      </Button>
+    </span>
   );
 }

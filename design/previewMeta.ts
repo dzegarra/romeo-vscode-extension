@@ -46,6 +46,8 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   CoverageBadge: { group: "Primitives", height: 70 },
   SearchBox: { group: "Controls", height: 200 },
   Chip: { group: "Controls", height: 70 },
+  Menu: { group: "Controls", height: 300 },
+  Tabs: { group: "Controls", height: 120, width: 300 },
   Field: { group: "Controls", height: 300, width: 300 },
   TextField: { group: "Controls", height: 300, width: 300 },
   Select: { group: "Controls", height: 200, width: 300 },

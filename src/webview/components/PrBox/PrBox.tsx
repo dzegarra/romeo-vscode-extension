@@ -1,3 +1,4 @@
+import { Button } from "../Button/Button.tsx";
 import type { ReactNode } from "react";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
@@ -84,9 +85,9 @@ export function PrBox({
               Retrying…
             </span>
           ) : onRetry ? (
-            <button type="button" className={s.retry} onClick={onRetry}>
+            <Button variant="link" compact onClick={onRetry}>
               Retry
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : loading ? (

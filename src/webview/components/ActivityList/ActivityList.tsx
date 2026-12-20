@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { ActivityEvent, ActivityModel } from "../../detailsProtocol.ts";
+import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
+import { Chip } from "../Chip/Chip.tsx";
 import { Glyph, type GlyphName } from "../icons.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
@@ -73,11 +75,11 @@ function Event({
       </span>
       <span className={s.text}>
         {link ? (
-          <button type="button" className={s.linkText} onClick={() => onOpenLink?.(link)}>
+          <Button variant="link" inline onClick={() => onOpenLink?.(link)}>
             {event.who ? <b className={s.who}>{event.who}</b> : null}
             {event.who ? " " : null}
             {event.text}
-          </button>
+          </Button>
         ) : (
           <>
             {event.who ? <b className={s.who}>{event.who}</b> : null}
@@ -137,16 +139,13 @@ export function ActivityList({
     <div className={s.root}>
       <div className={s.chips} role="group" aria-label="Filter activity">
         {chips.map((c) => (
-          <button
+          <Chip
             key={c.kind}
-            type="button"
-            className={cx(s.chip, c.kind === kind && s.on)}
-            aria-pressed={c.kind === kind}
+            label={c.label}
+            count={c.count}
+            pressed={c.kind === kind}
             onClick={() => select(c.kind)}
-          >
-            {c.label}
-            <span className={s.num}>{c.count}</span>
-          </button>
+          />
         ))}
       </div>
       <ol className={s.list}>
@@ -162,16 +161,18 @@ export function ActivityList({
         )}
       </ol>
       {hidden > 0 ? (
-        <button
-          type="button"
-          className={s.more}
-          onClick={() => {
-            setOwnShowAll(true);
-            onShowAll?.();
-          }}
-        >
-          Show all {total}
-        </button>
+        <span className={s.more}>
+          <Button
+            variant="link"
+            compact
+            onClick={() => {
+              setOwnShowAll(true);
+              onShowAll?.();
+            }}
+          >
+            Show all {total}
+          </Button>
+        </span>
       ) : null}
     </div>
   );

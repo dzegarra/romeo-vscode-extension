@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import type { FieldRowModel, FieldsModel } from "../../detailsProtocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
+import { Button } from "../Button/Button.tsx";
 import { Glyph } from "../icons.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
 import s from "./FieldList.module.css";
@@ -76,15 +77,17 @@ export function FieldList({ fields, expanded = false, onExpandedChange }: FieldL
         ) : null}
       </dl>
       {more.length > 0 ? (
-        <button
-          type="button"
-          className={s.more}
-          aria-expanded={expanded}
-          onClick={() => onExpandedChange?.(!expanded)}
-        >
-          {expanded ? "Show fewer fields" : `Show ${more.length} more fields`}
-          <Glyph name={expanded ? "chevron-up" : "chevron-down"} size={12} />
-        </button>
+        <span className={s.more}>
+          <Button
+            variant="link"
+            compact
+            folds={expanded ? "open" : "closed"}
+            onClick={() => onExpandedChange?.(!expanded)}
+          >
+            {expanded ? "Show fewer fields" : `Show ${more.length} more fields`}
+            <Glyph name={expanded ? "chevron-up" : "chevron-down"} size={12} />
+          </Button>
+        </span>
       ) : null}
     </section>
   );

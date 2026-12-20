@@ -1,5 +1,5 @@
 .frame {
-  width: 600px;
+  width: 600px; /* style-ok: story frame width */
   box-sizing: border-box;
-  padding: var(--space-3) 20px var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-2);
 }

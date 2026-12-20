@@ -39,10 +39,12 @@ describe("PlannerOptions Generic links (034)", () => {
       onChange: (o: unknown) => sent.push(o),
     };
     await render(args);
-    const sw = host!.querySelector<HTMLButtonElement>(
-      '[role="switch"][aria-label="Generic links"]',
-    );
-    expect(sw?.getAttribute("aria-checked")).toBe("false");
+    const sw = [...host!.querySelectorAll("label")]
+      .filter((l) => l.textContent === "Generic links")
+      .map((l) => document.getElementById(l.htmlFor))[0];
+    expect(sw).not.toBeNull();
+    // The kit Switch keeps its state on a hidden checkbox (the label points at it).
+    expect((sw as HTMLInputElement).checked).toBe(false);
     await act(async () => sw!.click());
     expect(sent).toEqual([{ name: "genericLinks", value: true }]);
   });

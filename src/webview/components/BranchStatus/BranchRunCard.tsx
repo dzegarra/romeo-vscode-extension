@@ -36,7 +36,7 @@ export function BranchRunCard(props: BranchRunCardProps) {
   const texts = going ? goingCardTexts(props.run, now, clock) : waitingCardTexts(props.run, clock);
   const times = runTimes(run, now);
   return (
-    <button
+    <button /* style-ok: whole-card button */
       type="button"
       className={cx(s.card, !going && s.waiting)}
       title={`Open run ${String(run.id)} in Azure DevOps`}

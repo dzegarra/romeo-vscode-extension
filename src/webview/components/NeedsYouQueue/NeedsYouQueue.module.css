@@ -1,7 +1,7 @@
 .root {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .tree {
   list-style: none;
@@ -9,28 +9,28 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1\.5);
   list-style: none;
   outline: none;
 }
 .group:focus-visible .head {
-  box-shadow: 0 0 0 2px var(--ring);
+  box-shadow: 0 0 0 var(--space-0\.5) var(--ring);
 }
 .head {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1\.5);
   min-width: 0;
-  height: 22px;
-  padding: 0 8px;
+  height: var(--space-6);
+  padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
   color: var(--fg-muted);
-  font: 500 11px/14px var(--font-sans);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -63,7 +63,7 @@
 }
 .rule {
   flex: 1;
-  min-width: 8px;
+  min-width: var(--space-2);
   height: 1px;
   background: var(--hairline);
 }
@@ -73,7 +73,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1\.5);
 }
 .missing {
   /* Its own width decides the Retrying line, so a story at 260 px matches a webview. */
@@ -83,17 +83,18 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .missingRow {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
+  min-height: calc(var(--space-6) + var(--space-3));
+  gap: var(--space-1\.5);
+  padding: var(--space-1\.5) var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--warning-soft);
   color: var(--fg);
-  font: 400 12px/16px var(--font-sans);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }
 .missingRow > svg {
   flex: none;
@@ -109,17 +110,7 @@
 .retry {
   flex: none;
   margin-left: auto;
-  padding: 0 var(--space-0\.5);
-  border: 0;
-  background: none;
-  color: var(--link);
-  font: 500 12px/16px var(--font-sans);
-  cursor: pointer;
-}
-.retry:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
+  font: 500 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }
 .busy {
   position: relative;
@@ -137,7 +128,7 @@
     position: absolute;
     width: 1px;
     height: 1px;
-    margin: -1px;
+    margin: -1px; /* style-ok: hairline overlap */
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
@@ -147,28 +138,28 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 28px 12px;
+  gap: var(--space-1);
+  padding: var(--space-6) var(--space-3);
   text-align: center;
 }
 .emptyIcon {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  margin-bottom: 4px;
+  width: var(--control);
+  height: var(--control);
+  margin-bottom: var(--space-1);
   border-radius: var(--radius-full);
   background: var(--success-soft);
   color: var(--success);
 }
 .emptyTitle {
-  font: 500 13px/18px var(--font-sans);
+  font: 500 var(--text-group-size) / var(--text-group-line) var(--font-sans);
   color: var(--fg);
 }
 .emptyText {
-  font: 400 12px/16px var(--font-sans);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
   color: var(--fg-muted);
-  max-width: 220px;
+  max-width: var(--measure);
 }
 :global(
     :is(
@@ -184,10 +175,10 @@
 .loading {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
+  gap: var(--space-1\.5);
+  padding: var(--space-1\.5) var(--space-2);
   color: var(--fg-muted);
-  font: 400 12px/16px var(--font-sans);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }
 @media (prefers-reduced-motion: no-preference) {
   .spin {

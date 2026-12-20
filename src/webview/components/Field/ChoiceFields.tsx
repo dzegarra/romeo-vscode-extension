@@ -12,19 +12,42 @@ interface Common {
   className?: string;
 }
 
-export interface CheckboxFieldProps extends Common {
+export interface CheckboxFieldProps extends Omit<Common, "label"> {
+  label: ReactNode;
+  /** Tooltip of the row (a node label only). */
+  title?: string;
   checked?: boolean;
   indeterminate?: boolean;
   name?: string;
   onCheckedChange?: (checked: boolean) => void;
 }
 
-/** A 16 px checkbox with its label and hint (baby-ui `checkbox`). */
-export function CheckboxField({ error, hint, ...rest }: CheckboxFieldProps) {
+/**
+ * A 16 px checkbox with its label and hint (baby-ui `checkbox`). A text label uses the kit's own
+ * label. Any other node is a row's content: the field is then one `<label>` (give it a `className`
+ * for the row's layout) holding the box and the node, so a click anywhere in the row ticks it.
+ */
+export function CheckboxField({
+  error,
+  hint,
+  label,
+  className,
+  title,
+  ...rest
+}: CheckboxFieldProps) {
   const id = useFieldId();
+  if (typeof label !== "string") {
+    return (
+      <label className={className} title={title} data-invalid={error ? true : undefined}>
+        <KitCheckbox {...rest} />
+        {label}
+        {error ? <FieldMessages id={id} error={error} /> : null}
+      </label>
+    );
+  }
   return (
     <div className="flex flex-col gap-2" data-invalid={error ? true : undefined}>
-      <KitCheckbox {...rest} description={hint} />
+      <KitCheckbox {...rest} label={label} className={className} description={hint} />
       {error ? <FieldMessages id={id} error={error} /> : null}
     </div>
   );
@@ -48,7 +71,8 @@ export function SwitchField({ error, hint, ...rest }: SwitchFieldProps) {
 
 export interface RadioOption {
   value: string;
-  label: string;
+  /** Text, or a node for a rich option (a title with a sub line, a link). */
+  label: ReactNode;
   hint?: string;
   disabled?: boolean;
 }
@@ -56,6 +80,10 @@ export interface RadioOption {
 export interface RadioFieldProps {
   /** The group's name, as a label above the options. */
   label: string;
+  /** The name stays for assistive tech; a heading around the group already shows it. */
+  hideLabel?: boolean;
+  /** `row` puts the options side by side, `cards` in a grid of tiles. */
+  layout?: "column" | "row" | "cards";
   options: readonly RadioOption[];
   value?: string;
   onValueChange?: (value: string) => void;
@@ -69,6 +97,8 @@ export interface RadioFieldProps {
 /** A group of 16 px radios (baby-ui `radio-group`) under one label. */
 export function RadioField({
   label,
+  hideLabel,
+  layout = "column",
   options,
   value,
   onValueChange,
@@ -80,8 +110,11 @@ export function RadioField({
 }: RadioFieldProps) {
   const id = useFieldId();
   return (
-    <Field label={label} hint={hint} error={error} disabled={disabled} id={id}>
+    <Field label={hideLabel ? null : label} hint={hint} error={error} disabled={disabled} id={id}>
       <KitRadioGroup
+        orientation={layout === "row" ? "horizontal" : layout === "cards" ? "grid" : "vertical"}
+        variant={layout === "cards" ? "card" : "default"}
+        size={layout === "cards" ? "sm" : "default"}
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
@@ -91,13 +124,9 @@ export function RadioField({
         className={className}
       >
         {options.map((o) => (
-          <RadioGroupItem
-            key={o.value}
-            value={o.value}
-            label={o.label}
-            description={o.hint}
-            disabled={o.disabled}
-          />
+          <RadioGroupItem key={o.value} value={o.value} description={o.hint} disabled={o.disabled}>
+            {typeof o.label === "string" ? <span className="block">{o.label}</span> : o.label}
+          </RadioGroupItem>
         ))}
       </KitRadioGroup>
     </Field>

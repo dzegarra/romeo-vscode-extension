@@ -33,29 +33,8 @@
   font-weight: 600;
 }
 .option {
-  height: var(--control);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
-  background: var(--sunken);
-  color: var(--fg);
-  font: inherit;
+  display: flex;
   text-align: left;
-  cursor: pointer;
-}
-.option:hover:not(:disabled) {
-  background: var(--raised-hover);
-}
-.option:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.option:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
-.late {
-  border-color: var(--danger);
 }
 .late .id {
   color: var(--danger);

@@ -8,6 +8,7 @@ import {
   type BranchStatusModel,
 } from "../../../core/branches/branchStatus.ts";
 import { coverageLevel, type CoverageThresholds } from "../../../core/cards/coverage.ts";
+import { Button } from "../Button/Button.tsx";
 import { CoverageBadge } from "../CoverageBadge/CoverageBadge.tsx";
 import { Glyph } from "../icons.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
@@ -151,18 +152,20 @@ export function BranchStatus({
         </span>
       )}
       {!status.empty && (
-        <button
-          type="button"
-          className={s.toggle}
-          aria-expanded={open}
+        <Button
+          variant="raw"
+          block
+          folds={open ? "open" : "closed"}
           title={open ? `Hide the runs of ${status.branch}` : `Show every run of ${status.branch}`}
           onClick={onToggle}
         >
-          <span className={s.toggleText}>{open ? "Hide the runs" : texts.line}</span>
-          <span className={s.chevron}>
-            <Glyph name="chevron-right" size={12} />
+          <span className={s.toggle}>
+            <span className={s.toggleText}>{open ? "Hide the runs" : texts.line}</span>
+            <span className={s.chevron}>
+              <Glyph name="chevron-right" size={12} />
+            </span>
           </span>
-        </button>
+        </Button>
       )}
       <AnimatePresence presenceAffectsLayout={false} initial={false}>
         {open && !status.empty && (

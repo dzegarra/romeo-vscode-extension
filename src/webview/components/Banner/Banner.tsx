@@ -55,7 +55,7 @@ export function Banner({
         ) : null}
       </div>
       {actionLabel ? (
-        <Button variant="ghost" onClick={onAction}>
+        <Button variant="secondary" compact onClick={onAction}>
           {actionLabel}
         </Button>
       ) : null}

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "motion/react-sync";
 import { Children, type ReactNode } from "react";
 import type { MissingSource, NeedsYouVerb } from "../../protocol.ts";
 import { FOLD } from "../../motion.tsx";
+import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Glyph, type GlyphName } from "../icons.tsx";
 import s from "./NeedsYouQueue.module.css";
@@ -106,9 +107,11 @@ export function NeedsYouQueue({
                   <span className={s.busyWord}>Retrying…</span>
                 </span>
               ) : onRetry ? (
-                <button type="button" className={s.retry} onClick={() => onRetry(m)}>
-                  Retry
-                </button>
+                <span className={s.retry}>
+                  <Button variant="link" compact onClick={() => onRetry(m)}>
+                    Retry
+                  </Button>
+                </span>
               ) : null}
             </li>
           ))}

@@ -1,6 +1,4 @@
-import { cx } from "../cx.ts";
-import { Glyph } from "../icons.tsx";
-import s from "./DensityToggle.module.css";
+import { Button } from "../Button/Button.tsx";
 
 export type Density = "normal" | "compact";
 
@@ -16,15 +14,13 @@ export interface DensityToggleProps {
 export function DensityToggle({ value, onChange }: DensityToggleProps) {
   const compact = value === "compact";
   return (
-    <button
-      type="button"
-      className={cx(s.root, compact && s.on)}
-      aria-pressed={compact}
-      aria-label="Compact cards"
-      title={compact ? "Compact cards: on" : "Compact cards: off"}
+    <Button
+      variant="icon"
+      compact
+      icon="list-collapse"
+      label="Compact cards"
+      pressed={compact}
       onClick={() => onChange?.(compact ? "normal" : "compact")}
-    >
-      <Glyph name="list-collapse" size={14} />
-    </button>
+    />
   );
 }

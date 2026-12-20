@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { cx } from "../cx.ts";
+import { CheckboxField } from "../Field/ChoiceFields.tsx";
 import { Button } from "../Button/Button.tsx";
 import s from "./MoveDialog.module.css";
 
@@ -54,10 +55,11 @@ export function MoveDialog({ title, lines, dontAsk, onConfirm, onCancel }: MoveD
           ))}
         </div>
         <div className={s.actions}>
-          <label className={s.ask}>
-            <input type="checkbox" checked={ask} onChange={(e) => setAsk(e.target.checked)} />
-            Don't ask for moves with no side effects
-          </label>
+          <CheckboxField
+            label="Don't ask for moves with no side effects"
+            checked={ask}
+            onCheckedChange={setAsk}
+          />
           <span className={s.spacer} />
           <Button variant="secondary" onClick={onCancel}>
             Cancel

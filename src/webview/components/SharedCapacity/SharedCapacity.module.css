@@ -1,6 +1,6 @@
 /* Members capacity (045 T030), from the approved boards "Capacity planner · Members capacity (045)", "… team sprint bar (045)" and "… activity palette and day card (045)". Positions are runtime values (inline left/width, --t/--o/--g in hours, --hs px per hour). */
 .root {
-  --bb: 6px;
+  --bb: var(--space-1\.5);
   --page-bg: var(--page, var(--bg));
   display: flex;
   flex-direction: column;
@@ -28,7 +28,7 @@
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) 14px;
+  gap: var(--space-1) var(--space-3);
   box-sizing: border-box;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--hairline-strong);
@@ -36,30 +36,30 @@
   background: var(--raised-hover);
   box-shadow: var(--shadow-pop);
   color: var(--fg-muted);
-  font: 400 11px / 14px var(--font-sans);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
 }
 .legend span {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
 }
 .sep {
   width: 1px;
-  height: 12px;
+  height: var(--space-3);
   background: var(--hairline-strong);
 }
 .key {
   position: relative;
   display: inline-block;
-  width: 14px;
-  height: 10px;
-  border-radius: 2px;
+  width: var(--space-3);
+  height: var(--space-2);
+  border-radius: var(--radius-2xs);
 }
 .underKey,
 .overKey {
-  width: 6px;
-  height: 12px;
-  border-radius: 1px;
+  width: var(--space-1\.5);
+  height: var(--space-3);
+  border-radius: var(--radius-2xs);
 }
 .underKey {
   background: linear-gradient(
@@ -68,14 +68,14 @@
     transparent 50%
   );
   outline: 1px dashed var(--warning);
-  outline-offset: -1px;
+  outline-offset: calc(-1 * calc(var(--space-0\.5) / 2));
 }
 .overKey {
   background: linear-gradient(var(--danger) 25%, var(--activity-3) 25%);
 }
 .editedKey {
   background: var(--activity-3);
-  outline: 2px dashed var(--accent);
+  outline: var(--space-0\.5) dashed var(--accent);
   outline-offset: 0;
 }
 .pastKey {
@@ -99,7 +99,7 @@
 }
 .offRmKey {
   outline: 1px dashed var(--accent);
-  outline-offset: -1px;
+  outline-offset: calc(-1 * calc(var(--space-0\.5) / 2));
 }
 .warnText {
   color: var(--warning-fg);
@@ -159,10 +159,10 @@
 }
 .rel em {
   position: absolute;
-  bottom: 2px;
-  left: 4px;
-  padding: 0 3px;
-  border-radius: 2px;
+  bottom: var(--space-0\.5);
+  left: var(--space-1);
+  padding: 0 var(--space-0\.5);
+  border-radius: var(--radius-2xs);
   background: var(--page-bg);
   color: var(--fg-subtle);
   font-style: normal;
@@ -180,11 +180,11 @@
 .row {
   display: flex;
   position: relative;
-  height: 60px;
+  height: calc(var(--space-6) * 2 + var(--space-3));
 }
 .lane {
   height: auto;
-  min-height: 30px;
+  min-height: calc(var(--space-6) + var(--space-1\.5));
   border-top: 1px solid var(--hairline);
   background: color-mix(in oklab, var(--page-bg), var(--fg) 2%);
 }
@@ -205,7 +205,7 @@
   white-space: nowrap;
 }
 .subLb {
-  padding-left: 28px;
+  padding-left: calc(var(--space-6) + var(--space-1));
 }
 .who {
   display: flex;
@@ -217,18 +217,18 @@
   border: 0;
   background: transparent;
   color: var(--fg);
-  font: 600 var(--text-meta-size) / 15px var(--font-sans);
+  font: 600 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
   text-align: left;
   cursor: pointer;
 }
 .who:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: var(--space-0\.5) solid var(--ring);
+  outline-offset: var(--space-0\.5);
 }
 .name {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0\.5);
   min-width: 0;
 }
 .nameText {
@@ -239,7 +239,7 @@
 .meta {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-0\.5);
   min-width: 0;
   overflow: hidden;
 }
@@ -250,14 +250,14 @@
   margin-left: var(--space-1);
   overflow: hidden;
   color: var(--fg-muted);
-  font: 400 10.5px / 13px var(--font-sans);
+  font: 400 var(--text-badge-size) / var(--text-badge-line) var(--font-sans);
   text-overflow: ellipsis;
 }
 .teams {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-0\.5);
   color: var(--fg-muted);
 }
 /* Days off, what a team sprint gets */
@@ -272,8 +272,8 @@
   box-shadow: inset 0 0 0 1px var(--fg-muted);
 }
 .off:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
+  outline: var(--space-0\.5) solid var(--ring);
+  outline-offset: calc(-1 * var(--space-0\.5));
 }
 .offEd {
   background: repeating-linear-gradient(
@@ -290,7 +290,7 @@
 }
 .offOn,
 .offOn:hover {
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  box-shadow: inset 0 0 0 var(--ring-width) var(--accent);
 }
 /* While an end is dragged, the other bands let the pointer through. */
 .offBusy {
@@ -299,17 +299,17 @@
 /* The ⚠ of a band with a problem: the only thing drawn on a band. */
 .wi {
   position: absolute;
-  top: 3px;
-  left: 2px;
+  top: var(--space-0\.5);
+  left: var(--space-0\.5);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 15px;
-  height: 14px;
-  border-radius: 2px;
+  width: var(--space-4);
+  height: var(--space-3);
+  border-radius: var(--radius-2xs);
   background: var(--page-bg);
   color: var(--warning-fg);
-  font: 600 10px / 1 var(--font-sans);
+  font: 600 var(--text-badge-sm-size) / 1 var(--font-sans);
   font-style: normal;
 }
 .wi:hover,
@@ -320,52 +320,52 @@
 .hd {
   position: absolute;
   top: 50%;
-  width: 6px;
-  height: 18px;
-  margin-top: -9px;
-  border-radius: 2px;
+  width: var(--space-1\.5);
+  height: var(--space-4);
+  margin-top: calc(-1 * var(--space-2));
+  border-radius: var(--radius-2xs);
   background: var(--accent);
   cursor: ew-resize;
   pointer-events: auto;
 }
 .hl {
-  left: -3px;
+  left: calc(-1 * var(--space-0\.5));
 }
 .hr {
-  right: -3px;
+  right: calc(-1 * var(--space-0\.5));
 }
 /* A drag across days (T023): the days it covers, day ticks while it runs */
 .selb {
   position: absolute;
-  top: 6px;
-  bottom: 6px;
+  top: var(--space-1\.5);
+  bottom: var(--space-1\.5);
   z-index: 5;
   background: color-mix(in oklab, transparent, var(--accent) 14%);
-  outline: 1.5px solid var(--accent);
-  outline-offset: -1px;
+  outline: var(--ring-width) solid var(--accent);
+  outline-offset: calc(-1 * calc(var(--space-0\.5) / 2));
   pointer-events: none;
 }
 .dragLabel {
   position: absolute;
-  top: -24px;
+  top: calc(-1 * var(--space-6));
   left: 0;
-  padding: 0 6px;
+  padding: 0 var(--space-1\.5);
   border-radius: var(--radius-xs);
   background: var(--accent);
   color: var(--accent-fg);
-  font: 600 10.5px / 16px var(--font-sans);
+  font: 600 var(--text-badge-size) / var(--text-badge-line) var(--font-sans);
   white-space: nowrap;
 }
 .pop {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + var(--space-1));
   z-index: 8;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   box-sizing: border-box;
-  width: 330px;
-  padding: 10px var(--space-3);
+  width: calc(var(--space-6) * 13 + var(--space-4) + var(--space-0\.5));
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-sm);
   background: var(--raised-hover);
@@ -375,27 +375,6 @@
 }
 .popTitle {
   font: 600 var(--text-title-size) / var(--text-title-line) var(--font-display);
-}
-.input {
-  box-sizing: border-box;
-  width: 56px;
-  height: var(--control);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
-  background: var(--sunken);
-  color: var(--fg);
-  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-mono);
-}
-.input::placeholder {
-  color: var(--fg-subtle);
-}
-.input:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 var(--ring-width) var(--ring);
-}
-.input[aria-invalid="true"] {
-  border-color: var(--danger);
 }
 .actions {
   display: flex;
@@ -413,10 +392,6 @@
   align-items: center;
   gap: var(--space-1\.5);
   color: var(--fg-muted);
-}
-.date {
-  width: 118px;
-  padding: 0 var(--space-1);
 }
 
 /* "not in Iteration 14–15" after the team badge, on the same line, cut first; the full text is the row's title (045/FR-018). */
@@ -438,8 +413,8 @@
   user-select: none;
 }
 .dy:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
+  outline: var(--space-0\.5) solid var(--ring);
+  outline-offset: calc(-1 * var(--space-0\.5));
 }
 .grid {
   background: linear-gradient(90deg, var(--hairline) 1px, transparent 1px) 0 0 /
@@ -459,12 +434,12 @@
 }
 .target em {
   position: sticky;
-  left: calc(var(--label-width) + 2px);
+  left: calc(var(--label-width) + var(--space-0\.5));
   display: inline-block;
-  padding: 0 3px;
+  padding: 0 var(--space-0\.5);
   background: var(--page-bg);
   color: var(--fg-subtle);
-  font: 500 9.5px / 11px var(--font-sans);
+  font: 500 var(--text-badge-sm-size) / var(--text-badge-sm-line) var(--font-sans);
   font-style: normal;
   transform: translateY(-100%);
 }
@@ -483,10 +458,10 @@
   left: 0;
   height: calc(var(--t) * var(--hs));
   overflow: hidden;
-  border-radius: 1px;
+  border-radius: var(--radius-2xs);
 }
 .stackOn {
-  outline: 2px solid var(--ring);
+  outline: var(--space-0\.5) solid var(--ring);
   outline-offset: 1px;
   overflow: visible;
 }
@@ -506,37 +481,42 @@
   bottom: calc(var(--bb) + var(--t) * var(--hs));
   left: 0;
   height: calc(var(--g) * var(--hs));
-  border-top: 1.5px solid var(--warning);
+  border-top: var(--ring-width) solid var(--warning);
   background: color-mix(in oklab, transparent, var(--warning) 22%);
 }
 /* Over the target: a red top on the bar */
 .excess {
   position: absolute;
   right: 0;
-  bottom: calc(var(--bb) + var(--t) * var(--hs) - min(3px, (var(--t) - var(--target)) * var(--hs)));
+  bottom: calc(
+    var(--bb) + var(--t) * var(--hs) -
+      min(var(--space-0\.5), (var(--t) - var(--target)) * var(--hs))
+  );
   left: 0;
-  height: min(3px, calc((var(--t) - var(--target)) * var(--hs)));
+  height: min(var(--space-0\.5), calc((var(--t) - var(--target)) * var(--hs)));
   background: var(--danger);
 }
 /* Above 1.5 x the target: cut with a red break, the total above */
 .cut {
   position: absolute;
   right: 0;
-  bottom: calc(var(--bb) + 42px - 4px);
+  bottom: calc(
+    var(--bb) + calc(var(--space-6) + var(--space-4) + var(--space-0\.5)) - var(--space-1)
+  );
   left: 0;
-  height: 5px;
+  height: var(--space-1);
   background: var(--danger);
-  -webkit-mask: linear-gradient(135deg, transparent 30%, #000 30% 55%, transparent 55%) 0 0 /
+  -webkit-mask: linear-gradient(135deg, transparent 30%, black 30% 55%, transparent 55%) 0 0 /
     var(--day-w) 100%;
-  mask: linear-gradient(135deg, transparent 30%, #000 30% 55%, transparent 55%) 0 0 / var(--day-w)
+  mask: linear-gradient(135deg, transparent 30%, black 30% 55%, transparent 55%) 0 0 / var(--day-w)
     100%;
 }
 .tot {
   position: absolute;
-  bottom: calc(var(--bb) + 42px + 1px);
+  bottom: calc(var(--bb) + calc(var(--space-6) + var(--space-4) + var(--space-0\.5)) + 1px);
   left: 0;
   color: var(--danger);
-  font: 600 9.5px / 10px var(--font-mono);
+  font: 600 var(--text-badge-sm-size) / var(--text-badge-sm-line) var(--font-mono);
   font-style: normal;
 }
 
@@ -668,8 +648,12 @@
   padding: var(--space-1) 0;
 }
 .cardEmoji {
-  font-size: calc(var(--text-heading-size) * 2);
-  line-height: calc(var(--text-heading-line) * 2);
+  font-size: calc(
+    var(--text-heading-size) * 2
+  ); /* style-ok: the emoji is the heading step doubled */
+  line-height: calc(
+    var(--text-heading-line) * 2
+  ); /* style-ok: the emoji is the heading step doubled */
 }
 .cardStrong {
   color: var(--fg);
@@ -680,8 +664,8 @@
 .sb {
   position: absolute;
   z-index: 3;
-  top: 4px;
-  bottom: 4px;
+  top: var(--space-1);
+  bottom: var(--space-1);
   display: flex;
   gap: 1px;
   box-sizing: border-box;
@@ -702,7 +686,7 @@
   overflow: hidden;
   background: var(--c);
   color: var(--activity-fg);
-  font: 600 10.5px / 14px var(--font-mono);
+  font: 600 var(--text-badge-size) / var(--text-badge-line) var(--font-mono);
   font-style: normal;
   white-space: nowrap;
 }
@@ -720,10 +704,10 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(100% + 0.5px);
+  left: calc(100% + calc(var(--space-0\.5) / 4));
   z-index: 2;
-  width: 2px;
-  margin-left: -1px;
+  width: var(--space-0\.5);
+  margin-left: calc(-1 * calc(var(--space-0\.5) / 2));
   background: color-mix(in oklab, transparent, var(--fg) 60%);
   cursor: col-resize;
   opacity: 0;
@@ -733,17 +717,17 @@
 .cutAt::before {
   content: "";
   position: absolute;
-  inset: 0 -3px;
+  inset: 0 calc(-1 * var(--space-0\.5));
 }
 .cutAt::after {
   content: "";
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 4px;
-  height: 10px;
+  width: var(--space-1);
+  height: var(--space-2);
   transform: translate(-50%, -50%);
-  border-radius: 2px;
+  border-radius: var(--radius-2xs);
   background: var(--activity-fg);
   box-shadow: 0 0 0 1px var(--fg);
 }
@@ -762,17 +746,17 @@
   background: var(--accent);
 }
 .sb:hover {
-  box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--page-bg), var(--fg) 60%);
+  box-shadow: 0 0 0 var(--ring-width) color-mix(in oklab, var(--page-bg), var(--fg) 60%);
 }
 .sb[data-writable] {
   cursor: pointer;
 }
 .sb[data-writable]:focus-visible {
-  outline: 1.5px solid var(--accent);
+  outline: var(--ring-width) solid var(--accent);
   outline-offset: 1px;
 }
 .part[data-picked] {
-  box-shadow: inset 0 0 0 1.5px var(--fg);
+  box-shadow: inset 0 0 0 var(--ring-width) var(--fg);
 }
 .sb:not(:focus-visible) .part[data-picked] {
   box-shadow: none;
@@ -787,18 +771,18 @@
 .lk {
   position: absolute;
   top: 50%;
-  left: 3px;
+  left: var(--space-0\.5);
   z-index: 1;
   display: flex;
-  padding: 2px;
-  margin-top: -7px;
-  border-radius: 3px;
+  padding: var(--space-0\.5);
+  margin-top: calc(-1 * var(--space-1\.5));
+  border-radius: var(--radius-2xs);
   background: var(--page-bg);
   color: var(--fg-muted);
 }
 .lk svg {
-  width: 10px;
-  height: 10px;
+  width: var(--space-2);
+  height: var(--space-2);
 }
 /* A sprint with no capacity: only a quiet link, not taking part is normal. The bar keeps the page background, so the week lines stay hidden under it as under a filled bar. */
 .noHours,
@@ -809,10 +793,10 @@
 }
 .add {
   min-width: 0;
-  margin: 0 -2px;
-  padding: 0 2px;
+  margin: 0 calc(-1 * var(--space-0\.5));
+  padding: 0 var(--space-0\.5);
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: var(--radius-2xs);
   color: var(--fg-muted);
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   text-overflow: ellipsis;
@@ -841,12 +825,12 @@
 /* Opened above its lane where it would pass the bottom of the view */
 .popAbove {
   top: auto;
-  bottom: calc(100% + 4px);
+  bottom: calc(100% + var(--space-1));
 }
 .exactHead {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1\.5);
   font: 600 var(--text-title-size) / var(--text-title-line) var(--font-display);
 }
 .exactHead .popSub {
@@ -856,46 +840,20 @@
 .fg {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px 14px;
+  gap: var(--space-1\.5) var(--space-3);
 }
 .fg label {
   display: grid;
-  grid-template-columns: 1fr 44px;
+  grid-template-columns: 1fr calc(var(--space-6) + var(--space-4) + var(--space-1));
   align-items: center;
-  column-gap: 6px;
+  column-gap: var(--space-1\.5);
   color: var(--fg-muted);
 }
 .fg .was {
   grid-column: 2;
   color: var(--accent);
-  font-size: 10px;
-  line-height: 12px;
-}
-.ip {
-  box-sizing: border-box;
-  width: 44px;
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
-  background: var(--sunken);
-  color: var(--fg);
-  font: 400 12px / 16px var(--font-mono);
-}
-.ip::placeholder {
-  color: var(--fg-subtle);
-}
-.ip:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 var(--ring-width) var(--ring);
-}
-.ip[data-edited] {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  background: color-mix(in oklab, var(--sunken), var(--accent) 14%);
-}
-.ip[aria-invalid="true"] {
-  border-color: var(--danger);
+  font-size: var(--text-badge-sm-size);
+  line-height: var(--text-meta-line);
 }
 .fgv {
   color: var(--fg);
@@ -904,19 +862,19 @@
 .dw {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1\.5);
 }
 .dz {
   align-self: flex-start;
-  padding: 8px;
+  padding: var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--sunken);
 }
 .mc {
-  --hs: calc(28px / var(--target));
-  --bb: 2px;
+  --hs: calc(calc(var(--space-6) + var(--space-1)) / var(--target));
+  --bb: var(--space-0\.5);
   position: relative;
-  height: 40px;
+  height: calc(var(--space-6) + var(--space-4));
 }
 .l8 {
   position: absolute;
@@ -929,16 +887,16 @@
 .l8::after {
   content: attr(data-label);
   position: absolute;
-  right: 2px;
+  right: var(--space-0\.5);
   bottom: 1px;
-  font: 500 9.5px / 10px var(--font-sans);
+  font: 500 var(--text-badge-sm-size) / var(--text-badge-sm-line) var(--font-sans);
   color: var(--fg-subtle);
 }
 .mb {
   position: absolute;
   bottom: var(--bb);
-  left: calc(var(--i) * 14px + 1.7px);
-  width: 10px;
+  left: calc(var(--i) * var(--space-3) + var(--ring-width));
+  width: var(--space-2);
   height: calc(min(var(--t), var(--target)) * var(--hs));
   background: color-mix(in oklab, var(--page-bg), var(--fg) 42%);
 }
@@ -949,7 +907,7 @@
   bottom: 100%;
   left: 0;
   height: calc((var(--target) - var(--t)) * var(--hs));
-  border-top: 1.5px solid var(--warning);
+  border-top: var(--ring-width) solid var(--warning);
   background: color-mix(in oklab, transparent, var(--warning) 22%);
 }
 .mbO::after {
@@ -964,7 +922,7 @@
 .ac {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1\.5);
 }
 .dangerBtn button {
   color: var(--danger);
@@ -975,10 +933,10 @@
 
 /* Repeat on the same day (FR-009): the sprints that take the step, the skipped ones, the readout */
 .sb[data-repeat="target"] {
-  box-shadow: 0 0 0 2px var(--accent);
+  box-shadow: 0 0 0 var(--space-0\.5) var(--accent);
 }
 .sb[data-repeat="skipped"] {
-  outline: 2px dashed var(--fg-muted);
+  outline: var(--space-0\.5) dashed var(--fg-muted);
   outline-offset: 1px;
 }
 .sb[data-repeat="skipped"] .part {
@@ -987,14 +945,14 @@
 .readout {
   position: absolute;
   /* Inside the lane's top area: the person's day bars above stay readable */
-  top: 2px;
+  top: var(--space-0\.5);
   z-index: 9;
   padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--raised-hover);
   box-shadow: var(--shadow-pop);
   color: var(--fg);
-  font: 600 var(--text-caption-size) / 15px var(--font-mono);
+  font: 600 var(--text-caption-size) / var(--text-caption-line) var(--font-mono);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -1005,8 +963,8 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-size: 11px;
-  line-height: 1;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
   /* Grey, as the hatch under it: the emoji keeps each system's own drawing */
   filter: grayscale(1);
   opacity: 0.5;
@@ -1019,8 +977,8 @@
 }
 /* The days-off button: the beach of the apply dialog's "Days off" */
 .beach {
-  font-size: 13px;
-  line-height: 1;
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
 }
 
 /* Unsaved changes are blue and move (option B of the exploration "unsaved changes: animation options"):
@@ -1032,7 +990,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  --ant-w: 1.5px;
+  --ant-w: var(--ring-width);
   background:
     repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 12px) 0 0 / 100%
       var(--ant-w) no-repeat,
@@ -1044,13 +1002,13 @@
       100% no-repeat;
 }
 .edt::after {
-  inset: -2px;
-  --ant-w: 2px;
-  border-radius: 4px;
+  inset: calc(-1 * var(--space-0\.5));
+  --ant-w: var(--space-0\.5);
+  border-radius: var(--radius-xs);
 }
 /* The hatch repeats every 6 / sin 45° px across: tiled at that size it can slide seamlessly. */
 .offEd {
-  background-size: 8.485px 8.485px;
+  background-size: var(--space-2) var(--space-2);
 }
 @media (prefers-reduced-motion: no-preference) {
   .offRm::after,
@@ -1072,7 +1030,7 @@
 }
 @keyframes hatch {
   to {
-    background-position: 8.485px 0;
+    background-position: var(--space-2) 0;
   }
 }
 
@@ -1100,10 +1058,10 @@
 .mkWrap {
   position: absolute;
   top: 50%;
-  right: 3px;
+  right: var(--space-0\.5);
   z-index: 5;
   display: flex;
-  margin-top: -7px;
+  margin-top: calc(-1 * var(--space-1\.5));
 }
 .mk {
   display: flex;
@@ -1130,17 +1088,17 @@ button.mk {
   color: var(--page-bg);
 }
 .mkConflict {
-  box-shadow: inset 0 0 0 1.5px var(--warning);
+  box-shadow: inset 0 0 0 var(--ring-width) var(--warning);
   color: var(--warning-fg);
 }
 .mk:focus-visible,
 .mk[aria-expanded="true"] {
-  outline: 1.5px solid var(--fg);
+  outline: var(--ring-width) solid var(--fg);
   outline-offset: 1px;
 }
 .sb[data-write="notSaved"],
 .sb[data-write="notSaved"]:hover {
-  box-shadow: 0 0 0 1.5px var(--danger);
+  box-shadow: 0 0 0 var(--ring-width) var(--danger);
 }
 /* The mark sits in room of its own: the label centres in the rest of the bar */
 .sb[data-write]:not([data-write="writing"]) {
@@ -1150,20 +1108,20 @@ button.mk {
   display: none;
 }
 .mkCard {
-  top: calc(100% + 6px);
-  right: -3px;
-  width: 236px;
+  top: calc(100% + var(--space-1\.5));
+  right: calc(-1 * var(--space-0\.5));
+  width: calc(var(--space-6) * 9 + var(--space-4) + var(--space-1));
 }
 .mkErrText {
   color: var(--danger);
 }
 .mkAt {
   position: absolute;
-  top: 3px;
-  left: 2px;
+  top: var(--space-0\.5);
+  left: var(--space-0\.5);
   z-index: 3;
 }
 .mkCardL {
   right: auto;
-  left: -2px;
+  left: calc(-1 * var(--space-0\.5));
 }

@@ -17,7 +17,7 @@ export function ClosedRow({ count, expanded = false, children, onToggle }: Close
   return (
     <motion.li
       {...FOLD}
-      style={{ overflow: "clip", overflowClipMargin: 4 }}
+      style={{ overflow: "clip" }}
       className={s.root}
       role="treeitem"
       aria-level={2}

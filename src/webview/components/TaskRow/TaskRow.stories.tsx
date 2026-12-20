@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, screen, userEvent, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import readme from "./README.md?raw";
 import { componentDocs, width } from "../storyFrames.tsx";
 import { SCRUM_24 } from "../../../../design/data.ts";
@@ -337,12 +337,8 @@ export const AddRefused: Story = {
 const pickDone = async (canvasElement: HTMLElement) => {
   const c = within(canvasElement);
   await userEvent.click(c.getByRole("button", { name: /choose a state/ }));
-  const items = screen.getAllByRole("menuitem");
-  await expect(items.map((i) => i.textContent?.trim())).toEqual([
-    "To Do",
-    "In Progress (current)",
-    "Done",
-  ]);
+  const items = await screen.findAllByRole("menuitem");
+  await expect(items.map((i) => i.textContent?.trim())).toEqual(["To Do", "In Progress", "Done"]);
   await userEvent.click(items[2]!);
   await expect(c.getByRole("alertdialog")).toHaveTextContent("Move #26 to Done?");
   return c;
@@ -385,7 +381,7 @@ export const MoveWithoutConfirmation: Story = {
     onMoveNow.mockClear();
     const c = within(canvasElement);
     await userEvent.click(c.getByRole("button", { name: /choose a state/ }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /To Do/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /To Do/ }));
     await expect(onMoveNow).toHaveBeenCalledWith("To Do");
   },
 };
@@ -397,9 +393,9 @@ export const MenuClosesOnEscape: Story = {
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     await userEvent.click(c.getByRole("button", { name: /choose a state/ }));
-    await expect(c.getByRole("menu")).toBeVisible();
+    await expect(await screen.findByRole("menu")).toBeVisible();
     await userEvent.keyboard("{Escape}");
-    await expect(c.queryByRole("menu")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   },
 };
 const onAdd = fn();

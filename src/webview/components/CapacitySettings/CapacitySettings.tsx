@@ -11,8 +11,15 @@ import {
 import { defaultEstimateUnit } from "../../../core/planner/people/units.ts";
 import { ratioSteps } from "../../../core/planner/people/conversion.ts";
 import { Button } from "../Button/Button.tsx";
+import { RadioField, type RadioOption } from "../Field/ChoiceFields.tsx";
+import { Select } from "../Select/Select.tsx";
+import { TextField } from "../TextField/TextField.tsx";
 import { ruleProblem, ActivityRules, type RuleValuesState } from "./ActivityRules.tsx";
 import s from "./CapacitySettings.module.css";
+
+/** The Select value of an estimate field the host names by its role (the project's own). */
+const ROLE = "__role__";
+const OFF = "__off__";
 
 export const CAPACITY_DOCS_URL =
   "https://learn.microsoft.com/azure/devops/boards/sprints/set-capacity";
@@ -201,29 +208,23 @@ export function CapacitySettings({
     });
   };
 
-  const choice = (
-    mode: CapacityMode | undefined,
+  const mode = (
+    value: string,
     title: string,
     text: string,
     extra?: ReactNode,
     disabled = false,
-  ) => (
-    <label className={`${s.card} ${d.mode === mode ? s.on : ""} ${disabled ? s.off : ""}`}>
-      <input
-        type="radio"
-        name={group}
-        className={s.radio}
-        checked={d.mode === mode}
-        disabled={disabled}
-        onChange={() => set({ mode })}
-      />
-      <span className={s.cardText}>
+  ): RadioOption => ({
+    value,
+    disabled,
+    label: (
+      <span className={`${s.cardText} ${disabled ? s.off : ""}`}>
         <b>{title}</b>
         <span className={s.sub}>{text}</span>
         {extra}
       </span>
-    </label>
-  );
+    ),
+  });
 
   const problem = ratioProblem(d);
   const steps =
@@ -247,45 +248,54 @@ export function CapacitySettings({
 
       <fieldset className={s.section}>
         <legend className={s.group}>Count capacity as</legend>
-        <div className={s.choices}>
-          {choice(undefined, "Off", "No meters, activities or warnings: lanes and cards only.")}
-          {choice(
-            "taskHours",
-            "Task hours",
-            "Remaining Work of each person's Tasks against their time.",
-            taskHoursAvailable ? (
-              <a
-                className={s.link}
-                href={CAPACITY_DOCS_URL}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(e) => e.stopPropagation()}
-              >
-                Learn about capacity in Azure DevOps
-              </a>
-            ) : (
-              <span className={s.why}>
-                Needs an Activity and a Remaining Work field on Tasks.{" "}
-                <button
-                  type="button"
-                  className={`${s.link} ${s.plain}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onOpenGuide?.(GUIDE_TASK_HOURS_ANCHOR);
-                  }}
+        <RadioField
+          label="Count capacity as"
+          hideLabel
+          layout="cards"
+          name={group}
+          className={s.choices}
+          value={d.mode ?? OFF}
+          onValueChange={(v) => set({ mode: v === OFF ? undefined : (v as CapacityMode) })}
+          options={[
+            mode(OFF, "Off", "No meters, activities or warnings: lanes and cards only."),
+            mode(
+              "taskHours",
+              "Task hours",
+              "Remaining Work of each person's Tasks against their time.",
+              taskHoursAvailable ? (
+                <a
+                  className={s.link}
+                  href={CAPACITY_DOCS_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  Why is Task hours unavailable?
-                </button>
-              </span>
+                  Learn about capacity in Azure DevOps
+                </a>
+              ) : (
+                <span className={s.why}>
+                  Needs an Activity and a Remaining Work field on Tasks.{" "}
+                  {/* The card is a label: the click must not reach its radio. */}
+                  <span onClick={(e) => e.preventDefault()}>
+                    <Button
+                      variant="link"
+                      inline
+                      onClick={() => onOpenGuide?.(GUIDE_TASK_HOURS_ANCHOR)}
+                    >
+                      Why is Task hours unavailable?
+                    </Button>
+                  </span>
+                </span>
+              ),
+              !taskHoursAvailable,
             ),
-            !taskHoursAvailable,
-          )}
-          {choice(
-            "pbiEstimates",
-            `${requirementType} estimates`,
-            `Estimates of each person's ${requirementPlural} and Bugs against their time.`,
-          )}
-        </div>
+            mode(
+              "pbiEstimates",
+              `${requirementType} estimates`,
+              `Estimates of each person's ${requirementPlural} and Bugs against their time.`,
+            ),
+          ]}
+        />
       </fieldset>
 
       {d.mode && (
@@ -293,17 +303,18 @@ export function CapacitySettings({
           <div className={s.group}>Time</div>
           <div className={s.line}>
             <span className={s.label}>Time unit</span>
-            {(["hours", "days"] as const).map((u) => (
-              <label key={u} className={s.inline}>
-                <input
-                  type="radio"
-                  name={`${group}-time`}
-                  checked={d.timeUnit === u}
-                  onChange={() => set({ timeUnit: u })}
-                />
-                {cap(u)}
-              </label>
-            ))}
+            <RadioField
+              label="Time unit"
+              hideLabel
+              layout="row"
+              name={`${group}-time`}
+              value={d.timeUnit}
+              onValueChange={(v) => set({ timeUnit: v as typeof d.timeUnit })}
+              options={[
+                { value: "hours", label: "Hours" },
+                { value: "days", label: "Days" },
+              ]}
+            />
           </div>
           <p className={s.hint}>
             As your teams enter capacity and Remaining Work: numbers are not converted.
@@ -312,8 +323,11 @@ export function CapacitySettings({
             <label className={s.label} htmlFor={`${group}-target`}>
               Daily target
             </label>
-            <input
+            <TextField
               id={`${group}-target`}
+              label="Daily target"
+              hideLabel
+              compact
               className={s.number}
               type="number"
               min={0}
@@ -353,35 +367,29 @@ export function CapacitySettings({
               <label className={s.label} htmlFor={`${group}-field`}>
                 Estimate field
               </label>
-              <select
+              <Select
                 id={`${group}-field`}
-                className={s.select}
-                value={d.estimateField}
-                onChange={(e) => set({ estimateField: e.target.value })}
-              >
-                {!d.estimateField && !estimateFields.some((f) => f.role) && (
-                  <option value="" disabled>
-                    Choose a field
-                  </option>
-                )}
-                {estimateFields.map((f) => (
-                  <option key={f.ref} value={f.role ? "" : f.ref}>
-                    {f.name}
-                  </option>
-                ))}
-              </select>
+                compact
+                hideLabel
+                label="Estimate field"
+                placeholder="Choose a field"
+                value={d.estimateField || (estimateFields.some((f) => f.role) ? ROLE : undefined)}
+                options={estimateFields.map((f) => ({
+                  value: f.role ? ROLE : f.ref,
+                  label: f.name,
+                }))}
+                onValueChange={(v) => set({ estimateField: v === ROLE ? "" : v })}
+              />
               <span className={`${s.sub} ${s.mono}`}>
                 {d.estimateField || estimateFields.find((f) => f.role)?.ref}
               </span>
             </div>
             <div className={s.names}>
               <span className={s.field}>
-                <label className={s.caption} htmlFor={`${group}-plural`}>
-                  Unit name
-                </label>
-                <input
+                <TextField
                   id={`${group}-plural`}
-                  className={s.text}
+                  label="Unit name"
+                  compact
                   type="text"
                   maxLength={20}
                   placeholder={fallback.plural}
@@ -390,12 +398,10 @@ export function CapacitySettings({
                 />
               </span>
               <span className={s.field}>
-                <label className={s.caption} htmlFor={`${group}-short`}>
-                  Short
-                </label>
-                <input
+                <TextField
                   id={`${group}-short`}
-                  className={s.text}
+                  label="Short"
+                  compact
                   type="text"
                   maxLength={6}
                   placeholder={fallback.short}
@@ -414,148 +420,157 @@ export function CapacitySettings({
               <span className={s.group}>
                 {cap(time.long)} to {plural}
               </span>
-              <button
-                type="button"
-                className={`${s.link} ${s.plain} ${s.small}`}
-                onClick={() => onOpenGuide?.(GUIDE_WHY_HOURS_ANCHOR)}
-              >
+              <Button variant="link" compact onClick={() => onOpenGuide?.(GUIDE_WHY_HOURS_ANCHOR)}>
                 Why {time.long}?
-              </button>
+              </Button>
             </legend>
-            <label className={s.option}>
-              <input
-                type="radio"
-                name={`${group}-kind`}
-                checked={d.kind === "velocity"}
-                onChange={() => set({ kind: "velocity" })}
-              />
-              <span className={s.grow}>
-                <b>Velocity share</b>
-                <span className={s.sub}>
-                  Each team's average done estimates, shared by each person's {time.long}.
-                </span>
-                {d.kind === "velocity" && (
-                  <>
-                    <span className={s.line}>
-                      Average of the last
-                      <input
-                        className={s.number}
-                        type="number"
-                        min={1}
-                        step={1}
-                        aria-label="Past sprints"
-                        aria-invalid={!good(d.sprints, true)}
-                        value={d.sprints}
-                        onChange={(e) => set({ sprints: e.target.value })}
-                      />
-                      past sprints
-                    </span>
-                    {velocitySummary && <span className={s.muted}>{velocitySummary}</span>}
-                  </>
-                )}
-              </span>
-            </label>
-            <label className={s.option}>
-              <input
-                type="radio"
-                name={`${group}-kind`}
-                checked={d.kind === "ratio"}
-                onChange={() => set({ kind: "ratio" })}
-              />
-              <span className={s.grow}>
-                <b>Fixed ratio</b>
-                <span className={s.sub}>
-                  The same number of {plural} for every {days ? "day" : "hour"}, in every team.
-                </span>
-                {d.kind === "ratio" && (
-                  <>
-                    <span className={s.ratio}>
-                      <span className={s.ratioLead}>
-                        {cap(plural)} = {time.long}
+            <RadioField
+              label={`${cap(time.long)} to ${plural}`}
+              hideLabel
+              name={`${group}-kind`}
+              className={s.option}
+              value={d.kind}
+              onValueChange={(v) => set({ kind: v as typeof d.kind })}
+              options={[
+                {
+                  value: "velocity",
+                  label: (
+                    <span className={s.grow}>
+                      <b>Velocity share</b>
+                      <span className={s.sub}>
+                        Each team's average done estimates, shared by each person's {time.long}.
                       </span>
-                      {!days && (
+                      {d.kind === "velocity" && (
                         <>
-                          <i>÷</i>
-                          <input
-                            className={s.number}
-                            type="number"
-                            min={0}
-                            step="any"
-                            aria-label="Hours in a working day"
-                            aria-invalid={!good(d.hoursPerDay)}
-                            value={d.hoursPerDay}
-                            onChange={(e) => set({ hoursPerDay: e.target.value })}
-                          />
-                          <span>h in a working day</span>
+                          <span className={s.line}>
+                            Average of the last
+                            <TextField
+                              compact
+                              hideLabel
+                              className={s.number}
+                              type="number"
+                              min={1}
+                              step={1}
+                              label="Past sprints"
+                              aria-invalid={!good(d.sprints, true)}
+                              value={d.sprints}
+                              onChange={(e) => set({ sprints: e.target.value })}
+                            />
+                            past sprints
+                          </span>
+                          {velocitySummary && <span className={s.muted}>{velocitySummary}</span>}
                         </>
                       )}
-                      <i>×</i>
-                      <input
-                        className={s.number}
-                        type="number"
-                        min={0}
-                        step="any"
-                        aria-label="Units per full day of work"
-                        aria-invalid={!good(d.unitsPerDay)}
-                        value={d.unitsPerDay}
-                        onChange={(e) => set({ unitsPerDay: e.target.value })}
-                      />
-                      <span>{short} per full day of work</span>
-                      <i>×</i>
-                      <input
-                        className={s.number}
-                        type="number"
-                        min={1}
-                        max={100}
-                        step="any"
-                        aria-label="Share of the day spent on planned work, in percent"
-                        aria-invalid={!percentGood(d.focus)}
-                        value={d.focus}
-                        onChange={(e) => set({ focus: e.target.value })}
-                      />
-                      <span>% of the day spent on planned work</span>
                     </span>
-                    {steps ? (
-                      <span className={s.example}>
-                        For example, someone available {days ? "0.75 d" : "6 h"} a day in a 10-day
-                        sprint:
-                        <span className={s.calc}>
-                          {days ? (
-                            <span>7.5 d</span>
-                          ) : (
-                            <>
-                              <span>
-                                60 h ÷ <b>{String(num(d.hoursPerDay))} h</b>
-                              </span>{" "}
-                              <span>= {trim(steps.days)} days</span>
-                            </>
-                          )}{" "}
-                          <span>
-                            ×{" "}
-                            <b>
-                              {String(num(d.unitsPerDay))} {short}
-                            </b>
-                          </span>{" "}
-                          <span>
-                            × <b>{String(num(d.focus))} %</b>
-                          </span>{" "}
-                          <span>
-                            ={" "}
-                            <em>
-                              {steps.unitsRounded} {short}
-                            </em>
+                  ),
+                },
+                {
+                  value: "ratio",
+                  label: (
+                    <span className={s.grow}>
+                      <b>Fixed ratio</b>
+                      <span className={s.sub}>
+                        The same number of {plural} for every {days ? "day" : "hour"}, in every
+                        team.
+                      </span>
+                      {d.kind === "ratio" && (
+                        <>
+                          <span className={s.ratio}>
+                            <span className={s.ratioLead}>
+                              {cap(plural)} = {time.long}
+                            </span>
+                            {!days && (
+                              <>
+                                <i>÷</i>
+                                <TextField
+                                  compact
+                                  hideLabel
+                                  className={s.number}
+                                  type="number"
+                                  min={0}
+                                  step="any"
+                                  label="Hours in a working day"
+                                  aria-invalid={!good(d.hoursPerDay)}
+                                  value={d.hoursPerDay}
+                                  onChange={(e) => set({ hoursPerDay: e.target.value })}
+                                />
+                                <span>h in a working day</span>
+                              </>
+                            )}
+                            <i>×</i>
+                            <TextField
+                              compact
+                              hideLabel
+                              className={s.number}
+                              type="number"
+                              min={0}
+                              step="any"
+                              label="Units per full day of work"
+                              aria-invalid={!good(d.unitsPerDay)}
+                              value={d.unitsPerDay}
+                              onChange={(e) => set({ unitsPerDay: e.target.value })}
+                            />
+                            <span>{short} per full day of work</span>
+                            <i>×</i>
+                            <TextField
+                              compact
+                              hideLabel
+                              className={s.number}
+                              type="number"
+                              min={1}
+                              max={100}
+                              step="any"
+                              label="Share of the day spent on planned work, in percent"
+                              aria-invalid={!percentGood(d.focus)}
+                              value={d.focus}
+                              onChange={(e) => set({ focus: e.target.value })}
+                            />
+                            <span>% of the day spent on planned work</span>
                           </span>
-                        </span>
-                      </span>
-                    ) : (
-                      <span className={`${s.example} ${s.exampleBad}`} role="alert">
-                        {problem}
-                      </span>
-                    )}
-                  </>
-                )}
-              </span>
-            </label>
+                          {steps ? (
+                            <span className={s.example}>
+                              For example, someone available {days ? "0.75 d" : "6 h"} a day in a
+                              10-day sprint:
+                              <span className={s.calc}>
+                                {days ? (
+                                  <span>7.5 d</span>
+                                ) : (
+                                  <>
+                                    <span>
+                                      60 h ÷ <b>{String(num(d.hoursPerDay))} h</b>
+                                    </span>{" "}
+                                    <span>= {trim(steps.days)} days</span>
+                                  </>
+                                )}{" "}
+                                <span>
+                                  ×{" "}
+                                  <b>
+                                    {String(num(d.unitsPerDay))} {short}
+                                  </b>
+                                </span>{" "}
+                                <span>
+                                  × <b>{String(num(d.focus))} %</b>
+                                </span>{" "}
+                                <span>
+                                  ={" "}
+                                  <em>
+                                    {steps.unitsRounded} {short}
+                                  </em>
+                                </span>
+                              </span>
+                            </span>
+                          ) : (
+                            <span className={`${s.example} ${s.exampleBad}`} role="alert">
+                              {problem}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </span>
+                  ),
+                },
+              ]}
+            />
           </fieldset>
         </>
       )}

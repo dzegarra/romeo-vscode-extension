@@ -1,6 +1,4 @@
-import { cx } from "../cx.ts";
-import { Glyph } from "../icons.tsx";
-import s from "./EditLockButton.module.css";
+import { Button } from "../Button/Button.tsx";
 
 export interface EditLockButtonProps {
   locked: boolean;
@@ -12,10 +10,11 @@ export interface EditLockButtonProps {
 /** The edit lock of the planners: "Edit plan" while locked, the one filled amber button "Editing · locks in N min" while not. */
 export function EditLockButton({ locked, minutesLeft, onLock }: EditLockButtonProps) {
   return (
-    <button
-      type="button"
-      className={cx(s.tool, !locked && s.editing)}
-      aria-pressed={!locked}
+    <Button
+      variant="secondary"
+      compact
+      icon={locked ? "lock" : "unlock"}
+      pressed={!locked}
       title={
         locked
           ? "Locked: nothing can be moved by mistake. Click to edit the plan"
@@ -23,8 +22,7 @@ export function EditLockButton({ locked, minutesLeft, onLock }: EditLockButtonPr
       }
       onClick={() => onLock?.(!locked)}
     >
-      <Glyph name={locked ? "lock" : "unlock"} size={14} />
       {locked ? "Edit plan" : `Editing · locks in ${String(minutesLeft ?? 0)} min`}
-    </button>
+    </Button>
   );
 }

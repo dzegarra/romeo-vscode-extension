@@ -1,5 +1,6 @@
 /* The process colour is the dot (`--sc`, set from the state); the text is the colour mixed into --fg. */
-.root {
+.root,
+.wrap > button {
   --sc: var(--fg-muted);
   display: inline-flex;
   flex: none;
@@ -13,33 +14,35 @@
   border-radius: var(--radius-full);
   background: transparent;
   color: color-mix(in oklab, var(--sc) 40%, var(--fg));
-  font: 500 11px/16px var(--font-sans);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
 }
-.root::before {
+.root::before,
+.wrap > button::before {
   content: "";
   flex: none;
-  width: 6px;
-  height: 6px;
+  width: var(--space-1\.5);
+  height: var(--space-1\.5);
   border-radius: var(--radius-full);
   background: var(--sc);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fg) 25%, transparent);
 }
-.button {
+.button,
+.wrap > button {
   cursor: pointer;
 }
 /* A border only on hover and keyboard focus, a background only while pressed. */
-.button:hover,
-.button:focus-visible,
-.hov {
+.wrap > button:hover,
+.wrap > button:focus-visible,
+.wrap.hov > button {
   border-color: color-mix(in oklab, var(--sc) 60%, var(--hairline-strong));
 }
-.button:focus-visible {
-  outline: 2px solid var(--ring);
+.wrap > button:focus-visible {
+  outline: var(--space-0\.5) solid var(--ring);
   outline-offset: 1px;
 }
-.button:active,
-.press {
+.wrap > button:active,
+.wrap.press > button {
   background: color-mix(in oklab, var(--sc) 18%, transparent);
 }
 /* A label (somebody else's item) never gets either. */
@@ -47,12 +50,14 @@
   cursor: default;
 }
 /* No longer in the process: a hollow dot, a dashed border when it shows. */
-.unknown {
+.unknown,
+.wrap.unknown > button {
   border-style: dashed;
   color: var(--fg-muted);
   font-style: italic;
 }
-.unknown::before {
+.unknown::before,
+.wrap.unknown > button::before {
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--fg-muted);
 }

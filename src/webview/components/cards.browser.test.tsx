@@ -3,7 +3,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../tokens.css";
-import "../tailwind.css";
 import { COMMITTED, DONE, S, SCRUM_PRS, T } from "../../../design/data.ts";
 import type { CardShell } from "../../core/cards/models.ts";
 import { MetaBadge } from "./MetaBadge/MetaBadge.tsx";

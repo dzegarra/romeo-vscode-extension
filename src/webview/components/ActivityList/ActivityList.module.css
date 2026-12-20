@@ -9,35 +9,6 @@
   flex-wrap: wrap;
   gap: var(--space-1\.5);
 }
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1\.5);
-  height: 24px;
-  padding: 0 calc(var(--space-2) + var(--space-0\.5));
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--fg-muted);
-  font: 500 12px/16px var(--font-sans);
-  cursor: pointer;
-}
-.chip:hover {
-  background: var(--raised-hover);
-}
-.chip:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
-.on {
-  border-color: var(--accent-line);
-  background: var(--accent-soft);
-  color: var(--fg);
-}
-.num {
-  font: 500 11px/14px var(--font-mono);
-  color: var(--fg-muted);
-}
 .list {
   display: flex;
   flex-direction: column;
@@ -47,33 +18,33 @@
 }
 .event {
   display: grid;
-  grid-template-columns: 104px 20px minmax(0, 1fr);
+  grid-template-columns: calc(var(--space-2) * 13) var(--space-4) minmax(0, 1fr);
   gap: var(--space-2);
   padding: var(--space-1\.5) 0;
-  font: 400 13px/18px var(--font-sans);
+  font: 400 var(--text-group-size) / var(--text-group-line) var(--font-sans);
   color: var(--fg);
 }
 .when {
   justify-self: start;
   padding-top: 1px;
-  font: 400 12px/16px var(--font-sans);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
   color: var(--fg-muted);
   border-radius: var(--radius-xs);
 }
 .when:hover {
   color: var(--fg);
   text-decoration: underline dotted var(--hairline-strong);
-  text-underline-offset: 3px;
+  text-underline-offset: var(--space-0\.5);
 }
 .when:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: var(--space-0\.5) solid var(--ring);
+  outline-offset: var(--space-0\.5);
 }
 .icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 18px;
+  height: var(--space-4);
 }
 .glyph {
   flex: none;
@@ -100,25 +71,6 @@
 .who {
   font-weight: 500;
 }
-.linkText {
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  display: inline;
-  cursor: pointer;
-}
-.linkText:hover {
-  color: var(--link);
-  text-decoration: underline;
-}
-.linkText:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
 .year {
   display: flex;
   align-items: center;
@@ -126,7 +78,7 @@
   padding: var(--space-1\.5) 0;
 }
 .yearLabel {
-  font: 500 12px/16px var(--font-sans);
+  font: 500 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
   color: var(--fg-muted);
 }
 .rule {
@@ -136,25 +88,11 @@
 }
 .more {
   align-self: flex-start;
-  /* Aligned with the text column: date 104px + icon 20px + two gaps. */
-  margin-left: calc(104px + 20px + 2 * var(--space-2));
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--link);
-  font: 400 12px/16px var(--font-sans);
-  cursor: pointer;
-}
-.more:hover {
-  text-decoration: underline;
-}
-.more:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
+  /* Aligned with the text column: date 104px + icon + two gaps. */
+  margin-left: calc(var(--space-2) * 13 + var(--space-4) + 2 * var(--space-2));
 }
 .empty {
-  font: 400 12px/16px var(--font-sans);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
   color: var(--fg-muted);
 }
 
@@ -171,7 +109,7 @@
 }
 .bar {
   display: block;
-  height: 10px;
+  height: var(--space-2);
   border-radius: var(--radius-xs);
   background: var(--sunken);
 }
@@ -182,7 +120,7 @@
 }
 .skDate {
   flex: none;
-  width: 80px;
+  width: calc(var(--space-2) * 10);
 }
 .w1 {
   width: 60%;

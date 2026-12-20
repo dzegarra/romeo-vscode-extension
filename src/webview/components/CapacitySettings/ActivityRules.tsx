@@ -1,7 +1,14 @@
 import { useId, useState } from "react";
 import type { ActivityRule, ActivityRuleSource } from "../../../core/planner/people/settings.ts";
+import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
+import { MenuList, MenuListItem } from "../Menu/MenuList.tsx";
+import { Select } from "../Select/Select.tsx";
+import { TextField } from "../TextField/TextField.tsx";
 import s from "./ActivityRules.module.css";
+
+/** The Select value for "no activity": the activity is the value's own name. */
+const SAME = "__same__";
 
 /** What the host answered to `ruleValues`: loading, the values, or why the read failed. */
 export type RuleValuesState =
@@ -133,124 +140,121 @@ export function ActivityRules({
             return (
               <li key={i} className={s.row}>
                 <span className={s.move}>
-                  <button
-                    type="button"
-                    className={s.icon}
-                    aria-label={`Move rule ${i + 1} up`}
+                  <Button
+                    variant="icon"
+                    compact
+                    icon="chevron-up"
+                    label={`Move rule ${i + 1} up`}
                     disabled={i === 0}
                     onClick={() => move(i, -1)}
-                  >
-                    ▲
-                  </button>
-                  <button
-                    type="button"
-                    className={s.icon}
-                    aria-label={`Move rule ${i + 1} down`}
+                  />
+                  <Button
+                    variant="icon"
+                    compact
+                    icon="chevron-down"
+                    label={`Move rule ${i + 1} down`}
                     disabled={i === rules.length - 1}
                     onClick={() => move(i, 1)}
-                  >
-                    ▼
-                  </button>
+                  />
                 </span>
                 <span className={s.num}>{i + 1}</span>
-                <select
-                  className={s.select}
-                  aria-label={`Source of rule ${i + 1}`}
+                <Select
+                  compact
+                  hideLabel
+                  className="w-full"
+                  label={`Source of rule ${i + 1}`}
                   value={r.source}
-                  onChange={(e) => {
-                    const source = e.target.value as ActivityRuleSource;
+                  options={SOURCES.map((o) => ({ value: o.source, label: o.label }))}
+                  onValueChange={(v) => {
+                    const source = v as ActivityRuleSource;
                     const { field: _f, ...rest } = r;
                     onChange(rules.map((x, j) => (j === i ? { ...rest, source, value: "" } : x)));
                     setOpen(undefined);
                   }}
-                >
-                  {SOURCES.map((o) => (
-                    <option key={o.source} value={o.source}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
+                />
                 <span className={`${s.values} ${bad ? s.bad : ""}`}>
                   {r.source === "field" && (
-                    <input
-                      className={`${s.input} ${s.fieldInput}`}
+                    <TextField
+                      compact
+                      hideLabel
+                      className={s.fieldInput}
                       title={r.field ?? ""}
-                      aria-label={`Field of rule ${i + 1}`}
+                      label={`Field of rule ${i + 1}`}
                       placeholder="Field"
                       value={r.field ?? ""}
                       onFocus={() => onNeedValues?.("field")}
                       onChange={(e) => set(i, { field: e.target.value })}
                     />
                   )}
-                  <input
-                    className={`${s.input} ${s.valueInput}`}
+                  <TextField
+                    compact
+                    hideLabel
+                    className={s.valueInput}
                     title={r.value}
-                    aria-label={`Value of rule ${i + 1}`}
+                    label={`Value of rule ${i + 1}`}
                     aria-invalid={problem !== undefined}
                     placeholder={r.source === "title" ? "Pattern, e.g. ^\\[QA\\]" : "Value"}
                     value={r.value}
                     onChange={(e) => set(i, { value: e.target.value })}
                   />
-                  <button
-                    type="button"
-                    className={`${s.pick} ${popFor?.part === "value" ? s.pickOpen : ""}`}
-                    aria-expanded={popFor?.part === "value"}
+                  <Button
+                    variant="secondary"
+                    compact
+                    expanded={popFor?.part === "value"}
                     onClick={() =>
                       popFor?.part === "value" ? setOpen(undefined) : show(i, "value")
                     }
                   >
                     Pick…
-                  </button>
+                  </Button>
                   {r.source === "field" && (
-                    <button
-                      type="button"
-                      className={`${s.pick} ${popFor?.part === "field" ? s.pickOpen : ""}`}
-                      aria-expanded={popFor?.part === "field"}
+                    <Button
+                      variant="secondary"
+                      compact
+                      expanded={popFor?.part === "field"}
                       onClick={() =>
                         popFor?.part === "field" ? setOpen(undefined) : show(i, "field")
                       }
                     >
                       Field…
-                    </button>
+                    </Button>
                   )}
                 </span>
                 <span className={s.arrow} aria-hidden="true">
                   →
                 </span>
-                <select
-                  className={`${s.select} ${r.activity ? "" : s.none}`}
-                  aria-label={`Activity of rule ${i + 1}`}
-                  value={r.activity ?? ""}
-                  onChange={(e) => {
+                <Select
+                  compact
+                  hideLabel
+                  className="w-full"
+                  label={`Activity of rule ${i + 1}`}
+                  value={r.activity ?? SAME}
+                  options={[
+                    { value: SAME, label: "Same name" },
+                    ...activityList.map((a) => ({ value: a, label: a })),
+                  ]}
+                  onValueChange={(v) => {
                     const { activity: _a, ...rest } = r;
-                    const activity = e.target.value;
+                    const activity = v === SAME ? "" : v;
                     onChange(
                       rules.map((x, j) =>
                         j === i ? { ...rest, ...(activity ? { activity } : {}) } : x,
                       ),
                     );
                   }}
-                >
-                  <option value="">Same name</option>
-                  {activityList.map((a) => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  className={s.icon}
-                  aria-label={`Remove rule ${i + 1}`}
+                />
+                <Button
+                  variant="icon"
+                  compact
+                  icon="x"
+                  label={`Remove rule ${i + 1}`}
                   onClick={() => {
                     onChange(rules.filter((_, j) => j !== i));
                     setOpen(undefined);
                   }}
-                >
-                  ×
-                </button>
+                />
                 {popFor && (
-                  <div className={s.pop} role="dialog" aria-label="Known values">
+                  <MenuList label="Known values" className={s.pop}>
                     {state?.status === "error" ? (
                       <>
                         <div className={s.err} role="alert">
@@ -258,6 +262,7 @@ export function ActivityRules({
                           <span>{state.error}</span>
                           <Button
                             variant="secondary"
+                            compact
                             onClick={() => q && onNeedValues?.(q[0], q[1])}
                           >
                             Retry
@@ -267,37 +272,36 @@ export function ActivityRules({
                       </>
                     ) : state?.status === "ready" ? (
                       <>
-                        <input
-                          className={s.input}
+                        <TextField
+                          compact
+                          hideLabel
                           autoFocus
-                          aria-label="Filter values"
+                          label="Filter values"
                           placeholder="Filter"
                           value={filter}
                           onChange={(e) => setFilter(e.target.value)}
                         />
-                        <ul className={s.items}>
+                        <div className={s.items}>
                           {state.values
                             .filter((v) => v.toLowerCase().includes(filter.toLowerCase()))
                             .map((v) => (
-                              <li key={v}>
-                                <button
-                                  type="button"
-                                  className={s.item}
-                                  onClick={() => {
-                                    if (popFor.part === "field") set(i, { field: v });
-                                    else set(i, { value: v });
-                                    setOpen(undefined);
-                                  }}
-                                >
-                                  {v}
-                                  {popFor.part === "value" && used(v, i) && <span>used</span>}
-                                </button>
-                              </li>
+                              <MenuListItem
+                                key={v}
+                                mono
+                                hint={popFor.part === "value" && used(v, i) ? "used" : undefined}
+                                onSelect={() => {
+                                  if (popFor.part === "field") set(i, { field: v });
+                                  else set(i, { value: v });
+                                  setOpen(undefined);
+                                }}
+                              >
+                                {v}
+                              </MenuListItem>
                             ))}
                           {state.values.length === 0 && (
-                            <li className={s.sub}>Nothing to pick: type a value.</li>
+                            <div className={s.sub}>Nothing to pick: type a value.</div>
                           )}
-                        </ul>
+                        </div>
                       </>
                     ) : (
                       <div role="status" aria-label="Reading values">
@@ -306,7 +310,7 @@ export function ActivityRules({
                         <div className={s.skeleton} />
                       </div>
                     )}
-                  </div>
+                  </MenuList>
                 )}
               </li>
             );
@@ -337,9 +341,9 @@ export function ActivityRules({
         <div className={s.sum} id={`${id}-unmatched`}>
           {unmatched > 0 ? (
             <>
-              <span className={s.pill}>
+              <Badge tone="warning">
                 {unmatched} {bugs}
-              </span>{" "}
+              </Badge>{" "}
               in this release match no rule: they have no activity.
             </>
           ) : (
@@ -347,13 +351,9 @@ export function ActivityRules({
           )}
         </div>
       )}
-      <button
-        type="button"
-        className={s.add}
-        onClick={() => onChange([...rules, { source: "tag", value: "" }])}
-      >
+      <Button variant="link" onClick={() => onChange([...rules, { source: "tag", value: "" }])}>
         + Add rule
-      </button>
+      </Button>
     </div>
   );
 }

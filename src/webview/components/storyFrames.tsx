@@ -25,7 +25,7 @@ export const inList = (Story: Story) => (
       padding: 0,
       display: "flex",
       flexDirection: "column",
-      gap: 10,
+      gap: "var(--space-2)",
     }}
   >
     <Story />

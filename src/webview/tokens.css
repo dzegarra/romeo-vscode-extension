@@ -68,6 +68,12 @@
   --space-4: 16px;
   --space-6: 24px;
   --panel-pad: var(--space-4);
+  --overlay: 320px;
+  --dialog: 520px;
+  --sheet: 760px;
+  --menu-min: 200px;
+  --bar-h: 36px;
+  --measure: 220px;
   --section-gap: var(--space-4);
   --row-gap: var(--space-1\.5);
   --row: 28px;

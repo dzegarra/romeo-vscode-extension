@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: 380px;
+  width: var(--overlay);
   max-width: calc(100vw - 2 * var(--space-4));
   max-height: 100%;
   overflow: hidden;
@@ -103,7 +103,7 @@
 }
 .check {
   flex: none;
-  width: 12px;
+  width: var(--space-3);
   color: var(--success);
 }
 .waiting {

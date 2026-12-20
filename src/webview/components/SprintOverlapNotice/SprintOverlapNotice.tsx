@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import type { SprintOverlap } from "../../../core/planner/cadences.ts";
 import { formatDayRange, isShortOverlap, overlapTitle } from "../../../core/planner/overlapText.ts";
+import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
@@ -74,12 +75,16 @@ function Listed({ o }: { o: SprintOverlap }) {
       <span className={s.kind}>{kind}</span>
       <ul className={s.paths}>
         <li>
-          <span className={s.tag}>Shown</span>
+          <Badge tone="warning" size="sm" className="mr-1.5">
+            Shown
+          </Badge>
           <Path path={o.kept} />
         </li>
         {o.others.map((p) => (
           <li key={p}>
-            <span className={s.tag}>{tag}</span>
+            <Badge tone="warning" size="sm" className="mr-1.5">
+              {tag}
+            </Badge>
             <Path path={p} />
           </li>
         ))}

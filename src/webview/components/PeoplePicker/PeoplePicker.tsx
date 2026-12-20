@@ -17,7 +17,9 @@ import type {
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
+import { CheckboxField } from "../Field/ChoiceFields.tsx";
 import { Glyph } from "../icons.tsx";
+import { SearchField } from "../TextField/TextField.tsx";
 import { PeopleButton } from "../PeopleButton/PeopleButton.tsx";
 import s from "./PeoplePicker.module.css";
 
@@ -116,7 +118,7 @@ export function PeoplePicker({
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const filterRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [place, setPlace] = useState<CSSProperties | undefined>();
 
@@ -142,7 +144,10 @@ export function PeoplePicker({
 
   // Open: the filter has the focus. Closed: the filter is empty again.
   useEffect(() => {
-    if (open) filterRef.current?.focus({ preventScroll: true });
+    if (open)
+      panelRef.current
+        ?.querySelector<HTMLInputElement>("input[type=search]")
+        ?.focus({ preventScroll: true });
     else setQuery("");
   }, [open]);
 
@@ -183,33 +188,33 @@ export function PeoplePicker({
     const locked = p.via !== undefined;
     const hint = shortSignIn(p.uniqueName);
     return (
-      <label
+      <CheckboxField
         key={p.id}
         className={cx(s.row, locked && s.via)}
         title={locked ? `Follows ${p.via ?? ""}: untick the team to remove them` : undefined}
-      >
-        <input
-          type="checkbox"
-          checked={p.chosen}
-          disabled={locked}
-          onChange={() => onTogglePerson?.(p)}
-        />
-        <span className={s.avatar} aria-hidden="true">
-          <Avatar name={p.name} person={p.personKey} />
-        </span>
-        <span className={s.name}>
-          <Marked text={p.name} words={words} />
-        </span>
-        {locked ? (
-          <span className={s.aux}>via {p.via}</span>
-        ) : (
-          hint && (
-            <span className={s.aux} title={p.uniqueName}>
-              <Marked text={hint} words={words} />
+        checked={p.chosen}
+        disabled={locked}
+        onCheckedChange={() => onTogglePerson?.(p)}
+        label={
+          <>
+            <span className={s.avatar} aria-hidden="true">
+              <Avatar name={p.name} person={p.personKey} />
             </span>
-          )
-        )}
-      </label>
+            <span className={s.name}>
+              <Marked text={p.name} words={words} />
+            </span>
+            {locked ? (
+              <span className={s.aux}>via {p.via}</span>
+            ) : (
+              hint && (
+                <span className={s.aux} title={p.uniqueName}>
+                  <Marked text={hint} words={words} />
+                </span>
+              )
+            )}
+          </>
+        }
+      />
     );
   };
 
@@ -226,6 +231,7 @@ export function PeoplePicker({
       {open && (
         <div
           id={panelId}
+          ref={panelRef}
           className={s.panel}
           style={place}
           role="dialog"
@@ -233,32 +239,14 @@ export function PeoplePicker({
           aria-busy={loading || undefined}
         >
           <div className={s.top}>
-            <label className={s.filter}>
-              <Glyph name="search" size={14} />
-              <span className={s.hidden}>Filter people and teams by name or sign-in name</span>
-              <input
-                ref={filterRef}
-                type="text"
-                placeholder="Filter by name or sign-in"
-                autoComplete="off"
+            <div className={s.filter}>
+              <SearchField
+                label="Filter by name or sign-in"
+                compact
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onValueChange={setQuery}
               />
-              {query && (
-                <button
-                  type="button"
-                  className={s.x}
-                  aria-label="Clear the filter"
-                  title="Clear the filter"
-                  onClick={() => {
-                    setQuery("");
-                    filterRef.current?.focus({ preventScroll: true });
-                  }}
-                >
-                  <Glyph name="x" size={12} />
-                </button>
-              )}
-            </label>
+            </div>
             <Button
               variant="link"
               disabled={clearDisabled ?? (picker.count === 0 && !anyTicked)}
@@ -291,16 +279,23 @@ export function PeoplePicker({
                   </div>
                 )}
                 {teams.map((t) => (
-                  <label key={t.id} className={s.row}>
-                    <input type="checkbox" checked={t.ticked} onChange={() => onToggleTeam?.(t)} />
-                    <span className={s.tile} aria-hidden="true">
-                      <Glyph name="users" size={12} />
-                    </span>
-                    <span className={s.name}>
-                      <Marked text={t.name} words={words} />
-                    </span>
-                    <span className={s.aux}>{teamAux(t)}</span>
-                  </label>
+                  <CheckboxField
+                    key={t.id}
+                    className={s.row}
+                    checked={t.ticked}
+                    onCheckedChange={() => onToggleTeam?.(t)}
+                    label={
+                      <>
+                        <span className={s.tile} aria-hidden="true">
+                          <Glyph name="users" size={12} />
+                        </span>
+                        <span className={s.name}>
+                          <Marked text={t.name} words={words} />
+                        </span>
+                        <span className={s.aux}>{teamAux(t)}</span>
+                      </>
+                    }
+                  />
                 ))}
                 {loading && picker.teams.length === 0 && <Skeleton rows={2} />}
               </div>

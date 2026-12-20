@@ -363,7 +363,7 @@ describe("details page (012 T030)", () => {
     const h = installHarness();
     await mount(h, DETAILS.scrum);
     await userEvent.click(task(27).querySelector<HTMLElement>('button[aria-haspopup="menu"]')!);
-    const item = [...host!.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((b) =>
+    const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((b) =>
       b.textContent?.startsWith("In Progress"),
     )!;
     await userEvent.click(item);
@@ -668,12 +668,12 @@ describe("details page (012 T030)", () => {
       host?.querySelector("header")?.querySelector('[aria-label="More actions"]'),
     ).not.toBeNull();
     await userEvent.click(host!.querySelector('[aria-label="More actions"]')!);
-    const items = [...host!.querySelectorAll<HTMLElement>('[role="menuitem"]')].map(
+    const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].map(
       (x) => x.textContent,
     );
     expect(items).toEqual(["All actions…", "Reload"]);
     h.posted.length = 0;
-    await userEvent.click(host!.querySelector<HTMLElement>('[role="menuitem"]')!);
+    await userEvent.click(document.querySelector<HTMLElement>('[role="menuitem"]')!);
     expect(h.posted).toEqual([{ type: "allActions" }]);
   });
 

@@ -1,4 +1,5 @@
-import { useId, useState } from "react";
+import { useState } from "react";
+import { TextField } from "../TextField/TextField.tsx";
 import s from "./EstimateCard.module.css";
 
 export interface EstimateCardProps {
@@ -42,7 +43,6 @@ export function EstimateCard({
   onCancel,
 }: EstimateCardProps) {
   const [raw, setRaw] = useState(draft ?? text(value));
-  const note = useId();
   const parsed = parseEstimate(raw);
   const invalid = !parsed.ok;
   const removing = parsed.ok && parsed.value === undefined && value !== undefined;
@@ -55,34 +55,29 @@ export function EstimateCard({
         : "Enter writes · Esc cancels";
   return (
     <div className={s.root}>
-      <label className={s.label}>
-        {label}
-        <input
-          className={s.input}
-          inputMode="decimal"
-          autoFocus
-          value={raw}
-          placeholder="none"
-          disabled={writing}
-          aria-invalid={invalid || undefined}
-          aria-describedby={note}
-          spellCheck={false}
-          autoComplete="off"
-          onChange={(e) => setRaw(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              e.stopPropagation();
-              onCancel?.();
-            } else if (e.key === "Enter") {
-              e.preventDefault();
-              if (parsed.ok && !writing) onWrite?.(parsed.value);
-            }
-          }}
-        />
-      </label>
-      <span id={note} className={invalid ? s.error : s.hint} role={invalid ? "alert" : undefined}>
-        {hint}
-      </span>
+      <TextField
+        label={label}
+        compact
+        inputMode="decimal"
+        autoFocus
+        value={raw}
+        placeholder="none"
+        disabled={writing}
+        hint={invalid ? undefined : hint}
+        error={invalid ? hint : undefined}
+        spellCheck={false}
+        autoComplete="off"
+        onChange={(e) => setRaw(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            onCancel?.();
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            if (parsed.ok && !writing) onWrite?.(parsed.value);
+          }
+        }}
+      />
     </div>
   );
 }

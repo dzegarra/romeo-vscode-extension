@@ -1,6 +1,6 @@
 # SidebarTabs
 
-The three tabs of the sidebar, Now, Work and PRs (010 story 1). The selected tab's underline slides from tab to tab (Motion `layoutId`, spring 500/40; no transition under reduced motion) and runs edge to edge of the bar.
+The three tabs of the sidebar, Now, Work and PRs (010 story 1). A thin wrapper of `Tabs` (components/Tabs, baby-ui `tabs`, underline): the selected tab's underline slides from tab to tab on the kit's 200 ms measured slide (none under reduced motion) and runs edge to edge of its tab.
 
 ## Props
 
@@ -15,6 +15,5 @@ The three tabs of the sidebar, Now, Work and PRs (010 story 1). The selected tab
 
 ## Behaviour
 
-- WAI-ARIA tabs (research R6): `tablist` with `tab` buttons, one tab stop (roving tabindex), ←/→ wrapping, Home and End, and automatic activation: moving the focus selects the tab.
+- WAI-ARIA tabs from the kit: `tablist` with `tab` buttons, one tab stop, ←/→ wrapping, Home and End, and automatic activation: moving the focus selects the tab.
 - Each tab's accessible name is in words ("Now, 3 need you"); the count bubble is hidden from screen readers.
-- High contrast: the selected bar and the count are outlined.

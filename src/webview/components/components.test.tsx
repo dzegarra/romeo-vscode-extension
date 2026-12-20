@@ -77,7 +77,8 @@ describe("WorkItemCard", () => {
 
   it("the state pill is a button on your item and a label on another person's", () => {
     const mine = html(<WorkItemCard {...props(SCRUM_24)} onChangeState={() => undefined} />);
-    expect(mine).toMatch(/<button[^>]*title="Change state"[^>]*>Committed<\/button>/);
+    // The kit button wraps its text in a face span, so the name is inside the button, not its direct child.
+    expect(mine).toMatch(/<button[^>]*title="Change state"[^>]*>(<span[^>]*>)*Committed<\/span>/);
     const other = html(
       <WorkItemCard {...props(SCRUM_24, { readOnly: true })} onChangeState={() => undefined} />,
     );
@@ -176,7 +177,8 @@ describe("ActionBar (012)", () => {
       />,
     );
     expect(out).toContain("Open PR !57");
-    expect(out).toContain("See in Azure DevOps");
+    // The menu's rows render in a portal once open: ActionBar.browser.test.tsx checks them.
+    expect(out).toContain('aria-haspopup="menu"');
   });
   it("makes Checkout the highlighted step when marked, with its menu", () => {
     const out = html(
@@ -189,7 +191,7 @@ describe("ActionBar (012)", () => {
       />,
     );
     expect(out).toContain("Checkout");
-    expect(out).toContain("Delete branch…");
+    expect(out).toContain('aria-haspopup="menu"');
   });
   it("says what the running step does", () => {
     const out = html(

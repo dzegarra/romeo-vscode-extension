@@ -768,7 +768,7 @@ function MorePill({ p, more }: { p: PullRequestCardProps; more: readonly LinkedE
       {...(p.linkedOpen === "more" ? { open: true } : {})}
       {...(p.onOpenDetails ? { onOpen: p.onOpenDetails } : {})}
     >
-      <button
+      <button /* style-ok: whole-card button */
         type="button"
         tabIndex={-1}
         className={cx(s.more, open && s.moreOpen)}

@@ -1,13 +1,21 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Badge, type BadgeTone } from "./Badge/Badge.tsx";
 import { Button } from "./Button/Button.tsx";
+import { SplitButton } from "./Button/SplitButton.tsx";
+import { Glyph, type GlyphName } from "./icons.tsx";
+import { ActivityRules } from "./CapacitySettings/ActivityRules.tsx";
+import type { ActivityRule } from "../../core/planner/people/settings.ts";
+import { menu } from "../lib/menu.ts";
+import { Tabs, type TabItem } from "./Tabs/Tabs.tsx";
+import { Segments } from "./Button/Segments.tsx";
 import { Chip } from "./Chip/Chip.tsx";
 import { CheckboxField, RadioField, SwitchField } from "./Field/ChoiceFields.tsx";
 import { Field } from "./Field/Field.tsx";
 import { FilterChip } from "./FilterChip/FilterChip.tsx";
 import { CoverageBadge } from "./CoverageBadge/CoverageBadge.tsx";
 import { Marker } from "./Marker/Marker.tsx";
+import { Menu, MenuCheckItem, MenuItem, MenuLabel, MenuSeparator } from "./Menu/Menu.tsx";
 import { MetaBadge } from "./MetaBadge/MetaBadge.tsx";
 import { PlanBadge } from "./PlanBadge/PlanBadge.tsx";
 import { RefBadge } from "./RefBadge/RefBadge.tsx";
@@ -44,9 +52,9 @@ const Cap = ({ children }: { children: ReactNode }) => (
 function Family({ wide, narrow }: { wide: ReactNode; narrow: ReactNode }) {
   return (
     <div className="flex items-start gap-6 bg-page p-6 text-fg">
-      <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex shrink-0 flex-col gap-2">
         <Cap>700 px</Cap>
-        <div className="flex w-175 flex-col gap-4 rounded-xs border border-dashed border-hairline p-4">
+        <div className="flex min-w-175 flex-col gap-4 rounded-xs border border-dashed border-hairline p-4">
           {wide}
         </div>
       </div>
@@ -64,8 +72,9 @@ function Family({ wide, narrow }: { wide: ReactNode; narrow: ReactNode }) {
 function Matrix({ cols, rows }: { cols: string[]; rows: [string, ReactNode[]][] }) {
   return (
     <div
-      className="grid items-center justify-items-start gap-x-2 gap-y-2"
-      style={{ gridTemplateColumns: `6rem repeat(${cols.length}, minmax(0, 1fr))` }}
+      className="grid items-start justify-items-start gap-x-6 gap-y-3"
+      // Columns take their content's width, so no state cell overlaps the next.
+      style={{ gridTemplateColumns: `6rem repeat(${cols.length}, max-content)` }}
     >
       <span />
       {cols.map((c) => (
@@ -81,9 +90,11 @@ function Matrix({ cols, rows }: { cols: string[]; rows: [string, ReactNode[]][] 
 function Row({ name, cells }: { name: string; cells: ReactNode[] }) {
   return (
     <>
-      <Cap>{name}</Cap>
+      <span className="pt-2">
+        <Cap>{name}</Cap>
+      </span>
       {cells.map((c, i) => (
-        <span key={i} className="inline-flex w-full min-w-0 items-center gap-1">
+        <span key={i} className="inline-flex min-w-0 items-center gap-1">
           {c ?? <Cap>-</Cap>}
         </span>
       ))}
@@ -110,6 +121,52 @@ const Sub = ({ children }: { children: ReactNode }) => (
 );
 
 // ---------------------------------------------------------------- Buttons
+
+const SEGMENT_OPTIONS = [
+  { value: "a", label: "Mine" },
+  { value: "b", label: "Team" },
+  { value: "c", label: "All", disabled: true },
+];
+
+/** The segments in their states, each under its caption; every cell is as tall as the default size. */
+function SegmentsDemo({ narrow }: { narrow?: boolean }) {
+  const [v, setV] = useState("a");
+  const cell = (caption: string, control: ReactNode) => (
+    <div className="flex flex-col items-start gap-1">
+      <div className="flex h-8 items-center">{control}</div>
+      <Cap>{caption}</Cap>
+    </div>
+  );
+  return (
+    <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+      {narrow ? null : <Cap>segments</Cap>}
+      {cell(
+        "default",
+        <Segments label="Scope" value={v} onChange={setV} options={SEGMENT_OPTIONS} />,
+      )}
+      {cell(
+        "compact",
+        <Segments
+          label="Scope compact"
+          compact
+          value={v}
+          onChange={setV}
+          options={SEGMENT_OPTIONS}
+        />,
+      )}
+      {cell(
+        "disabled",
+        <Segments
+          label="Scope disabled"
+          disabled
+          value={v}
+          onChange={setV}
+          options={SEGMENT_OPTIONS}
+        />,
+      )}
+    </div>
+  );
+}
 
 function ButtonsWide() {
   const [scope, setScope] = useState<ScopeValue>("mine");
@@ -247,6 +304,7 @@ function ButtonsWide() {
         <ScopeToggle value="mine" disabled disabledReason="Not connected" />
         <Cap>default · disabled</Cap>
       </div>
+      <SegmentsDemo />
     </>
   );
 }
@@ -261,6 +319,10 @@ function ButtonsNarrow() {
         <span className="flex-1" />
         <Button variant="icon" compact icon="refresh" label="Refresh" />
         <Button variant="icon" compact icon="more" label="More" />
+      </div>
+      <Group>Segments</Group>
+      <div className="px-2">
+        <SegmentsDemo narrow />
       </div>
       <Group>Card actions</Group>
       <Card title="Fix the sign-in redirect">
@@ -870,7 +932,7 @@ function FormsWide() {
             [
               <SwitchField key="1" label="Off" checked={false} />,
               <SwitchField key="2" label="On" checked />,
-              null,
+              <span key="3" />,
             ],
           ],
         ]}
@@ -964,6 +1026,372 @@ function FormsNarrow() {
 
 export const Forms: Story = {
   render: () => <Family wide={<FormsWide />} narrow={<FormsNarrow />} />,
+};
+
+// ---------------------------------------------------------------- Menus and tabs
+
+const TABS: TabItem[] = [
+  { value: "now", label: "Now", count: 3, highlight: true },
+  { value: "work", label: "Work", count: 12 },
+  { value: "prs", label: "PRs" },
+];
+const CAPPED_TABS: TabItem[] = [
+  { value: "now", label: "Now" },
+  { value: "work", label: "Work", count: "9+" },
+  { value: "prs", label: "PRs" },
+];
+const DISABLED_TABS: TabItem[] = [
+  { value: "now", label: "Now", count: 3, highlight: true },
+  { value: "work", label: "Work", count: 12 },
+  { value: "prs", label: "PRs", disabled: true },
+];
+
+const branchRows = (
+  <>
+    <MenuLabel>Branch</MenuLabel>
+    <MenuItem icon="git-branch">Open worktree</MenuItem>
+    <MenuItem icon="refresh">Reload</MenuItem>
+    <MenuItem end={<Glyph name="external" size={12} />}>See in Azure DevOps</MenuItem>
+    <MenuItem icon="check" state>
+      Checked out: feature/1234
+    </MenuItem>
+    <MenuItem icon="x" disabled>
+      Disabled
+    </MenuItem>
+    <MenuSeparator />
+    <MenuItem icon="trash" destructive>
+      Delete branch
+    </MenuItem>
+  </>
+);
+
+const releaseRows = (
+  <>
+    <MenuCheckItem checked={false}>Release 1</MenuCheckItem>
+    <MenuCheckItem checked>Release 2</MenuCheckItem>
+    <MenuSeparator />
+    <MenuCheckItem checked={false}>Date range…</MenuCheckItem>
+  </>
+);
+
+const longRows = (
+  <>
+    <MenuItem icon="check" state>
+      Checked out: feature/1234-a-very-long-branch-name
+    </MenuItem>
+    <MenuItem icon="refresh">Reload</MenuItem>
+    <MenuSeparator />
+    <MenuItem icon="trash" destructive>
+      Delete branch
+    </MenuItem>
+  </>
+);
+
+function TabsDemo({ tabs = TABS, initial = "now" }: { tabs?: TabItem[]; initial?: string }) {
+  const [value, setValue] = useState(initial);
+  return <Tabs tabs={tabs} value={value} onValueChange={setValue} label="Sidebar" />;
+}
+
+/** A menu row drawn in the flow, for the states a pointer or the keyboard would set: the kit's own
+ * row classes with the attributes Base UI puts on a highlighted, disabled or checked row. */
+function StaticMenu({ children }: { children: ReactNode }) {
+  return (
+    <div
+      role="menu"
+      className={`${menu({ size: "sm" }).surface()} flex w-(--menu-min) min-w-0! flex-col`}
+    >
+      {children}
+    </div>
+  );
+}
+
+function StaticRow({
+  icon,
+  destructive,
+  highlighted,
+  disabled,
+  checked,
+  children,
+}: {
+  icon?: GlyphName;
+  destructive?: boolean;
+  highlighted?: boolean;
+  disabled?: boolean;
+  checked?: boolean;
+  children: ReactNode;
+}) {
+  const styles = menu({ variant: destructive ? "destructive" : "default" });
+  return (
+    <div
+      role={checked === undefined ? "menuitem" : "menuitemcheckbox"}
+      aria-checked={checked}
+      data-highlighted={highlighted ? "" : undefined}
+      data-disabled={disabled ? "" : undefined}
+      data-checked={checked ? "" : undefined}
+      data-inset={checked === undefined ? undefined : ""}
+      className={`${styles.item()} box-border w-full min-w-0`}
+    >
+      {checked ? (
+        <span className={styles.indicator()}>
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden className={styles.check()}>
+            <path
+              d="m3.5 8.5 3 3 6-7"
+              pathLength={1}
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+      ) : null}
+      {icon ? <Glyph name={icon} /> : null}
+      <span className="min-w-0 truncate">{children}</span>
+    </div>
+  );
+}
+
+// Hover and keyboard focus draw the same highlighted fill: one column.
+const ROW_COLS = ["default", "hover, focus", "disabled", "checked"];
+
+/** The rows draw hover and focus apart (third cell); the matrix shows them once. */
+function dropFocusColumn(rows: [string, ReactNode[]][]): [string, ReactNode[]][] {
+  return rows.map(([name, cells]) => [name, cells.filter((_, i) => i !== 2)]);
+}
+
+function RowStates() {
+  const cell = (node: ReactNode) => <StaticMenu>{node}</StaticMenu>;
+  return (
+    <div className="flex flex-col gap-2">
+      <Matrix
+        cols={ROW_COLS}
+        rows={dropFocusColumn([
+          [
+            "item",
+            [
+              cell(<StaticRow icon="refresh">Reload</StaticRow>),
+              cell(
+                <StaticRow icon="refresh" highlighted>
+                  Reload
+                </StaticRow>,
+              ),
+              cell(
+                <StaticRow icon="refresh" highlighted>
+                  Reload
+                </StaticRow>,
+              ),
+              cell(
+                <StaticRow icon="refresh" disabled>
+                  Reload
+                </StaticRow>,
+              ),
+              cell(<StaticRow checked>Release 2</StaticRow>),
+            ],
+          ],
+          [
+            "destructive",
+            [
+              cell(
+                <StaticRow icon="trash" destructive>
+                  Delete
+                </StaticRow>,
+              ),
+              cell(
+                <StaticRow icon="trash" destructive highlighted>
+                  Delete
+                </StaticRow>,
+              ),
+              cell(
+                <StaticRow icon="trash" destructive highlighted>
+                  Delete
+                </StaticRow>,
+              ),
+              cell(
+                <StaticRow icon="trash" destructive disabled>
+                  Delete
+                </StaticRow>,
+              ),
+              null,
+            ],
+          ],
+          [
+            "label, rule",
+            [
+              cell(
+                <>
+                  <MenuLabel>Releases</MenuLabel>
+                  <StaticRow checked={false}>Release 1</StaticRow>
+                  <MenuSeparator />
+                  <StaticRow checked={false}>Date range…</StaticRow>
+                </>,
+              ),
+              cell(
+                <>
+                  <MenuLabel>Releases</MenuLabel>
+                  <StaticRow checked={false} highlighted>
+                    Release 1
+                  </StaticRow>
+                </>,
+              ),
+              cell(
+                <>
+                  <MenuLabel>Releases</MenuLabel>
+                  <StaticRow checked={false} highlighted>
+                    Release 1
+                  </StaticRow>
+                </>,
+              ),
+              cell(
+                <>
+                  <MenuLabel>Releases</MenuLabel>
+                  <StaticRow checked={false} disabled>
+                    Release 1
+                  </StaticRow>
+                </>,
+              ),
+              cell(
+                <>
+                  <MenuLabel>Releases</MenuLabel>
+                  <StaticRow checked>Release 1</StaticRow>
+                </>,
+              ),
+            ],
+          ],
+        ])}
+      />
+      <Cap>
+        Hover and keyboard focus share the highlighted fill: drawn here with the attribute Base UI
+        sets, since a pointer or key cannot be held in a story. Checked destructive: not used.
+      </Cap>
+    </div>
+  );
+}
+
+const splitMenu = (
+  <MenuItem icon="trash" destructive>
+    Delete branch…
+  </MenuItem>
+);
+
+type RuleValues = NonNullable<ComponentProps<typeof ActivityRules>["valuesOf"]>;
+
+/** The real ActivityRules with its known-values list opened (it opens on the Pick button). */
+function OpenRules({ values, filter }: { values: ReturnType<RuleValues>; filter?: string }) {
+  const [rules, setRules] = useState<ActivityRule[]>([
+    { source: "tag", value: filter ?? "activity:frontend", activity: "Development" },
+  ]);
+  const host = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const pick = [...(host.current?.querySelectorAll("button") ?? [])].find(
+      (b) => b.textContent === "Pick…",
+    );
+    pick?.click();
+  }, []);
+  return (
+    <div ref={host}>
+      <ActivityRules
+        rules={rules}
+        onChange={setRules}
+        requirementPlural="Stories"
+        activities={["Development", "Design", "Testing"]}
+        valuesOf={() => values}
+      />
+    </div>
+  );
+}
+
+function MenusWide() {
+  return (
+    <>
+      <Cap>Row states: item, destructive, label and rule (sm, as at a compact trigger)</Cap>
+      <RowStates />
+      <Cap>Split button: next step, secondary, busy, disabled</Cap>
+      <div className="flex flex-wrap items-center gap-4">
+        <SplitButton icon="git-branch" menu={splitMenu}>
+          Checkout
+        </SplitButton>
+        <SplitButton variant="secondary" icon="git-branch" menu={splitMenu}>
+          Checkout
+        </SplitButton>
+        <SplitButton icon="git-branch" busy busyLabel="Checking out…" menu={splitMenu}>
+          Checkout
+        </SplitButton>
+        <SplitButton icon="git-branch" disabled menu={splitMenu}>
+          Checkout
+        </SplitButton>
+        <span className="inline-flex items-center gap-1.5 text-meta text-fg-muted">
+          <Glyph name="check" size={14} />
+          Checked out
+        </span>
+      </div>
+      <Cap>Split button hover and focus: by pointer and keyboard (not forced)</Cap>
+      <Cap>Menu: default (trigger 32 px, rows 30 px) and compact (trigger 24 px, rows 28 px)</Cap>
+      <div className="flex flex-wrap items-start gap-4">
+        <Menu trigger={<Button icon="more" variant="secondary" label="Default menu" />}>
+          {branchRows}
+        </Menu>
+        <Menu
+          compact
+          trigger={<Button variant="secondary" compact icon="more" label="Compact menu" />}
+        >
+          {branchRows}
+        </Menu>
+        <Menu trigger={<Button variant="ghost">Release 2</Button>}>{releaseRows}</Menu>
+      </div>
+      <Cap>Menu open: default size (checked rows), then sm (compact trigger)</Cap>
+      <div className="flex h-60 items-start gap-60">
+        <Menu defaultOpen trigger={<Button variant="secondary">Release 2</Button>}>
+          {releaseRows}
+        </Menu>
+        <Menu
+          defaultOpen
+          compact
+          align="start"
+          trigger={<Button variant="secondary" compact icon="more" label="Compact open" />}
+        >
+          {branchRows}
+        </Menu>
+      </div>
+      <Cap>Tabs: selected, hover and focus by pointer and keyboard (not forced)</Cap>
+      <TabsDemo />
+      <Cap>Tabs: capped count</Cap>
+      <TabsDemo tabs={CAPPED_TABS} initial="work" />
+      <Cap>Tabs: disabled</Cap>
+      <TabsDemo tabs={DISABLED_TABS} />
+      <Cap>ActivityRules known values: loading, ready, empty, error</Cap>
+      <div className="flex flex-col gap-4">
+        <OpenRules values={{ status: "loading" }} />
+        <OpenRules values={{ status: "ready", values: ["activity:frontend", "activity:design"] }} />
+        <OpenRules values={{ status: "ready", values: [] }} />
+        <OpenRules values={{ status: "error", error: "The server did not answer." }} />
+      </div>
+    </>
+  );
+}
+
+function MenusNarrow() {
+  return (
+    <>
+      <Cap>Tabs</Cap>
+      <TabsDemo />
+      <Cap>Compact menu open: state, destructive, long name cut</Cap>
+      <div className="h-48">
+        <Menu
+          defaultOpen
+          compact
+          className="max-w-71"
+          trigger={<Button variant="secondary" compact icon="more" label="Compact menu" />}
+        >
+          {longRows}
+        </Menu>
+      </div>
+    </>
+  );
+}
+
+export const MenusAndTabs: Story = {
+  name: "Menus and tabs",
+  render: () => <Family wide={<MenusWide />} narrow={<MenusNarrow />} />,
 };
 
 // ---------------------------------------------------------------- Spacing and type

@@ -3,15 +3,15 @@
   align-items: center;
   gap: var(--space-1\.5);
   box-sizing: border-box;
-  height: 16px;
+  height: var(--space-4);
   color: var(--fg-muted);
-  font: 400 var(--text-caption-size) / 16px var(--font-mono);
+  font: 400 var(--text-caption-size) / var(--text-meta-line) var(--font-mono);
 }
 
 .track {
   position: relative;
   flex: 1 1 auto;
-  height: 4px;
+  height: var(--space-1);
   border-radius: var(--radius-xs);
   background: var(--track);
   overflow: hidden;
@@ -19,11 +19,11 @@
 }
 
 .thin .track {
-  height: 4px;
+  height: var(--space-1);
 }
 
 .thick .track {
-  height: 7px;
+  height: var(--space-1\.5);
 }
 
 .full {
@@ -85,7 +85,7 @@
 .off {
   flex: none;
   font-size: var(--text-meta-size);
-  line-height: 16px;
+  line-height: var(--text-meta-line);
 }
 
 .over .text {

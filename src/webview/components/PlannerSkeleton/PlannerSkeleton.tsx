@@ -38,8 +38,14 @@ export function PlannerSkeleton({ label = "Loading the release" }: PlannerSkelet
         // The lanes are fixed: their position is their identity
         <div className={s.lane} key={lane}>
           <div className={s.label}>
-            <span className={s.line} style={{ width: 110, height: 12 }} />
-            <span className={s.line} style={{ width: 80, height: 10 }} />
+            <span
+              className={s.line}
+              style={{ width: "calc(var(--space-6) * 4.5)", height: "var(--space-3)" }}
+            />
+            <span
+              className={s.line}
+              style={{ width: "calc(var(--space-6) * 3.5)", height: "var(--space-2)" }}
+            />
           </div>
           <div className={s.bars}>
             {bars.map(([left, width], index) => (

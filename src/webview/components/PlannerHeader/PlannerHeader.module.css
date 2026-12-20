@@ -18,30 +18,6 @@
   color: var(--fg-muted);
   font: 600 var(--text-heading-size) / var(--text-heading-line) var(--font-display);
 }
-.release {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: var(--control);
-  padding: 0 var(--space-2);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fg);
-  font: 600 var(--text-heading-size) / var(--text-heading-line) var(--font-display);
-  cursor: pointer;
-}
-.release:hover,
-.release[aria-expanded="true"] {
-  border-color: var(--hairline-strong);
-  background: var(--raised-hover);
-}
-.release:focus-visible,
-.option:focus-visible,
-.tool:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
 .caret {
   color: var(--fg-muted);
 }
@@ -52,67 +28,6 @@
   gap: var(--space-1);
   flex: 1 1 auto;
   justify-content: flex-end;
-}
-.menu {
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  min-width: 180px;
-  padding: var(--space-1);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  background: var(--raised);
-  box-shadow: var(--shadow-pop);
-}
-.option {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1\.5) var(--space-2);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fg);
-  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
-  text-align: left;
-  cursor: pointer;
-}
-.option:hover {
-  background: var(--raised-hover);
-}
-.check {
-  display: inline-flex;
-  width: 12px;
-  color: var(--success);
-}
-.rule {
-  height: 1px;
-  margin: var(--space-1) 0;
-  background: var(--hairline);
-}
-.tool {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1\.5);
-  height: var(--space-6);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fg);
-  font: 500 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
-  cursor: pointer;
-}
-.tool:hover {
-  background: var(--raised-hover);
-}
-.toolOn {
-  border-color: var(--accent-line);
-  background: var(--accent-soft);
-}
-.count {
-  color: var(--fg-muted);
-  font: 600 var(--text-caption-size) / var(--text-caption-line) var(--font-mono);
 }
 .status {
   color: var(--fg-muted);

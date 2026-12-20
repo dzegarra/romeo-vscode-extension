@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PersonCardModel } from "../../../core/cards/person";
 import { copyEmail } from "../../persons.tsx";
 import { AvatarFace } from "../Avatar/AvatarFace.tsx";
-import { Glyph } from "../icons.tsx";
+import { Button } from "../Button/Button.tsx";
 import s from "./PersonCard.module.css";
 
 /** How long the copy button says "Copied". */
@@ -33,16 +33,15 @@ function Email({ email, copied: start }: { email: string; copied?: boolean }) {
   return (
     <span className={s.mail}>
       <span className={s.clip}>{email}</span>
-      <button
-        type="button"
-        className={copied ? `${s.copy} ${s.ok}` : s.copy}
-        aria-label={copied ? "Email copied" : "Copy email"}
-        title={copied ? undefined : "Copy email"}
+      <Button
+        variant="ghost"
+        compact
+        icon={copied ? "check" : "copy"}
+        label={copied ? "Email copied" : "Copy email"}
         onClick={press}
       >
-        <Glyph name={copied ? "check" : "copy"} size={12} />
-        {copied ? <span>Copied</span> : null}
-      </button>
+        {copied ? "Copied" : null}
+      </Button>
     </span>
   );
 }

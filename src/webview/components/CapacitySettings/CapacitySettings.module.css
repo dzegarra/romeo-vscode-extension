@@ -1,10 +1,10 @@
 .dialog {
-  --number-width: 56px;
+  --number-width: calc(var(--space-2) * 7);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   box-sizing: border-box;
-  width: 560px;
+  width: var(--dialog);
   max-width: 100%;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--hairline-strong);
@@ -40,7 +40,7 @@
 }
 .group {
   padding: 0;
-  font: 600 11px / 14px var(--font-display);
+  font: 600 var(--text-caption-size) / var(--text-caption-line) var(--font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--fg-muted);
@@ -57,54 +57,23 @@
   grid-template-columns: repeat(3, 1fr);
   gap: var(--space-2);
 }
-.card {
-  display: flex;
-  gap: var(--space-2);
-  padding: 10px;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  cursor: pointer;
-}
-.card.on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.card.off {
-  cursor: default;
-}
-.card.off b,
-.card.off .sub {
+.off b,
+.off .sub {
   color: var(--fg-subtle);
-}
-.card:focus-within {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
 }
 .cardText {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0\.5);
   min-width: 0;
 }
 .cardText b,
 .option b {
   display: block;
-  font: 600 13px / 18px var(--font-sans);
+  font: 600 var(--text-body-size) / var(--text-body-line) var(--font-sans);
 }
 .option b {
   font-weight: 500;
-}
-.radio,
-.inline input[type="radio"],
-.card input[type="radio"],
-.option input[type="radio"],
-.option input[type="checkbox"] {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin: 1px 0 0;
-  accent-color: var(--accent);
 }
 .why,
 .cardText > .link {
@@ -119,38 +88,21 @@
 }
 .link::after {
   content: " ↗";
-  font-size: 10px;
+  font-size: var(--text-badge-sm-size);
 }
 .link:hover {
   text-decoration: underline;
-}
-.plain {
-  display: inline;
-  text-align: left;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  cursor: pointer;
-}
-.plain::after {
-  content: "";
-}
-.small {
-  font-size: 11px;
 }
 .option {
   display: flex;
   gap: var(--space-2);
   align-items: flex-start;
 }
-.option > span {
+.grow {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 1px;
-}
-.grow {
-  flex: 1;
   min-width: 0;
 }
 .line {
@@ -214,23 +166,9 @@
   flex: none;
   color: var(--fg-muted);
 }
-.select,
-.number {
-  height: var(--control);
-  box-sizing: border-box;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  color: var(--fg);
-  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
-}
-.select {
-  min-width: 180px;
-  padding: 0 var(--space-2);
-}
 .number {
   width: var(--number-width);
-  padding: 0 var(--space-1);
+  flex: none;
   text-align: right;
   font-family: var(--font-mono);
   appearance: textfield;
@@ -240,20 +178,13 @@
   appearance: none;
   margin: 0;
 }
-.number[aria-invalid="true"] {
-  box-shadow: inset 0 0 0 1px var(--warning);
-  color: var(--warning-fg);
-}
-.select:focus-visible,
-.number:focus-visible,
-.plain:focus-visible,
 .link:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: var(--space-0\.5) solid var(--ring);
   outline-offset: 1px;
 }
 .mono {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
 }
 .refusal {
   padding: var(--space-2);
@@ -278,13 +209,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--fg-subtle);
-  font: 400 11px / 14px var(--font-mono);
-}
-.inline {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-right: var(--space-1);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-mono);
 }
 .hint {
   margin: calc(-1 * var(--space-1)) 0 0;
@@ -302,27 +227,5 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-.caption {
-  color: var(--fg-muted);
-}
-.text {
-  width: 100%;
-  height: var(--control);
-  box-sizing: border-box;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  color: var(--fg);
-  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
-}
-.text::placeholder,
-.number::placeholder {
-  color: var(--fg-muted);
-}
-.text:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
+  gap: var(--space-0\.5);
 }

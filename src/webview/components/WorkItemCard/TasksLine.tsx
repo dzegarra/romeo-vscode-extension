@@ -5,6 +5,7 @@ import type { FoldRow, TaskBranch, WorkItemCardModel } from "../../../core/cards
 import type { MenuLevel } from "../../../core/menu/target.ts";
 import { prKey } from "../../../core/pullRequests/facts.ts";
 import { CARD_FOLD, CARD_FOLD_REDUCED, FOLD_ROW, TREE_DRAW } from "../../motion.tsx";
+import { Button } from "../Button/Button.tsx";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
@@ -213,28 +214,29 @@ export function TasksLine(p: TasksLineProps) {
     <>
       <div className={cx(s.line, s.soft, s.tasksLine)} data-tasks="">
         {hasFold ? (
-          <button
-            type="button"
-            className={cx(s.tasksButton)}
-            aria-expanded={open}
-            aria-label={`${tasks && total > 0 ? tasksTip(tasks) : "Pull requests"} · ${open ? "hide" : "show"} the tasks`}
+          <Button
+            variant="raw"
+            folds={open ? "open" : "closed"}
+            ariaLabel={`${tasks && total > 0 ? tasksTip(tasks) : "Pull requests"} · ${open ? "hide" : "show"} the tasks`}
             tabIndex={-1}
             onClick={(e) => {
               e.stopPropagation();
               toggle();
             }}
           >
-            {label}
-            {count}
-            <motion.span
-              className={s.chevron}
-              initial={false}
-              animate={{ rotate: open ? 180 : 0 }}
-              transition={reduce ? { duration: 0 } : TREE_DRAW}
-            >
-              <Glyph name="chevron-down" size={8} />
-            </motion.span>
-          </button>
+            <span className={s.tasksButton}>
+              {label}
+              {count}
+              <motion.span
+                className={s.chevron}
+                initial={false}
+                animate={{ rotate: open ? 180 : 0 }}
+                transition={reduce ? { duration: 0 } : TREE_DRAW}
+              >
+                <Glyph name="chevron-down" size={8} />
+              </motion.span>
+            </span>
+          </Button>
         ) : (
           label
         )}

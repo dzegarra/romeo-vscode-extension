@@ -7,7 +7,7 @@
   align-items: center;
   gap: var(--space-0\.5);
   width: 100%;
-  height: 8px;
+  height: var(--space-2);
 }
 .amber {
   --tone: var(--warning);
@@ -26,13 +26,17 @@
 .rest {
   display: block;
   flex: 0 1 auto;
-  min-width: 2px;
-  height: 4px;
+  min-width: var(--space-0\.5);
+  height: var(--space-1);
   box-sizing: border-box;
-  border-radius: 2px;
+  border-radius: var(--radius-2xs);
 }
 .wait {
-  background: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, var(--hatch-back) 1.5px 4px);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--hatch) 0 var(--ring-width),
+    var(--hatch-back) var(--ring-width) var(--space-1)
+  );
 }
 .run {
   background: var(--tone);
@@ -45,8 +49,8 @@
 .cut {
   display: block;
   flex: none;
-  width: 3px;
-  height: 9px;
+  width: var(--space-0\.5);
+  height: calc(var(--space-2) + 1px);
   box-sizing: border-box;
   border-inline: 1px solid var(--fg-muted);
   transform: skewX(-25deg);

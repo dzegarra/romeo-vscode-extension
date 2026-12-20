@@ -1,11 +1,11 @@
 /* Frames of the Popover stories only. */
 .narrow {
   box-sizing: content-box;
-  width: 260px;
+  width: 260px; /* style-ok: story frame size */
   padding: var(--space-2);
   outline: 1px dashed var(--hairline-strong);
 }
 .open {
-  width: 340px;
-  min-height: 420px;
+  width: 340px; /* style-ok: story frame size */
+  min-height: 420px; /* style-ok: story frame size */
 }

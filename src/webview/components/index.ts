@@ -29,6 +29,17 @@ export { Select, type SelectProps, type SelectOption } from "./Select/Select.tsx
 export { TextField, type TextFieldProps } from "./TextField/TextField.tsx";
 export { TextareaField, type TextareaFieldProps } from "./TextField/TextField.tsx";
 export { DateField, type DateFieldProps } from "./TextField/DateField.tsx";
+export {
+  Menu,
+  MenuCheckItem,
+  MenuItem,
+  MenuLabel,
+  MenuSeparator,
+  type MenuCheckItemProps,
+  type MenuItemProps,
+  type MenuProps,
+} from "./Menu/Menu.tsx";
+export { Tabs, type TabItem, type TabsProps } from "./Tabs/Tabs.tsx";
 export { FilterChip, type FilterChipProps } from "./FilterChip/FilterChip.tsx";
 export {
   FilterPanel,

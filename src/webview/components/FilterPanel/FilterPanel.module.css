@@ -4,48 +4,15 @@
 .funnel {
   position: relative;
   flex: none;
-  display: grid;
-  place-items: center;
-  /* The size of the toolbar's other icon buttons (Button `icon`); the margin keeps the row at the
-     control height, so the toolbar stays 44 px tall (where the sprint headers stick). */
-  width: 24px;
-  height: 24px;
-  margin-block: calc((var(--control) - 24px) / 2);
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--fg-muted);
-  cursor: pointer;
-}
-.funnel:hover {
-  background: var(--row);
-  color: var(--fg);
-}
-.funnel:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
-.open,
-.active {
-  color: var(--fg);
-}
-.open {
-  background: var(--row);
-  border-color: var(--hairline-strong);
+  display: inline-flex;
+  /* The row keeps the control height, so the toolbar stays 44 px tall (where the sprint headers stick). */
+  margin-block: calc((var(--control) - var(--space-6)) / 2);
 }
 .badge {
   position: absolute;
   top: calc(-1 * var(--space-1));
   right: calc(-1 * var(--space-1));
-  min-width: var(--space-4);
-  height: var(--space-4);
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-full);
-  background: var(--accent);
-  color: var(--accent-fg);
-  font: 600 var(--text-caption-size) / var(--space-4) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
+  pointer-events: none;
 }
 .panel {
   flex-basis: 100%;
@@ -81,17 +48,9 @@
   gap: var(--space-1\.5);
   width: 100%;
   height: var(--space-6);
-  padding: 0;
-  border: 0;
-  background: none;
   font: 500 var(--text-caption-size) / var(--text-meta-line) var(--font-sans);
   color: var(--fg-muted);
   text-align: left;
-  cursor: pointer;
-}
-.line:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
 }
 .chevron {
   display: inline-flex;

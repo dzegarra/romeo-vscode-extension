@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { MarkKind, TeamColumn, TreeRow } from "../../../core/structure/model.ts";
 import { Badge } from "../Badge/Badge.tsx";
+import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { HoverCardHost, type HoverTarget } from "../HoverCardHost/HoverCardHost.tsx";
 import { Glyph } from "../icons.tsx";
@@ -289,15 +290,14 @@ export function StructureMatrix({
             >
               <span className={s.fold}>
                 {row.hasChildren && (
-                  <button
-                    type="button"
-                    className={s.foldButton}
-                    aria-label={`${open ? "Fold" : "Unfold"} ${row.name}`}
-                    aria-expanded={open}
+                  <Button
+                    variant="raw"
+                    compact
+                    icon={open ? "chevron-down" : "chevron-right"}
+                    label={`${open ? "Fold" : "Unfold"} ${row.name}`}
+                    folds={open ? "open" : "closed"}
                     onClick={() => toggle(row.key)}
-                  >
-                    <Glyph name={open ? "chevron-down" : "chevron-right"} size={12} />
-                  </button>
+                  />
                 )}
               </span>
               <span className={s.ellipsis}>{row.name}</span>

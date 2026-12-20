@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { cx } from "../cx.ts";
+import { Button } from "../Button/Button.tsx";
 import { Hint } from "../Tooltip/Hint.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import type { CrumbItem } from "../types.ts";
@@ -42,14 +42,9 @@ export function Breadcrumb({ items, onOpen, titles = "nearest" }: BreadcrumbProp
             )}
             {onOpen ? (
               <Hint text={label}>
-                <button
-                  type="button"
-                  className={cx(className, s.crumb)}
-                  aria-label={label}
-                  onClick={() => onOpen(c.id)}
-                >
-                  {content}
-                </button>
+                <Button variant="raw" inline ariaLabel={label} onClick={() => onOpen(c.id)}>
+                  <span className={className}>{content}</span>
+                </Button>
               </Hint>
             ) : (
               <span className={className} title={label}>

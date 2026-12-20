@@ -30,11 +30,11 @@
   align-items: center;
 }
 .percent {
-  min-width: 44px;
+  min-width: calc(var(--space-1) * 11);
   padding: 0 var(--space-1);
   box-sizing: border-box;
   text-align: right;
   color: var(--fg-muted);
-  font: 500 11px/14px var(--font-mono);
+  font: 500 var(--text-caption-size)/var(--text-caption-line) var(--font-mono);
   font-variant-numeric: tabular-nums;
 }

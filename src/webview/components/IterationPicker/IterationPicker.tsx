@@ -6,8 +6,11 @@ import {
 } from "../../../core/timeline/iterationPicker.ts";
 import type { IterationChoice } from "../../../core/timeline/types.ts";
 import { cx } from "../cx.ts";
+import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
+import { CheckboxField } from "../Field/ChoiceFields.tsx";
 import { Glyph } from "../icons.tsx";
+import { SearchField } from "../TextField/TextField.tsx";
 import s from "./IterationPicker.module.css";
 
 export interface IterationPickerProps {
@@ -73,7 +76,7 @@ export function IterationPicker({
   today = new Date().toISOString().slice(0, 10),
 }: IterationPickerProps) {
   const panelId = useId();
-  const filterRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   // The ticks not applied yet; null = the applied ones. Closing drops it.
   const [draft, setDraft] = useState<string[] | null>(null);
@@ -87,7 +90,10 @@ export function IterationPicker({
 
   // Open: the filter has the focus. Closed: the filter is empty again.
   useEffect(() => {
-    if (open) filterRef.current?.focus({ preventScroll: true });
+    if (open)
+      panelRef.current
+        ?.querySelector<HTMLInputElement>("input[type=search]")
+        ?.focus({ preventScroll: true });
     else {
       setQuery("");
       setDraft(null);
@@ -114,33 +120,40 @@ export function IterationPicker({
   const row = (it: IterationChoice, withTeam: boolean) => {
     const w = when(it, today);
     return (
-      <label key={it.id} className={s.row}>
-        <input type="checkbox" checked={it.chosen} onChange={() => toggle(it.id)} />
-        <span className={s.name}>
-          <Marked text={it.name} words={words} />
-          {withTeam && (
-            <span className={s.team}>
-              {" \u00b7 "}
-              <Marked text={it.team} words={words} />
+      <CheckboxField
+        key={it.id}
+        className={s.row}
+        checked={it.chosen}
+        onCheckedChange={() => toggle(it.id)}
+        label={
+          <>
+            <span className={s.name}>
+              <Marked text={it.name} words={words} />
+              {withTeam && (
+                <span className={s.team}>
+                  {" \u00b7 "}
+                  <Marked text={it.team} words={words} />
+                </span>
+              )}
             </span>
-          )}
-        </span>
-        <span className={cx(s.dates, w === "Past" && s.past, w === "Current" && s.current)}>
-          {range(it.start, it.finish)}
-        </span>
-      </label>
+            <span className={cx(s.dates, w === "Past" && s.past, w === "Current" && s.current)}>
+              {range(it.start, it.finish)}
+            </span>
+          </>
+        }
+      />
     );
   };
 
   return (
     <div className={s.root}>
-      <button
-        type="button"
-        className={cx(s.trigger, open && s.on)}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        aria-label={text}
+      <Button
+        variant="secondary"
+        compact
+        haspopup="dialog"
+        expanded={open}
+        controls={open ? panelId : undefined}
+        ariaLabel={text}
         title="Choose the iterations to draw"
         onClick={() => onOpenChange?.(!open)}
       >
@@ -150,66 +163,48 @@ export function IterationPicker({
         ) : (
           <>
             <span className={s.label}>Iterations</span>
-            <span className={s.count}>{nApplied}</span>
+            <Badge tone="count" size="sm">
+              {nApplied}
+            </Badge>
           </>
         )}
         <Glyph name="chevron-down" size={14} />
-      </button>
+      </Button>
       {open && (
         <div
           id={panelId}
+          ref={panelRef}
           className={s.panel}
           role="dialog"
           aria-label="Iterations"
           onKeyDown={(e) => e.key === "Escape" && onOpenChange?.(false)}
         >
-          <label className={s.filter}>
-            <Glyph name="search" size={14} />
-            <span className={s.hidden}>Filter the iterations by name or team</span>
-            <input
-              ref={filterRef}
-              type="text"
-              placeholder="Filter iterations"
-              autoComplete="off"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
+          <div className={s.filter}>
+            <SearchField label="Filter iterations" compact value={query} onValueChange={setQuery} />
             {words.length > 0 && (
-              <>
-                <span className={s.n}>
-                  {shown.length} of {list.length}
-                </span>
-                <button
-                  type="button"
-                  className={s.x}
-                  aria-label="Clear the filter"
-                  title="Clear the filter"
-                  onClick={() => {
-                    setQuery("");
-                    filterRef.current?.focus({ preventScroll: true });
-                  }}
-                >
-                  <Glyph name="x" size={12} />
-                </button>
-              </>
+              <span className={s.n}>
+                {shown.length} of {list.length}
+              </span>
             )}
-          </label>
+          </div>
           <div className={s.list}>
             {shown.length === 0 && (
               <p className={s.empty} role="status">
                 No iteration matches {"\u201c"}
                 {query.trim()}
                 {"\u201d"}.
-                <button type="button" className={s.more} onClick={() => setQuery("")}>
+                <Button variant="link" compact onClick={() => setQuery("")}>
                   Clear the filter
-                </button>
+                </Button>
               </p>
             )}
             {ticked.length > 0 && (
               <div className={s.group} role="group" aria-label="Chosen">
                 <span className={s.title}>
                   <span>Chosen</span>
-                  <span className={s.c}>{ticked.length}</span>
+                  <Badge tone="count" size="sm">
+                    {ticked.length}
+                  </Badge>
                 </span>
                 {ticked.map((it) => row(it, true))}
               </div>
@@ -225,13 +220,17 @@ export function IterationPicker({
                   <span>
                     <Marked text={team} words={words} />
                   </span>
-                  <span className={s.c}>{rows.length}</span>
+                  <Badge tone="count" size="sm">
+                    {rows.length}
+                  </Badge>
                 </span>
                 {rows.map((it) => row(it, false))}
                 {onShowEarlier && words.length === 0 && (
-                  <button type="button" className={s.more} onClick={() => onShowEarlier(team)}>
-                    Earlier iterations
-                  </button>
+                  <span className={s.more}>
+                    <Button variant="link" compact onClick={() => onShowEarlier(team)}>
+                      Earlier iterations
+                    </Button>
+                  </span>
                 )}
               </div>
             ))}

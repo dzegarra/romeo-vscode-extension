@@ -6,7 +6,7 @@
   flex-direction: column;
   list-style: none;
   outline: none;
-  padding-left: 4px;
+  padding-left: var(--space-1);
   border: 1px solid var(--hairline);
   background: var(--sunken);
   overflow: clip;
@@ -17,14 +17,14 @@
   top: 0;
   bottom: 0;
   left: 0;
-  width: 4px;
+  width: var(--space-1);
   background: color-mix(in oklab, var(--lane) 55%, transparent);
 }
 /* A wider target for the team tooltip, under the header's own padding. */
 .edge::before {
   content: "";
   position: absolute;
-  inset: 0 -4px 0 0;
+  inset: 0 calc(-1 * var(--space-1)) 0 0;
 }
 .root[data-lane="running"] .edge {
   background: var(--lane);
@@ -50,7 +50,8 @@
   overflow: hidden;
 }
 .noteIn {
-  padding: var(--space-0\.5) var(--space-2) var(--space-2) 34px;
+  padding: var(--space-0\.5) var(--space-2) var(--space-2)
+    calc(var(--space-6) + var(--space-2) + var(--space-0\.5));
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-display);
   color: var(--fg-muted);
   overflow: hidden;
@@ -71,7 +72,7 @@
 @keyframes drop {
   from {
     opacity: 0;
-    transform: translateY(-5px);
+    transform: translateY(calc(-1 * var(--space-1)));
   }
 }
 .list[data-enter] > * {

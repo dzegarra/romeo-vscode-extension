@@ -1,7 +1,7 @@
 import * as RadixPopover from "@radix-ui/react-popover";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { PALETTE, themedHue } from "../../../core/planner/colours.ts";
-import { cx } from "../cx.ts";
+import { Button } from "../Button/Button.tsx";
 import s from "./EpicColourPicker.module.css";
 
 export interface EpicColourPickerProps {
@@ -31,22 +31,27 @@ export function EpicColourPicker({
   open,
   onPick,
 }: EpicColourPickerProps) {
+  const [shown, setShown] = useState(false);
   return (
-    <RadixPopover.Root {...(open === undefined ? {} : { open })}>
+    <RadixPopover.Root open={open ?? shown} onOpenChange={setShown}>
       <RadixPopover.Trigger asChild>
-        <button
-          type="button"
-          className={s.square}
-          style={
-            {
-              ["--hue" as string]: themedHue(hue, light),
-              width: size,
-              height: size,
-            } as CSSProperties
-          }
-          aria-label={`Colour of ${name}`}
+        <Button
+          variant="raw"
+          ariaLabel={`Colour of ${name}`}
           title="Colour of this group: click to change it"
-        />
+        >
+          <span
+            className={s.square}
+            style={
+              {
+                ["--hue" as string]: themedHue(hue, light),
+                width: size,
+                height: size,
+                display: "block",
+              } as CSSProperties
+            }
+          />
+        </Button>
       </RadixPopover.Trigger>
       <RadixPopover.Content
         className={s.picker}
@@ -61,28 +66,32 @@ export function EpicColourPicker({
             const chosen = custom && colour.toLowerCase() === hue.toLowerCase();
             return (
               <RadixPopover.Close asChild key={colour}>
-                <button
-                  type="button"
-                  className={cx(s.swatch, chosen && s.on)}
-                  style={{ ["--hue" as string]: themedHue(colour, light) } as CSSProperties}
-                  aria-label={colour}
-                  aria-pressed={chosen}
+                <Button
+                  variant="raw"
+                  pressed={chosen}
+                  ariaLabel={colour}
                   onClick={() => onPick?.(colour)}
-                />
+                >
+                  <span
+                    className={s.swatch}
+                    style={{ ["--hue" as string]: themedHue(colour, light) } as CSSProperties}
+                  />
+                </Button>
               </RadixPopover.Close>
             );
           })}
         </div>
-        <RadixPopover.Close asChild>
-          <button
-            type="button"
-            className={s.auto}
-            disabled={!custom}
-            onClick={() => onPick?.(null)}
-          >
-            Back to automatic
-          </button>
-        </RadixPopover.Close>
+        <Button
+          variant="link"
+          compact
+          disabled={!custom}
+          onClick={() => {
+            onPick?.(null);
+            setShown(false);
+          }}
+        >
+          Back to automatic
+        </Button>
       </RadixPopover.Content>
     </RadixPopover.Root>
   );

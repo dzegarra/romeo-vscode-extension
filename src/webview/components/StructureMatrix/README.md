@@ -18,4 +18,4 @@ The matrix of the "Teams, areas and iterations" panel (049): the project's tree 
 
 ## TeamLinksMenu
 
-The header's "…" menu (049 FR-014): `teamName`, `items` (`{ text, onPick }`), `open?` (stories). The page's items are "Open team iterations in Azure DevOps" and "Open team areas in Azure DevOps"; each sends `openLink` with the team id. A Radix popover with `role="menu"` items; the "…" stays visible while the menu is open.
+The header's "…" menu (049 FR-014): `teamName`, `items` (`{ text, onPick }`), `open?` (stories). The page's items are "Open team iterations in Azure DevOps" and "Open team areas in Azure DevOps"; each sends `openLink` with the team id. A compact `Menu` (components/Menu); the "…" stays visible while the menu is open.

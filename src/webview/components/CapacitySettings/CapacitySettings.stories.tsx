@@ -216,7 +216,9 @@ const estimates = (activityRules: readonly ActivityRule[]) => ({
   activityRules: [...activityRules],
 });
 const openFirstPicker = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-  canvasElement.querySelector<HTMLButtonElement>("button[aria-expanded]")?.click();
+  [...canvasElement.querySelectorAll<HTMLButtonElement>("button")]
+    .find((b) => b.textContent === "Pick…")
+    ?.click();
 };
 
 export const ActivityRulesEmpty: Story = {

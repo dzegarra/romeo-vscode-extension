@@ -1,5 +1,4 @@
-import { Glyph } from "../icons.tsx";
-import s from "./PeriodSelect.module.css";
+import { Select } from "../Select/Select.tsx";
 
 export interface PeriodOption<P extends string = string> {
   value: P;
@@ -36,9 +35,7 @@ export const COMPLETED_PERIODS: readonly PeriodOption<"hidden" | "day" | "week" 
 ];
 
 /**
- * A period of a box's options row (020; ported from the old project's `PeriodSelect`): a native
- * select, so the keyboard, the screen reader and the list come with it, drawn as the board's
- * small bordered control with a chevron.
+ * A period of a box's options row (020): the catalogue `Select`, compact, with the title as its name.
  */
 export function PeriodSelect<P extends string>({
   title,
@@ -48,25 +45,17 @@ export function PeriodSelect<P extends string>({
   disabled,
 }: PeriodSelectProps<P>) {
   return (
-    <span className={s.wrap}>
-      <select
-        className={s.select}
-        title={title}
-        aria-label={title}
-        value={value}
-        disabled={disabled}
-        onChange={(e) => {
-          const next = options.find((o) => o.value === e.target.value)?.value;
-          if (next !== undefined) onChange?.(next);
-        }}
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <Glyph name="chevron-down" size={12} className={s.chevron} />
-    </span>
+    <Select
+      label={title}
+      hideLabel
+      compact
+      options={options}
+      value={value}
+      disabled={disabled}
+      onValueChange={(v) => {
+        const next = options.find((o) => o.value === v)?.value;
+        if (next !== undefined) onChange?.(next);
+      }}
+    />
   );
 }

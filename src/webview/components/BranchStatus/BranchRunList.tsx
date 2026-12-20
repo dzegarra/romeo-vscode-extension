@@ -7,6 +7,7 @@ import {
   type BranchStatusModel,
   type Clock,
 } from "../../../core/branches/branchStatus.ts";
+import { Button } from "../Button/Button.tsx";
 import { BranchRunCard } from "./BranchRunCard.tsx";
 import { BranchRunRow } from "./BranchRunRow.tsx";
 import { dayOfWeek } from "./useNow.ts";
@@ -106,15 +107,17 @@ export function BranchRunList({
         ))}
       </div>
       {allRuns && (
-        <button
-          type="button"
-          className={s.allRuns}
-          onClick={() => {
-            onOpen(allRuns);
-          }}
-        >
-          All runs in Azure DevOps
-        </button>
+        <span className={s.allRuns}>
+          <Button
+            variant="link"
+            compact
+            onClick={() => {
+              onOpen(allRuns);
+            }}
+          >
+            All runs in Azure DevOps
+          </Button>
+        </span>
       )}
     </div>
   );

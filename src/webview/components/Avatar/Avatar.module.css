@@ -10,10 +10,10 @@
   padding: 0;
   text-align: center;
   flex: none;
-  font: 600 10px/1 var(--font-sans);
+  font: 600 var(--text-badge-size) / var(--text-badge-line) var(--font-sans);
   letter-spacing: 0;
-  color: #fff;
-  background: hsl(var(--h) 55% 45%);
+  color: #fff; /* style-ok: white on the hashed hue */
+  background: hsl(var(--h) 55% 45%); /* style-ok: the hue is a runtime value */
   box-shadow: 0 0 0 var(--ring-width) var(--raised);
 }
 /* Initials are capitals: centre the cap height, not the font's line box (its ascent and descent are
@@ -31,17 +31,17 @@
 .lg {
   width: var(--avatar-lg);
   height: var(--avatar-lg);
-  font-size: 16px;
+  font-size: var(--text-heading-size);
 }
 .sm {
   width: var(--avatar-sm);
   height: var(--avatar-sm);
-  font-size: 9px;
+  font-size: var(--text-badge-size);
 }
 .xs {
   width: var(--avatar-xs);
   height: var(--avatar-xs);
-  font-size: 8px;
+  font-size: var(--text-badge-size);
 }
 .me {
   background: var(--accent);

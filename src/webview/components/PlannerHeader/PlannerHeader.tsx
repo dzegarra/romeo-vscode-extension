@@ -1,9 +1,9 @@
 import { EditLockButton } from "../EditLockButton/EditLockButton.tsx";
-import * as RadixPopover from "@radix-ui/react-popover";
 import type { ReactNode } from "react";
+import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
-import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
+import { Menu, MenuCheckItem, MenuSeparator } from "../Menu/Menu.tsx";
 import { RefreshButton } from "../RefreshButton/RefreshButton.tsx";
 import s from "./PlannerHeader.module.css";
 
@@ -87,92 +87,69 @@ export function PlannerHeader({
       <div className={s.left}>
         <h1 className={s.title}>Release planner</h1>
         {onChooseRelease ? (
-          <button
-            type="button"
-            className={s.release}
+          <Button
+            variant="ghost"
             title="Choose another release or a date range"
             onClick={onChooseRelease}
           >
             {release}
             <Glyph name="chevron-down" size={14} className={s.caret} />
-          </button>
+          </Button>
         ) : (
-          <RadixPopover.Root>
-            <RadixPopover.Trigger asChild>
-              <button
-                type="button"
-                className={s.release}
+          <Menu
+            label="Releases"
+            trigger={
+              <Button
+                variant="ghost"
                 title="Release shown: the others are in the menu"
-                aria-haspopup="listbox"
+                haspopup="menu"
               >
                 {release}
                 <Glyph name="chevron-down" size={14} className={s.caret} />
-              </button>
-            </RadixPopover.Trigger>
-            <RadixPopover.Content
-              className={s.menu}
-              role="listbox"
-              aria-label="Releases"
-              align="start"
-              sideOffset={6}
-              collisionPadding={8}
-              onOpenAutoFocus={(e) => {
-                e.preventDefault();
-                (e.currentTarget as HTMLElement).querySelector<HTMLElement>("button")?.focus();
-              }}
-            >
-              {releases.map((r) => (
-                <RadixPopover.Close asChild key={r.path}>
-                  <button
-                    type="button"
-                    role="option"
-                    className={s.option}
-                    aria-selected={r.path === releasePath}
-                    onClick={() => onRelease?.(r.path)}
-                  >
-                    <span className={s.check}>
-                      {r.path === releasePath && <Glyph name="check" size={12} />}
-                    </span>
-                    {r.name}
-                  </button>
-                </RadixPopover.Close>
-              ))}
-              {releases.length > 0 && <span className={s.rule} role="separator" />}
-              <RadixPopover.Close asChild>
-                <button type="button" role="option" className={s.option} onClick={onDateRange}>
-                  <span className={s.check}>
-                    {releasePath === undefined && <Glyph name="check" size={12} />}
-                  </span>
-                  Date range…
-                </button>
-              </RadixPopover.Close>
-            </RadixPopover.Content>
-          </RadixPopover.Root>
+              </Button>
+            }
+          >
+            {releases.map((r) => (
+              <MenuCheckItem
+                key={r.path}
+                checked={r.path === releasePath}
+                onSelect={() => onRelease?.(r.path)}
+              >
+                {r.name}
+              </MenuCheckItem>
+            ))}
+            {releases.length > 0 && <MenuSeparator />}
+            <MenuCheckItem checked={releasePath === undefined} onSelect={onDateRange}>
+              Date range…
+            </MenuCheckItem>
+          </Menu>
         )}
       </div>
       <div className={s.tools} role="toolbar" aria-label="Planner tools">
         {onCapacityPlanner && (
-          <button
-            type="button"
-            className={s.tool}
+          <Button
+            variant="secondary"
+            compact
+            icon="capacity-planner"
             title="Show the Capacity planner"
             onClick={onCapacityPlanner}
           >
-            <Glyph name="capacity-planner" size={14} />
             Capacity planner
-          </button>
+          </Button>
         )}
         {changes > 0 && (
-          <button
-            type="button"
-            className={cx(s.tool, logOpen && s.toolOn)}
-            aria-pressed={logOpen === true}
+          <Button
+            variant="secondary"
+            compact
+            pressed={logOpen === true}
             title="What the planner wrote to Azure DevOps, with Undo"
             onClick={onLog}
           >
             Changes
-            <span className={s.count}>{changes}</span>
-          </button>
+            <Badge tone="count" size="sm">
+              {changes}
+            </Badge>
+          </Button>
         )}
         {lock && (
           <EditLockButton
@@ -194,7 +171,7 @@ export function PlannerHeader({
         <p className={s.error} role="alert">
           <Glyph name="alert-triangle" size={14} />
           <span>{error}</span>
-          <Button variant="secondary" onClick={onRefresh}>
+          <Button variant="secondary" compact onClick={onRefresh}>
             Retry
           </Button>
         </p>

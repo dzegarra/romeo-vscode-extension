@@ -23,16 +23,16 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 5px;
-  height: 8px;
-  border-radius: 1px;
+  width: var(--space-1);
+  height: var(--space-2);
+  border-radius: var(--radius-2xs);
   background: var(--confetti, var(--link));
   transform: rotate(var(--turn, 0deg));
 }
 
 .dot {
-  width: 4px;
-  height: 4px;
+  width: var(--space-1);
+  height: var(--space-1);
   border-radius: 50%;
 }
 

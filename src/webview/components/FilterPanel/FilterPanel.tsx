@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react-sync";
 import { useId, type ReactNode } from "react";
 import { FOLD } from "../../motion.tsx";
+import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { FilterChip, type FilterChipMarker } from "../FilterChip/FilterChip.tsx";
@@ -127,19 +128,21 @@ export function FilterPanel(p: FilterPanelProps) {
           const regionId = `${panel}-${g.id}`;
           return (
             <li key={g.id}>
-              <button
-                type="button"
-                className={cx(s.line, isOpen && s.lineOpen)}
-                aria-expanded={isOpen}
-                aria-controls={regionId}
+              <Button
+                variant="raw"
+                block
+                folds={isOpen ? "open" : "closed"}
+                controls={regionId}
                 onClick={() => p.onOpenGroup?.(nextChoice(g.id, shown))}
               >
-                <span className={s.chevron} aria-hidden="true">
-                  <Glyph name="chevron-down" size={14} />
+                <span className={cx(s.line, isOpen && s.lineOpen)} data-line="">
+                  <span className={s.chevron} aria-hidden="true">
+                    <Glyph name="chevron-down" size={14} />
+                  </span>
+                  <span className={s.name}>{TITLES[g.id]}</span>
+                  <span className={cx(s.count, summary.bold && s.countHidden)}>{summary.text}</span>
                 </span>
-                <span className={s.name}>{TITLES[g.id]}</span>
-                <span className={cx(s.count, summary.bold && s.countHidden)}>{summary.text}</span>
-              </button>
+              </Button>
               <Fold open={isOpen} instantWhenReduced together>
                 <ChipsRegion id={regionId} label={TITLES[g.id]}>
                   {listed.map(chip)}
@@ -168,26 +171,28 @@ export function FilterPanel(p: FilterPanelProps) {
   );
   return (
     <div className={s.root}>
-      <button
-        type="button"
-        className={cx(s.funnel, p.open && s.open, badge !== undefined && s.active)}
-        aria-expanded={p.open}
-        aria-controls={panel}
-        aria-label={
-          badge === undefined
-            ? "Filters"
-            : `Filters, ${badge} ${badge === 1 ? "value" : "values"} hidden`
-        }
-        title="Filters"
-        onClick={p.onToggleOpen}
-      >
-        <Glyph name="filter" size={14} />
+      <span className={s.funnel}>
+        <Button
+          variant="icon"
+          icon="filter"
+          compact
+          expanded={p.open}
+          controls={panel}
+          label={
+            badge === undefined
+              ? "Filters"
+              : `Filters, ${badge} ${badge === 1 ? "value" : "values"} hidden`
+          }
+          onClick={p.onToggleOpen}
+        />
         {badge === undefined ? null : (
           <span className={s.badge} aria-hidden="true">
-            {badge}
+            <Badge tone="count" size="sm" solid>
+              {badge}
+            </Badge>
           </span>
         )}
-      </button>
+      </span>
       {reduce ? (
         // Reduced motion: the panel opens and closes at once, no fade and no fold.
         p.open ? (

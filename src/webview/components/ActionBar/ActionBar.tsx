@@ -1,9 +1,11 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment } from "react";
 import { headerOverflow } from "../../../core/details/actions.ts";
 import type { ActionsModel, DetailsActionName } from "../../detailsProtocol.ts";
 import { Button } from "../Button/Button.tsx";
+import { SplitButton } from "../Button/SplitButton.tsx";
 import { cx } from "../cx.ts";
 import { Glyph, type GlyphName } from "../icons.tsx";
+import { Menu, MenuItem, MenuSeparator } from "../Menu/Menu.tsx";
 import { Spinner } from "../StateBar/StateBar.tsx";
 import s from "./ActionBar.module.css";
 
@@ -64,68 +66,33 @@ const RUNNING: Record<DetailsActionName, string> = {
   newBranch: "Creating branch…",
 };
 
-interface MenuItem {
+interface Row {
   name: ActionBarName;
   text: string;
   danger?: boolean;
-  /** The state the item reports (Checked out): marked, and it does nothing. */
+  /** The state the row reports (Checked out): marked, and it does nothing. */
   checked?: boolean;
 }
 
-function Menu({
-  items,
-  onPick,
-  onClose,
-}: {
-  items: MenuItem[];
-  onPick: (n: ActionBarName) => void;
-  onClose: () => void;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    ref.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
-    const away = (e: PointerEvent) => {
-      if (ref.current && !ref.current.parentElement?.contains(e.target as Node)) onClose();
-    };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [onClose]);
-  return (
-    <div
-      ref={ref}
-      className={s.menu}
-      role="menu"
-      onKeyDown={(e) => {
-        const nodes = [...e.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]")];
-        const at = nodes.indexOf(document.activeElement as HTMLElement);
-        if (e.key === "Escape") onClose();
-        else if (e.key === "ArrowDown") nodes[(at + 1) % nodes.length]?.focus();
-        else if (e.key === "ArrowUp") nodes[(at - 1 + nodes.length) % nodes.length]?.focus();
-        else return;
-        e.preventDefault();
-      }}
-    >
-      {items.map((it, i) => (
-        <div key={it.name} role="none">
-          {it.name === "reload" && i > 0 && items[i - 1]?.name !== "allActions" ? (
-            <div className={s.sep} role="separator" />
-          ) : null}
-          <button
-            type="button"
-            role="menuitem"
-            className={cx(s.item, it.danger && s.danger, it.checked && s.checked)}
-            aria-disabled={it.checked || undefined}
-            onClick={() => (it.checked ? onClose() : onPick(it.name))}
-          >
-            {it.danger ? <Glyph name="trash" size={14} /> : null}
-            {it.checked ? <Glyph name="check" size={14} /> : null}
-            <span className={s.itemText}>{it.text}</span>
-          </button>
-          {it.name === "allActions" ? <div className={s.sep} role="separator" /> : null}
-        </div>
-      ))}
-    </div>
-  );
+/** The rows of a menu: a separator under All actions… and above Reload. */
+function rows(items: Row[], onPick: (n: ActionBarName) => void) {
+  return items.map((it, i) => (
+    <Fragment key={it.name}>
+      {it.name === "reload" && i > 0 && items[i - 1]?.name !== "allActions" ? (
+        <MenuSeparator />
+      ) : null}
+      <MenuItem
+        icon={it.danger ? "trash" : it.checked ? "check" : undefined}
+        destructive={it.danger}
+        state={it.checked}
+        end={it.name === "openWeb" ? <Glyph name="external" size={12} /> : undefined}
+        onSelect={() => (it.checked ? undefined : onPick(it.name))}
+      >
+        {it.text}
+      </MenuItem>
+      {it.name === "allActions" ? <MenuSeparator /> : null}
+    </Fragment>
+  ));
 }
 
 /**
@@ -144,14 +111,10 @@ export function ActionBar({
   defaultOpen,
   onAction,
 }: ActionBarProps) {
-  const [open, setOpen] = useState<"checkout" | "more" | undefined>(defaultOpen);
-  const id = useId();
   const idle = !disabled && !running;
   const fire = (name: ActionBarName) => {
-    setOpen(undefined);
     if (idle) onAction?.(name);
   };
-  const close = () => setOpen(undefined);
 
   const { primary, checkout } = actions;
   const checkoutIsPrimary = !primary && checkout?.primary === true;
@@ -164,7 +127,7 @@ export function ActionBar({
   // Narrow: what no longer fits beside See in Azure DevOps comes first in ⋯ (headerOverflow).
   const { overflow } = headerOverflow(actions, narrow);
   // All actions… is always first (017 FR-013): the item's whole right-click menu in a QuickPick.
-  const moreItems: MenuItem[] = [{ name: "allActions", text: "All actions…" }];
+  const moreItems: Row[] = [{ name: "allActions", text: "All actions…" }];
   for (const m of overflow) {
     if (m === "checkout" && checkedOut && checkout)
       moreItems.push({
@@ -197,57 +160,66 @@ export function ActionBar({
     </span>
   );
 
-  // Checkout with its menu: the accent split when it is the next step, a quiet one beside the
-  // next step otherwise ("Checked out" once the branch is here).
-  const split = (c: NonNullable<ActionsModel["checkout"]>, accent: boolean) => (
-    <span className={cx(s.split, !accent && !idle && s.wait)}>
-      {!accent && checkedOut ? (
-        <span className={cx(s.splitMain, s.quiet, c.menu.length === 0 && s.splitAlone)}>
-          <Glyph name="check" size={14} />
+  // Checkout with its menu: the primary split when it is the next step, a secondary one beside the
+  // next step otherwise ("Checked out" once the branch is here: a state, with the menu beside it).
+  const split = (c: NonNullable<ActionsModel["checkout"]>, accent: boolean) => {
+    const items = rows(
+      c.menu.map((m) => ({ name: m, text: label(m), danger: true })),
+      fire,
+    );
+    const text = c.worktree ? "Open worktree" : "Checkout";
+    if (!accent && checkedOut)
+      return (
+        <span className="inline-flex items-center gap-1 text-meta text-fg-muted">
+          <span className="inline-flex items-center gap-1.5 text-success">
+            <Glyph name="check" size={14} />
+          </span>
           Checked out
-        </span>
-      ) : (
-        <button
-          type="button"
-          className={cx(s.splitMain, !accent && s.quiet, c.menu.length === 0 && s.splitAlone)}
-          tabIndex={idle ? undefined : -1}
-          onClick={() => fire("checkout")}
-        >
-          <Glyph name="git-branch" size={14} />
-          {c.worktree ? "Open worktree" : "Checkout"}
-        </button>
-      )}
-      {c.menu.length > 0 ? (
-        <span className={s.anchor}>
-          <button
-            type="button"
-            className={cx(s.splitMenu, !accent && s.quiet)}
-            aria-label="Branch actions"
-            aria-haspopup="menu"
-            aria-expanded={open === "checkout"}
-            aria-controls={`${id}-co`}
-            tabIndex={idle ? undefined : -1}
-            onClick={() => setOpen(open === "checkout" ? undefined : "checkout")}
-          >
-            <Glyph name="chevron-down" size={12} />
-          </button>
-          {open === "checkout" && idle ? (
-            <div id={`${id}-co`} className={s.pop}>
-              <Menu
-                items={c.menu.map((m) => ({
-                  name: m,
-                  text: label(m),
-                  danger: true,
-                }))}
-                onPick={fire}
-                onClose={close}
-              />
-            </div>
+          {c.menu.length > 0 ? (
+            <Menu
+              compact
+              defaultOpen={defaultOpen === "checkout"}
+              trigger={
+                <Button
+                  variant="icon"
+                  compact
+                  icon="chevron-down"
+                  label="Branch actions"
+                  haspopup="menu"
+                  disabled={!idle}
+                />
+              }
+            >
+              {items}
+            </Menu>
           ) : null}
         </span>
-      ) : null}
-    </span>
-  );
+      );
+    if (c.menu.length === 0)
+      return (
+        <Button
+          variant={accent ? "primary" : "secondary"}
+          icon="git-branch"
+          disabled={!idle}
+          onClick={() => fire("checkout")}
+        >
+          {text}
+        </Button>
+      );
+    return (
+      <SplitButton
+        variant={accent ? "primary" : "secondary"}
+        icon="git-branch"
+        menuLabel="Branch actions"
+        disabled={!idle}
+        defaultOpen={defaultOpen === "checkout"}
+        onClick={() => fire("checkout")}
+        menu={items}
+      >
+        {text}
+      </SplitButton>
+    );
+  };
 
   const main = primary ? (
     running === primary.action ? (
@@ -256,7 +228,7 @@ export function ActionBar({
       <Button
         variant="primary"
         icon={ICON[primary.action]}
-        tabIndex={idle ? undefined : -1}
+        disabled={!idle}
         onClick={() => fire(primary.action)}
       >
         {label(primary.action, primary.prId)}
@@ -283,7 +255,7 @@ export function ActionBar({
         <Button
           variant="secondary"
           icon={ICON.openPullRequest}
-          tabIndex={idle ? undefined : -1}
+          disabled={!idle}
           onClick={() => fire("openPullRequest")}
         >
           {label("openPullRequest", secondary.prId)}
@@ -291,21 +263,21 @@ export function ActionBar({
       ) : null}
       {quietCheckout}
       {moreItems.length > 0 ? (
-        <span className={cx(s.anchor, !idle && s.wait)}>
-          <Button
-            variant="icon"
-            compact
-            icon="more"
-            label="More actions"
-            tabIndex={idle ? undefined : -1}
-            onClick={() => setOpen(open === "more" ? undefined : "more")}
-          />
-          {open === "more" && idle ? (
-            <div className={cx(s.pop, s.popEnd)}>
-              <Menu items={moreItems} onPick={fire} onClose={close} />
-            </div>
-          ) : null}
-        </span>
+        <Menu
+          align="end"
+          defaultOpen={defaultOpen === "more"}
+          trigger={
+            <Button
+              variant="icon"
+              icon="more"
+              label="More actions"
+              haspopup="menu"
+              disabled={!idle}
+            />
+          }
+        >
+          {rows(moreItems, fire)}
+        </Menu>
       ) : null}
     </div>
   );

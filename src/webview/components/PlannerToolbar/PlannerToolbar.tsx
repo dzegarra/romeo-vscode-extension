@@ -5,7 +5,7 @@ import {
   isEagle,
 } from "../../../core/planner/geometry.ts";
 import { Button } from "../Button/Button.tsx";
-import { cx } from "../cx.ts";
+import { Segments } from "../Button/Segments.tsx";
 import { Glyph } from "../icons.tsx";
 import s from "./PlannerToolbar.module.css";
 
@@ -46,20 +46,13 @@ function Choice<T extends string>({
   return (
     <span className={s.labelled}>
       <span className={s.label}>{label}</span>
-      <span className={s.group} role="radiogroup" aria-label={label}>
-        {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={value === o.value}
-            className={cx(s.choice, value === o.value && s.on)}
-            onClick={() => onChange?.(o.value)}
-          >
-            {o.text}
-          </button>
-        ))}
-      </span>
+      <Segments
+        label={label}
+        compact
+        value={value as T}
+        options={options.map((o) => ({ value: o.value, label: o.text }))}
+        onChange={(v) => onChange?.(v)}
+      />
     </span>
   );
 }
