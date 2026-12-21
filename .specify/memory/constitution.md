@@ -52,8 +52,9 @@ A feature starts as a spec in `specs/<nnn>-<name>/spec.md` (user stories, functi
 
 - Design tokens only ([docs/design-system.md](../../docs/design-system.md)): no hard-coded colours, spacing, font sizes or radii. Inline styles only for values computed at runtime (a width, a position, a colour from the process passed as a CSS variable).
 - Reuse an approved component before making a new one. When the old project has the piece (UI or logic), port it and generalize it rather than rebuild it (design-system.md, "Port first").
+- Controls come only from the catalogue (Storybook "Design system / Catalogue"): no raw `<button>`, `<input>` or `<select>` and no hand-set spacing, radius, colour or type. A new variant is approved and added to the catalogue first.
 - Every component and screen handles its relevant states: loading, empty, error, disabled.
 - A new visual pattern needs an approved design before it is implemented.
 - Components are generic: no organization, project, team or workflow of one user built in (I).
 
-**Version**: 1.5.0 · **Ratified**: 2026-11-14 · **Amended**: 2026-12-07 (VII: size, cache source, opt-in bodies)
+**Version**: 1.6.0 · **Ratified**: 2026-11-14 · **Amended**: 2026-12-20 (IX: controls only from the catalogue)

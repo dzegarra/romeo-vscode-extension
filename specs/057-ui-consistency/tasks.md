@@ -92,9 +92,9 @@ Same per-task rules as Phase 4.
 
 **Independent Test**: ui-check on a story with a hand-styled button reports it as off-catalogue.
 
-- [ ] T027 [P] [US5] Update docs/design-system.md (catalogue link replaces "Approved reference components" for these families, closed "Gaps" removed, US5 rule, Tailwind theme and baby-ui rule) and docs/architecture.md (Styling row, library paragraph). Files: docs/design-system.md, docs/architecture.md
-- [ ] T028 [P] [US5] Add the constitution IX bullet (controls only from the catalogue; a new variant is approved and added first), bump to 1.6.0. File: .specify/memory/constitution.md
-- [ ] T029 [P] [US5] Make ui-check compare stories with the catalogue and report a control that matches no variant (FR-017); try it on a story with a hand-styled button. File: .claude/agents/ui-check.md
+- [x] T027 [P] [US5] Update docs/design-system.md (catalogue link replaces "Approved reference components" for these families, closed "Gaps" removed, US5 rule, Tailwind theme and baby-ui rule) and docs/architecture.md (Styling row, library paragraph). Files: docs/design-system.md, docs/architecture.md
+- [x] T028 [P] [US5] Add the constitution IX bullet (controls only from the catalogue; a new variant is approved and added first), bump to 1.6.0. File: .specify/memory/constitution.md
+- [x] T029 [P] [US5] Make ui-check compare stories with the catalogue and report a control that matches no variant (FR-017); try it on a story with a hand-styled button. File: .claude/agents/ui-check.md
 
 ---
 
