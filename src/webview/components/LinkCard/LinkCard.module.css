@@ -1,3 +1,11 @@
+/* The popover's own surface; the card inside carries its padding. Unlayered, so it wins over the kit's utility classes. */
+.popup {
+  box-sizing: border-box;
+  max-width: calc(100vw - 2 * var(--space-2));
+  max-height: var(--available-height, 100vh);
+  padding: 0;
+  overflow-y: auto;
+}
 .card {
   display: flex;
   flex-direction: column;
@@ -5,10 +13,6 @@
   box-sizing: border-box;
   width: 100%;
   padding: var(--space-3);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  background: var(--raised);
-  box-shadow: var(--shadow-pop);
   color: var(--fg);
   font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }

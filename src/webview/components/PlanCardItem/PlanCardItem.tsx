@@ -1,7 +1,16 @@
-import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
+import { HoverPopover } from "../Popover/Popover.tsx";
+import { Popover, PopoverContent } from "../ui/popover/popover.tsx";
 import { PlanBadge } from "../PlanBadge/PlanBadge.tsx";
 import type { PlanCardCallbacks, PlanItemModel } from "../PlanCard/planCardTypes.ts";
 import s from "../PlanCard/PlanCard.module.css";
@@ -29,6 +38,51 @@ export interface PlanCardItemProps extends Pick<
 }
 
 /**
+ * The estimate editor on baby-ui's popover, under the estimate button. The parent decides when it is open (it is mounted only
+ * then, so the board's many cards carry none); nothing here closes it. Its events do not reach the card: React events bubble
+ * through the portal, so a press, a click or a key in it must stop here.
+ */
+function EstimateEditorPopover({
+  anchor,
+  children,
+}: {
+  anchor: { current: HTMLElement | null };
+  children: ReactNode;
+}) {
+  // Base UI does not animate a popover that mounts already open: the first render is closed, so it enters.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  // The portalled content takes its tokens from the nearest themed ancestor (Storybook), else the body.
+  const [themed, setThemed] = useState<HTMLElement | null>(null);
+  useEffect(
+    () => setThemed(anchor.current?.closest<HTMLElement>('[class*="bu-theme-"]') ?? null),
+    [anchor],
+  );
+  return (
+    <Popover open={ready}>
+      <PopoverContent
+        anchor={anchor}
+        {...(themed ? { container: themed } : {})}
+        side="bottom"
+        align="end"
+        sideOffset={4}
+        // The input takes the focus itself (`autoFocus`); when the editor closes the focus is not given back.
+        initialFocus={false}
+        finalFocus={false}
+        aria-label="Estimate"
+        className={s.estimateEditor}
+        data-nopan=""
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
+      >
+        {children}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
  * A requirement or a bug as a grey card with a border in the hue of its grouping: id, activity, badges, effort,
  * assignee and the title. Readiness shows in the border and the surface. In the eagle view only the title.
  */
@@ -43,6 +97,7 @@ export function PlanCardItem({
   estimateEditor,
 }: PlanCardItemProps) {
   const { id, title } = model;
+  const estimateAnchor = useRef<HTMLElement | null>(null);
   const effortClass = cx(s.effort, model.effort === "–" && s.none);
   const effort: ReactNode =
     model.pending === "move" && model.spinner ? (
@@ -56,6 +111,9 @@ export function PlanCardItem({
         title={model.effortTip ?? "Edit the estimate"}
         ariaLabel={`Estimate of #${String(id)}: ${model.effort}`}
         aria-expanded={estimateEditor ? true : undefined}
+        ref={(el) => {
+          estimateAnchor.current = el;
+        }}
         // A click here edits the estimate: it is neither a pick nor the start of a drag.
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => {
@@ -147,22 +205,19 @@ export function PlanCardItem({
             </span>
           )}
           {model.outside && (
-            <span
-              className={cx(s.outsideMark, model.outside.added && s.outsideAdded)}
-              data-nopan=""
-              data-popup=""
-              onPointerDown={(event) => event.stopPropagation()}
-            >
-              <Button variant="raw" inline ariaLabel={model.outside.text} haspopup="true">
-                <span className={cx(s.noCapacity, s.outsideButton)}>
-                  <svg viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M8 1.5 15 14H1L8 1.5Zm-.8 4.5v4h1.6V6H7.2Zm0 5v1.6h1.6V11H7.2Z" />
-                  </svg>
-                </span>
-              </Button>
-              {/* Padded at the top, so the pointer can cross from the mark into the popup */}
-              <span className={s.outsideWrap}>
-                <span className={s.outsidePop} role="group" aria-label={model.outside.text}>
+            <HoverPopover
+              label={model.outside.text}
+              openOnFocus
+              minWidth={0}
+              align="end"
+              className={s.outsideCard}
+              content={
+                // A press in the card must not start the card's drag.
+                <span
+                  className={s.outsidePop}
+                  data-nopan=""
+                  onPointerDown={(event) => event.stopPropagation()}
+                >
                   <span className={s.outsideText}>{model.outside.text}</span>
                   {model.outside.added ? (
                     <span className={s.outsideDone}>Added to this sprint</span>
@@ -181,8 +236,24 @@ export function PlanCardItem({
                     )
                   )}
                 </span>
+              }
+            >
+              {/* `data-tip` marks it as its own target: the page's hover card steps aside while the pointer or the focus is here */}
+              <span
+                className={cx(s.outsideMark, model.outside.added && s.outsideAdded)}
+                data-nopan=""
+                data-tip="outside"
+                onPointerDown={(event) => event.stopPropagation()}
+              >
+                <Button variant="raw" inline ariaLabel={model.outside.text} haspopup="true">
+                  <span className={cx(s.noCapacity, s.outsideButton)}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M8 1.5 15 14H1L8 1.5Zm-.8 4.5v4h1.6V6H7.2Zm0 5v1.6h1.6V11H7.2Z" />
+                    </svg>
+                  </span>
+                </Button>
               </span>
-            </span>
+            </HoverPopover>
           )}
           {model.badges.slice(0, max).map((badge) => (
             <PlanBadge key={badge} kind={badge} tip={false} />
@@ -198,14 +269,7 @@ export function PlanCardItem({
       )}
       <div className={cx(s.title, model.eagle && s.eagleTitle)}>{title}</div>
       {estimateEditor && (
-        <div
-          className={s.estimateEditor}
-          data-nopan=""
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => event.stopPropagation()}
-        >
-          {estimateEditor}
-        </div>
+        <EstimateEditorPopover anchor={estimateAnchor}>{estimateEditor}</EstimateEditorPopover>
       )}
       {/* Centred ON the right border (half outside); an item card does not clip */}
       {linkHandle && !model.pending && (

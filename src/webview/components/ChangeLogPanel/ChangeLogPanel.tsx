@@ -1,6 +1,8 @@
+import type { RefObject } from "react";
 import type { ChangeGroup } from "../../plannerProtocol.ts";
 import { cx } from "../cx.ts";
 import { Button } from "../Button/Button.tsx";
+import { PopoverPanel } from "../PopoverPanel/PopoverPanel.tsx";
 import s from "./ChangeLogPanel.module.css";
 
 /** The group being written: its lines are ticked as each item is confirmed. */
@@ -12,6 +14,10 @@ export interface WritingGroup {
 }
 
 export interface ChangeLogPanelProps {
+  /** The popover is open. */
+  open: boolean;
+  /** The Changes button it hangs from. */
+  anchor: RefObject<HTMLElement | null>;
   /** "MVP R3 · 4 changes". */
   subtitle: string;
   /** Newest first. */
@@ -24,6 +30,7 @@ export interface ChangeLogPanelProps {
   writing?: WritingGroup;
   /** The page sends it as `undo` with the group id. */
   onUndo?: (group: string) => void;
+  /** Close button, Escape, or a press outside. */
   onClose?: () => void;
 }
 
@@ -36,8 +43,10 @@ export function timeText(at: number): string {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-/** The side panel of the Changes button: one group per action, newest first, with the time, the lines, Undo and what failed. */
+/** The popover under the Changes button: one group per action, newest first, with the time, the lines, Undo and what failed. */
 export function ChangeLogPanel({
+  open,
+  anchor,
   subtitle,
   groups,
   locked,
@@ -47,14 +56,26 @@ export function ChangeLogPanel({
   onClose,
 }: ChangeLogPanelProps) {
   return (
-    <aside className={s.panel} aria-label="Changes written by the planner">
-      <div className={s.head}>
-        <span className={s.title}>Changes</span>
-        <span className={s.subtitle}>{subtitle}</span>
-        <span className={s.close}>
-          <Button variant="icon" compact icon="x" label="Close" onClick={onClose} />
-        </span>
-      </div>
+    <PopoverPanel
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose?.();
+      }}
+      anchor={anchor}
+      label="Changes written by the planner"
+      align="end"
+      className={s.panel}
+      header={
+        <div className={s.head}>
+          <span className={s.title}>Changes</span>
+          <span className={s.subtitle}>{subtitle}</span>
+          <span className={s.close}>
+            <Button variant="icon" compact icon="x" label="Close" onClick={onClose} />
+          </span>
+        </div>
+      }
+      footer={<div className={s.footer}>{FOOTER}</div>}
+    >
       <div className={s.list}>
         {writing && (
           <section className={s.group} aria-label="Being written">
@@ -129,7 +150,6 @@ export function ChangeLogPanel({
           </section>
         ))}
       </div>
-      <div className={s.footer}>{FOOTER}</div>
-    </aside>
+    </PopoverPanel>
   );
 }

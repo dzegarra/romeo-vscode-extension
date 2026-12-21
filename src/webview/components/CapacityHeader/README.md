@@ -8,7 +8,7 @@ The header of the Capacity planner (035): the By team | By person | Members capa
 
 ## Rules
 
-- Changes is the Release planner's tool button (same look and count); it shows in all three views once the release has a group, and opens `ChangeLogPanel`.
+- Changes is the Release planner's tool button (same look and count); it shows in all three views once the release has a group, and opens `ChangeLogPanel` as a popover under it (`logRef` is its anchor; the button is `expanded` while open).
 - There is no Apply, Save or Discard: capacity edits are written as they are made (051/FR-010).
 - Refresh is `RefreshButton`: it turns while `loading`. "Up to date" is in the footer (`CapacityFooter`).
 - The lock shows in every view.

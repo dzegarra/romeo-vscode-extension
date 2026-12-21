@@ -1,9 +1,24 @@
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useRef } from "react";
 import readme from "./README.md?raw";
-import { componentDocs, width } from "../storyFrames.tsx";
+import { componentDocs } from "../storyFrames.tsx";
 import type { KindOffer } from "../../../core/planner/linkEdits.ts";
-import { LinkCard } from "./LinkCard.tsx";
+import { Button } from "../Button/Button.tsx";
+import { LinkCardPopover, type LinkCardPopoverProps } from "./LinkCard.tsx";
+
+/** The card on its real popover surface, under the target card it hangs from. */
+function Open(args: Omit<LinkCardPopoverProps, "anchor">) {
+  const target = useRef<HTMLButtonElement>(null);
+  return (
+    <div style={{ width: 340, height: 460 }}>
+      <Button ref={target} variant="secondary" block>
+        Target card #{args.to}
+      </Button>
+      <LinkCardPopover {...args} anchor={target} />
+    </div>
+  );
+}
 
 const offers: KindOffer[] = [
   { link: { kind: "dependency", first: 1042, then: 1077 } },
@@ -16,9 +31,10 @@ const [d1, d2, ...rest] = offers as [KindOffer, KindOffer, ...KindOffer[]];
 
 const meta = {
   title: "Planner/LinkCard",
-  component: LinkCard,
-  decorators: [width(300)],
+  component: LinkCardPopover,
+  render: (args) => <Open {...args} />,
   args: {
+    anchor: { current: null },
     from: 1042,
     to: 1077,
     offers,
@@ -37,7 +53,7 @@ const meta = {
     docs: { description: { component: componentDocs(readme) } },
     boardsUI: { layout: "column" },
   },
-} satisfies Meta<typeof LinkCard>;
+} satisfies Meta<typeof LinkCardPopover>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 

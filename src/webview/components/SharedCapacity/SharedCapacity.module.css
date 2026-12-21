@@ -359,7 +359,7 @@
   bottom: 0;
   pointer-events: none;
 }
-/* The editors' surface, on baby-ui's popover (portalled: it sets its own text style) */
+/* The editors' content, on baby-ui's popover surface (border-free, its own background, radius and shadow); portalled: it sets its own text style */
 .pop {
   display: flex;
   flex-direction: column;
@@ -367,10 +367,6 @@
   box-sizing: border-box;
   width: calc(var(--space-6) * 13 + var(--space-4) + var(--space-0\.5));
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
-  background: var(--raised-hover);
-  box-shadow: var(--shadow-pop);
   color: var(--fg);
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   cursor: default;

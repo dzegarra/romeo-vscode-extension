@@ -11,7 +11,7 @@ The head of the Release planner (032 FR-002, FR-017), a faithful port of the old
 - The menu lists the releases, a rule, then "Date range…"; the chosen one has a check. Teams | People and Suggestions of the old header are left for later specs.
 - Editing is the only filled button: `--warning` fill, text black or white by the fill.
 - Capacity planner is the first tool: its icon (the tab icon of the Capacity planner, glyph `capacity-planner`) and its name. The host opens it as a tab of its own in the active group.
-- Changes shows only once something was written.
+- Changes shows only once something was written. It is the anchor (`logRef`) of the popover and is `expanded` while it is open.
 - Tools are 24 px high; the row wraps when narrow.
 
 ## Behaviour

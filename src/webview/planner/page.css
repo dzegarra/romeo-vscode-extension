@@ -63,15 +63,6 @@ body {
   padding: 0 var(--gutter);
 }
 
-/* The Changes panel: a side panel over the right of the board, under the head. */
-.pl-log {
-  position: absolute;
-  top: 56px; /* style-ok: head height the panel sits under */
-  right: 0;
-  bottom: 0;
-  z-index: 30;
-  display: flex;
-}
 /* The card in the hand (032 T027): above everything, never under the pointer. */
 .pl-float {
   position: fixed;
@@ -93,14 +84,6 @@ body {
 .pl-sync {
   flex: none;
   padding: 0 var(--gutter) var(--space-2);
-}
-
-/* The link card of a new link (034), under the card it was dropped on. */
-.pl-link-pop {
-  position: fixed;
-  z-index: 70;
-  max-height: calc(100vh - 2 * var(--space-2));
-  overflow-y: auto;
 }
 
 .pl-capacity-board {

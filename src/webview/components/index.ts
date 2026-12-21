@@ -254,6 +254,8 @@ export { ArrowLayer, type ArrowLayerProps } from "./ArrowLayer/ArrowLayer.tsx";
 export { LinkDragLayer, type LinkDragState } from "./LinkDragLayer/LinkDragLayer.tsx";
 export {
   LinkCard,
+  LinkCardPopover,
+  pointAnchor,
   endTooltip,
   type LinkCardProps,
   type LinkEndInfo,

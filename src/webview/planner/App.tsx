@@ -6,7 +6,6 @@ import {
   useState,
   useSyncExternalStore,
   type PointerEvent,
-  type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
@@ -35,7 +34,8 @@ import {
   ChangeLogPanel,
   DragGhost,
   HoverCardHost,
-  LinkCard,
+  LinkCardPopover,
+  pointAnchor,
   LinkDragLayer,
   MoveDialog,
   PlannerHeader,
@@ -61,8 +61,6 @@ import type { SprintOverlap } from "../../core/planner/cadences.ts";
 
 const NO_OVERLAPS: readonly SprintOverlap[] = [];
 import type { KindOffer, LinkKind } from "../../core/planner/linkEdits.ts";
-import { POPOVER_WIDTH } from "../components/Popover/Popover.tsx";
-import { placePopover } from "../popover/popoverPlacement.ts";
 import type { DrawnArrow } from "../../core/planner/arrows.ts";
 import { flashItem } from "../flash.ts";
 import { WorkItemHoverCard } from "../components/Popover/WorkItemHover.tsx";
@@ -182,12 +180,9 @@ interface OpenLink {
   from: number;
   to: number;
   offers: readonly KindOffer[];
-  anchor: { left: number; right: number; top: number; bottom: number };
+  /** Where it was dropped (viewport pixels): the anchor when the target card is gone. */
+  at: { x: number; y: number };
 }
-
-/** Space between the target card and the link card, and from the edges of the view. */
-const LINK_GAP = 6;
-const LINK_MARGIN = 8;
 
 export interface AppProps {
   /** The local day, for tests and stories (a fixed "today"). */
@@ -231,10 +226,10 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | undefined>();
-  const [panel, setPanel] = useState<"legend" | "options" | undefined>();
+  const [panel, setPanel] = useState<"legend" | "options" | "log" | undefined>();
   const legendRef = useRef<HTMLButtonElement>(null);
   const optionsRef = useRef<HTMLButtonElement>(null);
-  const [logOpen, setLogOpen] = useState(false);
+  const logRef = useRef<HTMLButtonElement>(null);
   const [capacity, setCapacity] = useState<
     Extract<PlannerHostMessage, { type: "capacity" }> | undefined
   >();
@@ -308,7 +303,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
         if (m && onWriteMessage(m)) return;
         switch (m?.type) {
           case "showChanges":
-            setLogOpen(true);
+            setPanel("log");
             break;
           case "capacity":
             setCapacity(m);
@@ -334,7 +329,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                     from: m.from,
                     to: m.to,
                     offers: m.offers,
-                    anchor: anchorOf(m.to, linkAt.current),
+                    at: linkAt.current,
                   }
                 : undefined,
             );
@@ -458,20 +453,21 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
       send({ type: "linkDrop", from, to });
     },
   });
+  // The card hangs from the live target card (it can move or go), else from the drop point.
+  const linkTo = link?.to;
+  const linkPoint = link?.at;
+  const linkAnchor = useCallback(
+    () =>
+      document.querySelector<HTMLElement>(`[data-card-id="${String(linkTo)}"]`) ??
+      pointAnchor(linkPoint ?? { x: 0, y: 0 }),
+    [linkTo, linkPoint],
+  );
   const closeLink = useCallback((): void => {
     setLink(undefined);
     setLinkWriting(false);
     send({ type: "cancelLink" });
   }, []);
-  // Esc closes the open link card; locking the plan does too (nothing can be written).
-  useEffect(() => {
-    if (!link) return undefined;
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") closeLink();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [link, closeLink]);
+  // Locking the plan closes the open link card (nothing can be written).
   useEffect(() => {
     if (write.locked && link) closeLink();
   }, [write.locked, link, closeLink]);
@@ -746,8 +742,9 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             }}
             onLock={write.setLocked}
             changes={write.groups.length}
-            logOpen={logOpen}
-            onLog={() => setLogOpen((o) => !o)}
+            logOpen={panel === "log"}
+            logRef={logRef}
+            onLog={() => setPanel(panel === "log" ? undefined : "log")}
             upToDate={message !== undefined && !loading}
             {...(error ? { error } : {})}
             onRefresh={() => {
@@ -1010,35 +1007,37 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
           busy={loading || write.progress !== undefined}
         />
         <HoverCardHost area={area} render={render} />
-        {logOpen && (
-          <div className="pl-log">
-            <ChangeLogPanel
-              subtitle={`${label} · ${String(write.groups.length)} ${write.groups.length === 1 ? "change" : "changes"}`}
-              groups={write.groups}
-              locked={write.locked}
-              busy={write.progress !== undefined}
-              onUndo={write.undo}
-              onClose={() => setLogOpen(false)}
-            />
-          </div>
-        )}
+        <ChangeLogPanel
+          // Its button is drawn once there is a group: "showChanges" can come before that.
+          open={panel === "log" && write.groups.length > 0}
+          anchor={logRef}
+          subtitle={`${label} · ${String(write.groups.length)} ${write.groups.length === 1 ? "change" : "changes"}`}
+          groups={write.groups}
+          locked={write.locked}
+          busy={write.progress !== undefined}
+          onUndo={write.undo}
+          // Undo opens the move dialog: using it is not an outside press of the popover.
+          onClose={() => {
+            if (!write.dialog) setPanel(undefined);
+          }}
+        />
         <DragFloat store={drag} />
         <LinkLine store={linkStore} />
         {link && (
-          <LinkPlace anchor={link.anchor}>
-            <LinkCard
-              from={link.from}
-              to={link.to}
-              offers={link.offers}
-              ends={linkEnds()}
-              writing={linkWriting}
-              onChoose={(choice: LinkKind) => {
-                setLinkWriting(true);
-                send({ type: "linkWrite", link: choice });
-              }}
-              onCancel={closeLink}
-            />
-          </LinkPlace>
+          <LinkCardPopover
+            anchor={linkAnchor}
+            from={link.from}
+            to={link.to}
+            offers={link.offers}
+            ends={linkEnds()}
+            writing={linkWriting}
+            onChoose={(choice: LinkKind) => {
+              setLinkWriting(true);
+              send({ type: "linkWrite", link: choice });
+            }}
+            onCancel={closeLink}
+            onClose={closeLink}
+          />
         )}
         {showSync && syncDialog && (
           <SyncDialog
@@ -1066,44 +1065,6 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
         )}
       </div>
     </TeamPaletteProvider>
-  );
-}
-
-/** The target card's box, or the point of the drop when the card is gone (viewport pixels). */
-function anchorOf(id: number, at: { x: number; y: number }): OpenLink["anchor"] {
-  const rect = document
-    .querySelector<HTMLElement>(`[data-card-id="${String(id)}"]`)
-    ?.getBoundingClientRect();
-  return rect
-    ? { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }
-    : { left: at.x, right: at.x, top: at.y, bottom: at.y };
-}
-
-/** The link card of the popover, under the target card (above it when there is no room), inside the view. */
-function LinkPlace({ anchor, children }: { anchor: OpenLink["anchor"]; children: ReactNode }) {
-  const view = document.documentElement.clientWidth || POPOVER_WIDTH;
-  const { left, width } = placePopover({
-    anchorLeft: anchor.left,
-    anchorRight: anchor.right,
-    viewWidth: view,
-    preferredWidth: POPOVER_WIDTH,
-    margin: LINK_MARGIN,
-    align: "start",
-  });
-  const below = anchor.bottom < window.innerHeight * 0.55;
-  return (
-    <div
-      className="pl-link-pop"
-      style={{
-        left,
-        width,
-        ...(below
-          ? { top: anchor.bottom + LINK_GAP }
-          : { bottom: window.innerHeight - anchor.top + LINK_GAP }),
-      }}
-    >
-      {children}
-    </div>
   );
 }
 

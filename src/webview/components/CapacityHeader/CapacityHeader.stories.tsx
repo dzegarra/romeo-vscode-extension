@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useRef, type ComponentProps } from "react";
 import { T } from "../../../../design/data.ts";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
@@ -33,36 +34,41 @@ export const ByPersonChanges: Story = { args: { grouping: "person", changes: 1 }
 export const MembersChanges: Story = {
   args: { grouping: "members", changes: 2, lock: { locked: false, minutesLeft: 9 } },
 };
-/** The panel is open: the button is pressed, the panel sits under it. */
+/** The panel is open: the button is expanded, the popover sits under it. */
 export const PanelOpen: Story = {
   args: { grouping: "members", changes: 2, logOpen: true },
-  render: (args) => (
-    <div style={{ position: "relative", height: 360 }}>
-      <CapacityHeader {...args} />
-      <div style={{ position: "absolute", top: 36, right: 0, bottom: 0, display: "flex" }}>
-        <ChangeLogPanel
-          subtitle="2 changes"
-          groups={[
-            {
-              id: "g2",
-              at: Date.now(),
-              title: "Ana Ruiz · Team A · Sprint 4",
-              state: "applied",
-              lines: [{ id: 0, rev: 1, field: "Development", old: "3", new: "3.5" }],
-            },
-            {
-              id: "g1",
-              at: Date.now() - 3_600_000,
-              title: "Ana Ruiz · Days off",
-              state: "applied",
-              lines: [{ id: 0, rev: 1, field: "Days off", old: "none", new: "Dec 22 to Jan 6" }],
-            },
-          ]}
-        />
-      </div>
-    </div>
-  ),
+  render: (args) => <PanelOpenDemo {...args} />,
 };
+
+function PanelOpenDemo(args: ComponentProps<typeof CapacityHeader>) {
+  const logRef = useRef<HTMLButtonElement>(null);
+  return (
+    <div style={{ height: 460 }}>
+      <CapacityHeader {...args} logRef={logRef} />
+      <ChangeLogPanel
+        open
+        anchor={logRef}
+        subtitle="2 changes"
+        groups={[
+          {
+            id: "g2",
+            at: Date.now(),
+            title: "Ana Ruiz · Team A · Sprint 4",
+            state: "applied",
+            lines: [{ id: 0, rev: 1, field: "Development", old: "3", new: "3.5" }],
+          },
+          {
+            id: "g1",
+            at: Date.now() - 3_600_000,
+            title: "Ana Ruiz · Days off",
+            state: "applied",
+            lines: [{ id: 0, rev: 1, field: "Days off", old: "none", new: "Dec 22 to Jan 6" }],
+          },
+        ]}
+      />
+    </div>
+  );
+}
 
 const how = "days off counted";
 const guide = { onGuide: () => undefined };

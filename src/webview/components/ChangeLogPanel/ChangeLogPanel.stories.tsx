@@ -1,8 +1,32 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ChangeGroup } from "../../plannerProtocol.ts";
+import { useRef, useState } from "react";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
-import { ChangeLogPanel } from "./ChangeLogPanel.tsx";
+import { Button } from "../Button/Button.tsx";
+import { ChangeLogPanel, type ChangeLogPanelProps } from "./ChangeLogPanel.tsx";
+
+/** The Changes button and its popover, open: the panel is shown on its real surface, under its trigger. */
+function Open(props: Omit<ChangeLogPanelProps, "open" | "anchor" | "onClose">) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(true);
+  return (
+    <div style={{ width: 600, height: 520, display: "flex", justifyContent: "flex-end" }}>
+      <div>
+        <Button
+          ref={trigger}
+          variant="secondary"
+          compact
+          expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          Changes
+        </Button>
+      </div>
+      <ChangeLogPanel {...props} open={open} anchor={trigger} onClose={() => setOpen(false)} />
+    </div>
+  );
+}
 
 const meta = {
   title: "Planner/ChangeLogPanel",
@@ -11,13 +35,8 @@ const meta = {
     docs: { description: { component: componentDocs(readme) } },
     boardsUI: { layout: "row", padding: 8 },
   },
-  decorators: [
-    (Story) => (
-      <div style={{ width: 600, height: 460, position: "relative" }}>
-        <Story />
-      </div>
-    ),
-  ],
+  render: (args) => <Open {...args} />,
+  args: { open: true, anchor: { current: null } },
 } satisfies Meta<typeof ChangeLogPanel>;
 export default meta;
 type Story = StoryObj<typeof meta>;

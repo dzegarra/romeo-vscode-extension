@@ -503,18 +503,18 @@ describe("planner page (032 T020)", () => {
         const other = otherItem(card);
         const to = Number(other.dataset["id"]);
         await act(async () => h.send(offers(104, to)));
-        expect(host!.querySelector('[role="dialog"][aria-label^="Link #104"]')).not.toBeNull();
+        expect(document.querySelector('[role="dialog"][aria-label^="Link #104"]')).not.toBeNull();
         // While it is open no new link starts.
         expect(handleOf(card)).toBeNull();
         await click(
-          [...host!.querySelectorAll("button")].find((b) => b.textContent === "Related link"),
+          [...document.querySelectorAll("button")].find((b) => b.textContent === "Related link"),
         );
         expect(h.posted).toContainEqual({
           type: "linkWrite",
           link: { kind: "related", a: 104, b: to },
         });
         await act(async () => h.send({ type: "linkOffers", from: 104, to, offers: null }));
-        expect(host!.querySelector('[role="dialog"][aria-label^="Link #104"]')).toBeNull();
+        expect(document.querySelector('[role="dialog"][aria-label^="Link #104"]')).toBeNull();
       });
 
       it("Esc on the open link card posts cancelLink and closes it", async () => {
@@ -523,12 +523,66 @@ describe("planner page (032 T020)", () => {
         await act(async () => h.send({ type: "lockState", locked: false }));
         const to = Number(otherItem(card).dataset["id"]);
         await act(async () => h.send(offers(104, to)));
-        await act(async () =>
-          document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+        await userEvent.keyboard("{Escape}");
+        await vi.waitFor(() =>
+          expect(document.querySelector('[role="dialog"][aria-label^="Link #104"]')).toBeNull(),
         );
-        expect(h.posted).toContainEqual({ type: "cancelLink" });
-        expect(host!.querySelector('[role="dialog"][aria-label^="Link #104"]')).toBeNull();
+        expect(h.posted.filter((m) => (m as { type?: string }).type === "cancelLink")).toHaveLength(
+          1,
+        );
       });
+
+      it("a press outside leaves the open link card where it is", async () => {
+        const h = installHarness();
+        const card = await openItems(h);
+        await act(async () => h.send({ type: "lockState", locked: false }));
+        const to = Number(otherItem(card).dataset["id"]);
+        await act(async () => h.send(offers(104, to)));
+        await userEvent.click(host!.querySelector<HTMLElement>("header, .pl-head")!);
+        expect(document.querySelector('[role="dialog"][aria-label^="Link #104"]')).not.toBeNull();
+        expect(h.posted.filter((m) => (m as { type?: string }).type === "cancelLink")).toHaveLength(
+          0,
+        );
+      });
+    });
+
+    it("Changes opens under its button, toggles, closes on Escape (focus back) and on a press outside", async () => {
+      const h = installHarness();
+      await openItems(h);
+      await act(async () =>
+        h.send({
+          type: "changes",
+          groups: [
+            {
+              id: "g1",
+              at: Date.now(),
+              title: "Move Validate the address",
+              lines: [{ id: 104, field: "Iteration", old: "Sprint 2", new: "Sprint 3", rev: 2 }],
+              state: "applied",
+            },
+          ],
+        }),
+      );
+      const trigger = () =>
+        [...host!.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Changes"))!;
+      const panel = () => document.querySelector('[aria-label="Changes written by the planner"]');
+      await userEvent.click(trigger());
+      await vi.waitFor(() => expect(panel()).not.toBeNull());
+      expect(trigger().getAttribute("aria-expanded")).toBe("true");
+      expect(panel()!.getBoundingClientRect().top).toBeGreaterThan(
+        trigger().getBoundingClientRect().bottom - 8, // the popup is mid-transition
+      );
+      await userEvent.click(trigger());
+      await vi.waitFor(() => expect(panel()).toBeNull());
+      await userEvent.click(trigger());
+      await vi.waitFor(() => expect(panel()).not.toBeNull());
+      await userEvent.keyboard("{Escape}");
+      await vi.waitFor(() => expect(panel()).toBeNull());
+      expect(document.activeElement).toBe(trigger());
+      await userEvent.click(trigger());
+      await vi.waitFor(() => expect(panel()).not.toBeNull());
+      await userEvent.click(host!.querySelector<HTMLElement>("header, .pl-head")!);
+      await vi.waitFor(() => expect(panel()).toBeNull());
     });
 
     it("a moveDialog is confirmed with confirmMove and cancelled with cancelMove", async () => {
@@ -618,9 +672,54 @@ describe("planner page (032 T020)", () => {
         button("Changes") ??
           [...host!.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Changes")),
       );
-      expect(host!.querySelector('[aria-label="Changes written by the planner"]')).not.toBeNull();
-      await click([...host!.querySelectorAll("button")].find((b) => b.textContent === "Undo"));
+      expect(
+        document.querySelector('[aria-label="Changes written by the planner"]'),
+      ).not.toBeNull();
+      await click([...document.querySelectorAll("button")].find((b) => b.textContent === "Undo"));
       expect(h.posted).toContainEqual({ type: "undo", group: "g1" });
+    });
+
+    it("showChanges before the groups waits for the button; the move dialog leaves the popover open", async () => {
+      const h = installHarness();
+      await openItems(h);
+      const panel = () => document.querySelector('[aria-label="Changes written by the planner"]');
+      await act(async () => h.send({ type: "showChanges" }));
+      expect(panel()).toBeNull();
+      const line = { id: 104, field: "Iteration", old: "Sprint 2", new: "Sprint 3", rev: 2 };
+      await act(async () =>
+        h.send({
+          type: "changes",
+          groups: [{ id: "g1", at: Date.now(), title: "Move", lines: [line], state: "applied" }],
+        }),
+      );
+      await vi.waitFor(() => expect(panel()).not.toBeNull());
+      const trigger = [...host!.querySelectorAll("button")].find((b) =>
+        b.textContent?.startsWith("Changes"),
+      )!;
+      // The window is narrow here, so the popover may shift sideways: what counts is that it hangs under the button.
+      await vi.waitFor(() => {
+        const gap = panel()!.getBoundingClientRect().top - trigger.getBoundingClientRect().bottom;
+        expect(gap).toBeGreaterThanOrEqual(0);
+        expect(gap).toBeLessThan(12);
+      });
+      for (const [name, sent] of [
+        ["Move", "confirmMove"],
+        ["Cancel", "cancelMove"],
+      ] as const) {
+        await act(async () =>
+          h.send({
+            type: "moveDialog",
+            dialog: { itemId: 104, title: "Undo the move", lines: [] },
+          }),
+        );
+        const pick = () =>
+          [...document.querySelectorAll("button")].find((b) => b.textContent === name)!;
+        await vi.waitFor(() => expect(pick()).toBeDefined());
+        await userEvent.click(pick());
+        expect(h.posted).toContainEqual({ type: sent });
+        await act(() => new Promise((r) => setTimeout(r, 300)));
+        expect(panel()).not.toBeNull();
+      }
     });
   });
 });

@@ -35,10 +35,11 @@ export interface CapacityHeaderProps {
   onLock?: (locked: boolean) => void;
   /** Groups in the planner's change log (035/FR-014): the Changes button shows once there is one. */
   changes?: number;
-  /** The Changes panel is open: the button is pressed. */
+  /** The Changes popover is open: the button is expanded. */
   logOpen?: boolean;
   onLog?: () => void;
-  /** The buttons the legend and the settings panels hang from (the settings has two forms: the link and the icon). */
+  /** The buttons the Changes, legend and settings panels hang from (the settings has two forms: the link and the icon). */
+  logRef?: RefObject<HTMLButtonElement | null>;
   legendRef?: RefObject<HTMLButtonElement | null>;
   settingsRef?: RefObject<HTMLButtonElement | null>;
 }
@@ -71,6 +72,7 @@ export function CapacityHeader({
   logOpen = false,
   onLog,
   legendRef,
+  logRef,
   settingsRef,
 }: CapacityHeaderProps) {
   return (
@@ -88,7 +90,8 @@ export function CapacityHeader({
           <Button
             variant="secondary"
             compact
-            pressed={logOpen}
+            {...(logRef ? { ref: logRef } : {})}
+            expanded={logOpen}
             title="What the planner wrote to Azure DevOps, with Undo"
             onClick={onLog}
           >

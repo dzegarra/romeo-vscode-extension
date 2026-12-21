@@ -60,24 +60,24 @@ describe("Capacity planner estimate editor", () => {
     const h = await mount(true);
     expect(estimates().length).toBeGreaterThan(0);
     await act(async () => estimates()[0]!.click());
-    let input = host!.querySelector<HTMLInputElement>("input[inputmode=decimal]")!;
+    let input = document.querySelector<HTMLInputElement>("input[inputmode=decimal]")!;
     expect(input).not.toBeNull();
     await key(input, "Escape");
-    expect(host!.querySelector("input[inputmode=decimal]")).toBeNull();
+    expect(document.querySelector("input[inputmode=decimal]")).toBeNull();
     expect(h.posted.some((m) => (m as { type: string }).type === "estimateWrite")).toBe(false);
     await act(async () => estimates()[0]!.click());
-    input = host!.querySelector<HTMLInputElement>("input[inputmode=decimal]")!;
+    input = document.querySelector<HTMLInputElement>("input[inputmode=decimal]")!;
     // Enter on the value it has: only closes.
     await key(input, "Enter");
     expect(h.posted.some((m) => (m as { type: string }).type === "estimateWrite")).toBe(false);
     await act(async () => estimates()[0]!.click());
-    input = host!.querySelector<HTMLInputElement>("input[inputmode=decimal]")!;
+    input = document.querySelector<HTMLInputElement>("input[inputmode=decimal]")!;
     await type(input, "13");
     await key(input, "Enter");
     expect(h.posted.filter((m) => (m as { type: string }).type === "estimateWrite")).toEqual([
       { type: "estimateWrite", id: expect.any(Number), value: 13 },
     ]);
-    expect(host!.querySelector("input[inputmode=decimal]")?.hasAttribute("disabled")).toBe(true);
+    expect(document.querySelector("input[inputmode=decimal]")?.hasAttribute("disabled")).toBe(true);
   });
 });
 
@@ -237,5 +237,45 @@ describe("Capacity planner panels", () => {
     await userEvent.click(byLabel("View options"));
     await userEvent.click(document.body, { position: { x: 3, y: 3 } });
     await vi.waitFor(() => expect(open()).toEqual([]));
+  });
+});
+
+describe("Capacity planner Changes popover", () => {
+  it("opens under its button, toggles, closes on Escape (focus back) and on a press outside", async () => {
+    const h = await mount(true);
+    await act(async () =>
+      h.send({
+        type: "changes",
+        groups: [
+          {
+            id: "g1",
+            at: Date.now(),
+            title: "Ana Ruiz · Days off",
+            lines: [{ id: 0, field: "Days off", old: "none", new: "Dec 22", rev: 1 }],
+            state: "applied",
+          },
+        ],
+      }),
+    );
+    const trigger = () =>
+      [...host!.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Changes"))!;
+    const panel = () => document.querySelector('[aria-label="Changes written by the planner"]');
+    await userEvent.click(trigger());
+    await vi.waitFor(() => expect(panel()).not.toBeNull());
+    expect(trigger().getAttribute("aria-expanded")).toBe("true");
+    expect(panel()!.getBoundingClientRect().top).toBeGreaterThan(
+      trigger().getBoundingClientRect().bottom - 8, // the popup is mid-transition
+    );
+    await userEvent.click(trigger());
+    await vi.waitFor(() => expect(panel()).toBeNull());
+    await userEvent.click(trigger());
+    await vi.waitFor(() => expect(panel()).not.toBeNull());
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(panel()).toBeNull());
+    expect(document.activeElement).toBe(trigger());
+    await userEvent.click(trigger());
+    await vi.waitFor(() => expect(panel()).not.toBeNull());
+    await userEvent.click(host!.querySelector<HTMLElement>(".pl-capacity-board")!);
+    await vi.waitFor(() => expect(panel()).toBeNull());
   });
 });

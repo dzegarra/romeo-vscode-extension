@@ -238,13 +238,6 @@
   z-index: 2;
 }
 
-/* Each card is its own stacking context: the one whose warning popup is open (PlanCardItem's [data-popup], under the
-   pointer or the keyboard) rises above the cards, the labels and the next rows' header rails (6), still under the axis (8). */
-.item:has([data-popup]:hover),
-.item:has([data-popup]:focus-within) {
-  z-index: 7;
-}
-
 .over {
   color: var(--danger);
 }

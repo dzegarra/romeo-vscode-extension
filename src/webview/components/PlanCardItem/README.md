@@ -16,4 +16,6 @@ First line: RefBadge, activity (cut with an ellipsis, its name as the hover), th
 
 ## Assigned outside (045 FR-019)
 
-`model.outside?` (`text`, `action`, `added?`, `onAdd?`) draws the warning mark of the no-capacity mark's look as a button: hover or focus opens a small popup with the reason ("Rosa is not a member of Team B") and **Add <name> to this sprint**; once added the mark is muted and the popup says "Added to this sprint". The Capacity planner sets it from `CapacityData.outside`; the Release planner does not read capacity unless its dialog asks, so it sets none.
+`model.outside?` (`text`, `action`, `added?`, `onAdd?`) draws the warning mark of the no-capacity mark's look as a button: hover or focus opens a `HoverPopover` (baby-ui's popover surface, at most 220 px; Escape closes it) with the reason ("Rosa is not a member of Team B") and **Add <name> to this sprint**; once added the mark is muted and the popup says "Added to this sprint". The Capacity planner sets it from `CapacityData.outside`; the Release planner does not read capacity unless its dialog asks, so it sets none.
+
+The estimate editor (`estimateEditor`) is drawn in baby-ui's popover under the estimate button (side bottom, aligned to its end), mounted only on the card being edited; the parent decides when it is open, and presses, clicks and keys in it do not reach the card.

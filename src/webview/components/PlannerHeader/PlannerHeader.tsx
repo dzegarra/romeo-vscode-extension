@@ -1,5 +1,5 @@
 import { EditLockButton } from "../EditLockButton/EditLockButton.tsx";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Glyph } from "../icons.tsx";
@@ -37,6 +37,8 @@ export interface PlannerHeaderProps {
   /** Groups in the change log: the Changes button shows once something was written. */
   changes?: number;
   logOpen?: boolean;
+  /** The Changes button: the popover hangs from it. */
+  logRef?: RefObject<HTMLButtonElement | null>;
   /** The legend's button and panel (a slot: `PlannerLegend`). */
   legend?: ReactNode;
   /** The options' button and panel, always last (a slot: `PlannerOptions`). */
@@ -72,6 +74,7 @@ export function PlannerHeader({
   lock,
   changes = 0,
   logOpen,
+  logRef,
   legend,
   options,
   onChooseRelease,
@@ -141,7 +144,8 @@ export function PlannerHeader({
           <Button
             variant="secondary"
             compact
-            pressed={logOpen === true}
+            {...(logRef ? { ref: logRef } : {})}
+            expanded={logOpen === true}
             title="What the planner wrote to Azure DevOps, with Undo"
             onClick={onLog}
           >

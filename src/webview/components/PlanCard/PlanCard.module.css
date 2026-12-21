@@ -323,19 +323,11 @@
   cursor: text;
 }
 
-/* The editor open on a card: under it, over the cards below */
+/* The editor open on a card: baby-ui's popover under the estimate; the surface is the kit's */
 .estimateEditor {
-  position: absolute;
-  top: calc(100% + var(--space-1));
-  right: 0;
-  z-index: 20;
   box-sizing: border-box;
   min-width: 160px;
   padding: var(--space-2);
-  border: 1px solid var(--accent-line);
-  border-radius: var(--radius-md);
-  background: var(--raised);
-  box-shadow: var(--shadow-pop);
   outline: none;
 }
 
@@ -506,33 +498,17 @@
   color: var(--fg-muted);
 }
 
-.outsideWrap {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  z-index: 20;
-  display: none;
-  padding-top: var(--space-1);
+/* The card's width is 300 px (inline); the popup is at most 220 px */
+.outsideCard.outsideCard {
+  max-width: 220px;
+  padding: var(--space-2);
 }
-
-.outsideMark:hover .outsideWrap,
-.outsideMark:focus-within .outsideWrap {
-  display: block;
-}
-
 .outsidePop {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-1);
   box-sizing: border-box;
-  width: max-content;
-  max-width: 220px;
-  padding: var(--space-2);
-  border: 1px solid var(--accent-line);
-  border-radius: var(--radius-md);
-  background: var(--raised);
-  box-shadow: var(--shadow-pop);
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   white-space: normal;
 }

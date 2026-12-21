@@ -1,22 +1,14 @@
+/* The popover's own surface; this sets the width and the insets of its header, body and footer. */
 .panel {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  width: var(--overlay);
-  max-width: calc(100vw - 2 * var(--space-4));
-  max-height: 100%;
-  overflow: hidden;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  background: var(--raised-hover);
-  box-shadow: var(--shadow-pop);
+  --panel-inset: var(--space-4);
+  width: min(var(--overlay), calc(100vw - 2 * var(--space-4)));
   color: var(--fg);
 }
 .head {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--hairline);
 }
 .title {
@@ -30,11 +22,11 @@
   margin-left: auto;
 }
 .list {
-  flex: 1 1 auto;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
 }
 .empty {
-  margin: var(--space-4);
+  margin: var(--space-4) 0;
   color: var(--fg-muted);
   font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }
@@ -42,7 +34,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1\.5);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--hairline);
   font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }
@@ -96,7 +88,7 @@
   font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }
 .footer {
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--hairline);
   color: var(--fg-muted);
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);

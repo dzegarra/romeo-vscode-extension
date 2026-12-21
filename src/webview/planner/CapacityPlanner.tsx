@@ -127,14 +127,14 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const [members, setMembers] = useState(saved.members === true);
   // The popover under the header, as the Sprint timeline's and the Release planner's: the settings (view options) or,
   // in Members capacity, the legend.
-  const [panel, setPanel] = useState<"settings" | "legend" | undefined>();
+  const [panel, setPanel] = useState<"settings" | "legend" | "log" | undefined>();
   // Counts the openings of the settings: each one starts from a fresh form, and the last one stays to leave with its transition.
   const [settingsRun, setSettingsRun] = useState(0);
   const legendRef = useRef<HTMLButtonElement>(null);
   const settingsRef = useRef<HTMLButtonElement>(null);
   const screenRef = useRef<HTMLDivElement | null>(null);
   // The Changes panel (035/FR-014): the planner's change log of the release.
-  const [logOpen, setLogOpen] = useState(false);
+  const logRef = useRef<HTMLButtonElement>(null);
   // The capacity read runs (the host says so); the footer and Refresh show it.
   const [capacityBusy, setCapacityBusy] = useState(false);
   const today = fixedToday ?? dayOfDate(new Date());
@@ -574,8 +574,9 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             {...(board?.summary ? { summary: board.summary } : {})}
             onGuide={() => send({ type: "openGuide", anchor: "how-capacity-is-counted" })}
             changes={write.groups.length}
-            logOpen={logOpen}
-            onLog={() => setLogOpen((o) => !o)}
+            logOpen={panel === "log"}
+            logRef={logRef}
+            onLog={() => setPanel((p) => (p === "log" ? undefined : "log"))}
             loading={loading || capacityBusy}
             onRefresh={() => {
               unfoldOverlap();
@@ -740,18 +741,20 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
           unsaved={shared.unsaved}
           onShowUnsaved={showUnsaved}
         />
-        {logOpen && (
-          <div className="pl-log">
-            <ChangeLogPanel
-              subtitle={`${String(write.groups.length)} ${write.groups.length === 1 ? "change" : "changes"}`}
-              groups={write.groups}
-              locked={write.locked}
-              busy={write.progress !== undefined}
-              onUndo={write.undo}
-              onClose={() => setLogOpen(false)}
-            />
-          </div>
-        )}
+        <ChangeLogPanel
+          // Its button is drawn once there is a group: "showChanges" can come before that.
+          open={panel === "log" && write.groups.length > 0}
+          anchor={logRef}
+          subtitle={`${String(write.groups.length)} ${write.groups.length === 1 ? "change" : "changes"}`}
+          groups={write.groups}
+          locked={write.locked}
+          busy={write.progress !== undefined}
+          onUndo={write.undo}
+          // Undo opens the move dialog: using it is not an outside press of the popover.
+          onClose={() => {
+            if (!write.dialog) setPanel(undefined);
+          }}
+        />
         {write.dialog && (
           <MoveDialog
             title={write.dialog.title}

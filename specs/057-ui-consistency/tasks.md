@@ -116,6 +116,10 @@ Same per-task rules as Phase 4.
 - [x] T040 [US1] [UI:variant] Design the board "Catalogue · Hover cards" (`/ui-design`, dark, 300 px): work item, person, "+N" list and capacity cards on baby-ui's popover surface, each beside today's look. Approved 21 Dec 2026: page Explorations, https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL. No border, radius 10 px; the dark `--shadow-pop` gains `0 0 16px rgba(0,0,0,.5)` for every popup (option B).
 - [x] T041 [US1] [UI:variant] `HoverCardHost` and `PopoverCard` on `ui/popover`. Reference: T040 board. Self-check: ui-check (depends on T039, T040). Files: src/webview/components/{HoverCardHost,Popover}/
 - [x] T042 [US1] [UI:variant] `HoverPopover` on `ui/popover`; drop `@radix-ui/react-popover` and its notice; add the hover card to the Catalogue page and design-system.md; delete the T040 board. Reference: T040 board. Self-check: ui-check (depends on T041). Files: src/webview/components/{Popover,Catalogue.stories.tsx}, package.json, docs/design-system.md
+- [x] T043 [US1] [UI:variant] The Changes panel of both planners on `PopoverPanel`, under its button: header, scrolling list, footer; Escape and a press outside close it. Owner skipped the canvas (21 Dec 2026). Reference: the Legend and Capacity settings panels. Self-check: ui-check. Files: src/webview/components/{ChangeLogPanel,CapacityHeader,PlannerHeader}/, src/webview/planner/
+- [x] T044 [US1] [UI:variant] The new link's card on `ui/popover`, anchored to the target card; `LinkPlace` and its Escape listener go. No canvas, as T043. Self-check: ui-check (depends on T043, same files). Files: src/webview/components/LinkCard/, src/webview/planner/
+- [x] T045 [P] [US1] [UI:variant] `PlanCardItem`: the estimate editor on `ui/popover`, the outside mark's popup on `HoverPopover`. No canvas, as T043. Self-check: ui-check. Files: src/webview/components/{PlanCardItem,PlanCard}/
+- [x] T046 [P] [US1] [UI:variant] The Members capacity editors take the popover's own surface (no border, radius or background of their own). No canvas, as T043. Self-check: ui-check. File: src/webview/components/SharedCapacity/
 
 ---
 
@@ -141,4 +145,4 @@ Same per-task rules as Phase 4.
 4. **Sidebar**: T018–T021.
 5. **Panels**: T022–T026 (details + timeline in one sub-agent batch, planner and structure/glossary in another).
 6. **Docs**: T027–T029.
-7. **Rest of baby-ui and close**: T031–T042, then T030.
+7. **Rest of baby-ui and close**: T031–T046, then T030.
