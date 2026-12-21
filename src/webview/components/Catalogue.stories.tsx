@@ -1,13 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Fragment, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { AvatarFace, type AvatarFaceProps } from "./Avatar/AvatarFace.tsx";
 import { Badge, type BadgeTone } from "./Badge/Badge.tsx";
 import { Banner } from "./Banner/Banner.tsx";
 import { Button } from "./Button/Button.tsx";
 import { SplitButton } from "./Button/SplitButton.tsx";
 import { Glyph, type GlyphName } from "./icons.tsx";
-import { ActivityRules } from "./CapacitySettings/ActivityRules.tsx";
-import type { ActivityRule } from "../../core/planner/people/settings.ts";
+import { KnownValues, type RuleValuesState } from "./CapacitySettings/KnownValues.tsx";
 import { parseDay, type Day } from "../../core/planner/dates.ts";
 import { cn } from "../lib/cn.ts";
 import { menu } from "../lib/menu.ts";
@@ -1286,29 +1285,11 @@ const splitMenu = (
   </MenuItem>
 );
 
-type RuleValues = NonNullable<ComponentProps<typeof ActivityRules>["valuesOf"]>;
-
-/** The real ActivityRules with its known-values list opened (it opens on the Pick button). */
-function OpenRules({ values, filter }: { values: ReturnType<RuleValues>; filter?: string }) {
-  const [rules, setRules] = useState<ActivityRule[]>([
-    { source: "tag", value: filter ?? "activity:frontend", activity: "Development" },
-  ]);
-  const host = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const pick = [...(host.current?.querySelectorAll("button") ?? [])].find(
-      (b) => b.textContent === "Pick…",
-    );
-    pick?.click();
-  }, []);
+/** The content of the ActivityRules "Pick…" popover, on the popover's own surface. */
+function Known({ state }: { state: RuleValuesState }) {
   return (
-    <div ref={host}>
-      <ActivityRules
-        rules={rules}
-        onChange={setRules}
-        requirementPlural="Stories"
-        activities={["Development", "Design", "Testing"]}
-        valuesOf={() => values}
-      />
+    <div className="w-80 rounded-(--menu-radius) bg-popover p-2 text-xs shadow-(--overlay-shadow)">
+      <KnownValues state={state} onPick={() => {}} />
     </div>
   );
 }
@@ -1373,10 +1354,10 @@ function MenusWide() {
       <TabsDemo tabs={DISABLED_TABS} />
       <Cap>ActivityRules known values: loading, ready, empty, error</Cap>
       <div className="flex flex-col gap-4">
-        <OpenRules values={{ status: "loading" }} />
-        <OpenRules values={{ status: "ready", values: ["activity:frontend", "activity:design"] }} />
-        <OpenRules values={{ status: "ready", values: [] }} />
-        <OpenRules values={{ status: "error", error: "The server did not answer." }} />
+        <Known state={{ status: "loading" }} />
+        <Known state={{ status: "ready", values: ["activity:frontend", "activity:design"] }} />
+        <Known state={{ status: "ready", values: [] }} />
+        <Known state={{ status: "error", error: "The server did not answer." }} />
       </div>
     </>
   );

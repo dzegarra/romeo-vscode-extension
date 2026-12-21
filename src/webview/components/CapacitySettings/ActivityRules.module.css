@@ -1,4 +1,3 @@
-/* Literal left: the 160 px list height has no token. */
 .root {
   position: relative;
   display: flex;
@@ -71,36 +70,12 @@
   color: var(--fg-subtle);
   text-align: center;
 }
-/* In the flow under its row (never over the footer): the row's own width. */
+/* The known values, over the form: they hang from the button that opened them. */
 .pop {
-  grid-column: 1 / -1;
-  gap: var(--space-1);
-  max-width: 100%;
-}
-.items {
-  max-height: calc(var(--space-2) * 20);
-  overflow-y: auto;
-}
-.skeleton {
-  height: var(--space-3);
-  margin: var(--space-1) var(--space-1\.5);
-  border-radius: var(--radius-xs);
-  background: color-mix(in oklab, var(--bg), var(--fg) 10%);
-}
-.err {
-  box-shadow: inset 0 0 0 1px var(--danger);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1\.5);
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
-  background: color-mix(in oklab, var(--bg), var(--danger) 14%);
-  color: var(--fg);
-}
-.err b {
-  color: var(--danger);
-  font-weight: 600;
+  --panel-inset: var(--space-2);
+  --panel-pad-y: var(--space-2);
+  width: min(var(--overlay), calc(100vw - 2 * var(--space-4)));
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }
 .warn {
   padding: var(--space-2) var(--space-3);

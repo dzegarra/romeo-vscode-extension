@@ -1,20 +1,17 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { ActivityRule, ActivityRuleSource } from "../../../core/planner/people/settings.ts";
 import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
-import { MenuList, MenuListItem } from "../Menu/MenuList.tsx";
+import { PopoverPanel } from "../PopoverPanel/PopoverPanel.tsx";
 import { Select } from "../Select/Select.tsx";
 import { TextField } from "../TextField/TextField.tsx";
+import { KnownValues, type RuleValuesState } from "./KnownValues.tsx";
 import s from "./ActivityRules.module.css";
+
+export type { RuleValuesState };
 
 /** The Select value for "no activity": the activity is the value's own name. */
 const SAME = "__same__";
-
-/** What the host answered to `ruleValues`: loading, the values, or why the read failed. */
-export type RuleValuesState =
-  | { status: "loading" }
-  | { status: "ready"; values: readonly string[] }
-  | { status: "error"; error: string };
 
 export interface ActivityRulesProps {
   rules: readonly ActivityRule[];
@@ -65,8 +62,10 @@ export function ActivityRules({
   valuesOf,
   onNeedValues,
 }: ActivityRulesProps) {
-  const [open, setOpen] = useState<Target | undefined>();
-  const [filter, setFilter] = useState("");
+  const [open, setOpen] = useState(false);
+  // Kept after closing: the popover still shows its values while it leaves.
+  const [target, setTarget] = useState<Target | undefined>();
+  const anchor = useRef<HTMLElement | null>(null);
   const id = useId();
   const set = (i: number, patch: Partial<ActivityRule>) =>
     onChange(rules.map((r, j) => (j === i ? ({ ...r, ...patch } as ActivityRule) : r)));
@@ -84,12 +83,18 @@ export function ActivityRules({
     if (r.source === "field") return r.field ? ["field", r.field] : undefined;
     return [r.source];
   };
-  const show = (index: number, part: "field" | "value") => {
+  /** The button of a rule's part: opens its values, or closes them when they are open. */
+  const toggle = (button: HTMLElement, index: number, part: "field" | "value") => {
+    if (open && target?.index === index && target.part === part) {
+      setOpen(false);
+      return;
+    }
     const r = rules[index]!;
     const q = query(r, part);
     if (!q) return;
-    setOpen({ index, part });
-    setFilter("");
+    anchor.current = button;
+    setTarget({ index, part });
+    setOpen(true);
     onNeedValues?.(q[0], q[1]);
   };
   const fields = valuesOf?.("field");
@@ -97,20 +102,14 @@ export function ActivityRules({
   const missing = rules.flatMap((r, i) =>
     r.source === "field" && r.field && known && !known.has(r.field) ? [{ i, field: r.field }] : [],
   );
+  const targetRule = target && rules[target.index];
+  const asked = targetRule && query(targetRule, target.part);
   const bugs = `${requirementPlural} and Bugs`;
   const used = (value: string, except: number) =>
     rules.some((r, j) => j !== except && r.value === value);
 
   return (
-    <div
-      className={s.root}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && open) {
-          e.stopPropagation();
-          setOpen(undefined);
-        }
-      }}
-    >
+    <div className={s.root}>
       <div className={s.group}>Activities of {bugs}</div>
       <div className={s.sub}>
         For the whole project. Rules run in order: the first that matches gives the activity. A
@@ -134,9 +133,7 @@ export function ActivityRules({
               r.activity && !activities.includes(r.activity)
                 ? [...activities, r.activity]
                 : activities;
-            const popFor = open?.index === i ? open : undefined;
-            const q = popFor ? query(r, popFor.part) : undefined;
-            const state = q ? valuesOf?.(q[0], q[1]) : undefined;
+            const openPart = open && target?.index === i ? target.part : undefined;
             return (
               <li key={i} className={s.row}>
                 <span className={s.move}>
@@ -169,7 +166,7 @@ export function ActivityRules({
                     const source = v as ActivityRuleSource;
                     const { field: _f, ...rest } = r;
                     onChange(rules.map((x, j) => (j === i ? { ...rest, source, value: "" } : x)));
-                    setOpen(undefined);
+                    setOpen(false);
                   }}
                 />
                 <span className={`${s.values} ${bad ? s.bad : ""}`}>
@@ -200,10 +197,9 @@ export function ActivityRules({
                   <Button
                     variant="secondary"
                     compact
-                    expanded={popFor?.part === "value"}
-                    onClick={() =>
-                      popFor?.part === "value" ? setOpen(undefined) : show(i, "value")
-                    }
+                    haspopup="dialog"
+                    expanded={openPart === "value"}
+                    onClick={(e) => toggle(e.currentTarget, i, "value")}
                   >
                     Pick…
                   </Button>
@@ -211,10 +207,9 @@ export function ActivityRules({
                     <Button
                       variant="secondary"
                       compact
-                      expanded={popFor?.part === "field"}
-                      onClick={() =>
-                        popFor?.part === "field" ? setOpen(undefined) : show(i, "field")
-                      }
+                      haspopup="dialog"
+                      expanded={openPart === "field"}
+                      onClick={(e) => toggle(e.currentTarget, i, "field")}
                     >
                       Field…
                     </Button>
@@ -250,73 +245,34 @@ export function ActivityRules({
                   label={`Remove rule ${i + 1}`}
                   onClick={() => {
                     onChange(rules.filter((_, j) => j !== i));
-                    setOpen(undefined);
+                    setOpen(false);
                   }}
                 />
-                {popFor && (
-                  <MenuList label="Known values" className={s.pop}>
-                    {state?.status === "error" ? (
-                      <>
-                        <div className={s.err} role="alert">
-                          <b>Couldn't read the values.</b>
-                          <span>{state.error}</span>
-                          <Button
-                            variant="secondary"
-                            compact
-                            onClick={() => q && onNeedValues?.(q[0], q[1])}
-                          >
-                            Retry
-                          </Button>
-                        </div>
-                        <span className={s.sub}>You can still type a value.</span>
-                      </>
-                    ) : state?.status === "ready" ? (
-                      <>
-                        <TextField
-                          compact
-                          hideLabel
-                          autoFocus
-                          label="Filter values"
-                          placeholder="Filter"
-                          value={filter}
-                          onChange={(e) => setFilter(e.target.value)}
-                        />
-                        <div className={s.items}>
-                          {state.values
-                            .filter((v) => v.toLowerCase().includes(filter.toLowerCase()))
-                            .map((v) => (
-                              <MenuListItem
-                                key={v}
-                                mono
-                                hint={popFor.part === "value" && used(v, i) ? "used" : undefined}
-                                onSelect={() => {
-                                  if (popFor.part === "field") set(i, { field: v });
-                                  else set(i, { value: v });
-                                  setOpen(undefined);
-                                }}
-                              >
-                                {v}
-                              </MenuListItem>
-                            ))}
-                          {state.values.length === 0 && (
-                            <div className={s.sub}>Nothing to pick: type a value.</div>
-                          )}
-                        </div>
-                      </>
-                    ) : (
-                      <div role="status" aria-label="Reading values">
-                        <div className={s.sub}>Reading the known values…</div>
-                        <div className={s.skeleton} />
-                        <div className={s.skeleton} />
-                      </div>
-                    )}
-                  </MenuList>
-                )}
               </li>
             );
           })}
         </ol>
       )}
+      <PopoverPanel
+        open={open}
+        onOpenChange={setOpen}
+        anchor={anchor}
+        label="Known values"
+        className={s.pop}
+      >
+        {target && (
+          <KnownValues
+            key={`${target.index}-${target.part}`}
+            state={asked && valuesOf?.(asked[0], asked[1])}
+            used={(v) => target.part === "value" && used(v, target.index)}
+            onPick={(v) => {
+              set(target.index, target.part === "field" ? { field: v } : { value: v });
+              setOpen(false);
+            }}
+            onRetry={() => asked && onNeedValues?.(asked[0], asked[1])}
+          />
+        )}
+      </PopoverPanel>
       {rules.length === 0 && (
         <div className={s.sub}>
           No rules yet: every {requirementPlural} item has no activity until a rule or an activity's

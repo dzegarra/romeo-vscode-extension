@@ -2,27 +2,6 @@ import type { ReactNode } from "react";
 import { cn } from "../../lib/cn.ts";
 import { menu } from "../../lib/menu.ts";
 
-/** The menu surface drawn in the flow (no popover): a filtered list that opens under its row. */
-export function MenuList({
-  label,
-  className,
-  children,
-}: {
-  label: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      role="group"
-      aria-label={label}
-      className={cn(menu({ size: "sm" }).surface(), "flex flex-col", className)}
-    >
-      {children}
-    </div>
-  );
-}
-
 export interface MenuListItemProps {
   /** A muted hint after the text ("used"); the row still picks. */
   hint?: string;
@@ -32,7 +11,7 @@ export interface MenuListItemProps {
   children: ReactNode;
 }
 
-/** A row of a `MenuList`: the sm menu row (28 px) on its own button. */
+/** A row of a filtered list in a popover: the sm menu row (28 px) on its own button. */
 export function MenuListItem({ hint, mono, onSelect, children }: MenuListItemProps) {
   return (
     <button

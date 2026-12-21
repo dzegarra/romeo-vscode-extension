@@ -236,6 +236,81 @@ describe("CapacitySettings", () => {
   });
 });
 
+describe("CapacitySettings known values", () => {
+  const known = () =>
+    document.querySelector<HTMLElement>('[role=dialog][aria-label="Known values"]');
+  const ruleValue = (n: number) =>
+    host!.querySelector<HTMLInputElement>(`input[aria-label="Value of rule ${String(n)}"]`)!;
+  const open = async (onCancel = vi.fn()) => {
+    await render({
+      onCancel,
+      activities: ["Development"],
+      ruleValues: (_source, field) => ({
+        status: "ready",
+        values: field ? ["Web"] : ["api", "backend", "Custom.Component"],
+      }),
+      value: {
+        ...value,
+        mode: "pbiEstimates",
+        activityRules: [
+          { source: "field", field: "Custom.Area", value: "x" },
+          { source: "tag", value: "b" },
+        ],
+      },
+    });
+    await wait(300);
+    return onCancel;
+  };
+
+  it("opens over the form without moving it, and picks a value", async () => {
+    const onCancel = await open();
+    // Between the rows: the click itself may scroll the form.
+    const gap = () =>
+      ruleValue(2).getBoundingClientRect().top - ruleValue(1).getBoundingClientRect().top;
+    const before = gap();
+    const pick = button("Pick…");
+    await userEvent.click(pick);
+    await wait(300);
+    expect(gap()).toBeCloseTo(before, 0);
+    expect(known()!.getBoundingClientRect().height).toBeGreaterThan(0);
+    expect(known()!.contains(document.activeElement)).toBe(true);
+    // Not clipped by, or under, the settings panel.
+    const row = [...known()!.querySelectorAll("button")].find((b) => b.textContent === "Web")!;
+    const box = row.getBoundingClientRect();
+    expect(row.contains(document.elementFromPoint(box.left + 8, box.top + box.height / 2))).toBe(
+      true,
+    );
+    await userEvent.click(row);
+    await wait(400);
+    expect(ruleValue(1).value).toBe("Web");
+    expect(known()).toBeNull();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it("Escape, the button and a press on the form close only the values", async () => {
+    const onCancel = await open();
+    const toggle = async (name: string) => {
+      await userEvent.click(button(name));
+      await wait(400);
+    };
+    await toggle("Pick…");
+    await userEvent.keyboard("{Escape}");
+    await wait(400);
+    expect(known()).toBeNull();
+    await toggle("Pick…");
+    expect(known()).not.toBeNull();
+    await toggle("Pick…");
+    expect(known()).toBeNull();
+    await toggle("Pick…");
+    await toggle("Field…");
+    expect(known()!.textContent).toContain("Custom.Component");
+    await userEvent.click(document.querySelector("h3")!);
+    await wait(400);
+    expect(known()).toBeNull();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+});
+
 describe("CapacitySettings popover", () => {
   const tall: ProjectCapacity = {
     mode: "pbiEstimates",
