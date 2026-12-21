@@ -2,6 +2,7 @@
 :root {
   --bg: var(--vscode-sideBar-background);
   --page: var(--vscode-sideBar-background);
+  --panel: var(--vscode-editor-background);
   --scrollbar: var(--vscode-scrollbarSlider-background);
   --scrollbar-hover: var(--vscode-scrollbarSlider-hoverBackground);
   --scrollbar-active: var(--vscode-scrollbarSlider-activeBackground);

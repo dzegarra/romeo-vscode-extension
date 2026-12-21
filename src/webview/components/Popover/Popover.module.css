@@ -1,4 +1,4 @@
-/* The card surface: no border, the kit's radius, `--raised`, `--shadow-pop`. The same class dresses the portalled popup and the
+/* The card surface: no border, the kit's radius, `--popover`, `--shadow-pop`. The same class dresses the portalled popup and the
    card drawn in place (stories), so both look alike. Unlayered, so it wins over the kit's utility classes. */
 .popover {
   display: flex;
@@ -8,7 +8,7 @@
   max-width: 100%;
   padding: var(--space-3);
   border-radius: var(--menu-radius);
-  background: var(--raised);
+  background: var(--popover);
   box-shadow: var(--shadow-pop);
   color: var(--fg);
   font: 400 var(--text-body-size)/var(--text-body-line) var(--font-sans);

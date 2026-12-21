@@ -67,6 +67,7 @@
 @theme inline {
   --color-bg: var(--bg);
   --color-page: var(--page);
+  --color-panel: var(--panel);
   --color-scrollbar: var(--scrollbar);
   --color-scrollbar-hover: var(--scrollbar-hover);
   --color-scrollbar-active: var(--scrollbar-active);
@@ -138,7 +139,7 @@ body, .bu-theme-dark, .bu-theme-light, .bu-theme-hc-dark, .bu-theme-hc-light {
   --foreground: var(--fg);
   --card: var(--raised);
   --card-foreground: var(--fg);
-  --popover: var(--raised);
+  --popover: var(--panel);
   --popover-foreground: var(--fg);
   --surface: var(--raised);
   --muted: var(--sunken);

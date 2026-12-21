@@ -8,7 +8,7 @@ The hover card (018 FR-010): `HoverPopover` opens a baby-ui popover (`ui/popover
 
 ## Rules
 
-- `raised` surface, no border, the kit's 10 px radius, `shadow-pop`, 12 px padding; 300 px wide, shrunk to the view with an 8 px margin (`popover/popoverPlacement.ts`); the popover keeps it on screen (5 px from the edge). `PopoverCard` draws the same surface in place (stories, canvas).
+- `popover` surface (the panels' background), no border, the kit's 10 px radius, `shadow-pop`, 12 px padding; 300 px wide, shrunk to the view with an 8 px margin (`popover/popoverPlacement.ts`); the popover keeps it on screen (5 px from the edge). `PopoverCard` draws the same surface in place (stories, canvas).
 - Chain: predecessors above, the item (highlighted), successors below, each with its short sprint. A predecessor planned in a sprint that ends after the item's sprint is red, with a note under the chain; a line with no sprint is amber; an item the view does not hold is its id only ("not in this view"). Built by `core/cards/hoverCard.ts` from what each view holds: no request.
 - A chain line is a button: a click goes to that item in the Details panel (`onOpen`); it carries `data-id` and `data-type-name` for the 017 right-click menu.
 - The trigger keeps its own click (the card anchors, it does not toggle); a click does not open it, only `:focus-visible` does. Escape closes. No focus is taken.

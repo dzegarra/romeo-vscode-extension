@@ -1596,7 +1596,7 @@ export const People: Story = {
 const HOVER_TYPE = { name: "User Story", color: "#009ccc", icon: "icon_book" };
 const HOVER_STATE = { name: "Active", category: "InProgress" as const, color: "#007acc" };
 
-/** The card `HoverPopover` and `HoverCardHost` portal, drawn in place: the same surface (no border, `--raised`, `--shadow-pop`). */
+/** The card `HoverPopover` and `HoverCardHost` portal, drawn in place: the same surface (no border, `--popover`, `--shadow-pop`). */
 function HoverCardsDemo({ width }: { width: number }) {
   return (
     <>

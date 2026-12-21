@@ -33,6 +33,7 @@ interface Base {
 export const BASE: Base[] = [
   { name: "bg", variable: "--vscode-sideBar-background", values: { dark: "#181818", light: "#f8f8f8", "hc-dark": "#000000", "hc-light": "#ffffff" }, usage: "The view background." },
   { name: "page", variable: "--vscode-sideBar-background", values: { dark: "#181818", light: "#f8f8f8", "hc-dark": "#000000", "hc-light": "#ffffff" }, usage: "The page behind the components: html/body and sticky page surfaces. Sidebar: its background; the panels (timeline, details) override it with --vscode-editor-background." },
+  { name: "panel", variable: "--vscode-editor-background", values: { dark: "#1f1f1f", light: "#ffffff", "hc-dark": "#000000", "hc-light": "#ffffff" }, usage: "The background of the panels (timeline, planner, details); popovers, menus and hover cards use it everywhere, the sidebar included." },
   { name: "scrollbar", variable: "--vscode-scrollbarSlider-background", values: { dark: "rgba(121, 121, 121, 0.4)", light: "rgba(100, 100, 100, 0.4)", "hc-dark": null, "hc-light": null }, usage: "The sidebar's overlay scrollbar thumb (022 FR-016)." },
   { name: "scrollbar-hover", variable: "--vscode-scrollbarSlider-hoverBackground", values: { dark: "rgba(100, 100, 100, 0.7)", light: "rgba(100, 100, 100, 0.7)", "hc-dark": null, "hc-light": null }, usage: "The overlay scrollbar thumb under the pointer." },
   { name: "scrollbar-active", variable: "--vscode-scrollbarSlider-activeBackground", values: { dark: "rgba(191, 191, 191, 0.4)", light: "rgba(0, 0, 0, 0.6)", "hc-dark": null, "hc-light": null }, usage: "The overlay scrollbar thumb while dragged." },
@@ -316,7 +317,7 @@ export function tailwindThemeCss(): string {
     ["foreground", "var(--fg)"],
     ["card", "var(--raised)"],
     ["card-foreground", "var(--fg)"],
-    ["popover", "var(--raised)"],
+    ["popover", "var(--panel)"],
     ["popover-foreground", "var(--fg)"],
     ["surface", "var(--raised)"],
     ["muted", "var(--sunken)"],

@@ -4,6 +4,7 @@
   --panel-pad-y: var(--space-6);
   gap: var(--space-6);
   width: min(var(--dialog), calc(100vw - 2 * var(--space-4)));
+  --panel-max: min(700px, var(--available-height, 100vh));
   font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
   color: var(--fg);
 }
