@@ -35,6 +35,8 @@ export default defineConfig(({ mode }) => ({
     outDir: "dist",
     emptyOutDir: true,
     target: "node20",
+    chunkSizeWarningLimit: 3000,
+    reportCompressedSize: false,
     sourcemap: mode !== "production" ? true : "hidden",
     minify: false,
     rolldownOptions: {

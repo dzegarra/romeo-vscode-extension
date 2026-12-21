@@ -26,6 +26,8 @@ export const webviewConfig = (view: string, entry: string, first: boolean): User
       outDir: "dist/webview",
       emptyOutDir: first,
       target: "es2022",
+      chunkSizeWarningLimit: 3000,
+      reportCompressedSize: false,
       minify: mode !== "development",
       sourcemap: mode === "development",
       cssCodeSplit: false,
