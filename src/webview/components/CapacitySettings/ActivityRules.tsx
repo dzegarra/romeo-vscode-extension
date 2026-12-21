@@ -128,14 +128,16 @@ export function ActivityRules({
           </li>
           {rules.map((r, i) => {
             const problem = ruleProblem(r);
-            const bad = problem !== undefined || missing.some((m) => m.i === i);
+            const isField = r.source === "field";
+            const fieldBad = isField && (!r.field?.trim() || missing.some((m) => m.i === i));
+            const valueBad = problem !== undefined && problem !== "needs a field";
             const activityList =
               r.activity && !activities.includes(r.activity)
                 ? [...activities, r.activity]
                 : activities;
             const openPart = open && target?.index === i ? target.part : undefined;
             return (
-              <li key={i} className={s.row}>
+              <li key={i} className={`${s.row} ${isField ? s.twoLines : ""}`}>
                 <span className={s.move}>
                   <Button
                     variant="icon"
@@ -158,7 +160,7 @@ export function ActivityRules({
                 <Select
                   compact
                   hideLabel
-                  className="w-full"
+                  className={`w-full ${s.source}`}
                   label={`Source of rule ${i + 1}`}
                   value={r.source}
                   options={SOURCES.map((o) => ({ value: o.source, label: o.label }))}
@@ -169,27 +171,40 @@ export function ActivityRules({
                     setOpen(false);
                   }}
                 />
-                <span className={`${s.values} ${bad ? s.bad : ""}`}>
-                  {r.source === "field" && (
+                {isField && (
+                  <span className={`${s.fieldLine} ${fieldBad ? s.bad : ""}`}>
                     <TextField
                       compact
                       hideLabel
-                      className={s.fieldInput}
+                      className={s.input}
                       title={r.field ?? ""}
                       label={`Field of rule ${i + 1}`}
+                      aria-invalid={fieldBad}
                       placeholder="Field"
                       value={r.field ?? ""}
                       onFocus={() => onNeedValues?.("field")}
                       onChange={(e) => set(i, { field: e.target.value })}
                     />
-                  )}
+                    <Button
+                      variant="secondary"
+                      compact
+                      haspopup="dialog"
+                      ariaLabel={`Pick field of rule ${i + 1}`}
+                      expanded={openPart === "field"}
+                      onClick={(e) => toggle(e.currentTarget, i, "field")}
+                    >
+                      Pick…
+                    </Button>
+                  </span>
+                )}
+                <span className={`${s.values} ${valueBad ? s.bad : ""}`}>
                   <TextField
                     compact
                     hideLabel
-                    className={s.valueInput}
+                    className={s.input}
                     title={r.value}
                     label={`Value of rule ${i + 1}`}
-                    aria-invalid={problem !== undefined}
+                    aria-invalid={valueBad}
                     placeholder={r.source === "title" ? "Pattern, e.g. ^\\[QA\\]" : "Value"}
                     value={r.value}
                     onChange={(e) => set(i, { value: e.target.value })}
@@ -198,22 +213,12 @@ export function ActivityRules({
                     variant="secondary"
                     compact
                     haspopup="dialog"
+                    ariaLabel={`Pick value of rule ${i + 1}`}
                     expanded={openPart === "value"}
                     onClick={(e) => toggle(e.currentTarget, i, "value")}
                   >
                     Pick…
                   </Button>
-                  {r.source === "field" && (
-                    <Button
-                      variant="secondary"
-                      compact
-                      haspopup="dialog"
-                      expanded={openPart === "field"}
-                      onClick={(e) => toggle(e.currentTarget, i, "field")}
-                    >
-                      Field…
-                    </Button>
-                  )}
                 </span>
                 <span className={s.arrow} aria-hidden="true">
                   →
@@ -221,7 +226,7 @@ export function ActivityRules({
                 <Select
                   compact
                   hideLabel
-                  className="w-full"
+                  className={`w-full ${s.activity}`}
                   label={`Activity of rule ${i + 1}`}
                   value={r.activity ?? SAME}
                   options={[

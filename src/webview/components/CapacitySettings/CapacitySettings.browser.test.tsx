@@ -57,7 +57,9 @@ async function render(props: Partial<CapacitySettingsProps> = {}) {
 }
 
 const button = (name: string) =>
-  [...host!.querySelectorAll("button")].find((b) => b.textContent === name)!;
+  [...host!.querySelectorAll("button")].find(
+    (b) => (b.getAttribute("aria-label") ?? b.textContent) === name,
+  )!;
 
 describe("CapacitySettings", () => {
   it("starts Off with Save disabled and names the level", async () => {
@@ -225,7 +227,7 @@ describe("CapacitySettings", () => {
       [...document.querySelectorAll('[role="option"]')].find((o) => o.textContent === "Design")!,
     );
     await userEvent.click(host!.querySelector('button[aria-label="Move rule 2 up"]')!);
-    await userEvent.click(button("Pick…"));
+    await userEvent.click(button("Pick value of rule 1"));
     expect(onNeedRuleValues).toHaveBeenCalledWith("tag", undefined);
     await userEvent.keyboard("{Escape}");
     await userEvent.click(host!.querySelector('button[aria-label="Remove rule 2"]')!);
@@ -268,7 +270,7 @@ describe("CapacitySettings known values", () => {
     const gap = () =>
       ruleValue(2).getBoundingClientRect().top - ruleValue(1).getBoundingClientRect().top;
     const before = gap();
-    const pick = button("Pick…");
+    const pick = button("Pick value of rule 1");
     await userEvent.click(pick);
     await wait(300);
     expect(gap()).toBeCloseTo(before, 0);
@@ -287,22 +289,44 @@ describe("CapacitySettings known values", () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
+  it("puts the field of a Field rule on its own line, over value and activity", async () => {
+    await open();
+    const box = (label: string) =>
+      host!.querySelector(`[aria-label="${label}"]`)!.getBoundingClientRect();
+    const field = box("Field of rule 1");
+    const val = box("Value of rule 1");
+    const activity = box("Activity of rule 1");
+    expect(val.top).toBeGreaterThanOrEqual(field.bottom);
+    expect(field.width).toBeGreaterThan(val.width);
+    expect(field.left).toBeCloseTo(val.left, 0);
+    expect(activity.top).toBeCloseTo(val.top, 0);
+    expect(activity.left).toBeCloseTo(box("Activity of rule 2").left, 0);
+    expect(box("Remove rule 1").left).toBeCloseTo(box("Remove rule 2").left, 0);
+    // One group: its lines are closer to each other than to the next rule.
+    expect(box("Value of rule 2").top - val.bottom).toBeGreaterThan(val.top - field.bottom);
+    // Only the wrong input is marked: the field is not among the known ones.
+    expect(ruleValue(1).getAttribute("aria-invalid")).not.toBe("true");
+    expect(
+      host!.querySelector('[aria-label="Field of rule 1"]')!.getAttribute("aria-invalid"),
+    ).toBe("true");
+  });
+
   it("Escape, the button and a press on the form close only the values", async () => {
     const onCancel = await open();
     const toggle = async (name: string) => {
       await userEvent.click(button(name));
       await wait(400);
     };
-    await toggle("Pick…");
+    await toggle("Pick value of rule 1");
     await userEvent.keyboard("{Escape}");
     await wait(400);
     expect(known()).toBeNull();
-    await toggle("Pick…");
+    await toggle("Pick value of rule 1");
     expect(known()).not.toBeNull();
-    await toggle("Pick…");
+    await toggle("Pick value of rule 1");
     expect(known()).toBeNull();
-    await toggle("Pick…");
-    await toggle("Field…");
+    await toggle("Pick value of rule 1");
+    await toggle("Pick field of rule 1");
     expect(known()!.textContent).toContain("Custom.Component");
     await userEvent.click(document.querySelector("h3")!);
     await wait(400);

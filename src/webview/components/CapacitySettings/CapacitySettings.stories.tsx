@@ -240,6 +240,24 @@ export const ActivityRulesList: Story = {
   args: { ...activityArgs, value: estimates(rules), unmatched: 4 },
 };
 
+/** A Field rule takes two lines: the field, then its value and activity. Just added, and filled. */
+export const ActivityRulesField: Story = {
+  args: {
+    ...activityArgs,
+    value: estimates([
+      { source: "field", value: "", activity: "Documentation" },
+      {
+        source: "field",
+        field: "Microsoft.VSTS.Common.ValueArea",
+        value: "Architectural",
+        activity: "Development",
+      },
+      { source: "tag", value: "activity:design", activity: "Design" },
+    ]),
+    unmatched: 4,
+  },
+};
+
 export const ActivityRulesAllMatched: Story = {
   args: { ...activityArgs, value: estimates(rules.slice(0, 2)), unmatched: 0 },
 };
