@@ -337,7 +337,7 @@ describe("Set capacity… on a sprint the person skips (FR-018)", () => {
     expect(getComputedStyle(link).cursor).toBe("pointer");
     expect(skipped.querySelector("button")).toBeNull();
     act(() => link.click());
-    const card = host.querySelector<HTMLElement>('[role="dialog"]')!;
+    const card = document.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(card.textContent).not.toContain("Remove user");
     await userEvent.fill(card.querySelector<HTMLInputElement>("input")!, "2");
     act(() => [...card.querySelectorAll("button")].find((b) => b.textContent === "Save")!.click());
@@ -369,7 +369,7 @@ describe("Set capacity… on a sprint the person skips (FR-018)", () => {
     );
     const skipped = host.querySelector<HTMLElement>('[title="Sprint 45 · not taking part"]')!;
     act(() => skipped.querySelector<HTMLElement>('[role="button"]')!.click());
-    const card = host.querySelector<HTMLElement>('[role="dialog"]')!;
+    const card = document.querySelector<HTMLElement>('[role="dialog"]')!;
     // Sprint 44 had Development 4 h.
     const values = [...card.querySelectorAll("input")].map((i) => i.value).filter((v) => v);
     expect(values).toEqual(["4"]);
@@ -379,7 +379,7 @@ describe("Set capacity… on a sprint the person skips (FR-018)", () => {
 });
 
 describe("a click on a bar opens its card (051/FR-018)", () => {
-  const cards = (): number => host!.querySelectorAll('[role="dialog"]').length;
+  const cards = (): number => document.querySelectorAll('[role="dialog"]').length;
   const press = (el: Element, x: number): void => {
     el.dispatchEvent(
       new PointerEvent("pointerdown", { bubbles: true, button: 0, clientX: x, clientY: 5 }),
@@ -446,7 +446,7 @@ describe("a click on a bar opens its card (051/FR-018)", () => {
 describe("the exact-hours card (FR-008)", () => {
   const open = (): HTMLElement => {
     act(() => bar().querySelector<HTMLElement>("[data-activity]")!.click());
-    return host!.querySelector<HTMLElement>('[role="dialog"]')!;
+    return document.querySelector<HTMLElement>('[role="dialog"]')!;
   };
   const button = (card: HTMLElement, name: string): HTMLButtonElement =>
     [...card.querySelectorAll("button")].find((b) => b.textContent === name)!;
@@ -470,7 +470,22 @@ describe("the exact-hours card (FR-008)", () => {
     const hours = vi.mocked(bars.set!).mock.calls[0]![1];
     expect(hours[empty.getAttribute("aria-label")!]).toBeUndefined();
     expect(Object.values(hours)).toContain(2);
-    expect(host!.querySelector('[role="dialog"]')).toBeNull();
+    await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it("the fields stay inside the card's padding and clear of the next column", () => {
+    render();
+    const card = open();
+    const pad = parseFloat(getComputedStyle(card).paddingRight);
+    const inner = card.clientWidth - pad;
+    const labels = [...card.querySelectorAll<HTMLElement>("label")];
+    expect(labels.length).toBeGreaterThan(1);
+    for (const label of labels) {
+      expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+      const name = label.querySelector<HTMLElement>("span")!;
+      expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth || name.scrollWidth);
+      expect(label.offsetLeft + label.offsetWidth).toBeLessThanOrEqual(inner + 1);
+    }
   });
 
   it("invalid text is flagged and blocks Save; Cancel closes without a change", async () => {
@@ -483,10 +498,10 @@ describe("the exact-hours card (FR-008)", () => {
     expect(button(card, "Save").disabled).toBe(true);
     act(() => button(card, "Cancel").click());
     expect(bars.set).not.toHaveBeenCalled();
-    expect(host!.querySelector('[role="dialog"]')).toBeNull();
+    await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it("Remove user takes the person out of this sprint only, with an explanation on hover", () => {
+  it("Remove user takes the person out of this sprint only, with an explanation on hover", async () => {
     const bars = render();
     const card = open();
     const remove = button(card, "Remove user");
@@ -495,10 +510,10 @@ describe("the exact-hours card (FR-008)", () => {
     expect(onLeave).toHaveBeenCalledTimes(1);
     expect(onLeave.mock.calls[0]![0]).toMatchObject({ personId: "u2", onlyThis: true });
     expect(bars.set).not.toHaveBeenCalled();
-    expect(host!.querySelector('[role="dialog"]')).toBeNull();
+    await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it("Esc closes it without writing", () => {
+  it("Esc closes it without writing", async () => {
     const bars = render();
     const card = open();
     act(() => {
@@ -507,7 +522,7 @@ describe("the exact-hours card (FR-008)", () => {
         .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
     expect(bars.set).not.toHaveBeenCalled();
-    expect(host!.querySelector('[role="dialog"]')).toBeNull();
+    await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
   });
 });
 
@@ -520,7 +535,7 @@ describe("the days-off editor", () => {
     act(() =>
       root!.render(<SharedCapacity model={model} initialBand={{ personId: "you", index: 0 }} />),
     );
-    const editor = host.querySelector<HTMLElement>('[data-dy] [role="dialog"]')!;
+    const editor = document.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(editor).not.toBeNull();
     const input = editor.querySelector<HTMLInputElement>("input")!;
     const r = input.getBoundingClientRect();
@@ -530,7 +545,36 @@ describe("the days-off editor", () => {
       );
       input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     });
-    expect(host.querySelector('[data-dy] [role="status"]')).toBeNull();
+    expect(document.querySelector('[role="status"][data-slot="popover-content"]')).toBeNull();
+  });
+});
+
+describe("the day card", () => {
+  const card = () =>
+    document.querySelector<HTMLElement>('[role="status"][data-slot="popover-content"]');
+
+  it("is drawn over the rows below, and closes when the pointer leaves the strip", async () => {
+    render();
+    const strip = host!.querySelector<HTMLElement>("[data-dy]")!;
+    const at = strip.getBoundingClientRect();
+    const move = { bubbles: true, clientX: at.left + 30, clientY: at.top + 30 };
+    act(() => void strip.dispatchEvent(new PointerEvent("pointermove", move)));
+    // Placed under the strip a moment after it mounts.
+    await expect.poll(() => card()?.getBoundingClientRect().top).toBeGreaterThanOrEqual(at.bottom);
+    const el = card()!;
+    const box = el.getBoundingClientRect();
+    // The card lets the pointer through: it takes it here only to ask what is on top.
+    el.style.pointerEvents = "auto";
+    for (const y of [box.top + 10, box.top + box.height / 2, box.bottom - 10])
+      expect(el.contains(document.elementFromPoint(box.left + 20, y))).toBe(true);
+    el.style.pointerEvents = "";
+    act(
+      () =>
+        void strip.dispatchEvent(
+          new PointerEvent("pointerout", { bubbles: true, relatedTarget: document.body }),
+        ),
+    );
+    await expect.poll(card).toBeNull();
   });
 });
 
@@ -601,5 +645,135 @@ describe("segment labels (FR-003)", () => {
     expect(segmentLabel("Development", 4, 45)).toBe("4");
     expect(segmentLabel("Development", 4, 16)).toBe("4");
     expect(segmentLabel("Development", 4, 15)).toBe("");
+  });
+});
+
+describe("the cards of the board are over the rows below", () => {
+  const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
+  async function onTop(anchor: HTMLElement): Promise<void> {
+    await expect
+      .poll(() => dialog()?.getBoundingClientRect().top)
+      .toBeGreaterThanOrEqual(anchor.getBoundingClientRect().bottom - 1);
+    const box = dialog()!.getBoundingClientRect();
+    for (const y of [box.top + 10, box.top + box.height / 2, box.bottom - 10])
+      expect(dialog()!.contains(document.elementFromPoint(box.left + 20, y))).toBe(true);
+  }
+
+  it("the exact-hours card; a click outside closes it without writing, one on a bar opens that bar's", async () => {
+    const bars = render();
+    act(() => bar().querySelector<HTMLElement>("[data-activity]")!.click());
+    await onTop(bar());
+    expect(document.activeElement).toBe(dialog()!.querySelector("input"));
+    const title = dialog()!.textContent;
+    const other = [
+      ...host!.querySelectorAll<HTMLElement>('[data-bar][data-person="u2"][data-writable]'),
+    ][1]!;
+    const press = (el: Element) =>
+      act(async () => {
+        const at = { bubbles: true, cancelable: true, button: 0, clientX: 5, clientY: 5 };
+        el.dispatchEvent(new PointerEvent("pointerdown", { ...at, pointerType: "mouse" }));
+        el.dispatchEvent(new MouseEvent("mousedown", at));
+        el.dispatchEvent(new PointerEvent("pointerup", { ...at, pointerType: "mouse" }));
+        el.dispatchEvent(new MouseEvent("mouseup", at));
+        el.dispatchEvent(new MouseEvent("click", { ...at, detail: 1 }));
+      });
+    await press(other.querySelector("[data-activity]")!);
+    // The first card fades out; only the other bar's stays.
+    await expect
+      .poll(() =>
+        [...document.querySelectorAll('[role="dialog"]')].map((d) => d.textContent === title),
+      )
+      .toEqual([false]);
+    await press(document.body);
+    await expect.poll(dialog).toBeNull();
+    expect(bars.set).not.toHaveBeenCalled();
+  });
+
+  it("the days-off editor", async () => {
+    // First, so that there are rows below.
+    const person = model.people.find((p) => p.id === "you")!;
+    const people = [person, ...model.people.filter((p) => p !== person)];
+    const band = person.off.find((o) => o.index !== undefined)!;
+    render();
+    act(() => root!.unmount());
+    root = createRoot(host!);
+    act(() =>
+      root!.render(
+        <SharedCapacity
+          model={{ ...model, people }}
+          initialBand={{ personId: person.id, index: band.index! }}
+        />,
+      ),
+    );
+    await onTop(host!.querySelector<HTMLElement>("[data-dy]")!);
+  });
+
+  it("the reason of a write that is not saved, with Retry", async () => {
+    const onRetryWrite = vi.fn();
+    render();
+    act(() =>
+      root!.render(
+        <SharedCapacity
+          model={model}
+          initialOpen={["u2"]}
+          writeStates={{ "u2|a|44": { state: "notSaved", message: "503" } }}
+          onRetryWrite={onRetryWrite}
+        />,
+      ),
+    );
+    const mark = host!.querySelector<HTMLElement>('button[aria-label="Not saved"]')!;
+    mark.scrollIntoView({ block: "nearest", inline: "center" });
+    act(() => {
+      mark.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+    });
+    await onTop(mark);
+    expect(dialog()!.textContent).toContain("503");
+    act(() => dialog()!.querySelector("button")!.click());
+    expect(onRetryWrite).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the cards enter and leave with the popover's transition", () => {
+  const popup = () => document.querySelector<HTMLElement>('[data-slot="popover-content"]');
+  /** Whether the popup was seen part way: neither invisible nor fully drawn. */
+  async function fades(): Promise<boolean> {
+    for (let i = 0; i < 60; i++) {
+      await new Promise(requestAnimationFrame);
+      const el = popup();
+      const o = el ? Number(getComputedStyle(el).opacity) : 0;
+      if (o > 0 && o < 1) return true;
+    }
+    return false;
+  }
+  const settled = () => expect.poll(() => popup() && getComputedStyle(popup()!).opacity).toBe("1");
+
+  it("the exact-hours card", async () => {
+    render();
+    act(() => bar().querySelector<HTMLElement>("[data-activity]")!.click());
+    expect(await fades()).toBe(true);
+    await settled();
+    act(() =>
+      [...popup()!.querySelectorAll("button")].find((b) => b.textContent === "Cancel")!.click(),
+    );
+    expect(await fades()).toBe(true);
+    await expect.poll(popup).toBeNull();
+  });
+
+  it("the day card, from its first hover", async () => {
+    render();
+    const strip = host!.querySelector<HTMLElement>("[data-dy]")!;
+    const at = strip.getBoundingClientRect();
+    const move = { bubbles: true, clientX: at.left + 30, clientY: at.top + 30 };
+    act(() => void strip.dispatchEvent(new PointerEvent("pointermove", move)));
+    expect(await fades()).toBe(true);
+    await settled();
+    act(
+      () =>
+        void strip.dispatchEvent(
+          new PointerEvent("pointerout", { bubbles: true, relatedTarget: document.body }),
+        ),
+    );
+    expect(await fades()).toBe(true);
+    await expect.poll(popup).toBeNull();
   });
 });

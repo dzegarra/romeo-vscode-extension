@@ -14,14 +14,14 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
-  type Ref,
+  type RefObject,
 } from "react";
 import { dayToIso, parseDay, weekdayOf, type Day } from "../../../core/planner/dates.ts";
 import { clampLabelWidth } from "../../../core/timeline/labelWidth.ts";
 import type { JoinEdit, LeaveEdit } from "../../../core/planner/people/participation.ts";
 import { workingDayList, type Hours } from "../../../core/planner/people/memberEdits.ts";
 import { dayX, PINNED_MIN_W } from "../../../core/planner/geometry.ts";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react-sync";
+import { AnimatePresence, motion, usePresence, useReducedMotion } from "motion/react-sync";
 import { CHILD_GROUP } from "../../motion.tsx";
 import { PersonAvatar } from "../Avatar/PersonAvatar.tsx";
 import { Button } from "../Button/Button.tsx";
@@ -31,7 +31,8 @@ import { LabelResizer } from "../../LabelResizer.tsx";
 import { Glyph } from "../icons.tsx";
 import { NowLine } from "../PlannerAxis/NowLine.tsx";
 import { PlannerAxis, rangeText } from "../PlannerAxis/PlannerAxis.tsx";
-import { POPOVER_WIDTH } from "../Popover/Popover.tsx";
+import { HoverPopover, POPOVER_WIDTH } from "../Popover/Popover.tsx";
+import { Popover, PopoverContent } from "../ui/popover/popover.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import { Hint } from "../Hint/Hint.tsx";
 import { TextField } from "../TextField/TextField.tsx";
@@ -202,7 +203,6 @@ function WriteMark({
   locked?: boolean | undefined;
   side?: "left" | "right";
 }) {
-  const [open, setOpen] = useState(false);
   const wrap = cx(s.mkWrap, side === "left" && s.mkAt);
   const swallow = {
     "data-mark": "",
@@ -223,31 +223,14 @@ function WriteMark({
     );
   }
   return (
-    <b
-      className={wrap}
-      {...swallow}
-      onPointerEnter={() => setOpen(true)}
-      onPointerLeave={() => setOpen(false)}
-      onFocus={() => setOpen(true)}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && open) {
-          e.stopPropagation();
-          setOpen(false);
-        }
-      }}
-    >
-      <Button variant="raw" ariaLabel="Not saved" folds={open ? "open" : "closed"}>
-        <span className={cx(s.mk, s.mkErr)}>!</span>
-      </Button>
-      {open && (
-        <span
-          className={cx(s.pop, s.mkCard, side === "left" && s.mkCardL)}
-          role="dialog"
-          aria-label="Not saved"
-        >
+    <HoverPopover
+      label="Not saved"
+      delay={0}
+      minWidth={0}
+      align={side === "left" ? "start" : "end"}
+      openOnFocus
+      content={
+        <>
           <span className={s.popTitle}>Not saved</span>
           <span className={s.mkErrText} role="alert">
             {write.message ?? "The edit was not written."}
@@ -266,9 +249,15 @@ function WriteMark({
               Retry
             </Button>
           </span>
-        </span>
-      )}
-    </b>
+        </>
+      }
+    >
+      <b className={wrap} {...swallow}>
+        <Button variant="raw" ariaLabel="Not saved">
+          <span className={cx(s.mk, s.mkErr)}>!</span>
+        </Button>
+      </b>
+    </HoverPopover>
   );
 }
 
@@ -771,33 +760,97 @@ function EditedDot() {
 }
 
 /**
- * What makes a day (FR-002): the total in hours, a meter against the target with the verdict in words, the
- * activities summed over the teams and the teams summed over activities. Rows never wrap: the full name is the title.
+ * The day card on baby-ui's popover, portalled: a person's section is a stacking context (`contain`), so a card
+ * drawn inside it would pass under the sections below. It sits outside the strip, or the strip would get its pointer events.
  */
 function DayCard({
   bar,
+  strip,
+  left,
+  width,
+  onClose,
+  ...content
+}: {
+  /** The hovered day; none: the card is closed. */
+  bar: DayBar | undefined;
+  target: number;
+  activities: readonly ActivityInfo[];
+  /** The person's strip of days, and the day's place in it. */
+  strip: RefObject<HTMLDivElement | null>;
+  left: number;
+  width: number;
+  onClose: () => void;
+}) {
+  // The portal takes its tokens from the nearest themed ancestor (Storybook), else the body.
+  const [themed, setThemed] = useState<HTMLElement | null>(null);
+  useLayoutEffect(
+    () => setThemed(strip.current?.closest<HTMLElement>('[class*="bu-theme-"]') ?? null),
+    [strip],
+  );
+  // The card keeps its last day while it leaves, so it neither empties nor jumps during the exit.
+  const last = useRef<{ bar: DayBar; left: number; width: number } | undefined>(undefined);
+  if (bar) last.current = { bar, left, width };
+  const shown = last.current;
+  // Base UI does not animate a popover that mounts already open: the first render is closed.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (bar) setReady(true);
+  }, [bar]);
+  // A new anchor per day makes the popup move to it.
+  const anchor = useMemo(
+    () => ({
+      getBoundingClientRect: () => {
+        const r = strip.current?.getBoundingClientRect();
+        return r && shown
+          ? new DOMRect(r.left + shown.left, r.top, shown.width, r.height)
+          : new DOMRect();
+      },
+    }),
+    [strip, shown?.left, shown?.width],
+  );
+  if (!shown) return null;
+  return (
+    <Popover
+      open={bar !== undefined && ready}
+      onOpenChange={(next, details) => {
+        if (!next && details.reason === "escape-key") onClose();
+      }}
+    >
+      <PopoverContent
+        anchor={anchor}
+        {...(themed ? { container: themed } : {})}
+        side="bottom"
+        align="start"
+        sideOffset={CARD_GAP}
+        initialFocus={false}
+        finalFocus={false}
+        role="status"
+        className={s.card}
+        style={{ width: POPOVER_WIDTH }}
+      >
+        <DayCardContent bar={shown.bar} {...content} />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
+ * What makes a day (FR-002): the total in hours, a meter against the target with the verdict in words, the
+ * activities summed over the teams and the teams summed over activities. Rows never wrap: the full name is the title.
+ */
+function DayCardContent({
+  bar,
   target,
   activities,
-  left,
-  above,
-  cardRef,
 }: {
   bar: DayBar;
   target: number;
   activities: readonly ActivityInfo[];
-  left: number;
-  /** Above the day where the card would pass the bottom of the view. */
-  above: boolean;
-  cardRef: Ref<HTMLDivElement>;
 }) {
   const u = useContext(TimeUnit).short;
-  const off = "calc(100% + var(--space-2))";
-  const style = above
-    ? { left, bottom: off, width: POPOVER_WIDTH }
-    : { left, top: off, width: POPOVER_WIDTH };
   if (bar.off)
     return (
-      <div className={s.card} role="status" style={style} ref={cardRef}>
+      <>
         <div className={s.cardHead}>
           <b>{bar.label}</b>
         </div>
@@ -811,7 +864,7 @@ function DayCard({
             <span className={s.cardMuted}>In every team. No capacity expected.</span>
           </span>
         </div>
-      </div>
+      </>
     );
   const cap = target * 1.5;
   const pct = (h: number): string => `${String((Math.min(Math.max(h, 0), cap) / cap) * 100)}%`;
@@ -823,7 +876,7 @@ function DayCard({
   const empty = card.activities.length === 0 && card.teams.length === 0;
   const anyEdited = card.activities.some((g) => g.edited) || card.teams.some((r) => r.edited);
   return (
-    <div className={s.card} role="status" style={style} ref={cardRef}>
+    <>
       <div className={s.cardHead}>
         <b>{bar.label}</b>
         <span className={s.cardTotal}>{`${hText(bar.total)} ${u}`}</span>
@@ -912,7 +965,7 @@ function DayCard({
           )}
         </>
       )}
-    </div>
+    </>
   );
 }
 
@@ -959,8 +1012,6 @@ interface SectionHandlers {
   join: (edit: JoinEdit, hours?: Hours) => void;
   retry: () => void;
   daysText: (a: Day, b: Day) => string;
-  viewBottom: () => number;
-  cardEl: (el: HTMLDivElement | null) => void;
 }
 
 /** What a repeat shows on one person's bars: the marks of its sprints, and the readout on the lane of the aim. */
@@ -986,7 +1037,6 @@ interface SectionProps {
   canJoin: boolean;
   /** The day of this person's card, when the pointer is on it. */
   hoverDay: Day | undefined;
-  above: boolean;
   calendarOpen: boolean;
   initialToggled: Day[] | undefined;
   /** The index of this person's selected days-off band. */
@@ -1039,7 +1089,6 @@ const PersonSection = memo(
     canLeave,
     canJoin,
     hoverDay,
-    above,
     calendarOpen,
     initialToggled,
     band,
@@ -1053,6 +1102,7 @@ const PersonSection = memo(
     const target = model.dailyTarget;
     // Each section reads its own fold: opening a person draws that person only (051/FR-019, 056/D2).
     const isOpen = useCapacityUi((st) => person.id in st.openPeople);
+    const strip = useRef<HTMLDivElement>(null);
     const hovered =
       hoverDay === undefined ? undefined : person.days.find((b) => b.day === hoverDay);
     const retry = hasRetry ? h.retry : undefined;
@@ -1144,6 +1194,7 @@ const PersonSection = memo(
               </div>
             </RenderCount>
             <div
+              ref={strip}
               className={s.dy}
               role="group"
               tabIndex={0}
@@ -1202,39 +1253,41 @@ const PersonSection = memo(
                   </span>
                 </span>
               )}
-              {hovered && (
-                <DayCard
-                  bar={hovered}
-                  target={target}
-                  activities={model.activities}
-                  left={fit(x(hovered.day), POPOVER_WIDTH)}
-                  above={above}
-                  cardRef={h.cardEl}
-                />
-              )}
-              {editing && band !== undefined && (
-                <OffEditor
-                  key={`${String(band)}${editing.from ?? ""}`}
-                  person={person}
-                  band={editing}
-                  left={fit(x(editing.start), 330)}
-                  locked={readOnly}
-                  onCopy={(range) => {
-                    h.copyDaysOff(person.id, range);
-                    h.clearBand();
-                  }}
-                  onCancel={h.clearBand}
-                  onSave={(range) => {
-                    h.changeDaysOff(person.id, band, range);
-                    h.clearBand();
-                  }}
-                  onRemove={() => {
-                    h.removeDaysOff(person.id, band);
-                    h.clearBand();
-                  }}
-                />
-              )}
+              <AnimatePresence>
+                {editing && band !== undefined && (
+                  <OffEditor
+                    key={`${String(band)}${editing.from ?? ""}`}
+                    person={person}
+                    band={editing}
+                    left={x(editing.start)}
+                    span={x(editing.end) - x(editing.start)}
+                    locked={readOnly}
+                    onCopy={(range) => {
+                      h.copyDaysOff(person.id, range);
+                      h.clearBand();
+                    }}
+                    onCancel={h.clearBand}
+                    onSave={(range) => {
+                      h.changeDaysOff(person.id, band, range);
+                      h.clearBand();
+                    }}
+                    onRemove={() => {
+                      h.removeDaysOff(person.id, band);
+                      h.clearBand();
+                    }}
+                  />
+                )}
+              </AnimatePresence>
             </div>
+            <DayCard
+              bar={hovered}
+              target={target}
+              activities={model.activities}
+              strip={strip}
+              left={hovered ? x(hovered.day) : 0}
+              width={hovered ? x(hovered.day + 1) - x(hovered.day) : 0}
+              onClose={h.clearHover}
+            />
           </div>
           <AnimatePresence initial={false}>
             {isOpen && (
@@ -1300,49 +1353,51 @@ const PersonSection = memo(
                               {view.readout.text}
                             </span>
                           )}
-                          {exact && exactBar && (
-                            <ExactCard
-                              key={barKey(exact)}
-                              person={person}
-                              team={lane.team}
-                              bar={exactBar}
-                              prefill={prefillOf(lane.bars, exactBar)}
-                              activities={model.activities}
-                              workingDays={model.workingDays}
-                              target={target}
-                              place={(cardW) => fit(x(exactBar.start), cardW)}
-                              viewBottom={h.viewBottom}
-                              onCancel={() => h.setExact(undefined)}
-                              {...(canLeave && !exactBar.joins
-                                ? {
-                                    onRemove: () => {
-                                      h.leaveTeam({
+                          <AnimatePresence>
+                            {exact && exactBar && (
+                              <ExactCard
+                                key={barKey(exact)}
+                                person={person}
+                                team={lane.team}
+                                bar={exactBar}
+                                prefill={prefillOf(lane.bars, exactBar)}
+                                activities={model.activities}
+                                workingDays={model.workingDays}
+                                target={target}
+                                left={x(exactBar.start)}
+                                span={x(exactBar.end) - x(exactBar.start)}
+                                onCancel={() => h.setExact(undefined)}
+                                {...(canLeave && !exactBar.joins
+                                  ? {
+                                      onRemove: () => {
+                                        h.leaveTeam({
+                                          personId: person.id,
+                                          teamId: lane.part?.teamId ?? lane.teamId,
+                                          fromSprintId: exact.sprintId,
+                                          onlyThis: true,
+                                        });
+                                        h.setExact(undefined);
+                                      },
+                                    }
+                                  : {})}
+                                onSave={(hours) => {
+                                  // A join and its hours are one write (two would race).
+                                  if (canJoin && exactBar.joins)
+                                    h.join(
+                                      {
                                         personId: person.id,
                                         teamId: lane.part?.teamId ?? lane.teamId,
                                         fromSprintId: exact.sprintId,
                                         onlyThis: true,
-                                      });
-                                      h.setExact(undefined);
-                                    },
-                                  }
-                                : {})}
-                              onSave={(hours) => {
-                                // A join and its hours are one write (two would race).
-                                if (canJoin && exactBar.joins)
-                                  h.join(
-                                    {
-                                      personId: person.id,
-                                      teamId: lane.part?.teamId ?? lane.teamId,
-                                      fromSprintId: exact.sprintId,
-                                      onlyThis: true,
-                                    },
-                                    hours,
-                                  );
-                                else bars?.set?.(exact, hours);
-                                h.setExact(undefined);
-                              }}
-                            />
-                          )}
+                                      },
+                                      hours,
+                                    );
+                                  else bars?.set?.(exact, hours);
+                                  h.setExact(undefined);
+                                }}
+                              />
+                            )}
+                          </AnimatePresence>
                         </div>
                       </div>
                     </RenderCount>
@@ -1463,12 +1518,6 @@ function SharedCapacityBoard({
   // The scroll container the board sits in: cards are fitted to its view again when it scrolls (or resizes).
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const [, setView] = useState(0);
-  // The day card opens below the day, and above it where it would pass the bottom of the view.
-  const [above, setAbove] = useState(false);
-  const cardNode = useRef<HTMLDivElement | null>(null);
-  const cardEl = useCallback((el: HTMLDivElement | null) => {
-    cardNode.current = el;
-  }, []);
   const cardsOpen = useRef(false);
   useEffect(() => {
     let el = rootEl?.parentElement ?? null;
@@ -1482,21 +1531,6 @@ function SharedCapacityBoard({
     return () => el.removeEventListener("scroll", again);
   }, [rootEl]);
 
-  useLayoutEffect(() => {
-    const el = cardNode.current;
-    if (!el?.parentElement) {
-      if (above) setAbove(false);
-      return;
-    }
-    const bottom = Math.min(
-      scroller?.getBoundingClientRect().bottom ?? Infinity,
-      window.innerHeight,
-    );
-    const day = el.parentElement.getBoundingClientRect();
-    const next =
-      day.bottom + CARD_GAP + el.offsetHeight > bottom && day.top - CARD_GAP - el.offsetHeight >= 0;
-    if (next !== above) setAbove(next);
-  });
   // The wheel (FR-007): one native listener for all bars; the gesture's owner is kept between events.
   const wheel = useRef<{ state: WheelState; target: [BarAddress, string] | undefined }>({
     state: NO_WHEEL,
@@ -1758,14 +1792,8 @@ function SharedCapacityBoard({
         const n = workingDayList(a, b, ui.current.model?.workingDays ?? []).length;
         return `${rangeText(a, b)} · ${String(n)} ${n === 1 ? "day" : "days"}`;
       },
-      viewBottom: () =>
-        Math.min(
-          ui.current.scroller?.getBoundingClientRect().bottom ?? Infinity,
-          window.innerHeight,
-        ),
-      cardEl,
     };
-  }, [dayAt, cardEl]);
+  }, [dayAt]);
   // The edits of the bars, behind one object that stays the same: the page makes a new one at every draw.
   const hasSet = bars?.set !== undefined;
   const hasFlush = bars?.flush !== undefined;
@@ -1831,8 +1859,7 @@ function SharedCapacityBoard({
     ["--hs" as string]: `${String(H_CAP / (target * 1.5))}px`,
     ["--target" as string]: String(target),
   };
-  cardsOpen.current =
-    hover !== undefined || exact !== undefined || band !== undefined || aim !== undefined;
+  cardsOpen.current = aim !== undefined;
   // The repeat shown while the key is held over an activity or a boundary of a writable bar.
   const view =
     held && aim && bars?.preview
@@ -1928,7 +1955,6 @@ function SharedCapacityBoard({
                   canLeave={onLeave !== undefined}
                   canJoin={onJoin !== undefined}
                   hoverDay={hoverDay}
-                  above={hoverDay !== undefined && above}
                   calendarOpen={calendar === id}
                   initialToggled={
                     initialCalendar?.personId === id ? initialCalendar.toggled : undefined
@@ -2038,11 +2064,102 @@ const OffBandView = memo(function OffBandView({
   return body;
 });
 
+/**
+ * The shell of the two editors of the board (a bar's exact hours, a days-off band) on baby-ui's popover, portalled as the
+ * day card is. It hangs from an invisible anchor over what it edits; its first field takes the focus. Its parent draws it
+ * inside `AnimatePresence`, which keeps it until the popover has left.
+ */
+function EditorPopover({
+  left,
+  span,
+  width,
+  labelledBy,
+  className,
+  onCancel,
+  closeOutside = false,
+  onEnter,
+  children,
+}: {
+  /** What it edits, in the row's px. */
+  left: number;
+  span: number;
+  /** The card's width, when it is not the usual one. */
+  width?: number;
+  labelledBy: string;
+  className?: string | undefined;
+  /** Esc, and a click outside with `closeOutside`. */
+  onCancel: () => void;
+  closeOutside?: boolean;
+  /** Enter in a field. */
+  onEnter?: () => void;
+  children: ReactNode;
+}) {
+  const [present, leave] = usePresence();
+  // Base UI does not animate a popover that mounts already open: the first render is closed.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  const anchor = useRef<HTMLElement | null>(null);
+  const [themed, setThemed] = useState<HTMLElement | null>(null);
+  const anchorRef = useCallback((el: HTMLElement | null) => {
+    anchor.current = el;
+    setThemed(el?.closest<HTMLElement>('[class*="bu-theme-"]') ?? null);
+  }, []);
+  return (
+    <>
+      <i ref={anchorRef} className={s.anchor} style={{ left, width: span }} aria-hidden />
+      <Popover
+        open={present && ready}
+        onOpenChangeComplete={(open) => {
+          if (!open && !present) leave();
+        }}
+        onOpenChange={(next, details) => {
+          if (next) return;
+          if (details.reason === "escape-key") onCancel();
+          // A press on a bar opens that bar's own card.
+          const on = details.event.target;
+          if (
+            closeOutside &&
+            details.reason === "outside-press" &&
+            !(on instanceof Element && on.closest("[data-bar]"))
+          )
+            onCancel();
+        }}
+      >
+        <PopoverContent
+          anchor={anchor}
+          {...(themed ? { container: themed } : {})}
+          side="bottom"
+          align="start"
+          sideOffset={4}
+          initialFocus={false}
+          finalFocus={false}
+          aria-labelledby={labelledBy}
+          className={cx(s.pop, className)}
+          {...(width === undefined ? {} : { style: { width } })}
+          onKeyDown={(e) => {
+            if (!present) return;
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              onCancel();
+            } else if (e.key === "Enter" && onEnter && e.target instanceof HTMLInputElement) {
+              e.preventDefault();
+              onEnter();
+            }
+          }}
+        >
+          {children}
+        </PopoverContent>
+      </Popover>
+    </>
+  );
+}
+
 /** The small editor of a clicked days-off band: dates, problem, what Apply cuts it into, Remove (T023). */
 function OffEditor({
   person,
   band,
   left,
+  span,
   onCancel,
   onSave,
   onRemove,
@@ -2052,6 +2169,7 @@ function OffEditor({
   person: PersonRow;
   band: OffBand;
   left: number;
+  span: number;
   /** Copy to the other teams: writes the person's merged ranges (045/FR-011, 051/FR-009). */
   onCopy: (range: { start: string; end: string }) => void;
   locked?: boolean;
@@ -2066,19 +2184,7 @@ function OffEditor({
   const b = parseDay(end);
   const bad = a === undefined || b === undefined || b < a;
   return (
-    <div
-      data-keep
-      className={s.pop}
-      role="dialog"
-      aria-labelledby={title}
-      style={{ left }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          onCancel();
-        }
-      }}
-    >
+    <EditorPopover left={left} span={span} labelledBy={title} onCancel={onCancel}>
       <div id={title} className={s.popTitle}>
         {person.name} · days off <span className={cx(s.sub, s.popSub)}>{band.range}</span>
       </div>
@@ -2142,7 +2248,7 @@ function OffEditor({
           Save
         </Button>
       </div>
-    </div>
+    </EditorPopover>
   );
 }
 
@@ -2175,8 +2281,8 @@ export function ExactCard({
   activities,
   workingDays,
   target,
-  place,
-  viewBottom,
+  left,
+  span,
   onCancel,
   onRemove,
   onSave,
@@ -2189,10 +2295,9 @@ export function ExactCard({
   activities: readonly ActivityInfo[];
   workingDays: readonly string[] | undefined;
   target: number;
-  /** The card's left, given its width. */
-  place: (cardW: number) => number;
-  /** The bottom of the visible area (viewport px): the card opens above its lane where it would pass it. */
-  viewBottom?: () => number;
+  /** The bar's place in its lane, in px. */
+  left: number;
+  span: number;
   onCancel: () => void;
   /** Remove user: the person leaves the team in this sprint only (held until Save changes, like every edit). */
   onRemove?: () => void;
@@ -2252,36 +2357,16 @@ export function ExactCard({
     Math.round((shown.length + 0.4 * Math.max(0, weekOf[weekOf.length - 1] ?? 0)) * DAY_STEP) +
     LABEL_ROOM;
   const cardW = Math.max(EXACT_W, chartW + EXACT_CHROME);
-  // Below the lane, and above it where it would pass the bottom of the view (and there is room above).
-  const node = useRef<HTMLDivElement>(null);
-  const [above, setAbove] = useState(false);
-  useLayoutEffect(() => {
-    const el = node.current;
-    if (!el?.parentElement) return;
-    const lane = el.parentElement.getBoundingClientRect();
-    const bottom = viewBottom?.() ?? window.innerHeight;
-    const next =
-      lane.bottom + CARD_GAP + el.offsetHeight > bottom &&
-      lane.top - CARD_GAP - el.offsetHeight >= 0;
-    if (next !== above) setAbove(next);
-  });
   return (
-    <div
-      ref={node}
-      data-keep
-      className={cx(s.pop, s.exact, above && s.popAbove)}
-      role="dialog"
-      aria-labelledby={title}
-      style={{ left: place(cardW), width: cardW }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          onCancel();
-        } else if (e.key === "Enter" && hours && e.target instanceof HTMLInputElement) {
-          e.preventDefault();
-          onSave(hours);
-        }
-      }}
+    <EditorPopover
+      left={left}
+      span={span}
+      width={cardW}
+      labelledBy={title}
+      className={s.exact}
+      onCancel={onCancel}
+      closeOutside
+      onEnter={() => hours && onSave(hours)}
     >
       <div id={title} className={s.exactHead}>
         <TeamBadge name={team} />
@@ -2370,7 +2455,7 @@ export function ExactCard({
           Save
         </Button>
       </div>
-    </div>
+    </EditorPopover>
   );
 }
 

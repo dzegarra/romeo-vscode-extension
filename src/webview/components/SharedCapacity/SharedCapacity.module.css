@@ -352,10 +352,15 @@
   font: 600 var(--text-badge-size) / var(--text-badge-line) var(--font-sans);
   white-space: nowrap;
 }
-.pop {
+/* What an editor hangs from: over the bar or band it edits, never in the pointer's way */
+.anchor {
   position: absolute;
-  top: calc(100% + var(--space-1));
-  z-index: 8;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+/* The editors' surface, on baby-ui's popover (portalled: it sets its own text style) */
+.pop {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -367,6 +372,7 @@
   background: var(--raised-hover);
   box-shadow: var(--shadow-pop);
   color: var(--fg);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   cursor: default;
 }
 .popTitle {
@@ -519,7 +525,6 @@
 /* The day card: the shared Popover surface, beside the hovered day (board "… day card (045)") */
 .card {
   composes: popover from "../Popover/Popover.module.css";
-  position: absolute;
   font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -818,11 +823,6 @@
 .exact {
   border-radius: var(--radius-md);
 }
-/* Opened above its lane where it would pass the bottom of the view */
-.popAbove {
-  top: auto;
-  bottom: calc(100% + var(--space-1));
-}
 .exactHead {
   display: flex;
   align-items: center;
@@ -840,7 +840,8 @@
 }
 .fg label {
   display: grid;
-  grid-template-columns: 1fr calc(var(--space-6) + var(--space-4) + var(--space-1));
+  /* The field sets its own width */
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: var(--space-1\.5);
   color: var(--fg-muted);
@@ -1100,11 +1101,6 @@
 .sb[data-write="notSaved"]::after {
   display: none;
 }
-.mkCard {
-  top: calc(100% + var(--space-1\.5));
-  right: calc(-1 * var(--space-0\.5));
-  width: calc(var(--space-6) * 9 + var(--space-4) + var(--space-1));
-}
 .mkErrText {
   color: var(--danger);
 }
@@ -1113,8 +1109,4 @@
   top: var(--space-0\.5);
   left: var(--space-0\.5);
   z-index: 3;
-}
-.mkCardL {
-  right: auto;
-  left: calc(-1 * var(--space-0\.5));
 }

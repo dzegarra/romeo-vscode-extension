@@ -14,7 +14,7 @@ The Members capacity view of the Capacity planner (045 T030, FR-001–FR-005, FR
 - A person opens (click on the name; which people are open is remembered) into one lane per team: a bar per team sprint, activities in proportion, labelled "Dev 3", then "3", then nothing where they do not fit (the full name is the title). A click on a writable bar (not a drag of 3 px or more, not a handle press) or Enter opens its exact-hours card. States: edited (accent ring), writing (animated border, no mark), not saved (red ring and mark, card with Retry), changed in Azure DevOps meanwhile (amber mark), past (faded, lock), no capacity or not taking part: a quiet "Set capacity…" link (saving on a skipped sprint joins it, that sprint only, FR-018). Leave… and the team's days off ("Team off: Dec 24 – 26, Jan 4") are on the lane's label.
 - Every segment and boundary carries `data-person`, `data-team`, `data-sprint` and `data-activity` (boundaries `data-boundary`, `data-before`, `data-after`) for T031.
 - People column (T025): `LabelResizer`, min 200 px, max 60 % of the panel.
-- Library check: baby-ui's hover-card, popover and tooltip are Tailwind components and follow a trigger; the day card follows the pointer along one row, so it is built here; `HoverPopover` stays for Leave, `Hint` for days-off tooltips. No library has a stacked-bar header with a target line.
+- Library check: the day card, the exact-hours card and the days-off editor are baby-ui's popover, anchored to the day, bar or band (portalled, so no row covers them); a write that is not saved shows its reason in `HoverPopover`; `HoverPopover` stays for Leave, `Hint` for days-off tooltips. No library has a stacked-bar header with a target line.
 
 ## Editing on the bars (FR-006 to FR-009)
 
