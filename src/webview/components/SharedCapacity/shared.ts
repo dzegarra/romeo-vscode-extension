@@ -82,9 +82,6 @@ export interface DaysOffRange {
   end: string;
 }
 
-/** The day card's distance from the day it describes (--space-2). */
-export const CARD_GAP = 8;
-
 /** The project's time unit (048): "h" or "d", and the step of a gesture; the default is hours. */
 export const TimeUnit = createContext<CapacityUnits["time"]>(unitsOf(undefined).time);
 

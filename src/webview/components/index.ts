@@ -360,11 +360,8 @@ export {
 export { ActivityBar, activityMeterOf, type ActivityBarModel } from "./ActivityBar/ActivityBar.tsx";
 export { EditLockButton, type EditLockButtonProps } from "./EditLockButton/EditLockButton.tsx";
 export { DaysOffCalendar, type DaysOffCalendarProps } from "./DaysOffCalendar/DaysOffCalendar.tsx";
-export {
-  SharedCapacity,
-  SharedCapacityLegend,
-  type SharedCapacityProps,
-} from "./SharedCapacity/SharedCapacity.tsx";
+export { SharedCapacity, type SharedCapacityProps } from "./SharedCapacity/SharedCapacity.tsx";
+export { SharedCapacityLegend } from "./SharedCapacity/SharedCapacityLegend.tsx";
 export type { SharedModel, PersonRow } from "./SharedCapacity/model.ts";
 export { StructureMark, type StructureMarkProps } from "./StructureMark/StructureMark.tsx";
 export { StructureMatrix, type StructureMatrixProps } from "./StructureMatrix/StructureMatrix.tsx";
