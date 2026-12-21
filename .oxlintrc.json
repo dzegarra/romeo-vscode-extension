@@ -32,6 +32,38 @@
   ],
   "overrides": [
     {
+      "files": ["src/webview/**/*.tsx"],
+      "rules": {
+        "max-lines": ["warn", { "max": 400 }],
+        "max-lines-per-function": ["warn", { "max": 250 }]
+      }
+    },
+    {
+      "files": [
+        "src/webview/**/*.test.tsx",
+        "src/webview/**/*.stories.tsx",
+        "src/webview/components/ArrowLayer/ArrowLayer.tsx",
+        "src/webview/components/CapacitySettings/ActivityRules.tsx",
+        "src/webview/components/CapacitySettings/CapacitySettings.tsx",
+        "src/webview/components/PeopleBoard/PeopleBoard.tsx",
+        "src/webview/components/PullRequestCard/PullRequestCard.tsx",
+        "src/webview/components/SharedCapacity/SharedCapacity.tsx",
+        "src/webview/components/StructureMatrix/StructureMatrix.tsx",
+        "src/webview/components/TeamsBoard/TeamsBoard.tsx",
+        "src/webview/components/TimelineRow/TimelineRow.tsx",
+        "src/webview/details/App.tsx",
+        "src/webview/glossary/App.tsx",
+        "src/webview/myWork/WorkTab.tsx",
+        "src/webview/planner/App.tsx",
+        "src/webview/planner/CapacityPlanner.tsx",
+        "src/webview/timeline/App.tsx"
+      ],
+      "rules": {
+        "max-lines": "off",
+        "max-lines-per-function": "off"
+      }
+    },
+    {
       "files": ["src/core/**"],
       "rules": {
         "no-restricted-imports": [
