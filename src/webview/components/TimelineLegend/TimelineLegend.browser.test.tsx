@@ -21,7 +21,7 @@ describe("TimelineLegend days", () => {
     host = document.body.appendChild(document.createElement("div"));
     root = createRoot(host);
     await act(async () => root!.render(<TimelineLegend />));
-    const dialog = host.querySelector("[role=dialog]")!;
+    const dialog = host.firstElementChild!;
     const titles = [...dialog.querySelectorAll("span")].filter((e) => e.textContent === "Days");
     expect(titles).toHaveLength(1);
     const group = titles[0]!.parentElement!;

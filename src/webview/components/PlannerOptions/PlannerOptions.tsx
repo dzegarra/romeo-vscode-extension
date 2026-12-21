@@ -1,5 +1,4 @@
 import type { Levels, PlannerOption } from "../../plannerProtocol.ts";
-import { Button } from "../Button/Button.tsx";
 import { FieldGroup } from "../Field/Field.tsx";
 import { SwitchField } from "../Field/ChoiceFields.tsx";
 import { Select } from "../Select/Select.tsx";
@@ -25,8 +24,6 @@ export interface PlannerOptionsProps {
   dateFieldProblems?: string[];
   /** The page sends it as `setOptions` with this one option. */
   onChange?: (option: PlannerOption) => void;
-  /** Opens the Capacity settings of the project (035); the row shows when this is given. */
-  onCapacitySettings?: () => void;
 }
 
 const SWITCHES: {
@@ -96,7 +93,6 @@ export function PlannerOptions({
   groupName = "group",
   dateFieldProblems,
   onChange,
-  onCapacitySettings,
 }: PlannerOptionsProps) {
   const portfolio = levels.portfolio;
   const cardIndex = Math.max(
@@ -108,7 +104,7 @@ export function PlannerOptions({
   const setLevels = (cardId: string, groupId: string | null) =>
     onChange?.({ name: "levels", value: { cardId, groupId } });
   return (
-    <div className={s.root} role="dialog" aria-label="View options">
+    <div className={s.root}>
       <FieldGroup size="sm">
         <span className={s.head}>View options</span>
         <span className={s.title}>Levels</span>
@@ -152,19 +148,6 @@ export function PlannerOptions({
             onCheckedChange={(on) => onChange?.({ name: o.name, value: on })}
           />
         ))}
-        {onCapacitySettings && (
-          <div className={s.opt}>
-            <span className={s.text}>
-              <span className={s.title}>Capacity</span>
-              <span className={s.desc}>
-                How this project counts capacity in the Capacity planner.
-              </span>
-            </span>
-            <Button variant="secondary" compact onClick={onCapacitySettings}>
-              Settings…
-            </Button>
-          </div>
-        )}
         {dateFieldProblems && dateFieldProblems.length > 0 && (
           <ul className={s.problems} aria-label="Date field problems">
             {dateFieldProblems.map((line) => (

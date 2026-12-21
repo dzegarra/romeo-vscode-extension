@@ -1,0 +1,40 @@
+/* The dialog's box: the kit's look (radius, shadow), our width and a height inside the viewport. Unlayered, so it wins over the kit's utility classes.
+   The box has no side padding: the header, the body and the footer carry the inset, so the body's scrollbar sits at the box's edge. */
+.modal {
+  --modal-inset: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(var(--dialog), calc(100vw - 2 * var(--space-4)));
+  max-width: none;
+  max-height: calc(100vh - 2 * var(--space-4));
+  padding: var(--space-6) 0;
+  overflow: hidden;
+  color: var(--fg);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+/* The footer slot the kit adds after the body: it keeps its height. */
+.modal > :not(.header):not(.body) {
+  flex: none;
+  padding-inline: var(--modal-inset);
+}
+.header {
+  flex: none;
+  padding-inline: var(--modal-inset);
+  padding-right: var(--modal-inset);
+}
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: var(--space-4);
+  padding-inline: var(--modal-inset);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.body:empty {
+  display: none;
+}
+.footer {
+  flex: none;
+  flex-wrap: wrap;
+}

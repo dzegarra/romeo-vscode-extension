@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { Button } from "../Button/Button.tsx";
 import { DensityToggle, type Density } from "../DensityToggle/DensityToggle.tsx";
 import { RefreshButton } from "../RefreshButton/RefreshButton.tsx";
@@ -25,6 +25,9 @@ export interface TimelineHeaderProps {
   optionsOpen?: boolean;
   onLegend?: () => void;
   onOptions?: () => void;
+  /** The buttons the legend and the options panels hang from. */
+  legendRef?: RefObject<HTMLButtonElement | null>;
+  optionsRef?: RefObject<HTMLButtonElement | null>;
 }
 
 /** The head of the sprint timeline: picker on the left, tools on the right. */
@@ -42,6 +45,8 @@ export function TimelineHeader({
   optionsOpen,
   onLegend,
   onOptions,
+  legendRef,
+  optionsRef,
 }: TimelineHeaderProps) {
   return (
     <header className={s.root}>
@@ -55,6 +60,7 @@ export function TimelineHeader({
         {zoom && <span className={s.zoom}>{zoom}</span>}
         {onLegend && (
           <Button
+            {...(legendRef ? { ref: legendRef } : {})}
             variant="icon"
             compact
             icon="info"
@@ -66,6 +72,7 @@ export function TimelineHeader({
         <RefreshButton busy={refreshing ?? loading} onRefresh={onRefresh} />
         {onOptions && (
           <Button
+            {...(optionsRef ? { ref: optionsRef } : {})}
             variant="icon"
             compact
             icon="sliders"

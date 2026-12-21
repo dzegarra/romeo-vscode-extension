@@ -31,10 +31,6 @@
   gap: var(--space-1) var(--space-3);
   box-sizing: border-box;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  background: var(--raised-hover);
-  box-shadow: var(--shadow-pop);
   color: var(--fg-muted);
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
 }

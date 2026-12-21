@@ -1,11 +1,6 @@
 .root {
-  width: min(var(--overlay), calc(100vw - 2 * var(--space-4)));
   box-sizing: border-box;
   padding: var(--space-4);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  background: var(--raised-hover);
-  box-shadow: var(--shadow-pop);
 }
 .head {
   color: var(--fg-muted);
@@ -13,26 +8,9 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.opt {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-.text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-1\.5);
-  min-width: 0;
-  cursor: pointer;
-}
 .title {
   color: var(--fg);
   font: 500 var(--text-body-size) / var(--text-body-line) var(--font-sans);
-}
-.desc {
-  color: var(--fg-muted);
-  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }
 .problems {
   margin: 0;

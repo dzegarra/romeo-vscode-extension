@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Segments } from "../Button/Segments.tsx";
@@ -37,6 +38,9 @@ export interface CapacityHeaderProps {
   /** The Changes panel is open: the button is pressed. */
   logOpen?: boolean;
   onLog?: () => void;
+  /** The buttons the legend and the settings panels hang from (the settings has two forms: the link and the icon). */
+  legendRef?: RefObject<HTMLButtonElement | null>;
+  settingsRef?: RefObject<HTMLButtonElement | null>;
 }
 
 const SWITCH: readonly { value: CapacityGrouping; text: string; icon: GlyphName }[] = [
@@ -66,6 +70,8 @@ export function CapacityHeader({
   changes = 0,
   logOpen = false,
   onLog,
+  legendRef,
+  settingsRef,
 }: CapacityHeaderProps) {
   return (
     <>
@@ -101,6 +107,7 @@ export function CapacityHeader({
         {onRefresh && <RefreshButton busy={loading} onRefresh={onRefresh} />}
         {onLegend && grouping === "members" && (
           <Button
+            {...(legendRef ? { ref: legendRef } : {})}
             variant="icon"
             compact
             icon="info"
@@ -110,11 +117,17 @@ export function CapacityHeader({
           />
         )}
         {off ? (
-          <Button variant="link" compact onClick={onSettings}>
+          <Button
+            {...(settingsRef ? { ref: settingsRef } : {})}
+            variant="link"
+            compact
+            onClick={onSettings}
+          >
             Choose how this project counts capacity…
           </Button>
         ) : (
           <Button
+            {...(settingsRef ? { ref: settingsRef } : {})}
             variant="icon"
             compact
             icon="sliders"

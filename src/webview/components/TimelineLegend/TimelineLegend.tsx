@@ -81,7 +81,7 @@ function Vote({ ring }: { ring: string | undefined }) {
  */
 export function TimelineLegend({ states = SAMPLE_STATES }: TimelineLegendProps) {
   return (
-    <div className={s.root} role="dialog" aria-label="Legend">
+    <div className={s.root}>
       <Group title="Work item rows">
         <div className={s.line}>
           {states.map((st) => (

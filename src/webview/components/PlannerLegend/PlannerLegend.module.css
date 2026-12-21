@@ -3,14 +3,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4) var(--space-6);
   box-sizing: border-box;
-  width: min(var(--sheet), calc(100vw - 2 * var(--space-4)));
-  max-height: calc(100vh - var(--space-6) * 4);
   padding: var(--space-3) var(--space-4);
-  overflow-y: auto;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  background: var(--raised-hover);
-  box-shadow: var(--shadow-pop);
   color: var(--fg);
   font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }

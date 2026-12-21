@@ -1,6 +1,5 @@
-import { useEffect, useId, useRef } from "react";
 import { Button } from "../Button/Button.tsx";
-import s from "./ConfirmDialog.module.css";
+import { Modal } from "../Modal/Modal.tsx";
 
 export interface ConfirmDialogProps {
   title: string;
@@ -20,33 +19,14 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  const titleId = useId();
-  const textId = useId();
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    ref.current?.querySelector<HTMLElement>("[data-cancel] button")?.focus();
-  }, []);
   return (
-    <div className={s.overlay} onClick={onCancel}>
-      <div
-        ref={ref}
-        className={s.dialog}
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={textId}
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") onCancel?.();
-        }}
-      >
-        <h2 id={titleId} className={s.title}>
-          {title}
-        </h2>
-        <p id={textId} className={s.text}>
-          {text}
-        </p>
-        <div className={s.actions}>
+    <Modal
+      title={title}
+      description={text}
+      onClose={() => onCancel?.()}
+      initialFocus="[data-cancel] button"
+      footer={
+        <>
           <span data-cancel>
             <Button variant="secondary" onClick={onCancel}>
               Cancel
@@ -55,8 +35,8 @@ export function ConfirmDialog({
           <Button variant="primary" onClick={onConfirm}>
             {confirmLabel}
           </Button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 }

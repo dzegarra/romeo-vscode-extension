@@ -79,7 +79,7 @@ Details, Timeline, Capacity planner, Structure and Glossary: their headers, tool
 
 **Acceptance Scenarios**:
 
-1. **Given** the Move, Sync and Capacity settings dialogs, **When** compared, **Then** their text fields, selects and button rows (order, alignment, gap) are the same.
+1. **Given** the Move and Sync dialogs and the Capacity settings popover, **When** compared, **Then** their text fields, selects and button rows (order, alignment, gap) are the same.
 2. **Given** the Timeline and Capacity planner toolbars, **When** compared, **Then** their toggles, segment controls and option buttons are the same components.
 
 ---

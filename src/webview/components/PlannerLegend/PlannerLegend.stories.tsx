@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
-import { componentDocs } from "../storyFrames.tsx";
+import { componentDocs, onPopover } from "../storyFrames.tsx";
 import { PlannerLegend } from "./PlannerLegend.tsx";
 
 const meta = {
@@ -10,13 +10,7 @@ const meta = {
     docs: { description: { component: componentDocs(readme) } },
     boardsUI: { layout: "row", padding: 8 },
   },
-  decorators: [
-    (Story) => (
-      <div style={{ width: 600 }}>
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [onPopover("legend")],
 } satisfies Meta<typeof PlannerLegend>;
 export default meta;
 type Story = StoryObj<typeof meta>;

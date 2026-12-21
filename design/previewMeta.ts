@@ -19,6 +19,8 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   PlannerLegend: { group: "Layout", height: 720, width: 820 },
   PlannerOptions: { group: "Controls", height: 520, width: 460 },
   ReleaseStrip: { group: "Layout", height: 220, width: 1200 },
+  Modal: { group: "Controls", height: 420, width: 600 },
+  PopoverPanel: { group: "Controls", height: 420, width: 600 },
   MoveDialog: { group: "Controls", height: 420, width: 600 },
   ConfirmDialog: { group: "Controls", height: 260, width: 600 },
   SyncBar: { group: "Controls", height: 260, width: 600 },

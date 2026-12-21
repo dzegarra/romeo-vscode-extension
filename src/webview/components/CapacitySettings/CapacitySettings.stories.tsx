@@ -1,17 +1,42 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
-import { componentDocs, width } from "../storyFrames.tsx";
+import { useRef } from "react";
+import { componentDocs } from "../storyFrames.tsx";
+import { Button } from "../Button/Button.tsx";
 import type { ActivityRule } from "../../../core/planner/people/settings.ts";
-import { CapacitySettings } from "./CapacitySettings.tsx";
+import { CapacitySettings, type CapacitySettingsProps } from "./CapacitySettings.tsx";
+
+/** The popover open under its trigger, in a frame that holds it (`--panel-max` bounds its height). */
+function Open(args: CapacitySettingsProps & { frameHeight?: number }) {
+  const { frameHeight, ...props } = args;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  return (
+    <div
+      ref={frame}
+      style={{
+        position: "relative",
+        width: 620,
+        minHeight: 760,
+        ...(frameHeight ? { ["--panel-max" as string]: `${String(frameHeight)}px` } : {}),
+      }}
+    >
+      <Button ref={trigger} variant="icon" compact icon="sliders" label="View options" expanded />
+      <CapacitySettings {...props} anchor={trigger} container={frame} />
+    </div>
+  );
+}
 
 const meta = {
   title: "Planner/CapacitySettings",
   component: CapacitySettings,
+  render: (args) => <Open {...args} />,
   parameters: {
     docs: { description: { component: componentDocs(readme) } },
     boardsUI: { layout: "row", padding: 8 },
   },
   args: {
+    anchor: { current: null },
     project: "example-project",
     requirementType: "User Story",
     requirementPlural: "User Stories",
@@ -58,41 +83,33 @@ const ratio = (unitsPerDay: number, focus: number, hoursPerDay: number) => ({
   conversion: { kind: "ratio" as const, unitsPerDay, focus, hoursPerDay },
   activityRules: [],
 });
-const at300 = [width(300)];
 
 /** The defaults: 8 h, 1 unit, 100 % (7.5 units). */
 export const EstimatesRatio: Story = {
-  decorators: at300,
   args: { value: ratio(1, 1, 8) },
 };
 
 export const EstimatesRatioTyped: Story = {
-  decorators: at300,
   args: { value: ratio(1, 0.7, 8) },
 };
 
 export const EstimatesRatioDecimals: Story = {
-  decorators: at300,
   args: { value: ratio(2, 0.725, 7.5) },
 };
 
 export const EstimatesRatioNoHours: Story = {
-  decorators: at300,
   args: { value: ratio(1, 0.7, 0) },
 };
 
 export const EstimatesRatioNoUnits: Story = {
-  decorators: at300,
   args: { value: ratio(0, 0.7, 8) },
 };
 
 export const EstimatesRatioShareOver100: Story = {
-  decorators: at300,
   args: { value: ratio(1, 1.2, 8) },
 };
 
 export const TaskHoursDays: Story = {
-  decorators: at300,
   args: {
     value: {
       mode: "taskHours",
@@ -104,7 +121,6 @@ export const TaskHoursDays: Story = {
 };
 
 export const TaskHoursTypedTarget: Story = {
-  decorators: at300,
   args: {
     value: {
       mode: "taskHours",
@@ -117,7 +133,6 @@ export const TaskHoursTypedTarget: Story = {
 
 /** Days, typed names, Fixed ratio: no "hours in a working day". */
 export const EstimatesDaysTypedNames: Story = {
-  decorators: at300,
   args: {
     value: {
       mode: "pbiEstimates",
@@ -131,7 +146,6 @@ export const EstimatesDaysTypedNames: Story = {
 
 /** An estimate field that is not points: default names are "units". */
 export const EstimatesDefaultNamesUnits: Story = {
-  decorators: at300,
   args: {
     value: {
       mode: "pbiEstimates",
@@ -144,7 +158,6 @@ export const EstimatesDefaultNamesUnits: Story = {
 
 /** A daily target of 0: the field is marked and Save is off. */
 export const TaskHoursInvalidTarget: Story = {
-  decorators: at300,
   args: {
     value: {
       mode: "taskHours",
@@ -157,7 +170,6 @@ export const TaskHoursInvalidTarget: Story = {
 
 /** Days with Velocity share. */
 export const EstimatesDaysVelocity: Story = {
-  decorators: at300,
   args: {
     velocitySummary: "Team A: 14 pts a sprint (Sprints 39–41).",
     value: {
@@ -171,7 +183,6 @@ export const EstimatesDaysVelocity: Story = {
 
 /** No Effort role in the process: the list asks for a field. */
 export const EstimatesNoRoleField: Story = {
-  decorators: at300,
   args: {
     estimateFields: [
       { ref: "Custom.Size", name: "Size" },
@@ -292,5 +303,22 @@ export const RuleActivityNoLongerAllowed: Story = {
     ...activityArgs,
     value: estimates([{ source: "tag", value: "activity:ops", activity: "Deployment" }]),
     unmatched: 2,
+  },
+};
+
+/** In a short frame (360 px) the header and the footer stay; only the form scrolls. */
+export const LongContentShortFrame: Story = {
+  render: (args) => <Open {...args} frameHeight={360} />,
+  args: {
+    value: {
+      mode: "pbiEstimates",
+      conversion: { kind: "ratio", unitsPerDay: 1, focus: 0.7, hoursPerDay: 8 },
+      activityRules: [
+        { source: "tag", value: "Frontend", activity: "Development" },
+        { source: "tag", value: "Backend", activity: "Development" },
+        { source: "tag", value: "Docs", activity: "Documentation" },
+      ] as ActivityRule[],
+    },
+    activities: ["Development", "Documentation", "Testing"],
   },
 };

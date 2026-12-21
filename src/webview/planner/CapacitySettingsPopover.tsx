@@ -1,26 +1,29 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type {
   ProjectCapacity,
   ActivityRule,
   ActivityRuleSource,
 } from "../../core/planner/people/settings.ts";
-import { Button, CapacitySettings } from "../components/index.ts";
+import { Button, CapacitySettings, PopoverPanel } from "../components/index.ts";
+import s from "./CapacitySettingsPopover.module.css";
 import type { RuleValuesState } from "../components/CapacitySettings/ActivityRules.tsx";
 import type { CapacityData, PlannerHostMessage, PlannerMessage } from "../plannerProtocol.ts";
 import { useHostMessages, vsCodeApi } from "../vscode.ts";
 
 const send = (m: PlannerMessage): void => vsCodeApi().postMessage(m);
 
-export interface CapacitySettingsDialogProps {
+export interface CapacitySettingsPopoverProps {
   /** What the host last read; the dialog waits for it (the flags and the settings come with it). */
   capacity: CapacityData | undefined;
   /** The requirement level's plural name in the process (its type name, singular, comes with the data). */
   requirementPlural?: string;
-  /** Ask the host for the capacity (the Release planner does not read it unless asked). */
-  needsRead?: boolean;
+  /** Shown; the parent keeps it rendered so that it can leave with its transition. */
+  open: boolean;
   onClose: () => void;
-  /** Drawn bare, to sit in a popover under the header (the Capacity planner); not as a modal over the page. */
-  popover?: boolean;
+  /** The header button the popover hangs from. */
+  anchor: RefObject<HTMLElement | null>;
+  /** Where the popover mounts. */
+  container?: RefObject<HTMLElement | null>;
 }
 
 /** "Team A: 14 a sprint" for the teams that have a velocity, joined. */
@@ -36,32 +39,15 @@ function velocityLine(capacity: CapacityData): string | undefined {
     .join(" · ");
 }
 
-/** The modal over the page, or nothing around it: the popover is the Capacity planner's own box. */
-function Frame({
-  popover,
-  onClose,
-  children,
-}: {
-  popover: boolean;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  if (popover) return <>{children}</>;
-  return (
-    <div className="pl-modal" onKeyDown={(e) => e.key === "Escape" && onClose()}>
-      {children}
-    </div>
-  );
-}
-
-/** The Capacity settings over the page, or in a popover (`popover`) (035/FR-005, FR-020): saved through `capacitySettings`, refused with the reason. */
-export function CapacitySettingsDialog({
+/** The Capacity settings in a popover under the header button (035/FR-005, FR-020): saved through `capacitySettings`, refused with the reason. */
+export function CapacitySettingsPopover({
   capacity,
   requirementPlural,
-  needsRead,
+  open,
   onClose,
-  popover = false,
-}: CapacitySettingsDialogProps) {
+  anchor,
+  container,
+}: CapacitySettingsPopoverProps) {
   const [saving, setSaving] = useState(false);
   const [refusal, setRefusal] = useState<string | undefined>();
   // What the host answered to `ruleValues`, by source and field: read only while a rule of that source is edited.
@@ -88,12 +74,6 @@ export function CapacitySettingsDialog({
       send({ type: "activityUnmatched", seq: seq.current, rules });
     }, 300);
   }, []);
-  useEffect(() => {
-    if (!needsRead) return undefined;
-    // The page keeps the reads on for the marks of work assigned outside: the dialog only asks, never turns off.
-    send({ type: "capacityNeeded", visible: true });
-    return undefined;
-  }, [needsRead]);
   useHostMessages(
     useCallback(
       (data: unknown) => {
@@ -119,43 +99,54 @@ export function CapacitySettingsDialog({
   );
   if (!capacity?.settings) {
     return (
-      <div className={popover ? "pl-pop-loading" : "pl-modal"} role="status">
-        Loading the capacity settings…
-        <Button onClick={onClose}>Cancel</Button>
-      </div>
+      <PopoverPanel
+        open={open}
+        anchor={anchor}
+        {...(container ? { container } : {})}
+        label="Capacity settings"
+        align="end"
+        className={s.loading}
+        onOpenChange={(next) => !next && onClose()}
+        footer={<Button onClick={onClose}>Cancel</Button>}
+      >
+        <p className={s.text} role="status">
+          Loading the capacity settings…
+        </p>
+      </PopoverPanel>
     );
   }
   const type = capacity.requirementType ?? "Item";
   const velocitySummary = velocityLine(capacity);
   return (
-    <Frame popover={popover} onClose={onClose}>
-      <CapacitySettings
-        key={JSON.stringify(capacity.settings)}
-        project={capacity.projectKey?.split("/")[1] ?? "this project"}
-        requirementType={type}
-        {...(requirementPlural ? { requirementPlural } : {})}
-        taskHoursAvailable={capacity.taskHoursAvailable === true}
-        value={capacity.settings}
-        estimateFields={capacity.estimateFields ?? []}
-        {...(capacity.projectKey
-          ? { settingKey: `romeo-azdo.planner.capacity · ${capacity.projectKey}` }
-          : {})}
-        {...(velocitySummary ? { velocitySummary } : {})}
-        {...(refusal ? { refusal } : {})}
-        saving={saving}
-        activities={capacity.activities}
-        {...(unmatched === undefined ? {} : { unmatched })}
-        onRulesChange={rulesChanged}
-        ruleValues={(source, field) => values[valuesKey(source, field)]}
-        onNeedRuleValues={needValues}
-        onSave={(value: ProjectCapacity) => {
-          setRefusal(undefined);
-          setSaving(true);
-          send({ type: "capacitySettings", value });
-        }}
-        onCancel={onClose}
-        onOpenGuide={(anchor) => send({ type: "openGuide", anchor })}
-      />
-    </Frame>
+    <CapacitySettings
+      key={JSON.stringify(capacity.settings)}
+      project={capacity.projectKey?.split("/")[1] ?? "this project"}
+      requirementType={type}
+      {...(requirementPlural ? { requirementPlural } : {})}
+      taskHoursAvailable={capacity.taskHoursAvailable === true}
+      value={capacity.settings}
+      estimateFields={capacity.estimateFields ?? []}
+      {...(capacity.projectKey
+        ? { settingKey: `romeo-azdo.planner.capacity · ${capacity.projectKey}` }
+        : {})}
+      {...(velocitySummary ? { velocitySummary } : {})}
+      {...(refusal ? { refusal } : {})}
+      saving={saving}
+      activities={capacity.activities}
+      {...(unmatched === undefined ? {} : { unmatched })}
+      onRulesChange={rulesChanged}
+      ruleValues={(source, field) => values[valuesKey(source, field)]}
+      onNeedRuleValues={needValues}
+      onSave={(value: ProjectCapacity) => {
+        setRefusal(undefined);
+        setSaving(true);
+        send({ type: "capacitySettings", value });
+      }}
+      open={open}
+      onCancel={onClose}
+      onOpenGuide={(section) => send({ type: "openGuide", anchor: section })}
+      anchor={anchor}
+      {...(container ? { container } : {})}
+    />
   );
 }

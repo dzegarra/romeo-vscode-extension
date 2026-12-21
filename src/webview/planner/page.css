@@ -35,42 +35,6 @@ body {
 .pl-head > header {
   padding: 0;
 }
-/* The legend and the options: panels under the header. */
-.pl-pop {
-  --pop-edge: var(--space-4);
-  position: absolute;
-  top: calc(100% - var(--space-1));
-  z-index: 40;
-  outline: none;
-}
-.pl-pop > [role="dialog"] {
-  width: 100%;
-  max-height: inherit;
-  overflow-y: auto;
-}
-.pl-pop-options {
-  right: var(--pop-edge);
-  width: min(var(--overlay), calc(100% - 2 * var(--pop-edge)));
-}
-.pl-pop-settings {
-  right: var(--pop-edge);
-  width: min(var(--dialog), calc(100% - 2 * var(--pop-edge)));
-}
-.pl-pop-loading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  background: var(--raised-hover);
-  box-shadow: var(--shadow-pop);
-}
-.pl-pop-legend {
-  right: var(--pop-edge);
-  width: min(var(--sheet), calc(100% - 2 * var(--pop-edge)));
-}
 .pl-strip {
   flex: none;
   padding: 0 var(--gutter) var(--space-1);
@@ -139,18 +103,6 @@ body {
   overflow-y: auto;
 }
 
-/* The Capacity planner (035): the dialog of the settings sits over the page. */
-.pl-modal {
-  position: absolute;
-  inset: 0;
-  z-index: 50;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  overflow: auto;
-  padding: var(--space-6) var(--space-4);
-  background: color-mix(in oklab, transparent, black 45%);
-}
 .pl-capacity-board {
   flex: 1;
   min-height: 0;

@@ -67,7 +67,7 @@ export function PlannerLegend({
 }: PlannerLegendProps) {
   const sample = themedHue(hues.at(0)?.hue ?? "#5AA2FF", light);
   return (
-    <div className={s.root} role="dialog" aria-label="Legend">
+    <div className={s.root}>
       <Group title={colourByEpic ? `Colour: by ${groupName}` : "Colour"}>
         {colourByEpic ? (
           hues.slice(0, MAX_LISTED).map((e) => (

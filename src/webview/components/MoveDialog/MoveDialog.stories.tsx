@@ -10,13 +10,6 @@ const meta = {
     docs: { description: { component: componentDocs(readme) } },
     boardsUI: { layout: "row", padding: 8 },
   },
-  decorators: [
-    (Story) => (
-      <div style={{ position: "relative", width: 600, height: 420, overflow: "hidden" }}>
-        <Story />
-      </div>
-    ),
-  ],
 } satisfies Meta<typeof MoveDialog>;
 export default meta;
 type Story = StoryObj<typeof meta>;

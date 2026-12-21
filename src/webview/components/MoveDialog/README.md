@@ -8,7 +8,7 @@ The confirmation of a move in the Release planner (032, port of the old MoveDial
 
 ## Rules
 
-- 520 px wide at most, a raised dialog with a pop shadow over a dimmed overlay; the page places the overlay over the board.
+- A `Modal` (baby-ui's Dialog): `var(--dialog)` wide, the lines are its body, the checkbox and buttons its footer.
 - Lines: a mono label (link colour) and the text. `warn` (capacity) is amber, `error` (an order conflict) is red, `ok` is green; colour never carries the meaning alone, the text says it.
 - 033: the Feature and the Epic of the move get a line each, labelled with their type name: `<title> · Start date a → b · Target date a → b`, `<title> · dates unchanged (a – b)` or `<title> · dates left alone: <reason>`; plain tone. At 300 px the dialog narrows and lines wrap.
 - Cancel and Move (primary); the checkbox is on the left.
@@ -19,4 +19,4 @@ The confirmation of a move in the Release planner (032, port of the old MoveDial
 
 ## Behaviour
 
-`role="dialog"`, named by the title. Move has the focus on opening; Escape, Cancel and a press on the overlay cancel. Move sends the checkbox as it was left.
+`role="dialog"`, named by the title. Move has the focus on opening; Escape, Cancel and a press on the backdrop cancel, once each. Move sends the checkbox as it was left.

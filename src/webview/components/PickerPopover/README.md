@@ -1,6 +1,6 @@
 # PickerPopover
 
-The trigger button and popup the Sprint timeline header's pickers share: `IterationPicker` (014) and `PeoplePicker` (015). Built on baby-ui's `Popover` (`components/ui/popover`). baby-ui has no ready-made filtered checkbox picker, so this composition is ours.
+The trigger button and popup the Sprint timeline header's pickers share: `IterationPicker` (014) and `PeoplePicker` (015). A trigger and a `PopoverPanel` (baby-ui's `Popover`). baby-ui has no ready-made filtered checkbox picker, so this composition is ours.
 
 ## Props
 
@@ -11,7 +11,7 @@ Parts: `PickerGroup` (`title`, `count?`, `label?`, `separated?`, `busy?`), `Pick
 ## Rules
 
 - Trigger: `Button` secondary, 32 px or 24 px with `compact` (the header pickers pass theirs on), optional leading glyph, text, optional count `Badge`, chevron.
-- Popup: `min(var(--overlay), window - 8 px a side)` wide, at most 75 % of the window high, `bg-popover` surface; it mounts inside this component's root (not on the body), so it stays under the header. Only the list scrolls; the filter row and the footer stay.
+- Popup: `min(var(--overlay), window - 8 px a side)` wide, at most 75 % of the window high, `bg-popover` surface; the filter row is the panel's header and the footer its footer; it mounts inside this component's root (not on the body), so it stays under the header. Only the list scrolls (the panel's body); the filter row and the footer stay.
 - Rows: one height (`--row`), a checkbox, an optional leading visual, the name, trailing text.
 
 ## Behaviour

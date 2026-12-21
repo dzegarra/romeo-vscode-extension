@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { Levels } from "../../plannerProtocol.ts";
 import readme from "./README.md?raw";
-import { componentDocs } from "../storyFrames.tsx";
+import { componentDocs, onPopover } from "../storyFrames.tsx";
 import { PlannerOptions } from "./PlannerOptions.tsx";
 
 const meta = {
@@ -11,13 +11,7 @@ const meta = {
     docs: { description: { component: componentDocs(readme) } },
     boardsUI: { layout: "row", padding: 8 },
   },
-  decorators: [
-    (Story) => (
-      <div style={{ width: 600 }}>
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [onPopover("options")],
 } satisfies Meta<typeof PlannerOptions>;
 export default meta;
 type Story = StoryObj<typeof meta>;

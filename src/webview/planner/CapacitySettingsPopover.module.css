@@ -1,0 +1,11 @@
+/* The popover while the settings are read: a sentence and Cancel. */
+.loading {
+  --panel-inset: var(--space-4);
+  --panel-pad-y: var(--space-3);
+  gap: var(--space-3);
+  width: min(var(--dialog), calc(100vw - 2 * var(--space-4)));
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.text {
+  margin: 0;
+}

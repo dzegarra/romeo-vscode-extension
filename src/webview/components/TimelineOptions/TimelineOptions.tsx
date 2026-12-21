@@ -47,7 +47,7 @@ const DEFAULTS: Partial<Record<(typeof OPTIONS)[number]["name"], boolean>> = { s
 export function TimelineOptions({ value, onChange }: TimelineOptionsProps) {
   const isOn = (name: (typeof OPTIONS)[number]["name"]) => value[name] ?? DEFAULTS[name] ?? false;
   return (
-    <div className={s.root} role="dialog" aria-label="View options">
+    <div className={s.root}>
       <FieldGroup size="sm">
         <span className={s.head}>View options</span>
         {OPTIONS.map((o) => (

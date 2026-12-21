@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MotionGlobalConfig } from "motion/react-sync";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 import "../tokens.css";
 import "./page.css";
 import { installHarness } from "../testing/harness.ts";
@@ -208,5 +209,33 @@ describe("Capacity planner header rows", () => {
     const box = card.getBoundingClientRect();
     for (const el of card.querySelectorAll<HTMLElement>("span"))
       expect(el.getBoundingClientRect().right).toBeLessThanOrEqual(box.right + 0.5);
+  });
+});
+
+describe("Capacity planner panels", () => {
+  const open = () =>
+    [...document.querySelectorAll('[role="dialog"]')].map((d) => d.getAttribute("aria-label"));
+  const byLabel = (label: string) =>
+    document.querySelector<HTMLElement>(`button[aria-label="${label}"]`)!;
+
+  it("the settings hang from their button: it toggles, Escape returns the focus, a click outside closes", async () => {
+    await mount(true);
+    await userEvent.click(byLabel("View options"));
+    await vi.waitFor(() => expect(open()).toEqual(["Capacity settings"]));
+    // It leaves with its transition: still in the page, and fading, right after the press.
+    const fades = vi.fn();
+    document.querySelector('[role="dialog"]')!.addEventListener("transitionrun", fades);
+    await new Promise((r) => setTimeout(r, 250));
+    fades.mockClear();
+    await userEvent.click(byLabel("View options"));
+    await vi.waitFor(() => expect(fades).toHaveBeenCalled());
+    await vi.waitFor(() => expect(open()).toEqual([]));
+    await userEvent.click(byLabel("View options"));
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(open()).toEqual([]));
+    expect(document.activeElement).toBe(byLabel("View options"));
+    await userEvent.click(byLabel("View options"));
+    await userEvent.click(document.body, { position: { x: 3, y: 3 } });
+    await vi.waitFor(() => expect(open()).toEqual([]));
   });
 });

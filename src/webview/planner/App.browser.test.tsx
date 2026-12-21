@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MotionGlobalConfig } from "motion/react-sync";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 import "../tokens.css";
 import "./page.css";
 import { installHarness, type Harness } from "../testing/harness.ts";
@@ -112,8 +113,12 @@ describe("planner page (032 T020)", () => {
     const h = installHarness();
     await mount(h, ONE_CADENCE);
     await click(button("View options"));
+    // The Capacity settings open from the Capacity planner only.
+    const panel = document.querySelector('[role="dialog"][aria-label="View options"]');
+    expect(panel!.textContent).not.toContain("Capacity");
+    expect(panel!.textContent).not.toContain("Settings…");
     await click(
-      [...host!.querySelectorAll("label")]
+      [...document.querySelectorAll("label")]
         .filter((l) => l.textContent === "Hide title prefixes")
         .map((l) => document.getElementById(l.htmlFor))[0],
     );
@@ -121,6 +126,34 @@ describe("planner page (032 T020)", () => {
       type: "setOptions",
       options: [{ name: "hideTitlePrefixes", value: true }],
     });
+  });
+
+  it("View options has no Capacity row", async () => {
+    const h = installHarness();
+    await mount(h, ONE_CADENCE);
+    await click(button("View options"));
+    const panel = document.querySelector('[role="dialog"][aria-label="View options"]');
+    expect(panel!.textContent).not.toContain("Capacity");
+  });
+
+  it("the legend and the options toggle, close on Escape and outside, and one is open at a time", async () => {
+    const h = installHarness();
+    await mount(h, ONE_CADENCE);
+    const open = () =>
+      [...document.querySelectorAll('[role="dialog"]')].map((d) => d.getAttribute("aria-label"));
+    await click(button("Legend"));
+    await vi.waitFor(() => expect(open()).toEqual(["Legend"]));
+    await click(button("Legend"));
+    await vi.waitFor(() => expect(open()).toEqual([]));
+    await click(button("Legend"));
+    await click(button("View options"));
+    await vi.waitFor(() => expect(open()).toEqual(["View options"]));
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(open()).toEqual([]));
+    expect(document.activeElement).toBe(button("View options"));
+    await click(button("Legend"));
+    await userEvent.click(document.body, { position: { x: 3, y: 3 } });
+    await vi.waitFor(() => expect(open()).toEqual([]));
   });
 
   it("the id of an item card posts openItem", async () => {
@@ -510,12 +543,12 @@ describe("planner page (032 T020)", () => {
         },
       };
       await act(async () => h.send(dialog));
-      expect(host!.querySelector('[role="dialog"]')).not.toBeNull();
-      await click([...host!.querySelectorAll("button")].find((b) => b.textContent === "Move"));
+      expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+      await click([...document.querySelectorAll("button")].find((b) => b.textContent === "Move"));
       expect(h.posted).toContainEqual({ type: "confirmMove" });
-      expect(host!.querySelector('[role="dialog"]')).toBeNull();
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
       await act(async () => h.send(dialog));
-      await click([...host!.querySelectorAll("button")].find((b) => b.textContent === "Cancel"));
+      await click([...document.querySelectorAll("button")].find((b) => b.textContent === "Cancel"));
       expect(h.posted).toContainEqual({ type: "cancelMove" });
     });
 

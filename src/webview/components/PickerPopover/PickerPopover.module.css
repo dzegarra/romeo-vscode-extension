@@ -7,13 +7,11 @@
 }
 /* One width, one height, for every picker. Unlayered, so it wins over the kit's utility classes. */
 .popup {
-  display: flex;
-  flex-direction: column;
+  --panel-inset: var(--space-3);
+  --panel-pad-y: var(--space-3);
+  --panel-max: min(75vh, calc(100vh - 60px)); /* style-ok: popover height against the viewport */
   gap: var(--space-3);
   width: min(var(--overlay), calc(100vw - 2 * var(--space-2)));
-  max-height: min(75vh, calc(100vh - 60px)); /* style-ok: popover height against the viewport */
-  box-sizing: border-box;
-  padding: var(--space-3) var(--space-1) var(--space-3) var(--space-3);
   font: 400 var(--text-group-size) / var(--text-group-line) var(--font-sans);
 }
 .popup mark {
@@ -26,22 +24,13 @@
   flex: none;
   align-items: center;
   gap: var(--space-2);
-  margin-right: var(--space-2);
 }
 .search {
   flex: 1;
   min-width: 0;
 }
-.list {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: var(--space-2);
-  scrollbar-width: thin;
-}
 .footer {
   flex: none;
-  margin-right: var(--space-2);
   padding: var(--space-2) var(--space-2) 0;
   border-top: 1px solid var(--hairline);
   color: var(--fg-muted);

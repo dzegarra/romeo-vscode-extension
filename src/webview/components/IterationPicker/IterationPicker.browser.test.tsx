@@ -1,6 +1,6 @@
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "../../tokens.css";
 import type { IterationChoice } from "../../../core/timeline/types.ts";
 import { IterationPicker } from "./IterationPicker.tsx";
@@ -69,7 +69,9 @@ describe("IterationPicker", () => {
     const panel = h.querySelector("[role=dialog]") as HTMLElement;
     const rect = panel.getBoundingClientRect();
     expect(rect.bottom).toBeLessThanOrEqual(window.innerHeight);
-    const list = panel.querySelector("[class*=list]") as HTMLElement;
+    const list = [...panel.querySelectorAll<HTMLElement>("div")].find(
+      (d) => getComputedStyle(d).overflowY === "auto",
+    )!;
     expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
     expect(getComputedStyle(list).overflowY).toBe("auto");
   });
@@ -124,7 +126,7 @@ describe("IterationPicker", () => {
     await act(async () => button("Apply")?.click());
     expect(posted).toHaveLength(1);
     expect(posted[0]).toHaveLength(3);
-    expect(h.querySelector("[role=dialog]")).toBeNull();
+    await vi.waitFor(() => expect(h.querySelector("[role=dialog]")).toBeNull());
   });
 
   it("drops the draft when closed without Apply, Reset changes only the draft", async () => {

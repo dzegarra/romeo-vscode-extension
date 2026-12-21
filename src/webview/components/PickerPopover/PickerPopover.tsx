@@ -3,7 +3,7 @@ import { Badge } from "../Badge/Badge.tsx";
 import { Button, type ButtonProps } from "../Button/Button.tsx";
 import { Glyph, type GlyphName } from "../icons.tsx";
 import { SearchField } from "../TextField/TextField.tsx";
-import { Popover, PopoverContent } from "../ui/popover/popover.tsx";
+import { PopoverPanel } from "../PopoverPanel/PopoverPanel.tsx";
 import s from "./PickerPopover.module.css";
 
 export interface PickerPopoverProps {
@@ -41,7 +41,7 @@ export interface PickerPopoverProps {
 
 /**
  * The trigger button and popup the timeline header's pickers share (014 Iterations, 015 People):
- * baby-ui's Popover with a filter row, one scrolling list and an optional footer. baby-ui has no
+ * the shared `PopoverPanel` (baby-ui's Popover) with a filter row, one scrolling list and an optional footer. baby-ui has no
  * filtered checkbox picker, so this composition is ours. The popup mounts inside this component's own
  * root, so it stays under the header it opens from. The parent owns `open` and the query.
  */
@@ -68,7 +68,6 @@ export function PickerPopover({
   const popupId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const popupRef = useRef<HTMLDivElement>(null);
 
   return (
     <div ref={rootRef} className={s.root}>
@@ -93,59 +92,42 @@ export function PickerPopover({
         )}
         <Glyph name="chevron-down" size={14} />
       </Button>
-      {/* Mounted only while open: it leaves at once, as the old panels did. */}
-      {open && (
-        <Popover
-          open
-          onOpenChange={(next, details) => {
-            // The trigger toggles itself: its own press is not an "outside" one.
-            if (
-              !next &&
-              details.event.target instanceof Node &&
-              triggerRef.current?.contains(details.event.target)
-            )
-              return;
-            onOpenChange?.(next);
-          }}
-        >
-          <PopoverContent
-            ref={popupRef}
-            id={popupId}
-            anchor={triggerRef}
-            container={rootRef}
-            align="start"
-            className={s.popup}
-            aria-label={label}
-            aria-busy={busy || undefined}
-            // The filter has the focus on open; Escape gives it back to the trigger, a click elsewhere keeps the focus there.
-            initialFocus={() =>
-              popupRef.current?.querySelector<HTMLInputElement>("input[type=search]") ?? true
-            }
-            finalFocus={(type) => (type === "keyboard" ? triggerRef.current : false)}
-          >
-            <div className={s.filter}>
-              <div className={s.search}>
-                <SearchField
-                  label={filterLabel}
-                  compact
-                  value={query}
-                  onValueChange={onQueryChange}
-                />
-              </div>
-              {filterEnd}
+      <PopoverPanel
+        open={open}
+        {...(onOpenChange ? { onOpenChange } : {})}
+        anchor={triggerRef}
+        container={rootRef}
+        id={popupId}
+        label={label}
+        busy={busy}
+        align="start"
+        className={s.popup}
+        // The filter has the focus on open.
+        initialFocus={(panel) => panel?.querySelector<HTMLInputElement>("input[type=search]")}
+        header={
+          <div className={s.filter}>
+            <div className={s.search}>
+              <SearchField
+                label={filterLabel}
+                compact
+                value={query}
+                onValueChange={onQueryChange}
+              />
             </div>
-            <div className={s.list}>
-              {empty && (
-                <p className={s.empty} role="status">
-                  {empty}
-                </p>
-              )}
-              {children}
-            </div>
-            {footer && <div className={s.footer}>{footer}</div>}
-          </PopoverContent>
-        </Popover>
-      )}
+            {filterEnd}
+          </div>
+        }
+        footer={footer && <div className={s.footer}>{footer}</div>}
+      >
+        <div>
+          {empty && (
+            <p className={s.empty} role="status">
+              {empty}
+            </p>
+          )}
+          {children}
+        </div>
+      </PopoverPanel>
     </div>
   );
 }

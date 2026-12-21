@@ -12,3 +12,5 @@ The header of the Capacity planner (035): the By team | By person | Members capa
 - There is no Apply, Save or Discard: capacity edits are written as they are made (051/FR-010).
 - Refresh is `RefreshButton`: it turns while `loading`. "Up to date" is in the footer (`CapacityFooter`).
 - The lock shows in every view.
+
+`legendRef?` and `settingsRef?` are the buttons the legend and the settings panels hang from (`settingsRef` goes to the link while Capacity is Off, to the sliders button otherwise).

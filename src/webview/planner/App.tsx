@@ -31,6 +31,7 @@ import type {
 import {
   ArrowLayer,
   Button,
+  PopoverPanel,
   ChangeLogPanel,
   DragGhost,
   HoverCardHost,
@@ -81,7 +82,6 @@ import { LinkStore, useLinkDragState, usePlannerLinkDrag } from "./usePlannerLin
 import { usePlannerWrite } from "./usePlannerWrite.ts";
 import { AvatarProvider, useAvatarStore } from "../avatars.tsx";
 import { CapacityPlanner } from "./CapacityPlanner.tsx";
-import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
 
 const send = (m: PlannerMessage): void => vsCodeApi().postMessage(m);
 
@@ -232,9 +232,9 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | undefined>();
   const [panel, setPanel] = useState<"legend" | "options" | undefined>();
+  const legendRef = useRef<HTMLButtonElement>(null);
+  const optionsRef = useRef<HTMLButtonElement>(null);
   const [logOpen, setLogOpen] = useState(false);
-  // The Capacity settings dialog (035), opened from the options panel: the host reads the capacity while it is open.
-  const [capacityDialog, setCapacityDialog] = useState(false);
   const [capacity, setCapacity] = useState<
     Extract<PlannerHostMessage, { type: "capacity" }> | undefined
   >();
@@ -384,7 +384,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   // The Release page needs the capacity reads for the marks of work assigned outside (045/FR-019).
   useEffect(() => {
     send({ type: "capacityNeeded", visible: true });
-  }, [capacityDialog]);
+  }, []);
   const cardItems = useMemo(
     () =>
       board
@@ -649,16 +649,6 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   );
   const visible = useVisibleDays(store, board ?? ({ start: 0 } as Board), pxPerWeek);
 
-  // Escape closes the open panel.
-  useEffect(() => {
-    if (!panel) return undefined;
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") setPanel(undefined);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [panel]);
-
   const toggle = <T,>(set: ReadonlySet<T>, value: T): Set<T> => {
     const next = new Set(set);
     if (!next.delete(value)) next.add(value);
@@ -767,6 +757,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             onCapacityPlanner={() => send({ type: "openCapacityPlanner" })}
             legend={
               <Button
+                ref={legendRef}
                 variant="icon"
                 compact
                 icon="info"
@@ -777,6 +768,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             }
             options={
               <Button
+                ref={optionsRef}
                 variant="icon"
                 compact
                 icon="sliders"
@@ -795,31 +787,41 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
               />
             </div>
           ) : null}
-          {panel === "legend" && plan && board && (
-            <div className="pl-pop pl-pop-legend">
+          <PopoverPanel
+            open={panel === "legend" && !!plan && !!board}
+            onOpenChange={() => setPanel(undefined)}
+            anchor={legendRef}
+            label="Legend"
+            size="legend"
+            align="end"
+          >
+            {board && (
               <PlannerLegend
                 colourByEpic={options.colourByEpic}
                 groupName={board.names.groupSingular.toLowerCase()}
                 hues={board.hues}
                 light={light}
               />
-            </div>
-          )}
-          {panel === "options" && plan && (
-            <div className="pl-pop pl-pop-options">
+            )}
+          </PopoverPanel>
+          <PopoverPanel
+            open={panel === "options" && !!plan}
+            onOpenChange={() => setPanel(undefined)}
+            anchor={optionsRef}
+            label="View options"
+            size="options"
+            align="end"
+          >
+            {plan && (
               <PlannerOptions
                 levels={plan.levels}
                 value={{ ...options, levels: levelsValue }}
                 groupName={board?.names.groupSingular.toLowerCase() ?? "group"}
                 dateFieldProblems={message?.dateFieldProblems}
                 onChange={setOption}
-                onCapacitySettings={() => {
-                  setPanel(undefined);
-                  setCapacityDialog(true);
-                }}
               />
-            </div>
-          )}
+            )}
+          </PopoverPanel>
         </div>
         {board && (
           <div className="pl-strip">
@@ -1051,16 +1053,6 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
               setSyncDialog(false);
               send({ type: "cancelSync" });
             }}
-          />
-        )}
-        {capacityDialog && (
-          <CapacitySettingsDialog
-            capacity={capacity}
-            {...(plan?.levels.requirement.name
-              ? { requirementPlural: plan.levels.requirement.name }
-              : {})}
-            needsRead
-            onClose={() => setCapacityDialog(false)}
           />
         )}
         {write.dialog && (

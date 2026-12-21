@@ -713,7 +713,7 @@ describe("timeline page (014 T021)", () => {
       await mount(h, READY);
       const count = h.posted.length;
       await userEvent.click(host!.querySelector('button[aria-label="View options"]')!);
-      const sw = [...host!.querySelectorAll<HTMLElement>('[role="switch"]')].find(
+      const sw = [...document.querySelectorAll<HTMLElement>('[role="switch"]')].find(
         (x) =>
           document.getElementById(x.getAttribute("aria-labelledby")!)?.textContent ===
           "Show weekends",
@@ -731,9 +731,9 @@ describe("timeline page (014 T021)", () => {
       await mount(h, READY);
       const button = host!.querySelector<HTMLElement>('button[aria-label="View options"]')!;
       await userEvent.click(button);
-      expect(host!.querySelector('[role="dialog"][aria-label="View options"]')).not.toBeNull();
+      expect(document.querySelector('[role="dialog"][aria-label="View options"]')).not.toBeNull();
       await userEvent.keyboard("{Escape}");
-      expect(host!.querySelector('[role="dialog"]')).toBeNull();
+      await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
       expect(document.activeElement).toBe(button);
     });
 
@@ -741,7 +741,25 @@ describe("timeline page (014 T021)", () => {
       const h = installHarness();
       await mount(h, READY);
       await userEvent.click(host!.querySelector('button[aria-label="Legend"]')!);
-      expect(host!.querySelector('[role="dialog"][aria-label="Legend"]')).not.toBeNull();
+      expect(document.querySelector('[role="dialog"][aria-label="Legend"]')).not.toBeNull();
+    });
+
+    it("the buttons toggle the panels, a click outside closes them, and one is open at a time", async () => {
+      const h = installHarness();
+      await mount(h, READY);
+      const legend = host!.querySelector<HTMLElement>('button[aria-label="Legend"]')!;
+      const options = host!.querySelector<HTMLElement>('button[aria-label="View options"]')!;
+      const open = () =>
+        [...document.querySelectorAll('[role="dialog"]')].map((d) => d.getAttribute("aria-label"));
+      await userEvent.click(legend);
+      expect(open()).toEqual(["Legend"]);
+      await userEvent.click(legend);
+      await vi.waitFor(() => expect(open()).toEqual([]));
+      await userEvent.click(legend);
+      await userEvent.click(options);
+      await vi.waitFor(() => expect(open()).toEqual(["View options"]));
+      await userEvent.click(document.body, { position: { x: 3, y: 3 } });
+      await vi.waitFor(() => expect(open()).toEqual([]));
     });
 
     it("fold posts fold, and a model with folded sections draws them folded", async () => {
@@ -1108,11 +1126,11 @@ describe("Whole team: scope and people (015 US1)", () => {
     await mount(h, WHOLE_TEAM_CHOSEN);
     await open();
     await userEvent.keyboard("{Escape}");
-    expect(panel()).toBeNull();
+    await vi.waitFor(() => expect(panel()).toBeNull());
     expect(document.activeElement).toBe(peopleButton());
     await open();
     await userEvent.click(host!.querySelector(".tl-axis-row, .tl-view")!);
-    expect(panel()).toBeNull();
+    await vi.waitFor(() => expect(panel()).toBeNull());
   });
 
   it("shows skeleton rows while the members are read, and Retry when the teams failed", async () => {

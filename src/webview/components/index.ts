@@ -166,6 +166,8 @@ export {
 export { DependencyList, type DependencyListProps } from "./DependencyList/DependencyList.tsx";
 export { ActivityList, type ActivityListProps } from "./ActivityList/ActivityList.tsx";
 export type { ActivityFilter } from "./ActivityList/activityRows.ts";
+export { PopoverPanel, type PopoverPanelProps } from "./PopoverPanel/PopoverPanel.tsx";
+export { Modal, type ModalProps } from "./Modal/Modal.tsx";
 export { PickerPopover, type PickerPopoverProps } from "./PickerPopover/PickerPopover.tsx";
 export {
   PickerGroup,

@@ -39,6 +39,21 @@ export const width = (px: number) => (Story: Story) => (
   </div>
 );
 
+/** The surface of a PopoverPanel (view options or legend), for the content components that sit in one. */
+export const onPopover = (size: "options" | "legend") => (Story: Story) => (
+  <div
+    style={{
+      width: `min(var(--${size === "legend" ? "sheet" : "overlay"}), 100%)`,
+      boxSizing: "border-box",
+      borderRadius: "var(--radius-lg)",
+      background: "var(--popover)",
+      boxShadow: "var(--overlay-shadow)",
+    }}
+  >
+    <Story />
+  </div>
+);
+
 /** The width of the viewport the board gives the story (260, 300, 340…), as a sidebar of that size. */
 export const fluid = (Story: Story) => (
   <div style={{ width: "100%" }}>

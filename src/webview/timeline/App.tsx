@@ -16,6 +16,7 @@ import {
   BranchLane,
   TimelineGrid,
   TimelineHeader,
+  PopoverPanel,
   TimelineRow,
   TimelineSection,
   dayX,
@@ -298,18 +299,14 @@ function AppBody({
   const [storedWidth, setStoredWidth] = useState(() => sanitizeLabelWidth(initialLabelWidth));
   const screenRef = useRef<HTMLDivElement>(null);
   const [panelWidth, setPanelWidth] = useState(() => window.innerWidth);
-  const [panelHeight, setPanelHeight] = useState(0);
   useEffect(() => {
     const el = screenRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => {
       setPanelWidth(el.clientWidth);
-      setPanelHeight(el.clientHeight);
-      setPanelHeight(el.clientHeight);
     });
     ro.observe(el);
     setPanelWidth(el.clientWidth);
-    setPanelHeight(el.clientHeight);
     return () => ro.disconnect();
   }, []);
   // A narrow panel clamps what is drawn; the stored width is kept.
@@ -328,7 +325,6 @@ function AppBody({
   const [view, setView] = useState<TimelineView>(DEFAULT_VIEW);
   const hostView = useRef<TimelineView>(DEFAULT_VIEW);
   const [panel, setPanel] = useState<"legend" | "options" | undefined>();
-  const popRef = useRef<HTMLDivElement>(null);
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
   // A jump to a row that a virtual list has not mounted: scroll to it, look again.
   const revealTries = useRef(0);
@@ -757,40 +753,11 @@ function AppBody({
     send({ type: "setOption", option });
   }, []);
 
-  // The legend and the options are popovers under the header: Escape or a click outside closes them
+  // The legend and the options are popovers under the header (PopoverPanel): Escape or a click outside closes them
   // and the focus goes back to their button.
-  const closePanel = useCallback((label?: string) => {
-    setPanel(undefined);
-    if (label)
-      document.querySelector<HTMLElement>(`.tl-head button[aria-label="${label}"]`)?.focus();
-  }, []);
-  // The popover ends above the bottom of the page and scrolls inside: a definite bound.
-  const [popMax, setPopMax] = useState<number | undefined>();
-  useLayoutEffect(() => {
-    const pop = popRef.current;
-    const screen = screenRef.current;
-    if (!panel || !pop || !screen) return setPopMax(undefined);
-    const room = screen.getBoundingClientRect().bottom - pop.getBoundingClientRect().top;
-    setPopMax(Math.max(120, room - 16));
-  }, [panel, panelWidth, panelHeight]);
-  useEffect(() => {
-    if (!panel) return;
-    const label = panel === "legend" ? "Legend" : "View options";
-    popRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closePanel(label);
-    };
-    const onDown = (e: PointerEvent) => {
-      const el = e.target as Element | null;
-      if (!el?.closest(".tl-pop, .tl-head [role='toolbar']")) closePanel();
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
-    };
-  }, [panel, closePanel]);
+  const legendRef = useRef<HTMLButtonElement>(null);
+  const optionsRef = useRef<HTMLButtonElement>(null);
+  const closePanel = useCallback(() => setPanel(undefined), []);
 
   const picker = (
     <IterationPicker
@@ -902,33 +869,41 @@ function AppBody({
             }
             legendOpen={panel === "legend"}
             optionsOpen={panel === "options"}
+            legendRef={legendRef}
+            optionsRef={optionsRef}
             onLegend={() => setPanel((p) => (p === "legend" ? undefined : "legend"))}
             onOptions={() => setPanel((p) => (p === "options" ? undefined : "options"))}
             onRefresh={() => send({ type: "refresh" })}
             loading={loading}
             refreshing={loading || model?.refreshing === true}
           />
-          {panel && (
-            <div
-              ref={popRef}
-              className={`tl-pop tl-pop-${panel}`}
-              tabIndex={-1}
-              style={popMax ? { maxHeight: popMax } : undefined}
-            >
-              {panel === "legend" ? (
-                <TimelineLegend
-                  {...(model && legendStates(drawnSections(model)).length
-                    ? { states: legendStates(drawnSections(model)) }
-                    : {})}
-                />
-              ) : (
-                <OptionsPanel
-                  value={view}
-                  onChange={(name: ViewOptionName, value: boolean) => setOption({ name, value })}
-                />
-              )}
-            </div>
-          )}
+          <PopoverPanel
+            open={panel === "legend"}
+            onOpenChange={closePanel}
+            anchor={legendRef}
+            label="Legend"
+            size="legend"
+            align="end"
+          >
+            <TimelineLegend
+              {...(model && legendStates(drawnSections(model)).length
+                ? { states: legendStates(drawnSections(model)) }
+                : {})}
+            />
+          </PopoverPanel>
+          <PopoverPanel
+            open={panel === "options"}
+            onOpenChange={closePanel}
+            anchor={optionsRef}
+            label="View options"
+            size="options"
+            align="end"
+          >
+            <OptionsPanel
+              value={view}
+              onChange={(name: ViewOptionName, value: boolean) => setOption({ name, value })}
+            />
+          </PopoverPanel>
         </div>
         {state === "empty" && (
           <div className="tl-state">

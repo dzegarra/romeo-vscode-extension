@@ -8,4 +8,4 @@ The confirmation of Sync dates (033 FR-004, port of the old SyncDialog): every i
 
 ## Behaviour
 
-`role="dialog"`, named by the title. Sync dates has the focus on opening; Escape, Cancel and a press on the overlay cancel. A long list scrolls inside the dialog.
+`role="dialog"`, named by the title. Sync dates has the focus on opening; Escape, Cancel and a press on the backdrop cancel, once each. It is a `Modal`: the title and the footer stay, the note and the list scroll.

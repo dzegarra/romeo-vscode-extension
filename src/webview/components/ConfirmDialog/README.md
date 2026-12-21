@@ -2,7 +2,7 @@
 
 A yes/no question before an action that cannot be undone, such as Discard edits in the Members capacity view.
 
-- Library check: baby-ui's Alert Dialog (and shadcn's) are Tailwind components; the webview uses no Tailwind. Built here with MoveDialog's look.
+- A `Modal` (baby-ui's Dialog) with the text as its description and no body.
 
 ## Props
 
@@ -10,9 +10,9 @@ A yes/no question before an action that cannot be undone, such as Discard edits 
 
 ## Rules
 
-- 400 px wide at most, a raised dialog with a pop shadow over a dimmed overlay; the page places the overlay over its content.
+- The width and look of `Modal`, over its backdrop.
 - Cancel (secondary), then the action (primary), on the right.
 
 ## Behaviour
 
-`role="alertdialog"`, named by the title and described by the text. Cancel has the focus on opening, so Enter does not destroy anything; Escape, Cancel and a press on the overlay cancel.
+`role="dialog"` (the kit's), named by the title and described by the text. Cancel has the focus on opening, so Enter does not destroy anything; Escape, Cancel and a press on the backdrop cancel, once each.

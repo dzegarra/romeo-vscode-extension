@@ -2379,7 +2379,7 @@ export function SharedCapacityLegend({ model }: { model: SharedModel }) {
   const time = model.units?.time ?? unitsOf(undefined).time;
   const u = time.short;
   return (
-    <div className={s.legend} role="dialog" aria-label="Legend">
+    <div className={s.legend}>
       {model.activities.map((a) => (
         <span key={a.key}>
           <i className={s.key} style={{ background: activityColor(a.colour) }} />

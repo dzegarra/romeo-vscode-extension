@@ -1,7 +1,8 @@
-import { act } from "react";
+import { act, useRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
+import "../../tailwind.css";
 import "../../tokens.css";
 import type { ProjectCapacity } from "../../../core/planner/people/settings.ts";
 import { CapacitySettings, type CapacitySettingsProps } from "./CapacitySettings.tsx";
@@ -19,40 +20,70 @@ const value: ProjectCapacity = {
   activityRules: [],
 };
 
-function render(props: Partial<CapacitySettingsProps> = {}) {
-  host = document.createElement("div");
-  document.body.append(host);
-  root = createRoot(host);
-  act(() =>
-    root!.render(
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const FIELDS = [
+  { ref: "Microsoft.VSTS.Scheduling.StoryPoints", name: "Story Points", role: true },
+  { ref: "Custom.Size", name: "Size" },
+];
+
+/** The settings open under a trigger, mounted inside the host (as the pickers' tests do). */
+function Open(props: Partial<CapacitySettingsProps>) {
+  const anchor = useRef<HTMLButtonElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={frame}>
+      <button ref={anchor}>Trigger</button>
       <CapacitySettings
         project="example-project"
         requirementType="User Story"
         taskHoursAvailable
         value={value}
-        estimateFields={[
-          { ref: "Microsoft.VSTS.Scheduling.StoryPoints", name: "Story Points", role: true },
-        ]}
+        estimateFields={FIELDS}
         {...props}
-      />,
-    ),
+        anchor={anchor}
+        container={frame}
+      />
+    </div>
   );
+}
+
+async function render(props: Partial<CapacitySettingsProps> = {}) {
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => root!.render(<Open {...props} />));
+  await wait(150);
   return host;
 }
+
 const button = (name: string) =>
   [...host!.querySelectorAll("button")].find((b) => b.textContent === name)!;
 
 describe("CapacitySettings", () => {
-  it("starts Off with Save disabled and names the level", () => {
-    render();
+  it("starts Off with Save disabled and names the level", async () => {
+    await render();
+    await wait(200);
     expect(button("Save").disabled).toBe(true);
     expect(host!.textContent).toContain("User Story estimates");
     expect(host!.textContent).not.toContain("PBI");
   });
 
+  it("opens with the focus on the chosen mode and the form at its top", async () => {
+    await render({ value: { ...value, mode: "pbiEstimates" } });
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(
+        host!.querySelector('[role="radio"][aria-checked="true"]'),
+      ),
+    );
+    const body = [...document.querySelectorAll<HTMLElement>("[role=dialog] div")].find(
+      (d) => getComputedStyle(d).overflowY === "auto",
+    )!;
+    expect(body.scrollTop).toBe(0);
+  });
+
   it("saves the ratio conversion", async () => {
     const onSave = vi.fn();
-    render({ onSave });
+    await render({ onSave });
     await userEvent.click(host!.querySelectorAll<HTMLElement>("[role=radio]")[2]!);
     await userEvent.click(host!.querySelectorAll<HTMLElement>("[role=radio]")[6]!);
     expect(host!.textContent).toContain("= 7.5 pts");
@@ -69,7 +100,7 @@ describe("CapacitySettings", () => {
 
   it("types the share as a percent, accepts decimals and gives the reason when invalid", async () => {
     const onSave = vi.fn();
-    render({
+    await render({
       onSave,
       value: {
         mode: "pbiEstimates",
@@ -108,7 +139,7 @@ describe("CapacitySettings", () => {
 
   it("saves the time unit, a typed target and names; placeholders follow the unit and the field", async () => {
     const onSave = vi.fn();
-    render({ onSave, value: { ...value, mode: "pbiEstimates" } });
+    await render({ onSave, value: { ...value, mode: "pbiEstimates" } });
     const target = host!.querySelector<HTMLInputElement>('input[placeholder="8"]')!;
     const plural = host!.querySelector<HTMLInputElement>('input[placeholder="points"]')!;
     expect(host!.querySelector('input[placeholder="pts"]')).not.toBeNull();
@@ -140,7 +171,7 @@ describe("CapacitySettings", () => {
   });
 
   it("in days the Fixed ratio has no hours in a working day; a bad target blocks Save", async () => {
-    render({
+    await render({
       value: {
         mode: "pbiEstimates",
         timeUnit: "days",
@@ -159,7 +190,7 @@ describe("CapacitySettings", () => {
 
   it("disables Task hours and opens the guide by anchor", async () => {
     const onOpenGuide = vi.fn();
-    render({ taskHoursAvailable: false, onOpenGuide });
+    await render({ taskHoursAvailable: false, onOpenGuide });
     expect(
       host!.querySelectorAll<HTMLElement>("[role=radio]")[1]!.getAttribute("aria-disabled"),
     ).toBe("true");
@@ -167,8 +198,8 @@ describe("CapacitySettings", () => {
     expect(onOpenGuide).toHaveBeenCalledWith("why-is-task-hours-unavailable");
   });
 
-  it("shows the Microsoft link and the refusal", () => {
-    render({ refusal: "Locked.", value: { ...value, mode: "taskHours" } });
+  it("shows the Microsoft link and the refusal", async () => {
+    await render({ refusal: "Locked.", value: { ...value, mode: "taskHours" } });
     expect(host!.querySelector("a")?.getAttribute("href")).toContain("set-capacity");
     expect(host!.querySelector("[role=alert]")?.textContent).toContain("Locked.");
   });
@@ -176,7 +207,7 @@ describe("CapacitySettings", () => {
   it("adds, reorders and removes activity rules and saves them in order", async () => {
     const onSave = vi.fn();
     const onNeedRuleValues = vi.fn();
-    render({
+    await render({
       onSave,
       onNeedRuleValues,
       requirementPlural: "User Stories",
@@ -202,5 +233,55 @@ describe("CapacitySettings", () => {
     expect(onSave.mock.calls[0]![0].activityRules).toEqual([
       { source: "tag", value: "b", activity: "Design" },
     ]);
+  });
+});
+
+describe("CapacitySettings popover", () => {
+  const tall: ProjectCapacity = {
+    mode: "pbiEstimates",
+    conversion: { kind: "ratio", unitsPerDay: 1, focus: 1, hoursPerDay: 8 },
+    activityRules: Array.from({ length: 12 }, (_, i) => ({
+      source: "tag" as const,
+      value: `tag-${String(i)}`,
+    })),
+  };
+  const find = (name: string) =>
+    [...document.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent === name)!;
+  const scroller = (within: Element) =>
+    [...within.querySelectorAll<HTMLElement>("div")].find(
+      (d) => getComputedStyle(d).overflowY === "auto" && d.scrollHeight > d.clientHeight,
+    );
+
+  it("the form scrolls; the title and Save stay in the window; one dialog", async () => {
+    await render({ value: tall, activities: ["Development"] });
+    await wait(300);
+    const panel = document.querySelector<HTMLElement>("[role=dialog]")!;
+    expect(panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+    expect(find("Save").getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+    expect(panel.querySelector("h3")!.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+    expect(scroller(panel)).toBeDefined();
+    expect(document.querySelectorAll("[role=dialog]")).toHaveLength(1);
+  });
+
+  it("a Select inside does not close it, and Escape in an open Select closes just the Select", async () => {
+    const onCancel = vi.fn();
+    await render({ value: tall, activities: ["Development"], onCancel });
+    await wait(300);
+    const field = () => document.querySelector('[id$="-field"]')!;
+    await userEvent.click(field());
+    await wait(200);
+    expect(field().getAttribute("aria-expanded")).toBe("true");
+    await userEvent.keyboard("{Escape}");
+    await wait(300);
+    expect(field().getAttribute("aria-expanded")).toBe("false");
+    expect(onCancel).not.toHaveBeenCalled();
+    await userEvent.click(field());
+    await wait(200);
+    await userEvent.click(
+      [...document.querySelectorAll('[role="option"]')].find((o) => o.textContent === "Size")!,
+    );
+    await wait(300);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(document.querySelector("[role=dialog]")).not.toBeNull();
   });
 });

@@ -1,31 +1,3 @@
-.overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 50;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: var(--space-6);
-  background: color-mix(in oklab, transparent, black 45%);
-}
-.dialog {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  box-sizing: border-box;
-  width: var(--dialog);
-  max-width: calc(100% - 2 * var(--space-4));
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  background: var(--raised-hover);
-  box-shadow: var(--shadow-pop);
-  color: var(--fg);
-}
-.title {
-  margin: 0;
-  font: 600 var(--text-heading-size) / var(--text-heading-line) var(--font-display);
-}
 .lines {
   display: flex;
   flex-direction: column;
@@ -58,12 +30,6 @@
 .ok,
 .ok .label {
   color: var(--success);
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
 }
 .spacer {
   flex: 1;

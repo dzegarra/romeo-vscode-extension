@@ -18,6 +18,7 @@ import { PEOPLE_PX_PER_WEEK } from "../components/PeopleBoard/PeopleBoard.tsx";
 import {
   CapacityFooter,
   CapacityHeader,
+  PopoverPanel,
   ChangeLogPanel,
   EstimateCard,
   MoveDialog,
@@ -37,7 +38,7 @@ import { createPageStore } from "../pageStore.ts";
 import { renderCapacityCard } from "./capacityCard.tsx";
 import { buildCapacityBoard, PEOPLE_LABELS, type CapacityBoardModel } from "./capacityBoard.ts";
 import { keepBoard } from "./stableModel.ts";
-import { CapacitySettingsDialog } from "./CapacitySettingsDialog.tsx";
+import { CapacitySettingsPopover } from "./CapacitySettingsPopover.tsx";
 import { useCapacityDrag } from "./useCapacityDrag.ts";
 import { attachPan } from "./usePlannerScroll.ts";
 import { capacityUi, useCapacityUi } from "./capacityUiStore.ts";
@@ -127,10 +128,11 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   // The popover under the header, as the Sprint timeline's and the Release planner's: the settings (view options) or,
   // in Members capacity, the legend.
   const [panel, setPanel] = useState<"settings" | "legend" | undefined>();
-  const popRef = useRef<HTMLDivElement | null>(null);
+  // Counts the openings of the settings: each one starts from a fresh form, and the last one stays to leave with its transition.
+  const [settingsRun, setSettingsRun] = useState(0);
+  const legendRef = useRef<HTMLButtonElement>(null);
+  const settingsRef = useRef<HTMLButtonElement>(null);
   const screenRef = useRef<HTMLDivElement | null>(null);
-  // The popover ends above the bottom of the page and scrolls inside: a definite bound.
-  const [popMax, setPopMax] = useState<number | undefined>();
   // The Changes panel (035/FR-014): the planner's change log of the release.
   const [logOpen, setLogOpen] = useState(false);
   // The capacity read runs (the host says so); the footer and Refresh show it.
@@ -218,30 +220,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     send({ type: "capacityNeeded", visible: true });
   }, []);
 
-  useLayoutEffect(() => {
-    const pop = popRef.current;
-    const screen = screenRef.current;
-    if (!panel || !pop || !screen) return setPopMax(undefined);
-    const room = screen.getBoundingClientRect().bottom - pop.getBoundingClientRect().top;
-    setPopMax(Math.max(120, room - 16));
-  }, [panel, capacity, members, shared.model]);
-  // Escape and a click outside close the popover.
-  useEffect(() => {
-    if (!panel) return undefined;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPanel(undefined);
-    };
-    const onDown = (e: PointerEvent) => {
-      const el = e.target as Element | null;
-      if (!el?.closest(".pl-pop, .pl-head [role='toolbar']")) setPanel(undefined);
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
-    };
-  }, [panel]);
   // The legend belongs to Members capacity: leaving the view closes it.
   useEffect(() => {
     if (!members) setPanel((p) => (p === "legend" ? undefined : p));
@@ -604,10 +582,15 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               send({ type: "refresh" });
             }}
             onGrouping={setGrouping}
-            onSettings={() => setPanel((p) => (p === "settings" ? undefined : "settings"))}
+            onSettings={() => {
+              if (panel !== "settings") setSettingsRun((n) => n + 1);
+              setPanel(panel === "settings" ? undefined : "settings");
+            }}
             settingsOpen={panel === "settings"}
             onLegend={() => setPanel((p) => (p === "legend" ? undefined : "legend"))}
             legendOpen={panel === "legend"}
+            legendRef={legendRef}
+            settingsRef={settingsRef}
             lock={{
               locked: write.locked,
               ...(write.minutesLeft === undefined ? {} : { minutesLeft: write.minutesLeft }),
@@ -627,32 +610,27 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               />
             </div>
           ) : null}
-          {panel === "legend" && members && shared.model && (
-            <div
-              ref={popRef}
-              className="pl-pop pl-pop-legend"
-              tabIndex={-1}
-              style={popMax ? { maxHeight: popMax } : undefined}
-            >
-              <SharedCapacityLegend model={shared.model} />
-            </div>
-          )}
-          {panel === "settings" && (
-            <div
-              ref={popRef}
-              className="pl-pop pl-pop-settings"
-              tabIndex={-1}
-              style={popMax ? { maxHeight: popMax } : undefined}
-            >
-              <CapacitySettingsDialog
-                popover
-                capacity={capacity}
-                {...(plan?.levels.requirement.name
-                  ? { requirementPlural: plan.levels.requirement.name }
-                  : {})}
-                onClose={() => setPanel(undefined)}
-              />
-            </div>
+          <PopoverPanel
+            open={panel === "legend" && members && !!shared.model}
+            onOpenChange={() => setPanel(undefined)}
+            anchor={legendRef}
+            label="Legend"
+            size="legend"
+            align="end"
+          >
+            {shared.model && <SharedCapacityLegend model={shared.model} />}
+          </PopoverPanel>
+          {settingsRun > 0 && (
+            <CapacitySettingsPopover
+              key={settingsRun}
+              open={panel === "settings"}
+              anchor={settingsRef}
+              capacity={capacity}
+              {...(plan?.levels.requirement.name
+                ? { requirementPlural: plan.levels.requirement.name }
+                : {})}
+              onClose={() => setPanel(undefined)}
+            />
           )}
         </div>
         <div

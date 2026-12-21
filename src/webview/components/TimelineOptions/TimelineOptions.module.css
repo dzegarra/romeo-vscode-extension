@@ -1,11 +1,6 @@
 .root {
-  width: min(var(--overlay), calc(100vw - 2 * var(--space-4)));
   box-sizing: border-box;
   padding: var(--space-4);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  background: var(--raised-hover);
-  box-shadow: var(--shadow-pop);
 }
 .head {
   color: var(--fg-muted);

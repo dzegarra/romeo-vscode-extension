@@ -65,7 +65,7 @@ describe("SyncDialog", () => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();
     await render(<SyncDialog items={SYNC_ROWS} onConfirm={onConfirm} onCancel={onCancel} />);
-    expect(host!.textContent).toContain("Writes 3 items");
+    expect(document.body.textContent).toContain("Writes 3 items");
     await click("Sync dates");
     expect(onConfirm).toHaveBeenCalled();
     await click("Cancel");
@@ -74,6 +74,6 @@ describe("SyncDialog", () => {
 
   it("says the list changed", async () => {
     await render(<SyncDialog items={SYNC_ROWS} changed />);
-    expect(host!.textContent).toContain("The list changed since you looked");
+    expect(document.body.textContent).toContain("The list changed since you looked");
   });
 });

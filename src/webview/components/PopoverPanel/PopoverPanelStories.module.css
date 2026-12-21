@@ -1,0 +1,6 @@
+/* The insets a caller sets, as the pickers do. */
+.demo {
+  --panel-inset: var(--space-3);
+  --panel-pad-y: var(--space-3);
+  gap: var(--space-3);
+}

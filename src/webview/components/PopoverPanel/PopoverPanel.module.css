@@ -1,0 +1,36 @@
+/* One frame for every panel under a trigger: header and footer stay, the body scrolls. Unlayered, so it wins over the kit's utility classes.
+   The panel has no side padding: header, body and footer each carry `--panel-inset`, so the body's scrollbar sits at the panel's edge.
+   `--panel-pad-y` is the room above the first part and under the last. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-height: var(--panel-max, min(var(--available-height, 100vh), calc(100vh - var(--space-4))));
+  padding: var(--panel-pad-y, 0) 0;
+  overflow: hidden;
+  /* A panel with nothing to focus takes the focus itself: no ring around the whole box. */
+  outline: none;
+}
+.header,
+.footer {
+  flex: none;
+  padding-inline: var(--panel-inset, 0);
+}
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-inline: var(--panel-inset, 0);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+/* The widths of the view options and the legends, kept inside the viewport; their content has its own padding. */
+.options,
+.legend {
+  padding: 0;
+}
+.options {
+  width: min(var(--overlay), calc(100vw - 2 * var(--space-4)));
+}
+.legend {
+  width: min(var(--sheet), calc(100vw - 2 * var(--space-4)));
+}

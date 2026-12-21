@@ -286,7 +286,7 @@ describe("fit at the default width", () => {
     draw(640);
     expect(host!.querySelector('[aria-label="Legend"]')).toBeNull();
     act(() => root!.render(<SharedCapacityLegend model={model} />));
-    expect(host!.querySelector('[role="dialog"][aria-label="Legend"]')).not.toBeNull();
+    expect(host!.textContent).toContain("Days off");
   });
 
   it("the over and under counts are read in full", () => {
