@@ -47,7 +47,6 @@
         "src/webview/components/CapacitySettings/CapacitySettings.tsx",
         "src/webview/components/PeopleBoard/PeopleBoard.tsx",
         "src/webview/components/PullRequestCard/PullRequestCard.tsx",
-        "src/webview/components/SharedCapacity/SharedCapacity.tsx",
         "src/webview/components/StructureMatrix/StructureMatrix.tsx",
         "src/webview/components/TeamsBoard/TeamsBoard.tsx",
         "src/webview/components/TimelineRow/TimelineRow.tsx",
