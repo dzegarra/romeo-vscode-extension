@@ -72,7 +72,7 @@ export function Select({
         aria-describedby={ids["aria-describedby"]}
         className={cn("text-md", className)}
       >
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={placeholder} className="min-w-0 truncate text-start" />
       </SelectTrigger>
       <SelectContent className="outline-none">
         {options.map((o) => (
