@@ -48,11 +48,10 @@ export function TimelineOptions({ value, onChange }: TimelineOptionsProps) {
   const isOn = (name: (typeof OPTIONS)[number]["name"]) => value[name] ?? DEFAULTS[name] ?? false;
   return (
     <div className={s.root}>
-      <FieldGroup size="sm">
+      <FieldGroup>
         <span className={s.head}>View options</span>
         {OPTIONS.map((o) => (
           <SwitchField
-            size="sm"
             key={o.name}
             label={o.title}
             hint={o.text}

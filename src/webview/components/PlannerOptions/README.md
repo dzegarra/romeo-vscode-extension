@@ -8,7 +8,7 @@ The options of the Release planner (032 FR-006, FR-017): a panel opened from the
 
 ## Rules
 
-- The content of a `PopoverPanel` (`size="options"`: `var(--overlay)` wide, the popover surface); the page hangs it under the header button. Padding 16; `FieldGroup size="sm"` (10 between fields, 6 inside one).
+- The content of a `PopoverPanel` (`size="options"`: `var(--overlay)` wide, the popover surface); the page hangs it under the header button. Padding 24 and the default `FieldGroup`, as in CapacitySettings (28 between fields, 16 inside the Levels group, 8 inside a field).
 - Levels: "Cards" picks any portfolio level, "Grouped in" one of the levels above it or None. Changing the card level keeps the group level while it is still above, else takes the one just above. With one portfolio level (Basic) both are disabled and a note says so.
 - Three switches (20 x 36 px): Colours by Epic, Hide title prefixes, Refresh on return. The thumb moves, so reading it never depends on colour.
 - The old panel's colour-by, shade-by, show checks, capacity and read-only settings are left out (later specs).

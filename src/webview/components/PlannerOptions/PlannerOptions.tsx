@@ -75,7 +75,6 @@ function Pick({
       value={value}
       disabled={disabled}
       compact
-      size="sm"
       hint={hint}
       onValueChange={onChange}
     />
@@ -105,42 +104,43 @@ export function PlannerOptions({
     onChange?.({ name: "levels", value: { cardId, groupId } });
   return (
     <div className={s.root}>
-      <FieldGroup size="sm">
+      <FieldGroup>
         <span className={s.head}>View options</span>
-        <span className={s.title}>Levels</span>
-        <Pick
-          label="Cards"
-          value={value.levels.cardId}
-          disabled={!choosable}
-          options={portfolio.map((l) => ({ value: l.id, label: l.name }))}
-          onChange={(cardId) => {
-            const at = portfolio.findIndex((l) => l.id === cardId);
-            // Keep the group level when it is still above the new card level; else the one just above.
-            const group = portfolio.findIndex((l) => l.id === value.levels.groupId);
-            setLevels(
-              cardId,
-              group >= 0 && group < at ? value.levels.groupId : (portfolio[at - 1]?.id ?? null),
-            );
-          }}
-        />
-        <Pick
-          label="Grouped in"
-          value={value.levels.groupId ?? ""}
-          disabled={above.length === 0}
-          options={[
-            { value: "", label: "None" },
-            ...above.map((l) => ({ value: l.id, label: l.name })),
-          ]}
-          hint={
-            choosable
-              ? `${levels.requirement.name} sit inside the cards. Levels above the group are not drawn.`
-              : "This process has one portfolio level: nothing to choose."
-          }
-          onChange={(groupId) => setLevels(value.levels.cardId, groupId === "" ? null : groupId)}
-        />
+        <FieldGroup>
+          <span className={s.title}>Levels</span>
+          <Pick
+            label="Cards"
+            value={value.levels.cardId}
+            disabled={!choosable}
+            options={portfolio.map((l) => ({ value: l.id, label: l.name }))}
+            onChange={(cardId) => {
+              const at = portfolio.findIndex((l) => l.id === cardId);
+              // Keep the group level when it is still above the new card level; else the one just above.
+              const group = portfolio.findIndex((l) => l.id === value.levels.groupId);
+              setLevels(
+                cardId,
+                group >= 0 && group < at ? value.levels.groupId : (portfolio[at - 1]?.id ?? null),
+              );
+            }}
+          />
+          <Pick
+            label="Grouped in"
+            value={value.levels.groupId ?? ""}
+            disabled={above.length === 0}
+            options={[
+              { value: "", label: "None" },
+              ...above.map((l) => ({ value: l.id, label: l.name })),
+            ]}
+            hint={
+              choosable
+                ? `${levels.requirement.name} sit inside the cards. Levels above the group are not drawn.`
+                : "This process has one portfolio level: nothing to choose."
+            }
+            onChange={(groupId) => setLevels(value.levels.cardId, groupId === "" ? null : groupId)}
+          />
+        </FieldGroup>
         {SWITCHES.map((o) => (
           <SwitchField
-            size="sm"
             key={o.name}
             label={o.name === "colourByEpic" ? `${o.title} ${groupName}` : o.title}
             hint={o.text}

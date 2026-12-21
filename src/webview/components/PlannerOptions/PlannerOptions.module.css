@@ -1,6 +1,6 @@
 .root {
   box-sizing: border-box;
-  padding: var(--space-4);
+  padding: var(--space-6);
 }
 .head {
   color: var(--fg-muted);

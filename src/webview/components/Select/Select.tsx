@@ -6,7 +6,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select/select.tsx";
-import type { FieldSize } from "../ui/field/field.tsx";
 import { Field, fieldIds, useFieldId } from "../Field/Field.tsx";
 import { cn } from "../../lib/cn.ts";
 
@@ -32,8 +31,6 @@ export interface SelectProps {
   defaultOpen?: boolean;
   id?: string;
   className?: string;
-  /** `sm`: the field in the compact density of popovers. */
-  size?: FieldSize;
 }
 
 /** A labelled drop-down over baby-ui `select`. */
@@ -51,7 +48,6 @@ export function Select({
   defaultOpen,
   id: idProp,
   className,
-  size: fieldSize,
 }: SelectProps) {
   const id = useFieldId(idProp);
   const ids = fieldIds(id, hint, error);
@@ -86,14 +82,7 @@ export function Select({
   return hideLabel && !hint && !error ? (
     control
   ) : (
-    <Field
-      label={hideLabel ? null : label}
-      hint={hint}
-      error={error}
-      disabled={disabled}
-      id={id}
-      {...(fieldSize ? { size: fieldSize } : {})}
-    >
+    <Field label={hideLabel ? null : label} hint={hint} error={error} disabled={disabled} id={id}>
       {control}
     </Field>
   );
