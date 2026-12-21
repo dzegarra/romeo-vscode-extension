@@ -16,7 +16,6 @@
   gap: var(--space-1\.5);
   height: var(--control);
   padding: 0 var(--space-2); /* board: padding 0 10px */
-  --spin-stroke: currentColor;
   border-radius: var(--radius-sm);
   background: var(--accent);
   color: var(--accent-fg);

@@ -3,6 +3,7 @@ import type { DetailsStatus } from "../../detailsProtocol.ts";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { ViewState, type ViewStateAction } from "../ViewState/ViewState.tsx";
+import { Skeleton } from "../Skeleton/Skeleton.tsx";
 import s from "./DetailsLayout.module.css";
 
 export interface DetailsLayoutProps {
@@ -88,16 +89,32 @@ export interface DetailsPageStateProps extends Omit<
   onAction?: (action: ViewStateAction) => void;
 }
 
-/** A bar of the skeleton: its width and height are classes of the board's sizes (no inline style). */
+const PX = {
+  "48px": 12,
+  "56px": 14,
+  "64px": 16,
+  "72px": 18,
+  "88px": 22,
+  "120px": 30,
+  "220px": 55,
+} as Record<string, number>;
+const HEIGHTS = {
+  10: "var(--space-2)",
+  12: "var(--space-3)",
+  18: "var(--space-4)",
+  20: "var(--space-4)",
+} as Record<number, string>;
+
+/** A bar of the skeleton: width as a percentage or a multiple of the 4 px space token, height as a token. */
 function Sk({ w, h, round }: { w?: string; h: number; round?: "full" }) {
+  const width =
+    w === "20px" ? "var(--space-4)" : w && PX[w] ? `calc(var(--space-1) * ${String(PX[w])})` : w;
   return (
-    <span
-      className={cx(
-        s.sk,
-        w && s[`w${w.replace("%", "p").replace("px", "")}`],
-        s[`h${h}`],
-        round && s.skFull,
-      )}
+    <Skeleton
+      {...(width ? { width } : {})}
+      height={HEIGHTS[h] ?? "var(--space-2)"}
+      shape={round ? "circle" : "line"}
+      className={s.sk}
     />
   );
 }

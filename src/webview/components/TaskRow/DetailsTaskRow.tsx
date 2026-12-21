@@ -7,7 +7,8 @@ import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import { Menu, MenuItem } from "../Menu/Menu.tsx";
-import { Hint } from "../Tooltip/Hint.tsx";
+import { Spinner } from "../Spinner/Spinner.tsx";
+import { Hint } from "../Hint/Hint.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
 import { toInfo } from "../StateBar/StateBar.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
@@ -17,21 +18,6 @@ import s from "./DetailsTaskRow.module.css";
 /** The bordered list the details rows (and the Add task row) sit in. */
 export function TaskList({ children }: { children: ReactNode }) {
   return <ul className={s.list}>{children}</ul>;
-}
-
-export function Spinner({ size }: { size: number }) {
-  return (
-    <svg
-      className={s.spin}
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path d="M8 2a6 6 0 1 1-6 6" />
-    </svg>
-  );
 }
 
 /** A 14 px icon that names what is linked; hover or focus opens the list. It opens nothing. */

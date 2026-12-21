@@ -6,7 +6,7 @@ import { Badge } from "../Badge/Badge.tsx";
 import { Breadcrumb } from "../Breadcrumb/Breadcrumb.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Glyph } from "../icons.tsx";
-import { Hint } from "../Tooltip/Hint.tsx";
+import { Hint } from "../Hint/Hint.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import s from "./DetailsHeader.module.css";
 

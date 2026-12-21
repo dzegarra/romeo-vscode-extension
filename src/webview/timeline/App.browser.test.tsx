@@ -1967,7 +1967,13 @@ describe("avatars on the timeline page (016 T022)", () => {
     const [top, left] = [scroll.scrollTop, scroll.scrollLeft];
     const focus = host!.querySelector<HTMLElement>('button[aria-label="Refresh"]')!;
     focus.focus();
-    const folded = section("tom").textContent;
+    // Without the avatars: a drawn photo takes the place of its initials.
+    const textOf = (el: Element) => {
+      const copy = el.cloneNode(true) as Element;
+      copy.querySelectorAll('[data-slot="avatar"]').forEach((a) => a.remove());
+      return copy.textContent;
+    };
+    const folded = textOf(section("tom"));
     const all = () => [
       ...rects(boxes(host!)),
       ...rects(
@@ -1987,7 +1993,7 @@ describe("avatars on the timeline page (016 T022)", () => {
     expect(all()).toEqual(before);
     expect([scroll.scrollTop, scroll.scrollLeft]).toEqual([top, left]);
     expect(document.activeElement).toBe(focus);
-    expect(section("tom").textContent).toBe(folded);
+    expect(textOf(section("tom"))).toBe(folded);
   });
 
   it("shows initials with no photo, a photo that cannot be drawn and a person known by name", async () => {

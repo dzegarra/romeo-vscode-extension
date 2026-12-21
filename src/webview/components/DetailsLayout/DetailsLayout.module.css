@@ -69,7 +69,7 @@
   overflow: hidden;
 }
 
-/* Loading skeleton: bars on --sunken, segments on --raised, the shimmer of ViewState's skeleton. */
+/* Loading skeleton: bars on --sunken, segments on --raised. */
 .skHead {
   display: flex;
   flex-direction: column;
@@ -89,95 +89,7 @@
   gap: var(--space-2);
 }
 .sk {
-  display: block;
-  flex: none;
   max-width: 100%;
-  border-radius: var(--radius-xs);
-  background: var(--sk-bar);
-}
-/* The bars: --sunken, a stronger --hairline in light, where --sunken is nearly invisible (owner, 2026-11-27). */
-.root,
-.sk {
-  --sk-bar: var(--sunken);
-}
-:global(body.vscode-light) .root,
-:global(body.vscode-light) .sk,
-:global(.bu-theme-light) .root,
-:global(.bu-theme-light) .sk {
-  --sk-bar: var(--hairline);
-}
-.skFull {
-  border-radius: var(--radius-full);
-}
-/* Bar sizes of the board: width (px, or p for %) and height. */
-.w20 {
-  width: var(--space-4);
-}
-.w48 {
-  width: 48px; /* style-ok: skeleton placeholder */
-}
-.w56 {
-  width: 56px; /* style-ok: skeleton placeholder */
-}
-.w64 {
-  width: 64px; /* style-ok: skeleton placeholder */
-}
-.w72 {
-  width: 72px; /* style-ok: skeleton placeholder */
-}
-.w88 {
-  width: 88px; /* style-ok: skeleton placeholder */
-}
-.w120 {
-  width: 120px; /* style-ok: skeleton placeholder */
-}
-.w220 {
-  width: 220px; /* style-ok: skeleton placeholder */
-}
-.w30p {
-  width: 30%;
-}
-.w40p {
-  width: 40%;
-}
-.w55p {
-  width: 55%;
-}
-.w60p {
-  width: 60%;
-}
-.w70p {
-  width: 70%;
-}
-.w72p {
-  width: 72%;
-}
-.w80p {
-  width: 80%;
-}
-.w90p {
-  width: 90%;
-}
-.w94p {
-  width: 94%;
-}
-.w96p {
-  width: 96%;
-}
-.w100p {
-  width: 100%;
-}
-.h10 {
-  height: var(--space-2);
-}
-.h12 {
-  height: var(--space-3);
-}
-.h18 {
-  height: var(--space-4);
-}
-.h20 {
-  height: var(--space-4);
 }
 .skRail {
   display: flex;
@@ -211,16 +123,4 @@
   display: grid;
   grid-template-columns: calc(var(--space-6) * 3) 1fr;
   gap: calc(var(--space-2) + var(--space-0\.5)) var(--space-3);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .sk {
-    background: linear-gradient(100deg, var(--sk-bar) 30%, var(--track) 50%, var(--sk-bar) 70%) 0
-      0 / 300% 100%;
-    animation: shimmer 1.6s linear infinite;
-  }
-}
-@keyframes shimmer {
-  to {
-    background-position: -300% 0;
-  }
 }

@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { LABEL_W } from "../../../core/planner/geometry.ts";
+import { Skeleton } from "../Skeleton/Skeleton.tsx";
 import s from "./PlannerSkeleton.module.css";
 
 /** The bars of each lane, `[left, width]` in percent of the days area: one row of bars, so they never touch. */
@@ -38,21 +39,17 @@ export function PlannerSkeleton({ label = "Loading the release" }: PlannerSkelet
         // The lanes are fixed: their position is their identity
         <div className={s.lane} key={lane}>
           <div className={s.label}>
-            <span
-              className={s.line}
-              style={{ width: "calc(var(--space-6) * 4.5)", height: "var(--space-3)" }}
-            />
-            <span
-              className={s.line}
-              style={{ width: "calc(var(--space-6) * 3.5)", height: "var(--space-2)" }}
-            />
+            <Skeleton width="calc(var(--space-6) * 4.5)" height="var(--space-3)" />
+            <Skeleton width="calc(var(--space-6) * 3.5)" height="var(--space-2)" />
           </div>
           <div className={s.bars}>
             {bars.map(([left, width], index) => (
-              <span
+              <Skeleton
                 key={index}
                 className={s.bar}
-                style={{ left: `${String(left)}%`, width: `${String(width)}%` }}
+                width={`${String(width)}%`}
+                height="var(--space-6)"
+                style={{ left: `${String(left)}%` }}
               />
             ))}
           </div>

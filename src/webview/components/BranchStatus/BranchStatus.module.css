@@ -203,19 +203,6 @@
       0 0;
   }
 }
-.spin {
-  animation: spin 1.2s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .spin {
-    animation: none;
-  }
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 .toggle {
   display: flex;
   flex: 1;

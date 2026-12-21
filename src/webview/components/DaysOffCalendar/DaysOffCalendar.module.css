@@ -1,36 +1,20 @@
-/* The calendar popover of a person's days off (045 T024), from the approved board "Members capacity · days off".
-   The 22 px day cell and its 20 px height are the board's: no token has them. */
-/* The popover's trigger and its floating panel (Radix places it: to the right of the button, flipped and shifted into the view) */
+/* The calendar of a person's days off (045 T024): baby-ui `calendar` (size sm, 32 px round days) inside the
+   popover's own surface. Only the day statuses and the title and footer are drawn here. */
+/* The popover's trigger */
 .anchor {
   display: inline-flex;
-}
-.floating {
-  z-index: 50;
 }
 .root {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   box-sizing: border-box;
-  /* Two months wide: the hint wraps; never wider than the room Radix leaves */
-  width: min(var(--dialog), var(--radix-popover-content-available-width, var(--dialog)));
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  background: var(--raised-hover);
-  box-shadow: var(--shadow-pop);
   color: var(--fg);
   cursor: default;
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   user-select: none;
 }
-.head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
 .title {
-  flex: 1;
   min-width: 0;
   font: 600 var(--text-title-size) / var(--text-title-line) var(--font-display);
 }
@@ -38,114 +22,10 @@
   color: var(--fg-muted);
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
 }
-/* Two months on one row; the arrows in the title page through the release. */
+/* The kit's padding and surface are the popover's: the calendar adds none. */
 .cal {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4);
-}
-.month {
-  display: grid;
-  grid-template-columns: repeat(7, var(--space-6));
-  gap: var(--space-0\.5);
-}
-.mt {
-  grid-column: 1 / -1;
-  padding-bottom: var(--space-0\.5);
-  color: var(--fg);
-  font: 600 var(--text-caption-size) / var(--text-caption-line) var(--font-display);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.wd {
-  color: var(--fg-muted);
-  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
-  text-align: center;
-}
-.d {
-  position: relative;
-  height: var(--space-4);
-  border-radius: var(--radius-2xs);
-  color: var(--fg);
-  cursor: pointer;
-  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-mono);
-  text-align: center;
-}
-.d:hover {
-  background-color: color-mix(in oklab, transparent, var(--fg) 10%);
-}
-.we {
-  color: var(--fg-subtle);
-}
-.out {
-  color: color-mix(in oklab, var(--raised-hover), var(--fg) 35%);
-  cursor: default;
-}
-.out:hover {
-  background-color: transparent;
-}
-.today {
-  color: var(--warning-fg);
-  font-weight: 600;
-}
-/* Days off: a solid tint under stronger hatching, a semibold number */
-.of {
-  background:
-    repeating-linear-gradient(
-      135deg,
-      color-mix(in oklab, transparent, var(--fg) 35%) 0 2px,
-      transparent 2px 6px
-    ),
-    color-mix(in oklab, var(--raised-hover), var(--fg) 24%);
-  font-weight: 600;
-}
-.ed {
-  background:
-    repeating-linear-gradient(
-      135deg,
-      color-mix(in oklab, transparent, var(--accent) 60%) 0 2px,
-      transparent 2px 6px
-    ),
-    color-mix(in oklab, var(--raised-hover), var(--accent) 30%);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  font-weight: 600;
-}
-.rm {
-  outline: 1px dashed var(--fg-subtle);
-  outline-offset: calc(var(--ring-width) * -1);
-}
-/* Toggled to a day off: the same fill in accent */
-.pendOff {
-  background:
-    repeating-linear-gradient(
-      135deg,
-      color-mix(in oklab, transparent, var(--accent) 60%) 0 2px,
-      transparent 2px 6px
-    ),
-    color-mix(in oklab, var(--raised-hover), var(--accent) 30%);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  font-weight: 600;
-}
-/* Toggled back to a working day: no fill, a dashed accent outline, the number struck through */
-.pendOn {
-  outline: 1px dashed var(--accent);
-  outline-offset: calc(var(--ring-width) * -1);
-  color: var(--fg-muted);
-  text-decoration: line-through;
-}
-.d:focus-visible {
-  outline: 1px solid var(--ring);
-  outline-offset: 1px;
-}
-.wn::after {
-  content: "";
-  position: absolute;
-  top: var(--space-0\.5);
-  right: var(--space-0\.5);
-  width: var(--space-1);
-  height: var(--space-1);
-  border-radius: 50%;
-  background: var(--warning);
+  padding: 0;
+  background: transparent;
 }
 .actions {
   display: flex;
@@ -158,4 +38,69 @@
 .strong {
   color: var(--fg);
   font-weight: 600;
+}
+
+/* The kit's hover is almost the popover's own colour. First, so the statuses below keep their look. */
+.cal [data-slot="calendar-day"]:hover {
+  background-color: var(--track);
+}
+/* Day statuses. The selector outweighs the kit's day classes, so a status keeps its look on hover. */
+.cal [data-slot="calendar-day"].weekend {
+  color: var(--fg-muted);
+}
+.cal [data-slot="calendar-day"].today {
+  background-color: color-mix(in oklab, var(--warning) 12%, transparent);
+  color: var(--warning-fg);
+}
+/* Days off: a solid tint under stronger hatching, a semibold number */
+.cal [data-slot="calendar-day"].dayOff {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in oklab, transparent, var(--fg) 35%) 0 2px,
+      transparent 2px 6px
+    ),
+    color-mix(in oklab, var(--raised), var(--fg) 24%);
+  color: var(--fg);
+  font-weight: 600;
+}
+/* Added or changed and not applied, or toggled to a day off: the same fill in accent */
+.cal [data-slot="calendar-day"].edited {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in oklab, transparent, var(--accent) 60%) 0 2px,
+      transparent 2px 6px
+    ),
+    color-mix(in oklab, var(--raised), var(--accent) 30%);
+  outline: 1px solid var(--accent);
+  outline-offset: calc(var(--ring-width) * -1);
+  color: var(--fg);
+  font-weight: 600;
+}
+/* Taken off and not applied: a dashed outline */
+.cal [data-slot="calendar-day"].removed {
+  outline: 1px dashed var(--fg-subtle);
+  outline-offset: calc(var(--ring-width) * -1);
+}
+/* Toggled back to a working day: a dashed accent outline, the number struck through */
+.cal [data-slot="calendar-day"].toWork {
+  outline: 1px dashed var(--accent);
+  outline-offset: calc(var(--ring-width) * -1);
+  color: var(--fg-muted);
+  text-decoration: line-through;
+}
+.cal [data-slot="calendar-day"].warning {
+  position: relative;
+}
+.cal [data-slot="calendar-day"].warning::after {
+  content: "";
+  position: absolute;
+  top: var(--space-0\.5);
+  right: var(--space-0\.5);
+  width: var(--space-1\.5);
+  height: var(--space-1\.5);
+  border-radius: var(--radius-full);
+  background: var(--warning);
+  box-shadow: 0 0 0 var(--ring-width) var(--raised);
 }

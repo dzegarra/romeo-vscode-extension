@@ -85,16 +85,6 @@
 .failed .busy svg {
   color: var(--link);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .spin {
-    animation: spin 1.2s linear infinite;
-  }
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 .skeletons {
   display: flex;
   flex-direction: column;

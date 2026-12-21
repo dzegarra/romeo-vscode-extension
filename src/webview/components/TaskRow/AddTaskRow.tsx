@@ -4,7 +4,7 @@ import { cx } from "../cx.ts";
 import { TextField } from "../TextField/TextField.tsx";
 import { TypeMarker } from "../TypeMarker/TypeMarker.tsx";
 import type { TypeInfo } from "../types.ts";
-import { Spinner } from "./DetailsTaskRow.tsx";
+import { Spinner } from "../Spinner/Spinner.tsx";
 import s from "./DetailsTaskRow.module.css";
 
 export interface AddTaskRowProps {

@@ -66,7 +66,7 @@ docs/guide/release-planner.md        # user guide page
 | LaneLabel, TeamsBoard, PlannerBoard                   | port    | OLD components                                                                             | folded, unfolded, no sprints, not read                                   |
 | ArrowLayer                                            | port    | OLD component                                                                              | rest, hover, long link stubs, roll-up                                    |
 | Hover card                                            | port    | OLD `HoverCardHost` on 018 `Popover`                                                       | PBI, Feature, Epic                                                       |
-| MoveDialog, ChangeLogPanel, EpicColourPicker          | port    | OLD components                                                                             | with side effects, conflict, partly applied, undone                      |
+| MoveDialog, ChangeLogPanel                            | port    | OLD components                                                                             | with side effects, conflict, partly applied, undone                      |
 | ReleaseStrip, PlannerHeader, Toolbar, Legend, Options | port    | OLD components (release menu adds "Date range…")                                           | locked, editing, loading                                                 |
 | PlannerSkeleton, footer                               | port    | OLD `PlannerSkeleton`; `TimelineFooter`                                                    | loading, up to date, writing, partly loaded, error                       |
 

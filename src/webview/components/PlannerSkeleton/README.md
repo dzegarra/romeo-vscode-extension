@@ -1,6 +1,6 @@
 # PlannerSkeleton
 
-Grey lanes that shimmer where the Release planner board will be (032 T018), a port of the old `PlannerSkeleton`: four lanes, each with the two lines of its label and one row of bars.
+Grey lanes (`Skeleton` blocks) where the Release planner board will be (032 T018), a port of the old `PlannerSkeleton`: four lanes, each with the two lines of its label and one row of bars.
 
 ## Props
 
@@ -8,5 +8,6 @@ Grey lanes that shimmer where the Release planner board will be (032 T018), a po
 
 ## Rules
 
-- `aria-busy`, with the label. The shimmer stops under `prefers-reduced-motion`.
+- `aria-busy`, with the label. The sweep stops under `prefers-reduced-motion`.
+- The blocks are the shared `Skeleton` (057 T034).
 - Lanes and bars are fixed (percent of the days area), so they never touch. Tokens only: both themes.

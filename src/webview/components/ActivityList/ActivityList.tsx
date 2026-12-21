@@ -5,7 +5,7 @@ import { cx } from "../cx.ts";
 import { Chip } from "../Chip/Chip.tsx";
 import { Glyph, type GlyphName } from "../icons.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
-import { Hint } from "../Tooltip/Hint.tsx";
+import { Hint } from "../Hint/Hint.tsx";
 import { activityRows, type ActivityFilter } from "./activityRows.ts";
 import s from "./ActivityList.module.css";
 

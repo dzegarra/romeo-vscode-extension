@@ -10,7 +10,7 @@ import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import { SnoozedChip, SnoozedTip, snoozedLabel } from "../SnoozedChip/SnoozedChip.tsx";
 import { StateButton } from "../StateButton/StateButton.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
-import { Hint } from "../Tooltip/Hint.tsx";
+import { Hint } from "../Hint/Hint.tsx";
 import { type StateInfo, type TypeInfo, isUnknown } from "../types.ts";
 import { WorkCard } from "../WorkCard/WorkCard.tsx";
 import { WorkItemHover } from "../Popover/WorkItemHover.tsx";

@@ -11,7 +11,7 @@ import {
 import { FOLD } from "../../motion.tsx";
 import { useTeamEntry } from "../../teamPalette.tsx";
 import { Button } from "../Button/Button.tsx";
-import { Hint } from "../Tooltip/Hint.tsx";
+import { Hint } from "../Hint/Hint.tsx";
 import {
   SprintGroupHeader,
   teamsTip,

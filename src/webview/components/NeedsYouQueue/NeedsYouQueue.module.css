@@ -180,13 +180,3 @@
   color: var(--fg-muted);
   font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .spin {
-    animation: spin 1.2s linear infinite;
-  }
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}

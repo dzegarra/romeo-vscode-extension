@@ -6,7 +6,7 @@ import { SplitButton } from "../Button/SplitButton.tsx";
 import { cx } from "../cx.ts";
 import { Glyph, type GlyphName } from "../icons.tsx";
 import { Menu, MenuItem, MenuSeparator } from "../Menu/Menu.tsx";
-import { Spinner } from "../StateBar/StateBar.tsx";
+import { Spinner } from "../Spinner/Spinner.tsx";
 import s from "./ActionBar.module.css";
 
 export type ActionBarName = DetailsActionName | "reload" | "openWeb" | "allActions";
@@ -155,7 +155,7 @@ export function ActionBar({
 
   const busy = (name: DetailsActionName) => (
     <span className={s.busy} aria-busy="true" role="status">
-      <Spinner />
+      <Spinner onFill />
       {RUNNING[name]}
     </span>
   );

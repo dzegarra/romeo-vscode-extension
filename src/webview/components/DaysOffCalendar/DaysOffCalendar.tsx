@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState, type ComponentProps } from "react";
+import type { Matcher } from "react-day-picker";
 import { dayToIso, type Day } from "../../../core/planner/dates.ts";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import type { CalendarMonth } from "../SharedCapacity/model.ts";
+import { Calendar, CalendarDayButton } from "../ui/calendar/index.ts";
+import { dateToDay, dayToDate } from "./dayDate.ts";
 import s from "./DaysOffCalendar.module.css";
 
 export interface DaysOffCalendarProps {
@@ -22,11 +25,48 @@ export interface DaysOffCalendarProps {
 /** How many months show at a time. */
 const VISIBLE = 2;
 
+const WEEKDAY = ["S", "M", "T", "W", "T", "F", "S"];
+const FORMATTERS = { formatWeekdayName: (d: Date) => WEEKDAY[d.getDay()] ?? "" };
+
+/** The status classes of one day, read from its modifiers. */
+function DayButton({
+  day,
+  modifiers,
+  className,
+  ...rest
+}: ComponentProps<typeof CalendarDayButton>) {
+  const out = Boolean(modifiers.disabled);
+  return (
+    <CalendarDayButton
+      size="sm"
+      day={day}
+      // react-day-picker's own selected and today looks stay off: the statuses are ours.
+      modifiers={{ ...modifiers, selected: false, today: false }}
+      className={cx(
+        className,
+        modifiers.weekend && s.weekend,
+        modifiers.boardToday && s.today,
+        modifiers.dayOff && s.dayOff,
+        modifiers.edited && s.edited,
+        modifiers.removed && s.removed,
+        modifiers.toOff && s.edited,
+        modifiers.toWork && s.toWork,
+        modifiers.warning && s.warning,
+      )}
+      data-day={dateToDay(day.date)}
+      data-out={out || undefined}
+      aria-pressed={out ? undefined : Boolean(modifiers.isOff)}
+      {...rest}
+    />
+  );
+}
+const PARTS = { DayButton };
+
 /**
- * Every days-off range of a person on a calendar of the release (045 T024): click a day to make it a day off or a
- * working day; the toggles are held here until Save (Cancel and Esc drop them). Days off are filled and hatched, a dot
- * on a problem, accent where toggled or not applied, dashed where taken off.
- * Built here: no library calendar fits (they are Tailwind components, none shows a person's days off with a status each).
+ * Every days-off range of a person on a calendar of the release (045 T024), on baby-ui's `calendar` in
+ * `mode="multiple"`: click a day (Enter, Space) to make it a day off or a working day; the toggles are held here
+ * until Save (Cancel and Esc drop them). Each status is a modifier: off (hatched), edited, removed, toggled to off,
+ * toggled to working, a dot on a problem, weekend, today; days outside the board are disabled.
  */
 export function DaysOffCalendar({
   person,
@@ -37,18 +77,6 @@ export function DaysOffCalendar({
   onCancel,
 }: DaysOffCalendarProps) {
   const [toggled, setToggled] = useState<ReadonlySet<Day>>(() => new Set(initialToggled));
-  // Two months show at a time, starting on the one that holds today (else the first).
-  const [first, setFirst] = useState(() =>
-    Math.max(
-      0,
-      Math.min(
-        months.findIndex((m) => m.days.some((c) => c.today)),
-        months.length - VISIBLE,
-      ),
-    ),
-  );
-  const start = Math.max(0, Math.min(first, months.length - VISIBLE));
-  const shown = months.slice(start, start + VISIBLE);
   const flip = (day: Day): void =>
     setToggled((cur) => {
       const next = new Set(cur);
@@ -56,6 +84,72 @@ export function DaysOffCalendar({
       return next;
     });
   const count = toggled.size;
+
+  const visible = Math.min(VISIBLE, months.length);
+  // Two months show at a time, starting on the one that holds today (else the first).
+  const todayIndex = months.findIndex((m) => m.days.some((c) => c.today));
+  const first = Math.max(0, Math.min(todayIndex, months.length - visible));
+  const firstDay = months[0]?.days[0]?.day;
+  const lastMonth = months[months.length - 1]?.days[0]?.day;
+
+  // The board's days by number, and the modifiers drawn from them and the held toggles.
+  const view = useMemo(() => {
+    const info = new Map<
+      Day,
+      {
+        label: string;
+        weekend: boolean;
+        outside: boolean;
+        today: boolean;
+        status?: string;
+        warning: boolean;
+      }
+    >();
+    for (const m of months)
+      for (const c of m.days)
+        info.set(c.day, {
+          label: `${m.title.split(" ")[0] ?? ""} ${String(c.date)}`,
+          weekend: c.weekend,
+          outside: c.outside,
+          today: c.today,
+          ...(c.status ? { status: c.status } : {}),
+          warning: Boolean(c.warning),
+        });
+    const at = (date: Date) => info.get(dateToDay(date));
+    const isOff = (date: Date): boolean => {
+      const c = at(date);
+      if (!c) return false;
+      const wasOff = c.status === "off" || c.status === "edited";
+      return wasOff !== toggled.has(dateToDay(date));
+    };
+    const has = (test: (date: Date) => boolean): Matcher => test;
+    const modifiers = {
+      weekend: has((d) => at(d)?.weekend === true),
+      boardToday: has((d) => at(d)?.today === true),
+      warning: has((d) => at(d)?.warning === true),
+      isOff: has(isOff),
+      dayOff: has((d) => at(d)?.status === "off" && !toggled.has(dateToDay(d))),
+      edited: has((d) => at(d)?.status === "edited" && !toggled.has(dateToDay(d))),
+      removed: has((d) => at(d)?.status === "removed" && !toggled.has(dateToDay(d))),
+      toOff: has((d) => toggled.has(dateToDay(d)) && isOff(d)),
+      toWork: has((d) => toggled.has(dateToDay(d)) && !isOff(d)),
+    };
+    const label = (date: Date): string => {
+      const c = at(date);
+      if (!c) return "";
+      const flipped = toggled.has(dateToDay(date));
+      const off = isOff(date);
+      return `${c.label}${off ? ", day off" : ""}${flipped ? (off ? ", will be a day off" : ", will be a working day") : c.status === "edited" ? ", not saved" : c.status === "removed" ? ", removed, not saved" : ""}`;
+    };
+    return {
+      modifiers,
+      label,
+      disabled: has((d) => {
+        const c = at(d);
+        return !c || c.outside;
+      }),
+    };
+  }, [months, toggled]);
 
   return (
     <div
@@ -69,79 +163,30 @@ export function DaysOffCalendar({
         }
       }}
     >
-      <div className={s.head}>
-        <div className={s.title}>
-          {person} · days off <span className={s.sub}>{span}</span>
-        </div>
-        <Button
-          variant="icon"
-          compact
-          icon="chevron-left"
-          label="Previous month"
-          disabled={start === 0}
-          onClick={() => setFirst(start - 1)}
-        />
-        <Button
-          variant="icon"
-          compact
-          icon="chevron-right"
-          label="Next month"
-          disabled={start + VISIBLE >= months.length}
-          onClick={() => setFirst(start + 1)}
-        />
+      <div className={s.title}>
+        {person} · days off <span className={s.sub}>{span}</span>
       </div>
-      <div className={s.cal}>
-        {shown.map((m) => (
-          <div key={m.key} className={s.month}>
-            <span className={s.mt}>{m.title}</span>
-            {["M", "T", "W", "T", "F", "S", "S"].map((w, i) => (
-              <span key={i} className={s.wd} aria-hidden>
-                {w}
-              </span>
-            ))}
-            {Array.from({ length: m.lead }, (_, i) => (
-              <span key={`lead${String(i)}`} />
-            ))}
-            {m.days.map((c) => {
-              const flipped = toggled.has(c.day);
-              const wasOff = c.status === "off" || c.status === "edited";
-              const off = wasOff !== flipped;
-              return (
-                <span
-                  key={c.day}
-                  role="button"
-                  tabIndex={c.outside ? -1 : 0}
-                  data-day={c.day}
-                  data-out={c.outside || undefined}
-                  aria-label={`${m.title.split(" ")[0] ?? ""} ${String(c.date)}${off ? ", day off" : ""}${flipped ? (off ? ", will be a day off" : ", will be a working day") : c.status === "edited" ? ", not saved" : c.status === "removed" ? ", removed, not saved" : ""}`}
-                  aria-disabled={c.outside || undefined}
-                  aria-pressed={c.outside ? undefined : off}
-                  className={cx(
-                    s.d,
-                    c.weekend && s.we,
-                    c.outside && s.out,
-                    c.today && s.today,
-                    !flipped && c.status === "off" && s.of,
-                    !flipped && c.status === "edited" && s.ed,
-                    !flipped && c.status === "removed" && s.rm,
-                    flipped && off && s.pendOff,
-                    flipped && !off && s.pendOn,
-                    c.warning && s.wn,
-                  )}
-                  onClick={() => !c.outside && flip(c.day)}
-                  onKeyDown={(e) => {
-                    if (c.outside || (e.key !== "Enter" && e.key !== " ")) return;
-                    e.preventDefault();
-                    flip(c.day);
-                  }}
-                >
-                  {c.date}
-                </span>
-              );
-            })}
-          </div>
-        ))}
-      </div>
+      {firstDay !== undefined && lastMonth !== undefined && (
+        <Calendar
+          mode="multiple"
+          size="sm"
+          className={s.cal}
+          classNames={{ months: "relative flex flex-row gap-4" }}
+          numberOfMonths={visible}
+          weekStartsOn={1}
+          showOutsideDays={false}
+          defaultMonth={dayToDate(months[first]?.days[0]?.day ?? firstDay)}
+          startMonth={dayToDate(firstDay)}
+          endMonth={dayToDate(lastMonth)}
+          selected={[...toggled].map(dayToDate)}
+          onSelect={(_, trigger) => flip(dateToDay(trigger))}
+          disabled={view.disabled}
+          modifiers={view.modifiers}
+          formatters={FORMATTERS}
+          labels={{ labelDayButton: (date) => view.label(date) }}
+          components={PARTS}
+        />
+      )}
       <div className={s.actions}>
         <span className={s.sub}>
           Click a day to make it a day off or a working day.

@@ -58,9 +58,13 @@ export async function photoDrawn(box: Element): Promise<void> {
     expect(img!.complete && img!.naturalWidth > 0).toBe(true);
   });
 }
-/** Waits until a photo that cannot be drawn is gone from the box and its initials stay. */
+/** Waits until a photo that cannot be drawn is hidden in the box: its initials stay. */
 export async function photoGone(box: Element): Promise<void> {
-  await vi.waitFor(() => expect(box.querySelector("img")).toBeNull());
+  await vi.waitFor(() => {
+    const img = box.querySelector("img");
+    expect(img === null || getComputedStyle(img).display === "none").toBe(true);
+  });
+  expect(lettersOf(box)).not.toBe("");
 }
 
 const r = (el: Element): number[] => {

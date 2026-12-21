@@ -198,6 +198,11 @@ export function HoverPopover({
               aria-label={label}
               onOpenAutoFocus={(e) => e.preventDefault()}
               onCloseAutoFocus={(e) => e.preventDefault()}
+              // The focus that opened the card can still reach the document once it is up (a tooltip closing in
+              // the same moment): focus on its own trigger is not outside.
+              onFocusOutside={(e) => {
+                if (anchorEl.current?.contains(e.target as Node)) e.preventDefault();
+              }}
               onPointerEnter={clear}
               onPointerLeave={leave}
               onClick={(e) => e.stopPropagation()}

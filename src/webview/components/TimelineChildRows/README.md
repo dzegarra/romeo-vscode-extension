@@ -9,7 +9,7 @@ The children of an expanded item on the Sprint timeline (014): its pull requests
 ## Rules
 
 - Rows hang from the parent on a tree line. Heights: PR 54 px, task 46 px, compact 28 px (PR bar 6 px).
-- Events: a failed CI run and conflicts at rest; every other event (pushes, comments, CI, reviewers as `Avatar`, votes, auto-complete) on hover or focus of the row, or always by option. Each has a `Tooltip`.
+- Events: a failed CI run and conflicts at rest; every other event (pushes, comments, CI, reviewers as `Avatar`, votes, auto-complete) on hover or focus of the row, or always by option. Each has a `Hint`.
 - Merged PR and done task: never faded; with "merged <day>" in green after the bar.
 - Reading: a light sweeps the lane and "reading history…" shows. Failed: "History could not be read" in red; the bars drawn so far stay.
 - A task without a PR carries the Create pull request button after its bar.

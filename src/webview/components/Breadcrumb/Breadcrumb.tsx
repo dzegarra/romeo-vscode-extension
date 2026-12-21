@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { Button } from "../Button/Button.tsx";
-import { Hint } from "../Tooltip/Hint.tsx";
+import { Hint } from "../Hint/Hint.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import type { CrumbItem } from "../types.ts";
 import s from "./Breadcrumb.module.css";

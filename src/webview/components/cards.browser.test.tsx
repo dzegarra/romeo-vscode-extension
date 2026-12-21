@@ -443,7 +443,7 @@ describe("PullRequestCard facts (021 US2)", () => {
       wrap(<PullRequestCard {...designPropsOf(waiting, { ...facts, openedAt })} />),
     );
     expect(h.querySelector("[data-card-head]")!.textContent).toContain("billing-service");
-    expect(h.querySelector("[data-size]")!.textContent).toBe("12 files");
+    expect(h.querySelector("[data-size='']")!.textContent).toBe("12 files");
     expect(h.querySelector("[data-tests]")!.textContent).toBe("12");
     expect(h.querySelector("[data-foot]")!.textContent).toContain("82%");
     expect(h.querySelector("[data-age]")!.getAttribute("title")).toBe("Open for 3 days 4 hours");
@@ -500,7 +500,7 @@ describe("PullRequestCard facts (021 US2)", () => {
       wrap(<PullRequestCard {...designPropsOf(waiting, { size: { files: 4, capped: true } })} />),
     );
     expect(only.querySelector("[data-tests]")).toBeNull();
-    expect(only.querySelector("[data-size]")!.textContent).toBe("4+ files");
+    expect(only.querySelector("[data-size='']")!.textContent).toBe("4+ files");
   });
 
   it("draws a failure with its cause and the error as the tooltip", async () => {

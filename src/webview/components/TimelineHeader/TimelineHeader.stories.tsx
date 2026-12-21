@@ -37,7 +37,7 @@ const iterations = [
     chosen: true,
   },
 ];
-const picker = <IterationPicker iterations={iterations} open={false} />;
+const picker = <IterationPicker compact iterations={iterations} open={false} />;
 const zoom = <TimelineZoom zoom={100} fit={50} />;
 
 export const Normal: Story = {
@@ -74,6 +74,7 @@ export const PanelsOpen: Story = {
 
 const people = (
   <PeoplePicker
+    compact
     picker={{
       count: 4,
       teams: [
@@ -100,7 +101,7 @@ export const WholeTeamNobody: Story = {
   args: {
     ...Normal.args,
     scope: <ScopeToggle value="team" />,
-    people: <PeoplePicker picker={{ count: 0, teams: [], people: [] }} open={false} />,
+    people: <PeoplePicker compact picker={{ count: 0, teams: [], people: [] }} open={false} />,
   },
 };
 

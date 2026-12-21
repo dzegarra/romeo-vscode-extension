@@ -438,26 +438,9 @@
 }
 
 .spinner {
+  display: inline-flex;
   flex: none;
   margin-left: auto;
-  width: 11px;
-  height: 11px;
-  box-sizing: border-box;
-  border: 2px solid color-mix(in oklab, var(--fg) 22%, transparent);
-  border-top-color: var(--link);
-  border-radius: 50%;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .spinner {
-    animation: spin 0.9s linear infinite;
-  }
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* The handle of a new link (034, old PLANNER-95): centred ON the right border of a hovered card, half inside and half

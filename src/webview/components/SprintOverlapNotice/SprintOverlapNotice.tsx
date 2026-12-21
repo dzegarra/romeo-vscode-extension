@@ -3,9 +3,9 @@ import type { SprintOverlap } from "../../../core/planner/cadences.ts";
 import { formatDayRange, isShortOverlap, overlapTitle } from "../../../core/planner/overlapText.ts";
 import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
-import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
+import { Alert, AlertTitle } from "../ui/alert/alert.tsx";
 import s from "./SprintOverlapNotice.module.css";
 
 /** A date range that does not break across lines. */
@@ -102,19 +102,23 @@ const Items = ({ overlaps }: { overlaps: readonly SprintOverlap[] }) =>
 export function SprintOverlapNotice({ overlaps, folded, onToggle }: SprintOverlapNoticeProps) {
   const teams = [...new Set(overlaps.map((o) => o.team))];
   return (
-    <div className={cx(s.ov, folded && s.folded)} role="status">
+    <Alert
+      role="status"
+      variant="warning"
+      className="flex flex-col items-stretch gap-1 px-3 py-2 text-xs"
+    >
       <div className={s.head}>
-        <span className={s.icon}>
-          <Glyph name="alert-triangle" size={14} />
+        <Glyph name="alert-triangle" size={16} className="shrink-0 text-warning" />
+        <AlertTitle className="min-h-0 min-w-0 flex-1">{overlapTitle(overlaps)}</AlertTitle>
+        <span className="-my-1 -mr-1 shrink-0">
+          <Button
+            variant="icon"
+            compact
+            icon={folded ? "chevron-down" : "chevron-up"}
+            label={folded ? "Unfold" : "Fold"}
+            onClick={onToggle}
+          />
         </span>
-        <span className={s.title}>{overlapTitle(overlaps)}</span>
-        <Button
-          variant="icon"
-          compact
-          icon={folded ? "chevron-down" : "chevron-up"}
-          label={folded ? "Unfold" : "Fold"}
-          onClick={onToggle}
-        />
       </div>
       {folded ? null : (
         <div className={s.body}>
@@ -134,6 +138,6 @@ export function SprintOverlapNotice({ overlaps, folded, onToggle }: SprintOverla
           <p className={s.hint}>Fix the dates in Azure Boards, then refresh.</p>
         </div>
       )}
-    </div>
+    </Alert>
   );
 }

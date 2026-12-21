@@ -1,5 +1,6 @@
 import { Button } from "../Button/Button.tsx";
 import { Glyph } from "../icons.tsx";
+import { Spinner } from "../Spinner/Spinner.tsx";
 import s from "./CapacityFooter.module.css";
 
 export interface CapacityFooterProps {
@@ -40,7 +41,7 @@ export function CapacityFooter({
     <footer className={s.root}>
       {progress !== "" && (
         <span className={s.load} role="status">
-          {busy && <span className={s.spinner} aria-hidden="true" />}
+          {busy && <Spinner size={12} />}
           {progress}
         </span>
       )}

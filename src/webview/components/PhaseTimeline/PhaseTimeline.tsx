@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { PrPhasesModel } from "../../protocol.ts";
 import { cx } from "../cx.ts";
+import { Skeleton } from "../Skeleton/Skeleton.tsx";
 import s from "./PhaseTimeline.module.css";
 
 export interface PhaseTimelineProps {
@@ -104,16 +105,16 @@ export function PhaseTimelineSkeleton() {
       data-phases-loading=""
     >
       <div className={s.head}>
-        <span className={cx(s.skel, s.skelTotal)} />
-        <span className={cx(s.skel, s.skelRange)} />
+        <Skeleton width="calc(var(--space-1) * 16)" height="var(--space-2)" className={s.skel} />
+        <Skeleton width="calc(var(--space-1) * 24)" height="var(--space-2)" className={s.skel} />
       </div>
-      <div className={cx(s.track, s.skel)} />
+      <Skeleton height="var(--space-1\\.5)" className={s.skelTrack} />
       <div className={s.legend}>
         {/* Four keys: they wrap to two rows at 300 px, as the real legend of a reviewed PR does. */}
-        <span className={cx(s.skel, s.skelKey)} />
-        <span className={cx(s.skel, s.skelKey)} />
-        <span className={cx(s.skel, s.skelKey)} />
-        <span className={cx(s.skel, s.skelKey)} />
+        <Skeleton width="calc(var(--space-1) * 19)" height="var(--space-2)" className={s.skel} />
+        <Skeleton width="calc(var(--space-1) * 19)" height="var(--space-2)" className={s.skel} />
+        <Skeleton width="calc(var(--space-1) * 19)" height="var(--space-2)" className={s.skel} />
+        <Skeleton width="calc(var(--space-1) * 19)" height="var(--space-2)" className={s.skel} />
       </div>
     </div>
   );

@@ -71,8 +71,9 @@ export { StateMarker, type StateMarkerProps } from "./StateMarker/StateMarker.ts
 export { TaskRow, type TaskRowProps } from "./TaskRow/TaskRow.tsx";
 export { DetailsTaskRow, TaskList, type DetailsTaskRowProps } from "./TaskRow/DetailsTaskRow.tsx";
 export { AddTaskRow, type AddTaskRowProps } from "./TaskRow/AddTaskRow.tsx";
-export { Tooltip, type TooltipProps } from "./Tooltip/Tooltip.tsx";
-export { Hint, type HintProps } from "./Tooltip/Hint.tsx";
+export { Spinner, type SpinnerProps } from "./Spinner/Spinner.tsx";
+export { Skeleton, type SkeletonProps } from "./Skeleton/Skeleton.tsx";
+export { Hint, type HintProps } from "./Hint/Hint.tsx";
 export { WorkCard, type WorkCardProps } from "./WorkCard/WorkCard.tsx";
 export { StateButton, type StateButtonProps } from "./StateButton/StateButton.tsx";
 export { TeamBadge, type TeamBadgeProps } from "./TeamBadge/TeamBadge.tsx";
@@ -310,16 +311,11 @@ export {
   type PlannerOptionsProps,
 } from "./PlannerOptions/PlannerOptions.tsx";
 export {
-  EpicColourPicker,
-  type EpicColourPickerProps,
-} from "./EpicColourPicker/EpicColourPicker.tsx";
-export {
   HoverCardHost,
   type HoverCardHostProps,
   type HoverTarget,
 } from "./HoverCardHost/HoverCardHost.tsx";
 export { MoveDialog, type MoveDialogLine, type MoveDialogProps } from "./MoveDialog/MoveDialog.tsx";
-export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog/ConfirmDialog.tsx";
 export { SyncBar, SyncList, type SyncBarProps } from "./SyncBar/SyncBar.tsx";
 export { SyncDialog, type SyncDialogProps } from "./SyncDialog/SyncDialog.tsx";
 export { CapacityFooter, type CapacityFooterProps } from "./CapacityFooter/CapacityFooter.tsx";

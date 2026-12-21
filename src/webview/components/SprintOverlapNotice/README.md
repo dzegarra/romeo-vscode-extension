@@ -16,7 +16,7 @@ A warning above the Release planner and the Capacity planner when a team's itera
 
 ## Rules
 
-Warning tints as Banner. Paths wrap after each backslash. Folded: only the title row stays.
+baby-ui `alert` `warning`, as Banner. Paths wrap after each backslash. Folded: only the title row stays.
 
 ## Behaviour
 

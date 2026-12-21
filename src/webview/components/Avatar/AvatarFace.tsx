@@ -4,6 +4,7 @@ import { useMyKey, usePhoto } from "../../avatars.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import type { Assignee } from "../types.ts";
+import { Avatar as Root, AvatarFallback, AvatarImage } from "../ui/avatar/index.ts";
 import s from "./Avatar.module.css";
 
 export interface AvatarFaceProps extends HTMLAttributes<HTMLSpanElement> {
@@ -41,7 +42,8 @@ export function hueOf(name: string): number {
 
 /**
  * The avatar itself, with no person card: the anchor of `Avatar` (which adds the card), and what the
- * card draws at `lg`. It forwards its ref and the rest of its props, so a Radix anchor can sit on it.
+ * card draws at `lg`. On baby-ui's `avatar`: the photo fades in over the initials, which stay if it fails.
+ * It forwards its ref and the rest of its props, so a Radix anchor can sit on it.
  */
 export const AvatarFace = forwardRef<HTMLSpanElement, AvatarFaceProps>(function AvatarFace(
   { name, size = "md", person, untitled, ...rest },
@@ -50,36 +52,39 @@ export const AvatarFace = forwardRef<HTMLSpanElement, AvatarFaceProps>(function 
   const me = name === "You";
   const myKey = useMyKey();
   const photo = usePhoto(me ? myKey : person);
-  // The photo that failed to draw: a later, different one is tried again.
-  const [failed, setFailed] = useState<string>();
-  const shown = photo !== undefined && photo !== failed ? photo : undefined;
+  // Whether the photo has drawn: only then does it get its edge line and ring.
+  const [loaded, setLoaded] = useState(false);
   if (!name || name === "Unassigned")
     return (
-      <span
+      <Root
         className={cx(s.root, s.none, s[size])}
         role="img"
         aria-label="Unassigned"
         title="Unassigned"
       >
         <Glyph name="user" size={GLYPH[size]} />
-      </span>
+      </Root>
     );
+  const letters = initials(name);
   return (
-    <span
+    <Root
       {...rest}
       ref={ref}
-      className={cx(s.root, me && s.me, shown && s.photo, s[size])}
+      className={cx(s.root, me && s.me, photo && s.holdsPhoto, photo && loaded && s.photo, s[size])}
       style={me ? undefined : { ["--h" as string]: hueOf(name) }}
       role="img"
       aria-label={me ? "Assigned to you" : `Assigned to ${name}`}
       title={untitled ? undefined : name}
     >
-      {initials(name) ? (
-        <span className={s.letters}>{initials(name)}</span>
-      ) : (
-        <Glyph name="user" size={GLYPH[size]} />
-      )}
-      {shown && <img className={s.img} src={shown} alt="" onError={() => setFailed(shown)} />}
-    </span>
+      <AvatarFallback className={s.letters}>
+        {letters || <Glyph name="user" size={GLYPH[size]} />}
+      </AvatarFallback>
+      <AvatarImage
+        className={s.img}
+        {...(photo ? { src: photo } : {})}
+        alt=""
+        onLoadingStatusChange={(status) => setLoaded(status === "loaded")}
+      />
+    </Root>
   );
 });

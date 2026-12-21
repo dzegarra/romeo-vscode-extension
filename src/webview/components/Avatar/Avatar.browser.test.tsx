@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "../../tokens.css";
 import { AvatarProvider, createAvatarStore } from "../../avatars.tsx";
 import { Avatar } from "./Avatar.tsx";
@@ -64,12 +64,12 @@ describe("Avatar photo", () => {
     expect(h.querySelector("img")).toBeNull();
   });
 
-  it("removes a failed image and tries a later, different photo again", async () => {
+  it("hides a failed image, keeps the initials and tries a later, different photo again", async () => {
     const store = createAvatarStore(() => undefined);
     store.receive({ type: "avatars", full: true, photos: { k2: PNG } });
     const h = await draw(store, <Avatar name="User 2" person="k2" />);
-    await act(async () => void h.querySelector("img")?.dispatchEvent(new Event("error")));
-    expect(h.querySelector("img")).toBeNull();
+    // PNG is not a valid image: the kit marks it failed and hides it; the initials stay.
+    await vi.waitFor(() => expect(h.querySelector("img")?.hasAttribute("data-error")).toBe(true));
     expect(h.textContent).toBe("U2");
     await act(async () => void store.receive({ type: "avatars", photos: { k2: PNG2 } }));
     expect(h.querySelector("img")?.getAttribute("src")).toBe(PNG2);

@@ -761,6 +761,7 @@ function AppBody({
 
   const picker = (
     <IterationPicker
+      compact
       iterations={iterations}
       open={pickerOpen}
       onOpenChange={(open) => {
@@ -795,6 +796,7 @@ function AppBody({
   );
   const people = model && scope === "team" && (
     <PeoplePicker
+      compact
       picker={model.people}
       open={peopleOpen}
       disabled={model.scopeDisabled === true}

@@ -17,7 +17,7 @@ import { Glyph } from "../icons.tsx";
 import { SprintChip } from "../SprintChip/SprintChip.tsx";
 import { sprintShort } from "../../../core/timeline/sprintShort.ts";
 import { PR_ABBREV } from "../../../core/cards/refAbbrev.ts";
-import { Hint } from "../Tooltip/Hint.tsx";
+import { Hint } from "../Hint/Hint.tsx";
 import { Badge, Bar, MarkView, day, itemTarget } from "../TimelineRow/parts.tsx";
 import { daysWidth } from "../TimelineAxis/grid.ts";
 import r from "../TimelineRow/TimelineRow.module.css";

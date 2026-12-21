@@ -7,6 +7,7 @@ import {
   type Clock,
   type GoingRun,
 } from "../../../core/branches/branchStatus.ts";
+import { Spinner } from "../Spinner/Spinner.tsx";
 import { Glyph } from "../icons.tsx";
 import { MergeBadges } from "../MergeBadges/MergeBadges.tsx";
 import { RunTimeBar } from "../RunTimeBar/RunTimeBar.tsx";
@@ -45,7 +46,7 @@ export function BranchRunCard(props: BranchRunCardProps) {
       }}
     >
       <span className={s.cardTitle}>
-        <Glyph name={going ? "refresh" : "clock"} size={12} className={going ? s.spin : ""} />
+        {going ? <Spinner size={12} /> : <Glyph name="clock" size={12} />}
         <span className={s.cardTitleText}>{texts.title}</span>
         {run.requestedBy && <RunPerson person={run.requestedBy} />}
       </span>

@@ -1,7 +1,7 @@
+import { cn } from "../../lib/cn.ts";
 import { Button } from "../Button/Button.tsx";
-import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
-import s from "./Banner.module.css";
+import { Alert, AlertTitle } from "../ui/alert/alert.tsx";
 
 export interface BannerProps {
   kind: "throttled" | "stale" | "alerts";
@@ -19,6 +19,13 @@ export interface BannerProps {
 
 const ICONS = { throttled: "timer", stale: "cloud-off", alerts: "alert-triangle" } as const;
 
+/** Variant and extra look per kind (baby-ui `alert`): warning, info on the info-soft fill, destructive. */
+const LOOK = {
+  throttled: { variant: "warning", fill: "[&>svg]:text-warning" },
+  stale: { variant: "info", fill: "bg-info-soft [&>svg]:text-link" },
+  alerts: { variant: "destructive", fill: "items-center [&>svg]:text-destructive" },
+} as const;
+
 /** A message above the list about the data; the list stays usable below (006). */
 export function Banner({
   kind,
@@ -30,20 +37,26 @@ export function Banner({
   snoozed = 0,
   onAction,
 }: BannerProps) {
+  const look = LOOK[kind];
   return (
-    <div className={cx(s.root, s[kind], resolved && s.resolved)} role="status">
-      <span className={s.icon}>
-        <Glyph name={ICONS[kind]} size={14} />
-      </span>
-      <div className={s.body}>
-        <span className={s.title}>{title}</span>
+    <Alert
+      role="status"
+      variant={resolved ? "info" : look.variant}
+      className={cn(
+        "flex gap-2 overflow-hidden px-3 py-2 text-xs has-[>svg]:gap-x-2",
+        resolved ? "items-center bg-raised [&>svg]:text-muted-foreground" : look.fill,
+      )}
+    >
+      <Glyph name={ICONS[kind]} size={16} />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-muted-foreground">
+        <AlertTitle className="min-h-0">{title}</AlertTitle>
         {text || snoozed > 0 ? (
-          <span className={s.text}>
+          <span>
             {text}
             {text && snoozed > 0 ? " " : null}
             {snoozed > 0 ? (
               <span
-                className={s.snoozed}
+                className="inline-flex items-center gap-0.5 whitespace-nowrap tabular-nums"
                 title={`${snoozed} work ${snoozed === 1 ? "item has" : "items have"} snoozed team rule alerts. Romeo: Show snoozed alerts lists them.`}
               >
                 {text ? "· " : null}
@@ -55,17 +68,19 @@ export function Banner({
         ) : null}
       </div>
       {actionLabel ? (
-        <Button variant="secondary" compact onClick={onAction}>
-          {actionLabel}
-        </Button>
+        <span className="-mr-1 shrink-0 self-center">
+          <Button variant="secondary" compact onClick={onAction}>
+            {actionLabel}
+          </Button>
+        </span>
       ) : null}
       {kind === "throttled" ? (
         <span
-          className={s.timer}
+          className="absolute bottom-0 left-0 h-0.5 bg-warning opacity-70"
           style={{ width: `${Math.round(remaining * 100)}%` }}
           aria-hidden="true"
         />
       ) : null}
-    </div>
+    </Alert>
   );
 }

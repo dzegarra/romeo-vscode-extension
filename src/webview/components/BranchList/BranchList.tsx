@@ -2,7 +2,7 @@ import type { BranchRowModel } from "../../detailsProtocol.ts";
 import { prKey } from "../../../core/pullRequests/facts.ts";
 import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
-import { Spinner } from "../StateBar/StateBar.tsx";
+import { Spinner } from "../Spinner/Spinner.tsx";
 import { cx } from "../cx.ts";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import s from "./BranchList.module.css";
@@ -86,7 +86,7 @@ export function BranchList({
                 ))}
             {b.deleted ? null : b.creating ? (
               <span className={s.running} role="status" aria-busy="true">
-                <Spinner />
+                <Spinner size={12} />
                 Creating PR…
               </span>
             ) : b.canCreatePullRequest ? (
@@ -140,7 +140,7 @@ export function BranchSection({
         <span className={s.fill} />
         {creating ? (
           <span className={s.busy} role="status" aria-busy="true">
-            <Spinner />
+            <Spinner size={12} />
             Creating branch…
           </span>
         ) : canNewBranch ? (

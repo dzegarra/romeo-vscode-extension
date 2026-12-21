@@ -5,6 +5,7 @@ import { cx } from "../cx.ts";
 import { PlanBadge } from "../PlanBadge/PlanBadge.tsx";
 import type { PlanCardCallbacks, PlanItemModel } from "../PlanCard/planCardTypes.ts";
 import s from "../PlanCard/PlanCard.module.css";
+import { Spinner } from "../Spinner/Spinner.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 
 /** A chip is small: the first badges (the worst first) show, the others are counted. */
@@ -45,7 +46,9 @@ export function PlanCardItem({
   const effortClass = cx(s.effort, model.effort === "–" && s.none);
   const effort: ReactNode =
     model.pending === "move" && model.spinner ? (
-      <span className={s.spinner} role="status" aria-label="Writing" />
+      <span className={s.spinner}>
+        <Spinner size={12} label="Writing" />
+      </span>
     ) : onEstimate && !model.pending ? (
       <Button
         variant="raw"

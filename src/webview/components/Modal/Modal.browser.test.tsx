@@ -1,11 +1,10 @@
-import { act, useState } from "react";
+import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../../tokens.css";
 import "../../tailwind.css";
 import { Button } from "../Button/Button.tsx";
-import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog.tsx";
 import { Modal } from "./Modal.tsx";
 
 let root: Root | undefined;
@@ -92,29 +91,6 @@ describe("Modal", () => {
     );
     await wait(150);
     expect(document.activeElement?.textContent).toBe("Go");
-  });
-
-  it("ConfirmDialog focuses Cancel and cancels once on Escape, Cancel and the backdrop", async () => {
-    const onCancel = vi.fn();
-    function Host() {
-      const [open, setOpen] = useState(true);
-      return open ? (
-        <ConfirmDialog
-          title="Discard?"
-          text="Gone."
-          confirmLabel="Discard"
-          onCancel={() => {
-            onCancel();
-            setOpen(false);
-          }}
-        />
-      ) : null;
-    }
-    await render(<Host />);
-    await wait(150);
-    expect(document.activeElement?.textContent).toBe("Cancel");
-    await userEvent.keyboard("{Escape}");
-    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the title and the footer in the window while the body scrolls", async () => {

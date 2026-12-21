@@ -26,7 +26,7 @@ async function draw(node: React.ReactElement) {
 const button = (h: HTMLElement, name: string) =>
   [...h.querySelectorAll("button")].find((b) => b.textContent?.trim() === name);
 const cell = (h: HTMLElement, date: string) =>
-  [...h.querySelectorAll<HTMLElement>("[data-day]")].find(
+  [...h.querySelectorAll<HTMLElement>("button[data-day]")].find(
     (c) => c.textContent === date && c.dataset.out !== "true",
   );
 
@@ -35,7 +35,7 @@ describe("DaysOffCalendar", () => {
     const onSave = vi.fn();
     const h = await draw(<Default onSave={onSave} />);
     expect(button(h, "Save")?.disabled).toBe(true);
-    const target = [...h.querySelectorAll<HTMLElement>("[data-day]")].find(
+    const target = [...h.querySelectorAll<HTMLElement>("button[data-day]")].find(
       (c) => c.dataset.out !== "true",
     )!;
     await act(async () => target.click());

@@ -125,29 +125,3 @@
 .skeleton:hover {
   background: transparent;
 }
-.skBox {
-  width: var(--space-3);
-  height: var(--space-3);
-  border-radius: var(--radius-xs);
-  background: var(--track);
-}
-.skDot {
-  width: var(--avatar-md);
-  height: var(--avatar-md);
-  border-radius: var(--radius-full);
-  background: var(--track);
-}
-.lineA {
-  width: 62%;
-}
-.lineB {
-  width: 48%;
-}
-.lineC {
-  width: 70%;
-}
-.skLine {
-  height: var(--space-3);
-  border-radius: var(--radius-full);
-  background: var(--track);
-}

@@ -1,7 +1,7 @@
 import { teamColour, teamInitials } from "../../../core/cards/teamInitials.ts";
 import { Badge } from "../Badge/Badge.tsx";
 import { useTeamEntry } from "../../teamPalette.tsx";
-import { Hint } from "../Tooltip/Hint.tsx";
+import { Hint } from "../Hint/Hint.tsx";
 
 export interface TeamBadgeProps {
   /** The full name of the team: the tooltip, and the source of the initials and the colour. */

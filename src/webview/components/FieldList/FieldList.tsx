@@ -3,7 +3,7 @@ import type { FieldRowModel, FieldsModel } from "../../detailsProtocol.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Glyph } from "../icons.tsx";
-import { Hint } from "../Tooltip/Hint.tsx";
+import { Hint } from "../Hint/Hint.tsx";
 import s from "./FieldList.module.css";
 
 export interface FieldListProps {

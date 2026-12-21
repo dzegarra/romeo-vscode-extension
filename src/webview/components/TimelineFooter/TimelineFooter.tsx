@@ -2,6 +2,7 @@ import type { Footer, RefInfo } from "../../../core/timeline/types.ts";
 import { Button } from "../Button/Button.tsx";
 import { Glyph } from "../icons.tsx";
 import { Badge } from "../TimelineRow/parts.tsx";
+import { Spinner } from "../Spinner/Spinner.tsx";
 import s from "./TimelineFooter.module.css";
 
 export interface TimelineFooterProps {
@@ -44,13 +45,13 @@ export function TimelineFooter({
     <footer className={s.root}>
       {loading !== "" && (
         <span className={s.load} role="status">
-          {busy && <span className={s.spinner} aria-hidden="true" />}
+          {busy && <Spinner size={12} />}
           {loading}
         </span>
       )}
       {teamLoading !== "" && teamLoading !== loading && (
         <span className={s.load} role="status">
-          <span className={s.spinner} aria-hidden="true" />
+          <Spinner size={12} />
           {teamLoading}
         </span>
       )}

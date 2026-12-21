@@ -1,4 +1,5 @@
 import { Button } from "../Button/Button.tsx";
+import { Skeleton } from "../Skeleton/Skeleton.tsx";
 import { cx } from "../cx.ts";
 import { Glyph, type GlyphName } from "../icons.tsx";
 import s from "./ViewState.module.css";
@@ -61,8 +62,8 @@ export function ViewState({
     return (
       <div className={s.skel} role="status" aria-busy="true" aria-label={loadingLabel}>
         <div className={s.skelHead}>
-          <div className={s.line} style={{ width: "45%", height: "var(--space-3)" }} />
-          <div className={s.line} style={{ width: "100%", height: "var(--space-1)" }} />
+          <Skeleton width="45%" height="var(--space-3)" />
+          <Skeleton height="var(--space-1)" />
         </div>
         {[
           [82, 40],
@@ -70,8 +71,8 @@ export function ViewState({
           [90, 35],
         ].map(([a, b]) => (
           <div key={a} className={s.skelCard}>
-            <div className={s.line} style={{ width: `${a}%` }} />
-            <div className={s.line} style={{ width: `${b}%`, height: "var(--space-1\\.5)" }} />
+            <Skeleton width={`${String(a)}%`} height="var(--space-2)" />
+            <Skeleton width={`${String(b)}%`} height="var(--space-1\\.5)" />
           </div>
         ))}
       </div>

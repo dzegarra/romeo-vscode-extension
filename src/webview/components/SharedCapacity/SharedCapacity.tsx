@@ -33,7 +33,7 @@ import { NowLine } from "../PlannerAxis/NowLine.tsx";
 import { PlannerAxis, rangeText } from "../PlannerAxis/PlannerAxis.tsx";
 import { POPOVER_WIDTH } from "../Popover/Popover.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
-import { Hint } from "../Tooltip/Hint.tsx";
+import { Hint } from "../Hint/Hint.tsx";
 import { TextField } from "../TextField/TextField.tsx";
 import { ViewState } from "../ViewState/ViewState.tsx";
 import { unitsOf, type CapacityUnits } from "../../../core/planner/people/units.ts";

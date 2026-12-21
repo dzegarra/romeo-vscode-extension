@@ -43,12 +43,12 @@
   },
   "src/webview/components/PhaseTimeline/PhaseTimeline.module.css": {
     "css-font": 2,
-    "css-length": 13,
+    "css-length": 8,
     "css-radius": 1
   },
   "src/webview/components/PlanCard/PlanCard.module.css": {
     "css-font": 8,
-    "css-length": 38,
+    "css-length": 35,
     "css-radius": 2
   },
   "src/webview/components/PlannerAxis/PlannerAxis.module.css": {
@@ -62,8 +62,7 @@
     "css-length": 15
   },
   "src/webview/components/StateBar/StateBar.module.css": {
-    "css-font": 3,
-    "css-length": 4
+    "css-font": 1
   },
   "src/webview/components/TeamsBoard/TeamsBoard.module.css": {
     "css-font": 2,

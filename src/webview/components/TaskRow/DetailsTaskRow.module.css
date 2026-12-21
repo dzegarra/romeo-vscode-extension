@@ -106,22 +106,6 @@
   cursor: default;
   opacity: 1;
 }
-.spin {
-  flex: none;
-  stroke: var(--accent);
-  stroke-width: var(--space-0\.5);
-  stroke-linecap: round;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .spin {
-    animation: spin 1.2s linear infinite;
-  }
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 .strip {
   flex-basis: 100%;
   display: flex;

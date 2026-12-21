@@ -29,33 +29,9 @@
   position: relative;
   flex: 1;
 }
-.line,
-.bar {
-  display: block;
-  border-radius: var(--radius-full);
-  background: linear-gradient(
-      100deg,
-      var(--track) 30%,
-      var(--hairline-strong) 50%,
-      var(--track) 70%
-    )
-    0 0/300% 100%;
-}
 .bar {
   position: absolute;
   top: 50%;
-  height: var(--space-6);
   margin-top: calc(var(--space-3) * -1);
   border-radius: var(--radius-sm);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .line,
-  .bar {
-    animation: shimmer 1.6s linear infinite;
-  }
-}
-@keyframes shimmer {
-  to {
-    background-position: -300% 0;
-  }
 }

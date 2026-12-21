@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Badge } from "../Badge/Badge.tsx";
 import { Glyph } from "../icons.tsx";
 import { Progress } from "../Progress/Progress.tsx";
-import { Hint } from "../Tooltip/Hint.tsx";
+import { Hint } from "../Hint/Hint.tsx";
 import { cx } from "../cx.ts";
 import s from "./SprintGroupHeader.module.css";
 

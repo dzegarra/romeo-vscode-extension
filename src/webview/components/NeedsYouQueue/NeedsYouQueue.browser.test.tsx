@@ -33,7 +33,7 @@ async function draw(width: number, retrying = true) {
   );
 }
 const status = () => document.querySelector<HTMLElement>('[role="status"]')!;
-const word = () => status().querySelector<HTMLElement>("span")!;
+const word = () => status().querySelector<HTMLElement>(":scope > span:last-child")!;
 const lines = () => [...document.querySelectorAll<HTMLElement>('[aria-label="Not loaded"] li')];
 
 describe("NeedsYouQueue Retrying line (019 T030)", () => {
@@ -43,7 +43,8 @@ describe("NeedsYouQueue Retrying line (019 T030)", () => {
     expect([box.width, box.height]).toEqual([1, 1]);
     expect(status().textContent).toBe("Retrying…");
     expect(status().title).toBe("Retrying…");
-    const glyph = status().querySelector("svg")!.getBoundingClientRect();
+    // The box around the turning drawing, whose own rectangle grows as it turns.
+    const glyph = status().querySelector("svg")!.parentElement!.getBoundingClientRect();
     expect(glyph.width).toBe(12);
     // No trailing gap: the status is the glyph and its padding only.
     expect(status().getBoundingClientRect().width).toBeLessThanOrEqual(glyph.width + 8);
@@ -75,14 +76,18 @@ describe("NeedsYouQueue Retrying line (019 T030)", () => {
     expect(busy!.scrollWidth).toBeLessThanOrEqual(busy!.clientWidth);
   });
 
-  it("the glyph turns, and with reduced motion it does not (emulated media, not a stub)", async () => {
+  it("the spinner turns, and slows down with reduced motion (emulated media, not a stub)", async () => {
     await draw(300);
-    const running = () => status().querySelector("svg")!.getAnimations().length;
-    expect(running()).toBe(1);
+    const turn = () =>
+      status()
+        .querySelector("svg")!
+        .getAnimations()
+        .map((a) => a.effect!.getTiming().duration);
+    expect(turn()).toEqual([850]);
     await cdp().send("Emulation.setEmulatedMedia", {
       features: [{ name: "prefers-reduced-motion", value: "reduce" }],
     });
-    expect(running()).toBe(0);
+    expect(turn()).toEqual([2000]);
   });
 
   it("the failed line is the same at every width: Retry stays and the text ellipsizes", async () => {

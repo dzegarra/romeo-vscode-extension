@@ -10,6 +10,7 @@ import { CoverageBadge } from "../CoverageBadge/CoverageBadge.tsx";
 import { cx } from "../cx.ts";
 import { MissingLinkedHover, MoreLinkedHover, type MoreEntry } from "../Popover/LinkedHover.tsx";
 import { WorkItemHover } from "../Popover/WorkItemHover.tsx";
+import { Spinner } from "../Spinner/Spinner.tsx";
 import { Glyph, type GlyphName } from "../icons.tsx";
 import { MiniTrack } from "../MiniTrack/MiniTrack.tsx";
 import { TrackBars } from "../TrackBars/TrackBars.tsx";
@@ -551,9 +552,7 @@ function FixNote({
       <div className={s.fixButton}>
         {busy ? (
           <span className={s.busy} role="status">
-            <span className={s.spin}>
-              <Glyph name="refresh" size={12} />
-            </span>
+            <Spinner size={12} />
             <span>{busyText}</span>
           </span>
         ) : (
@@ -593,9 +592,7 @@ function BehindNote({
         </span>
         {busy ? (
           <span className={s.busy} role="status">
-            <span className={s.spin}>
-              <Glyph name="refresh" size={12} />
-            </span>
+            <Spinner size={12} />
             <span>Restarting the merge…</span>
           </span>
         ) : (

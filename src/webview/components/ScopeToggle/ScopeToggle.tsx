@@ -23,6 +23,7 @@ export function ScopeToggle({ value, onChange, disabled, disabledReason }: Scope
     <span className="inline-flex" title={disabled ? disabledReason : undefined}>
       <Segments
         label="Whose work"
+        compact
         value={value}
         disabled={disabled}
         options={[...OPTIONS]}

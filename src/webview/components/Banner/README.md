@@ -15,7 +15,7 @@ A message above the list about the data: throttled, not up to date, or (025) ite
 
 ## Rules
 
-The list stays usable below. Warning tints for throttled, info tints for stale; text in `fg` and `fg-muted`.
+The list stays usable below. baby-ui `alert` (057 T035): `warning` for throttled, `info` on the `info-soft` fill for stale, `destructive` for alerts, the `raised` fill when resolved; tint with no edge, 16 px icon, title in the text colour at weight 500.
 
 ## Behaviour
 

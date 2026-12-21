@@ -78,6 +78,7 @@ export function CapacityHeader({
       <div className={s.root} role="toolbar" aria-label="Capacity planner">
         <Segments
           label="Group by"
+          compact
           value={grouping}
           options={SWITCH.map((o) => ({ value: o.value, label: o.text, icon: o.icon }))}
           onChange={(v) => onGrouping?.(v)}

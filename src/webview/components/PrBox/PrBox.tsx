@@ -1,6 +1,7 @@
 import { Button } from "../Button/Button.tsx";
 import type { ReactNode } from "react";
 import { cx } from "../cx.ts";
+import { Spinner } from "../Spinner/Spinner.tsx";
 import { Glyph } from "../icons.tsx";
 import { WorkCard } from "../WorkCard/WorkCard.tsx";
 import s from "./PrBox.module.css";
@@ -81,7 +82,7 @@ export function PrBox({
           <span className={s.failedText}>{failed}</span>
           {retrying ? (
             <span className={s.busy} role="status" title="Retrying…">
-              <Glyph name="refresh" size={12} className={s.spin} />
+              <Spinner size={12} />
               Retrying…
             </span>
           ) : onRetry ? (

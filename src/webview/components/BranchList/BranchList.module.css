@@ -87,7 +87,6 @@
   align-items: center;
   gap: var(--space-1\.5);
   padding: 0 var(--space-1\.5);
-  --spin-stroke: currentColor;
   color: var(--fg-muted);
   font: 500 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }
@@ -100,7 +99,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  --spin-stroke: currentColor;
   color: var(--fg-muted);
   opacity: 0.85;
   font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);

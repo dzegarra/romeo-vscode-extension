@@ -10,6 +10,7 @@ import {
 import { coverageLevel, type CoverageThresholds } from "../../../core/cards/coverage.ts";
 import { Button } from "../Button/Button.tsx";
 import { CoverageBadge } from "../CoverageBadge/CoverageBadge.tsx";
+import { Spinner } from "../Spinner/Spinner.tsx";
 import { Glyph } from "../icons.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import { RunTimesChart } from "../RunTimesChart/RunTimesChart.tsx";
@@ -113,11 +114,11 @@ export function BranchStatus({
           )}
       {!status.empty && texts.run && !(open && status.tone !== "fixed") && (
         <span className={s.run}>
-          <Glyph
-            name={status.tone === "fixed" ? "check" : "refresh"}
-            size={12}
-            className={status.going && status.tone !== "fixed" ? s.spin : ""}
-          />
+          {status.going && status.tone !== "fixed" ? (
+            <Spinner size={12} />
+          ) : (
+            <Glyph name={status.tone === "fixed" ? "check" : "refresh"} size={12} />
+          )}
           {texts.run}
         </span>
       )}

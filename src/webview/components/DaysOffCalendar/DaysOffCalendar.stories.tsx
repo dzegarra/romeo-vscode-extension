@@ -9,6 +9,8 @@ import {
   SHARED_TODAY,
 } from "../../planner/sharedFixtures.ts";
 import { calendarMonths } from "../SharedCapacity/model.ts";
+import { cn } from "../../lib/cn.ts";
+import { popover } from "../ui/popover/variants.ts";
 import { componentDocs } from "../storyFrames.tsx";
 import readme from "./README.md?raw";
 import { DaysOffCalendar } from "./DaysOffCalendar.tsx";
@@ -41,6 +43,14 @@ const meta = {
     docs: { description: { component: componentDocs(readme) } },
     boardsUI: { layout: "stack", padding: 8 },
   },
+  // The calendar is transparent: it sits on the popover's own surface.
+  decorators: [
+    (Story) => (
+      <div className={cn(popover().surface(), "w-fit p-3")}>
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof DaysOffCalendar>;
 export default meta;
 type Story = StoryObj<typeof meta>;

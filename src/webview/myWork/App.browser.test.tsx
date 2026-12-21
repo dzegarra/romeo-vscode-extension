@@ -1534,7 +1534,7 @@ describe("Track and Working on (010 T060, story 3)", () => {
     await act(async () => retryButtons()[0]!.click());
     const word = () =>
       document
-        .querySelector<HTMLElement>('[aria-label="Not loaded"] [role="status"] > span')!
+        .querySelector<HTMLElement>('[aria-label="Not loaded"] [role="status"] > span:last-child')!
         .getBoundingClientRect();
     for (const [px, shown] of [
       [340, true],

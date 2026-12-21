@@ -4,6 +4,7 @@ import type { MissingSource, NeedsYouVerb } from "../../protocol.ts";
 import { FOLD } from "../../motion.tsx";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
+import { Spinner } from "../Spinner/Spinner.tsx";
 import { Glyph, type GlyphName } from "../icons.tsx";
 import s from "./NeedsYouQueue.module.css";
 
@@ -103,7 +104,7 @@ export function NeedsYouQueue({
               <span className={s.missingText}>{MISSING_TEXT[m]}</span>
               {noRetry.includes(m) ? null : retrying.includes(m) ? (
                 <span className={cx(s.retry, s.busy)} role="status" title="Retrying…">
-                  <Glyph name="refresh" size={12} className={s.spin} />
+                  <Spinner size={12} />
                   <span className={s.busyWord}>Retrying…</span>
                 </span>
               ) : onRetry ? (
@@ -119,7 +120,7 @@ export function NeedsYouQueue({
       ) : null}
       {loading ? (
         <div className={s.loading} role="status">
-          <Glyph name="refresh" size={12} className={s.spin} />
+          <Spinner size={12} />
           <span>Loading pull requests and reviews…</span>
         </div>
       ) : null}

@@ -1,6 +1,6 @@
 # Modal
 
-The modal dialog the webview's dialogs share (`MoveDialog`, `SyncDialog`, `ConfirmDialog`): baby-ui's `Dialog` with a fixed header, one scrolling body and a fixed footer.
+The modal dialog the webview's dialogs share (`MoveDialog`, `SyncDialog`): baby-ui's `Dialog` with a fixed header, one scrolling body and a fixed footer.
 
 ## Props
 

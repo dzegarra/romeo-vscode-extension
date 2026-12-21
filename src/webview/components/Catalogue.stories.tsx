@@ -1,12 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { AvatarFace, type AvatarFaceProps } from "./Avatar/AvatarFace.tsx";
 import { Badge, type BadgeTone } from "./Badge/Badge.tsx";
+import { Banner } from "./Banner/Banner.tsx";
 import { Button } from "./Button/Button.tsx";
 import { SplitButton } from "./Button/SplitButton.tsx";
 import { Glyph, type GlyphName } from "./icons.tsx";
 import { ActivityRules } from "./CapacitySettings/ActivityRules.tsx";
 import type { ActivityRule } from "../../core/planner/people/settings.ts";
+import { parseDay, type Day } from "../../core/planner/dates.ts";
+import { cn } from "../lib/cn.ts";
 import { menu } from "../lib/menu.ts";
+import { DaysOffCalendar } from "./DaysOffCalendar/DaysOffCalendar.tsx";
+import { calendarMonths, type OffBand } from "./SharedCapacity/model.ts";
+import { popover } from "./ui/popover/variants.ts";
 import { Tabs, type TabItem } from "./Tabs/Tabs.tsx";
 import { Segments } from "./Button/Segments.tsx";
 import { Chip } from "./Chip/Chip.tsx";
@@ -22,6 +29,10 @@ import { RefBadge } from "./RefBadge/RefBadge.tsx";
 import { ScopeToggle, type ScopeValue } from "./ScopeToggle/ScopeToggle.tsx";
 import { Select } from "./Select/Select.tsx";
 import { StateMarker } from "./StateMarker/StateMarker.tsx";
+import { Hint } from "./Hint/Hint.tsx";
+import { Skeleton } from "./Skeleton/Skeleton.tsx";
+import { Spinner } from "./Spinner/Spinner.tsx";
+import { StateBar } from "./StateBar/StateBar.tsx";
 import { SnoozedChip } from "./SnoozedChip/SnoozedChip.tsx";
 import { SprintChip } from "./SprintChip/SprintChip.tsx";
 import { TeamBadge } from "./TeamBadge/TeamBadge.tsx";
@@ -1392,6 +1403,209 @@ function MenusNarrow() {
 export const MenusAndTabs: Story = {
   name: "Menus and tabs",
   render: () => <Family wide={<MenusWide />} narrow={<MenusNarrow />} />,
+};
+
+// ---------------------------------------------------------------- Feedback
+
+const BAR_STATES = [
+  {
+    name: "Committed",
+    category: "InProgress",
+    color: "007acc",
+    current: true,
+    confirm: false,
+    tooltip: "The item is in Committed",
+  },
+  {
+    name: "Done",
+    category: "Completed",
+    color: "339933",
+    current: false,
+    confirm: true,
+    tooltip: "Move #24 from Committed to Done",
+  },
+];
+
+function Banners() {
+  return (
+    <>
+      <Banner
+        kind="throttled"
+        title="Azure DevOps asked to slow down"
+        text="Refreshing again at 14:32."
+      />
+      <Banner
+        kind="stale"
+        title="Not up to date"
+        text="Last refreshed 14:20. Trying again."
+        actionLabel="Retry"
+      />
+      <Banner
+        kind="alerts"
+        title="3 work items need attention"
+        text=""
+        snoozed={2}
+        actionLabel="Show only these"
+      />
+      <Banner
+        kind="alerts"
+        resolved
+        title="No work items need attention"
+        text=""
+        actionLabel="Show all"
+      />
+    </>
+  );
+}
+
+function Skeletons() {
+  return (
+    <div className="flex flex-col gap-2 rounded-md bg-raised p-3">
+      <Skeleton width="80%" height="var(--space-2)" />
+      <Skeleton width="40%" height="var(--space-1\.5)" />
+      <Skeleton shape="circle" width="var(--avatar-md)" height="var(--avatar-md)" />
+    </div>
+  );
+}
+
+function FeedbackWide() {
+  return (
+    <>
+      <Cap>Tooltip: below, at the start; centred under a segment</Cap>
+      <div className="flex h-20 items-start gap-80">
+        <Hint open text="Product Backlog Item 24 · Committed">
+          <Button compact>#24</Button>
+        </Hint>
+        <Hint open align="center" text="Move #24 from Committed to Done">
+          <Button compact>Done</Button>
+        </Hint>
+      </div>
+      <Cap>Spinner: 14, 12, on a filled button</Cap>
+      <div className="flex items-center gap-4">
+        <Spinner label="Loading" />
+        <Spinner size={12} label="Loading" />
+        <span className="inline-flex rounded-md bg-primary p-2 text-primary-foreground">
+          <Spinner onFill label="Loading" />
+        </span>
+      </div>
+      <Cap>Skeleton: line and circle, on a card</Cap>
+      <Skeletons />
+      <Cap>Message: warning, info, danger, nothing left to fix</Cap>
+      <Banners />
+      <Cap>Message strips: confirm, conflict, refused</Cap>
+      <StateBar id={24} states={BAR_STATES} confirming="Done" />
+      <StateBar id={24} states={BAR_STATES} conflict />
+      <StateBar
+        id={24}
+        states={BAR_STATES}
+        refused="Rule Error for field Due Date."
+        refusedTo="Done"
+      />
+    </>
+  );
+}
+
+export const Feedback: Story = {
+  render: () => (
+    <Family
+      wide={<FeedbackWide />}
+      narrow={
+        <>
+          <Cap>Messages</Cap>
+          <Banners />
+          <Cap>Skeleton</Cap>
+          <Skeletons />
+        </>
+      }
+    />
+  ),
+};
+
+// ---------------------------------------------------------------- People
+
+const AVATAR_SIZES: NonNullable<AvatarFaceProps["size"]>[] = ["xs", "sm", "md", "lg"];
+
+function Avatars() {
+  return (
+    <div className="grid grid-cols-5 items-center justify-items-start gap-x-6 gap-y-3">
+      <span />
+      {["initials", "You", "nobody", "no letters"].map((c) => (
+        <Cap key={c}>{c}</Cap>
+      ))}
+      {AVATAR_SIZES.map((size) => (
+        <Fragment key={size}>
+          <Cap>{size}</Cap>
+          <AvatarFace size={size} name="User 3" />
+          <AvatarFace size={size} name="You" />
+          <AvatarFace size={size} />
+          <AvatarFace size={size} name="…" />
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+const day = (iso: string): Day => parseDay(iso) as Day;
+/** A run of days off, `end` inclusive. */
+const band = (
+  from: string,
+  to: string,
+  more: Pick<OffBand, "status" | "warning"> = {},
+): OffBand => ({
+  start: day(from),
+  end: day(to) + 1,
+  range: "",
+  cuts: "",
+  title: "",
+  from,
+  to,
+  ...more,
+});
+const CALENDAR_MONTHS = calendarMonths({
+  from: day("2026-12-07"),
+  to: day("2027-01-29"),
+  today: day("2026-12-10"),
+  bands: [
+    band("2026-12-24", "2026-12-31"),
+    band("2027-01-11", "2027-01-13", { warning: true }),
+    band("2027-01-18", "2027-01-19", { status: "edited" }),
+    band("2027-01-25", "2027-01-26", { status: "removed" }),
+  ],
+});
+
+export const People: Story = {
+  render: () => (
+    <Family
+      wide={
+        <>
+          <Cap>Avatar (photos: Primitives / Avatar)</Cap>
+          <Avatars />
+          <Cap>
+            Days off: today Dec 10, off Dec 24 – 31, a problem Jan 11 – 13, not saved Jan 18 – 19,
+            removed Jan 25 – 26, toggled Dec 16 and 30
+          </Cap>
+          <div className={cn(popover().surface(), "w-fit p-3")}>
+            <DaysOffCalendar
+              person="You"
+              span="Dec 7 – Jan 29, all teams"
+              months={CALENDAR_MONTHS}
+              initialToggled={[day("2026-12-16"), day("2026-12-30")]}
+            />
+          </div>
+        </>
+      }
+      narrow={
+        <>
+          <Cap>Avatar</Cap>
+          <div className="flex items-center gap-2">
+            {AVATAR_SIZES.map((size) => (
+              <AvatarFace key={size} size={size} name="User 3" />
+            ))}
+          </div>
+        </>
+      }
+    />
+  ),
 };
 
 // ---------------------------------------------------------------- Spacing and type

@@ -1,15 +1,19 @@
-import * as RadixTooltip from "@radix-ui/react-tooltip";
 import { useEffect, useRef, useState } from "react";
 import type { StateBarModel, StateOption } from "../../detailsProtocol.ts";
 import { Button } from "../Button/Button.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
-import { Tooltip } from "../Tooltip/Tooltip.tsx";
+import { Hint } from "../Hint/Hint.tsx";
+import { Spinner } from "../Spinner/Spinner.tsx";
+import { Alert } from "../ui/alert/alert.tsx";
 import type { Category, StateInfo } from "../types.ts";
 import s from "./StateBar.module.css";
 
-const TOOLTIP_DELAY_MS = 250;
+/** A strip under the row (baby-ui `alert`): one line, icon, message, buttons. */
+const STRIP =
+  "flex items-center gap-2 px-3 py-2 text-xs text-foreground has-[>svg]:gap-x-2 [&>svg]:translate-y-0";
+
 const CATEGORIES: readonly string[] = [
   "Proposed",
   "InProgress",
@@ -25,22 +29,6 @@ export function toInfo(o: StateOption): StateInfo {
   return o.color === undefined || !known
     ? { name: o.name, category }
     : { name: o.name, category, color: o.color };
-}
-
-/** The arc spinner of the board (stroke 2, round caps); the stroke is `--spin-stroke`, the accent by default. Shared with ActionBar. */
-export function Spinner() {
-  return (
-    <svg
-      className={s.spin}
-      width="14"
-      height="14"
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path d="M8 2a6 6 0 1 1-6 6" />
-    </svg>
-  );
 }
 
 export interface StateBarProps extends Pick<
@@ -71,8 +59,6 @@ export function StateBar({
   hovered,
   confirming,
 }: StateBarProps) {
-  // The bubble is portalled; its tokens come from the nearest themed ancestor.
-  const [themed, setThemed] = useState<HTMLElement | null>(null);
   const [pending, setPending] = useState<string | undefined>(undefined);
   const [dismissed, setDismissed] = useState<string | undefined>(undefined);
   const rail = useRef<HTMLDivElement | null>(null);
@@ -111,131 +97,113 @@ export function StateBar({
   const ref = id === undefined ? "this item" : `#${id}`;
 
   return (
-    <RadixTooltip.Provider delayDuration={TOOLTIP_DELAY_MS} disableHoverableContent>
+    <div
+      className={s.root}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && pending !== undefined) {
+          e.stopPropagation();
+          close();
+        }
+      }}
+    >
       <div
-        className={s.root}
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && pending !== undefined) {
-            e.stopPropagation();
-            close();
-          }
-        }}
+        className={s.rail}
+        role="group"
+        aria-label="State"
+        aria-busy={busy || undefined}
+        ref={rail}
       >
-        <div
-          className={s.rail}
-          role="group"
-          aria-label="State"
-          aria-busy={busy || undefined}
-          ref={(el) => {
-            rail.current = el;
-            setThemed(el?.closest<HTMLElement>('[class*="bu-theme-"]') ?? null);
-          }}
-        >
-          {states.map((o) => {
-            const isWriting = writing === o.name;
-            return (
-              <RadixTooltip.Root key={o.name} {...(hovered === o.name ? { open: true } : {})}>
-                <RadixTooltip.Trigger asChild>
-                  <Button
-                    variant="raw"
-                    data-state={o.name}
-                    aria-current={o.current ? "true" : undefined}
-                    aria-busy={isWriting || undefined}
-                    disabled={busy && !isWriting}
-                    onClick={o.current || isWriting ? undefined : () => click(o)}
-                  >
-                    <span
-                      className={cx(
-                        s.seg,
-                        (isWriting || (o.current && !writing)) && s.cur,
-                        (hovered === o.name || asking === o.name) && s.hov,
-                        asking === o.name && s.pend,
-                        busy && !isWriting && !o.current && s.dim,
-                      )}
-                    >
-                      {isWriting ? (
-                        <Spinner />
-                      ) : (
-                        <StateMarker state={toInfo(o)} ringOnly size="sm" />
-                      )}
-                      {o.name}
-                    </span>
-                  </Button>
-                </RadixTooltip.Trigger>
-                <RadixTooltip.Portal {...(themed ? { container: themed } : {})}>
-                  <RadixTooltip.Content
-                    side="bottom"
-                    align="center"
-                    sideOffset={4}
-                    collisionPadding={8}
-                  >
-                    <Tooltip>{o.tooltip}</Tooltip>
-                  </RadixTooltip.Content>
-                </RadixTooltip.Portal>
-              </RadixTooltip.Root>
-            );
-          })}
-        </div>
-        {asking !== undefined && !busy ? (
-          <div
-            className={cx(s.strip, s.plain)}
-            role="alertdialog"
-            aria-label="Confirm the move"
-            ref={strip}
-          >
-            <span className={s.msg}>
-              Move {ref} to <b>{asking}</b>?
-            </span>
-            <Button
-              variant="primary"
-              onClick={() => {
-                const to = pending ?? asking;
-                setPending(undefined);
-                onMove?.(to);
-              }}
+        {states.map((o) => {
+          const isWriting = writing === o.name;
+          return (
+            <Hint
+              key={o.name}
+              align="center"
+              text={o.tooltip}
+              {...(hovered === o.name ? { open: true } : {})}
             >
-              Move
-            </Button>
-            <Button variant="secondary" onClick={close}>
-              Cancel
-            </Button>
-          </div>
-        ) : null}
-        {conflict ? (
-          <div className={cx(s.strip, s.warn)} role="alert">
-            <span className={cx(s.glyph, s.warnGlyph)}>
-              <Glyph name="refresh" size={14} />
-            </span>
-            <span className={s.msg}>
-              {ref === "this item" ? "This item" : ref} changed in Azure DevOps since you opened it.
-              Nothing was moved.
-            </span>
-            <Button variant="secondary" onClick={onReload}>
-              Reload
-            </Button>
-          </div>
-        ) : null}
-        {showRefused ? (
-          <div className={cx(s.strip, s.plain)} role="alert">
-            <span className={cx(s.glyph, s.errGlyph)}>
-              <Glyph name="alert" size={14} />
-            </span>
-            <span className={s.msg}>
-              Azure DevOps refused the move
-              {refusedTo === undefined ? "" : ` to ${refusedTo}`}: “{refused}”
-            </span>
-            <span className={s.dismiss}>
               <Button
-                variant="icon"
-                compact
-                icon="x"
-                label="Dismiss"
-                onClick={() => setDismissed(refused)}
-              />
-            </span>
-          </div>
-        ) : null}
+                variant="raw"
+                data-state={o.name}
+                aria-current={o.current ? "true" : undefined}
+                aria-busy={isWriting || undefined}
+                disabled={busy && !isWriting}
+                onClick={o.current || isWriting ? undefined : () => click(o)}
+              >
+                <span
+                  className={cx(
+                    s.seg,
+                    (isWriting || (o.current && !writing)) && s.cur,
+                    (hovered === o.name || asking === o.name) && s.hov,
+                    asking === o.name && s.pend,
+                    busy && !isWriting && !o.current && s.dim,
+                  )}
+                >
+                  {isWriting ? <Spinner /> : <StateMarker state={toInfo(o)} ringOnly size="sm" />}
+                  {o.name}
+                </span>
+              </Button>
+            </Hint>
+          );
+        })}
       </div>
-    </RadixTooltip.Provider>
+      {asking !== undefined && !busy ? (
+        <Alert
+          role="alertdialog"
+          aria-label="Confirm the move"
+          ref={strip}
+          variant="info"
+          className={cx(STRIP, "bg-raised")}
+        >
+          <span className="min-w-0 flex-1">
+            Move {ref} to <b className="font-semibold">{asking}</b>?
+          </span>
+          <Button
+            variant="primary"
+            compact
+            onClick={() => {
+              const to = pending ?? asking;
+              setPending(undefined);
+              onMove?.(to);
+            }}
+          >
+            Move
+          </Button>
+          <Button variant="secondary" compact onClick={close}>
+            Cancel
+          </Button>
+        </Alert>
+      ) : null}
+      {conflict ? (
+        <Alert role="alert" variant="warning" className={cx(STRIP, "[&>svg]:text-warning")}>
+          <Glyph name="refresh" size={16} />
+          <span className="min-w-0 flex-1">
+            {ref === "this item" ? "This item" : ref} changed in Azure DevOps since you opened it.
+            Nothing was moved.
+          </span>
+          <Button variant="secondary" compact onClick={onReload}>
+            Reload
+          </Button>
+        </Alert>
+      ) : null}
+      {showRefused ? (
+        <Alert role="alert" variant="destructive" className={cx(STRIP, "[&>svg]:text-destructive")}>
+          <Glyph name="alert" size={16} />
+          <span className="min-w-0 flex-1">
+            Azure DevOps refused the move
+            {refusedTo === undefined ? "" : ` to ${refusedTo}`}: “{refused}”
+          </span>
+          <span className="-mr-1 shrink-0">
+            <Button
+              variant="icon"
+              compact
+              icon="x"
+              label="Dismiss"
+              onClick={() => setDismissed(refused)}
+            />
+          </span>
+        </Alert>
+      ) : null}
+    </div>
   );
 }

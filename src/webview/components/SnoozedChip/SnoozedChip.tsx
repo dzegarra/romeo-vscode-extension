@@ -1,6 +1,6 @@
 import type { CardSnoozed } from "../../../core/cards/models.ts";
 import { Badge } from "../Badge/Badge.tsx";
-import { Hint } from "../Tooltip/Hint.tsx";
+import { Hint } from "../Hint/Hint.tsx";
 
 /** What the chip says to a screen reader: the count and each snoozed alert with its end. */
 export function snoozedLabel(snoozed: readonly CardSnoozed[], noun: string): string {

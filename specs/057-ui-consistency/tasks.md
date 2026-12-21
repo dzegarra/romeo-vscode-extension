@@ -98,7 +98,24 @@ Same per-task rules as Phase 4.
 
 ---
 
-## Phase 7: Polish
+## Phase 7: User Story 1 - The rest of what baby-ui has (P2)
+
+**Goal**: tooltips, spinners, skeletons, messages, avatars and the days-off calendar come from baby-ui (SC-001, FR-006). Requested by the owner 21 Dec 2026. Out: hover cards (`HoverPopover`, `HoverCardHost`), Progress, LoadMeter, Fold, Breadcrumb, pickers, board internals.
+
+**Independent Test**: no `@radix-ui/react-tooltip` import is left; the Catalogue shows the new families; ui-check finds no mismatch.
+
+- [x] T031 [US1] Delete the unused `EpicColourPicker` and `ConfirmDialog`; toolbar segments and Timeline pickers take the compact 24 px of the buttons beside them (FR-002); `DaysOffPopover` on `ui/popover`. Files: src/webview/components/{ScopeToggle,CapacityHeader,DaysOffCalendar}/, src/webview/timeline/App.tsx
+- [x] T032 [US1] [UI:variant] Design the board "Catalogue · Feedback and people" (`/ui-design`, dark, 700 px): tooltip, spinner, skeleton, alert (Banner, SprintOverlapNotice, StateBar strips), avatar, days-off calendar; each beside today's look. Approved 21 Dec 2026: boards "Catalogue · Feedback" and "Catalogue · People", page Explorations, https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL. Owner's changes to the boards: spinners stay blue (`link`), not the text's colour (on a filled button they take its text colour). Messages have no edge and titles in the text colour; calendar days are 32 px circles; arrow keys move between days.
+- [x] T033 [US1] [UI:variant] `Hint` and StateBar's tooltips on baby-ui `tooltip`; drop `@radix-ui/react-tooltip` and its notice. Reference: T032 board. Self-check: ui-check (depends on T032). Files: src/webview/components/{Tooltip,StateBar}/, package.json
+- [x] T034 [US1] [UI:variant] One spinner and one skeleton (baby-ui `spinner`, `skeleton`) in place of the per-component keyframes. Reference: T032 board. Self-check: ui-check (depends on T032). Files: src/webview/components/{StateBar,ViewState,PlannerSkeleton,PickerPopover,DetailsLayout,PhaseTimeline}/ and the modules with a `spin` keyframe
+- [x] T035 [US1] [UI:variant] Banner, SprintOverlapNotice and StateBar's strips on baby-ui `alert`; keep `role="status"` where it is today (FR-014). Reference: T032 board. Self-check: ui-check (depends on T032). Files: src/webview/components/{Banner,SprintOverlapNotice,StateBar}/
+- [x] T036 [P] [US1] [UI:variant] `AvatarFace` on baby-ui `avatar`; sizes, name hue, photo and fallback logic stay. Reference: T032 board. Self-check: ui-check (depends on T032). File: src/webview/components/Avatar/
+- [x] T037 [P] [US1] [UI:variant] `DaysOffCalendar` on `ui/calendar` (`mode="multiple"`), the day statuses as modifiers; Save, Cancel and Esc as today. Reference: T032 board. Self-check: ui-check (depends on T032). File: src/webview/components/DaysOffCalendar/
+- [x] T038 [US1] Add the new families to the Catalogue page and design-system.md, then delete the T032 board from the canvas (depends on T033–T037). Files: src/webview/components/Catalogue.stories.tsx, docs/design-system.md
+
+---
+
+## Phase 8: Polish
 
 - [ ] T030 Run the Checks of plan.md (1–6; 6 by hand in the Extension Development Host). Run `npm run check` once, fix what fails, then commit.
 
@@ -119,4 +136,5 @@ Same per-task rules as Phase 4.
 3. **Catalogue**: T013–T015, T017 (after the approvals).
 4. **Sidebar**: T018–T021.
 5. **Panels**: T022–T026 (details + timeline in one sub-agent batch, planner and structure/glossary in another).
-6. **Docs and close**: T027–T030.
+6. **Docs**: T027–T029.
+7. **Rest of baby-ui and close**: T031–T038, then T030.

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Badge } from "../Badge/Badge.tsx";
 import { cx } from "../cx.ts";
 import { CheckboxField } from "../Field/ChoiceFields.tsx";
+import { Skeleton } from "../Skeleton/Skeleton.tsx";
 import s from "./PickerPopover.module.css";
 
 export interface PickerGroupProps {
@@ -103,14 +104,18 @@ export function PickerSeparator() {
 
 /** Placeholder rows while the list is read: the lines are 62, 48 and 70 % wide, in turn. */
 export function PickerSkeleton({ rows }: { rows: number }) {
-  const lines = [s.lineA, s.lineB, s.lineC];
+  const widths = ["62%", "48%", "70%"];
   return (
     <>
       {Array.from({ length: rows }, (_, i) => (
         <span key={i} className={cx(s.row, s.skeleton)} aria-hidden="true">
-          <span className={s.skBox} />
-          <span className={s.skDot} />
-          <span className={cx(s.skLine, lines[i % lines.length])} />
+          <Skeleton width="var(--space-3)" height="var(--space-3)" />
+          <Skeleton width="var(--avatar-md)" height="var(--avatar-md)" shape="circle" />
+          <Skeleton
+            width={widths[i % widths.length] ?? "62%"}
+            height="var(--space-3)"
+            shape="circle"
+          />
         </span>
       ))}
     </>
