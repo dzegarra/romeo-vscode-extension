@@ -8,7 +8,7 @@ Port the old cards, models, actions, Track rules, hover cards and badges, genera
 
 ## Technical Context
 
-New dependency: `@radix-ui/react-popover`. **Requests** (FR-009): none beyond today's except the ~10 min thread re-reads (PRs tab visible); the CI run opens only via 017's Open last CI run. **Scope**: ~16 components, 3 webviews.
+**Requests** (FR-009): none beyond today's except the ~10 min thread re-reads (PRs tab visible); the CI run opens only via 017's Open last CI run. **Scope**: ~16 components, 3 webviews.
 
 ## Constitution Check
 
@@ -60,7 +60,7 @@ design/tokens.ts     tasks bar sizes, team palette
 
 ## Decisions
 
-- `@radix-ui/react-popover` for hover cards and PersonCard: their lines and copy button are clickable (a tooltip forbids it).
+- baby-ui Popover (`ui/popover`) for hover cards and PersonCard: their lines and copy button are clickable (a tooltip forbids it).
 - The old track module replaces `core/sidebar/track.ts`, keeping 010's ownership, unknown and `isFinish` rules; rejected keeping both.
 - Hover and PersonCard data, 0 requests: from the card the view holds (predecessors from the batch read; successors titled when listed, else id only); a Details dependency row from its row; PersonCard from `AvatarStore`, `teamPeopleStore`, `daysOffStore` and reviewer facts; email = `uniqueName` (in every identity answer already read; T002), shown when known; team people and days off are read only for the timeline and team view, elsewhere shown once read. Keyed freshness of policies, links, CI: 019b.
 - Motion: `motion.tsx` tokens (`DURATION`, `EASE`, `FOLD`, `CHILD_STAGGER`), values and stagger cap 4 per the board; the ring is a CSS transition.

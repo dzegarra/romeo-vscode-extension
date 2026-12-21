@@ -12,7 +12,7 @@ import type { ButtonSize, ButtonVariant } from "../ui/button/variants.ts";
 import { cn } from "../../lib/cn.ts";
 import { Glyph, type GlyphName } from "../icons.tsx";
 
-/** DOM attributes passed through (Radix `asChild` triggers, `onPointerDown`, `data-*`…); never style. */
+/** DOM attributes passed through (popup triggers, `onPointerDown`, `data-*`…); never style. */
 type PassThrough = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
   | "className"

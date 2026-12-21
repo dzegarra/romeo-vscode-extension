@@ -1,7 +1,15 @@
-import * as RadixPopover from "@radix-ui/react-popover";
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { DEFAULT_POPOVER_DELAY } from "../../popover/popoverDelay.ts";
-import { POPOVER_WIDTH, PopoverCard } from "../Popover/Popover.tsx";
+import { POPOVER_WIDTH, cardClass } from "../Popover/Popover.tsx";
+import { Popover, PopoverContent } from "../ui/popover/popover.tsx";
 
 export type HoverTargetKind = "item" | "feature" | "epic" | "capacity" | "structure";
 
@@ -39,7 +47,7 @@ const VIEW_MARGIN = 8;
 /**
  * One hover card for the whole planner (a card per bar would be thousands of popovers): the pointer
  * resting on an element marked `data-tip="item|feature|epic"` and `data-id` (or `data-tip="capacity"` and `data-key`, a load meter) shows it on the 018
- * `PopoverCard` surface, keyboard focus shows it at once (not the focus of a click), scrolling and a
+ * popover surface, keyboard focus shows it at once (not the focus of a click), scrolling and a
  * press hide it; leaving hides it unless the pointer reaches the card within the grace time, and it
  * stays while the pointer is on it (its chain lines are buttons). No card while a drag runs
  * (`data-dragging` on the area).
@@ -54,10 +62,8 @@ export function HoverCardHost({
   const [target, setTarget] = useState<HoverTarget | undefined>(undefined);
   const [themed, setThemed] = useState<HTMLElement | null>(null);
   const hideTimer = useRef<number | undefined>(undefined);
-  const shown = useRef<HTMLElement | undefined>(undefined);
+  const shownEl = useRef<HTMLElement | undefined>(undefined);
   const card = useRef<HTMLDivElement>(null);
-  const anchor = useRef({ getBoundingClientRect: () => new DOMRect() });
-  anchor.current.getBoundingClientRect = () => target?.rect ?? new DOMRect();
 
   const keep = useCallback(() => {
     window.clearTimeout(hideTimer.current);
@@ -67,7 +73,7 @@ export function HoverCardHost({
     window.clearTimeout(hideTimer.current);
     hideTimer.current = window.setTimeout(() => {
       hideTimer.current = undefined;
-      shown.current = undefined;
+      shownEl.current = undefined;
       setTarget(undefined);
     }, grace);
   }, [grace]);
@@ -96,7 +102,7 @@ export function HoverCardHost({
       window.clearTimeout(timer);
       timer = undefined;
       keep();
-      shown.current = undefined;
+      shownEl.current = undefined;
       setTarget(undefined);
     };
     const onBlur = (e: FocusEvent) => {
@@ -106,7 +112,7 @@ export function HoverCardHost({
       if (dragging() || e.pointerType === "touch") return;
       const found = find(e.target);
       if (!found || found === find(e.relatedTarget)) return;
-      if (found === shown.current) {
+      if (found === shownEl.current) {
         keep();
         return;
       }
@@ -114,7 +120,7 @@ export function HoverCardHost({
       timer = window.setTimeout(() => {
         if (dragging()) return;
         keep();
-        shown.current = found;
+        shownEl.current = found;
         setTarget(targetOf(found));
       }, delay);
     };
@@ -139,7 +145,7 @@ export function HoverCardHost({
       pressed = false;
       if (found && !byPointer) {
         keep();
-        shown.current = found;
+        shownEl.current = found;
         setTarget(targetOf(found));
       }
     };
@@ -155,7 +161,7 @@ export function HoverCardHost({
       watch.disconnect();
       window.clearTimeout(timer);
       keep();
-      shown.current = undefined;
+      shownEl.current = undefined;
       setTarget(undefined);
       element.removeEventListener("pointerover", onOver);
       element.removeEventListener("pointerout", onOut);
@@ -167,42 +173,51 @@ export function HoverCardHost({
   }, [area, enabled, delay, keep, hideSoon]);
 
   const drawn = enabled && target ? render(target) : undefined;
-  if (!target || !drawn) return null;
+  const open = Boolean(target && drawn);
+  // What the card shows while it leaves: its last target and content, so it neither empties nor jumps during the exit.
+  const last = useRef<{ target: HoverTarget; drawn: NonNullable<typeof drawn> } | undefined>(
+    undefined,
+  );
+  if (target && drawn) last.current = { target, drawn };
+  const shown = last.current;
+  // A new anchor per target makes the popup move to it.
+  const anchor = useMemo(
+    () => ({ getBoundingClientRect: () => shown?.target.rect ?? new DOMRect() }),
+    [shown?.target],
+  );
+  if (!shown) return null;
   const view = document.documentElement.clientWidth || POPOVER_WIDTH;
-  const width = Math.min(drawn.wide ? WIDE_WIDTH : POPOVER_WIDTH, view - 2 * VIEW_MARGIN);
+  const width = Math.min(shown.drawn.wide ? WIDE_WIDTH : POPOVER_WIDTH, view - 2 * VIEW_MARGIN);
   return (
-    <RadixPopover.Root open>
-      <RadixPopover.Anchor virtualRef={anchor} />
-      <RadixPopover.Portal {...(themed ? { container: themed } : {})}>
-        <RadixPopover.Content
-          ref={card}
-          side="bottom"
-          align="start"
-          sideOffset={6}
-          collisionPadding={VIEW_MARGIN}
-          avoidCollisions
-          aria-label={drawn.label}
-          data-hover-popover=""
-          // Radix lifts its wrapper to the Content's z-index; the card's own layer (Popover's 50)
-          // is on the inner PopoverCard, so without this the board's stacked parts paint over it.
-          style={{ zIndex: 50 }}
-          onOpenAutoFocus={(e) => e.preventDefault()}
-          onCloseAutoFocus={(e) => e.preventDefault()}
-          onInteractOutside={(e) => e.preventDefault()}
-          onEscapeKeyDown={() => {
-            shown.current = undefined;
-            keep();
-            setTarget(undefined);
-          }}
-          onPointerEnter={keep}
-          onPointerLeave={hideSoon}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <PopoverCard width={width} scrollable>
-            {drawn.content}
-          </PopoverCard>
-        </RadixPopover.Content>
-      </RadixPopover.Portal>
-    </RadixPopover.Root>
+    <Popover
+      open={open}
+      onOpenChange={(next, details) => {
+        // Presses and focus outside are ignored: only Escape hides it.
+        if (next || details.reason !== "escape-key") return;
+        shownEl.current = undefined;
+        keep();
+        setTarget(undefined);
+      }}
+    >
+      <PopoverContent
+        ref={card}
+        anchor={anchor}
+        {...(themed ? { container: themed } : {})}
+        side="bottom"
+        align="start"
+        sideOffset={6}
+        initialFocus={false}
+        finalFocus={false}
+        aria-label={shown.drawn.label}
+        data-hover-popover=""
+        className={cardClass(true)}
+        style={{ width }}
+        onPointerEnter={keep}
+        onPointerLeave={hideSoon}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {shown.drawn.content}
+      </PopoverContent>
+    </Popover>
   );
 }

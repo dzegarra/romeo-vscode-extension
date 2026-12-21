@@ -100,9 +100,9 @@ Same per-task rules as Phase 4.
 
 ## Phase 7: User Story 1 - The rest of what baby-ui has (P2)
 
-**Goal**: tooltips, spinners, skeletons, messages, avatars and the days-off calendar come from baby-ui (SC-001, FR-006). Requested by the owner 21 Dec 2026. Out: hover cards (`HoverPopover`, `HoverCardHost`), Progress, LoadMeter, Fold, Breadcrumb, pickers, board internals.
+**Goal**: tooltips, spinners, skeletons, messages, avatars, the days-off calendar and the hover cards come from baby-ui (SC-001, FR-006). Requested by the owner 21 Dec 2026. Out: Progress, LoadMeter, Fold, Breadcrumb, pickers, board internals.
 
-**Independent Test**: no `@radix-ui/react-tooltip` import is left; the Catalogue shows the new families; ui-check finds no mismatch.
+**Independent Test**: no `@radix-ui` import is left; the Catalogue shows the new families; ui-check finds no mismatch.
 
 - [x] T031 [US1] Delete the unused `EpicColourPicker` and `ConfirmDialog`; toolbar segments and Timeline pickers take the compact 24 px of the buttons beside them (FR-002); `DaysOffPopover` on `ui/popover`. Files: src/webview/components/{ScopeToggle,CapacityHeader,DaysOffCalendar}/, src/webview/timeline/App.tsx
 - [x] T032 [US1] [UI:variant] Design the board "Catalogue · Feedback and people" (`/ui-design`, dark, 700 px): tooltip, spinner, skeleton, alert (Banner, SprintOverlapNotice, StateBar strips), avatar, days-off calendar; each beside today's look. Approved 21 Dec 2026: boards "Catalogue · Feedback" and "Catalogue · People", page Explorations, https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL. Owner's changes to the boards: spinners stay blue (`link`), not the text's colour (on a filled button they take its text colour). Messages have no edge and titles in the text colour; calendar days are 32 px circles; arrow keys move between days.
@@ -112,6 +112,10 @@ Same per-task rules as Phase 4.
 - [x] T036 [P] [US1] [UI:variant] `AvatarFace` on baby-ui `avatar`; sizes, name hue, photo and fallback logic stay. Reference: T032 board. Self-check: ui-check (depends on T032). File: src/webview/components/Avatar/
 - [x] T037 [P] [US1] [UI:variant] `DaysOffCalendar` on `ui/calendar` (`mode="multiple"`), the day statuses as modifiers; Save, Cancel and Esc as today. Reference: T032 board. Self-check: ui-check (depends on T032). File: src/webview/components/DaysOffCalendar/
 - [x] T038 [US1] Add the new families to the Catalogue page and design-system.md, then delete the T032 board from the canvas (depends on T033–T037). Files: src/webview/components/Catalogue.stories.tsx, docs/design-system.md
+- [x] T039 [US1] Browser tests that pin today's hover card behaviour before the change: delay and grace, pointer into the card, keyboard focus, Escape giving the focus back without reopening, Tab into the "+N" list, drag, scroll and press hiding the planner's card, no focus taken. Files: src/webview/components/{Popover,HoverCardHost}/
+- [x] T040 [US1] [UI:variant] Design the board "Catalogue · Hover cards" (`/ui-design`, dark, 300 px): work item, person, "+N" list and capacity cards on baby-ui's popover surface, each beside today's look. Approved 21 Dec 2026: page Explorations, https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL. No border, radius 10 px; the dark `--shadow-pop` gains `0 0 16px rgba(0,0,0,.5)` for every popup (option B).
+- [x] T041 [US1] [UI:variant] `HoverCardHost` and `PopoverCard` on `ui/popover`. Reference: T040 board. Self-check: ui-check (depends on T039, T040). Files: src/webview/components/{HoverCardHost,Popover}/
+- [x] T042 [US1] [UI:variant] `HoverPopover` on `ui/popover`; drop `@radix-ui/react-popover` and its notice; add the hover card to the Catalogue page and design-system.md; delete the T040 board. Reference: T040 board. Self-check: ui-check (depends on T041). Files: src/webview/components/{Popover,Catalogue.stories.tsx}, package.json, docs/design-system.md
 
 ---
 
@@ -137,4 +141,4 @@ Same per-task rules as Phase 4.
 4. **Sidebar**: T018–T021.
 5. **Panels**: T022–T026 (details + timeline in one sub-agent batch, planner and structure/glossary in another).
 6. **Docs**: T027–T029.
-7. **Rest of baby-ui and close**: T031–T038, then T030.
+7. **Rest of baby-ui and close**: T031–T042, then T030.

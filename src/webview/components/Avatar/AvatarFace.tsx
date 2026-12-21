@@ -43,7 +43,7 @@ export function hueOf(name: string): number {
 /**
  * The avatar itself, with no person card: the anchor of `Avatar` (which adds the card), and what the
  * card draws at `lg`. On baby-ui's `avatar`: the photo fades in over the initials, which stay if it fails.
- * It forwards its ref and the rest of its props, so a Radix anchor can sit on it.
+ * It forwards its ref and the rest of its props, so a popover anchor can sit on it.
  */
 export const AvatarFace = forwardRef<HTMLSpanElement, AvatarFaceProps>(function AvatarFace(
   { name, size = "md", person, untitled, ...rest },

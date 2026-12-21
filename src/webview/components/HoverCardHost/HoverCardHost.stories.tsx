@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { WorkItemHoverCard } from "../Popover/WorkItemHover.tsx";
@@ -71,12 +72,24 @@ function Board(props: Omit<HoverCardHostProps, "area" | "render"> & { tall?: boo
   );
 }
 
+/** Focuses the bar until its card shows: the host may not listen yet when `play` starts. */
+async function focusBar(canvas: HTMLElement) {
+  const bar = canvas.querySelector<HTMLElement>("[data-tip]")!;
+  await waitFor(() => {
+    if (!document.querySelector("[data-hover-popover]")) {
+      bar.blur();
+      bar.focus();
+    }
+    return expect(document.querySelector("[data-hover-popover]")).not.toBeNull();
+  });
+}
+
 /** Keyboard focus on the bar opens the card at once. */
 export const OnFocus: Story = {
   args: {} as never,
   render: () => <Board />,
   play: async ({ canvasElement }) => {
-    canvasElement.querySelector<HTMLElement>("[data-tip]")?.focus();
+    await focusBar(canvasElement);
   },
 };
 
@@ -94,6 +107,6 @@ export const TallCard: Story = {
   args: {} as never,
   render: () => <Board tall />,
   play: async ({ canvasElement }) => {
-    canvasElement.querySelector<HTMLElement>("[data-tip]")?.focus();
+    await focusBar(canvasElement);
   },
 };

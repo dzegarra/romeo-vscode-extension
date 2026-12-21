@@ -162,7 +162,7 @@ type Kind = "dark" | "light" | "hc";
 export const SHADOWS: { name: string; values: Record<Kind, string>; usage: string }[] = [
   { name: "shadow-card", values: { dark: "0 1px 2px rgba(0,0,0,0.35)", light: "0 1px 2px rgba(15,23,42,0.06)", hc: "none" }, usage: "Resting card: barely lifted." },
   { name: "shadow-hover", values: { dark: "0 4px 14px -4px rgba(0,0,0,0.55)", light: "0 4px 14px -6px rgba(15,23,42,0.18)", hc: "none" }, usage: "Card under the pointer." },
-  { name: "shadow-pop", values: { dark: "0 12px 32px -8px rgba(0,0,0,0.6)", light: "0 12px 32px -10px rgba(15,23,42,0.25)", hc: "none" }, usage: "Tooltips and popovers." },
+  { name: "shadow-pop", values: { dark: "0 0 16px rgba(0,0,0,0.5), 0 12px 32px -8px rgba(0,0,0,0.6)", light: "0 12px 32px -10px rgba(15,23,42,0.25)", hc: "none" }, usage: "Tooltips and popovers." },
 ];
 
 export const FAMILIES = {

@@ -24,6 +24,8 @@ import { CoverageBadge } from "./CoverageBadge/CoverageBadge.tsx";
 import { Marker } from "./Marker/Marker.tsx";
 import { Menu, MenuCheckItem, MenuItem, MenuLabel, MenuSeparator } from "./Menu/Menu.tsx";
 import { MetaBadge } from "./MetaBadge/MetaBadge.tsx";
+import { PopoverCard } from "./Popover/Popover.tsx";
+import { WorkItemHoverCard } from "./Popover/WorkItemHover.tsx";
 import { PlanBadge } from "./PlanBadge/PlanBadge.tsx";
 import { RefBadge } from "./RefBadge/RefBadge.tsx";
 import { ScopeToggle, type ScopeValue } from "./ScopeToggle/ScopeToggle.tsx";
@@ -1605,6 +1607,42 @@ export const People: Story = {
         </>
       }
     />
+  ),
+};
+
+// ---------------------------------------------------------------- Hover cards
+
+const HOVER_TYPE = { name: "User Story", color: "#009ccc", icon: "icon_book" };
+const HOVER_STATE = { name: "Active", category: "InProgress" as const, color: "#007acc" };
+
+/** The card `HoverPopover` and `HoverCardHost` portal, drawn in place: the same surface (no border, `--raised`, `--shadow-pop`). */
+function HoverCardsDemo({ width }: { width: number }) {
+  return (
+    <>
+      <Cap>Work item card</Cap>
+      <PopoverCard width={width}>
+        <WorkItemHoverCard
+          id={24}
+          type={HOVER_TYPE}
+          state={HOVER_STATE}
+          title="Pay with a saved card"
+          assignee={{ name: "User 2" }}
+          rows={[
+            { k: "State", v: "Active" },
+            { k: "Sprint", v: "Iteration 2" },
+            { k: "Effort", v: "5 pts", tone: "red" },
+          ]}
+          onOpen={() => {}}
+        />
+      </PopoverCard>
+    </>
+  );
+}
+
+export const HoverCards: Story = {
+  name: "Hover cards",
+  render: () => (
+    <Family wide={<HoverCardsDemo width={400} />} narrow={<HoverCardsDemo width={284} />} />
   ),
 };
 

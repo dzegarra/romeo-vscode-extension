@@ -1,20 +1,20 @@
+/* The card surface: no border, the kit's radius, `--raised`, `--shadow-pop`. The same class dresses the portalled popup and the
+   card drawn in place (stories), so both look alike. Unlayered, so it wins over the kit's utility classes. */
 .popover {
-  z-index: 50;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   box-sizing: border-box;
   max-width: 100%;
   padding: var(--space-3);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--menu-radius);
   background: var(--raised);
   box-shadow: var(--shadow-pop);
   color: var(--fg);
   font: 400 var(--text-body-size)/var(--text-body-line) var(--font-sans);
 }
 .scrollable {
-  max-height: var(--radix-popover-content-available-height, 100vh);
+  max-height: var(--available-height, 100vh);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
