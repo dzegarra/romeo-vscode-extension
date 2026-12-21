@@ -1,19 +1,22 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useMemo, useState } from "react";
-import { dayToIso, type Day } from "../../../core/planner/dates.ts";
-import { clampLabelWidth } from "../../../core/timeline/labelWidth.ts";
+import { useCallback, useLayoutEffect, useRef, useMemo, useState } from "react";
+import { type Day } from "../../../core/planner/dates.ts";
 import type { JoinEdit, LeaveEdit } from "../../../core/planner/people/participation.ts";
-import { workingDayList, type Hours } from "../../../core/planner/people/memberEdits.ts";
+import { type Hours } from "../../../core/planner/people/memberEdits.ts";
 import { dayX, PINNED_MIN_W } from "../../../core/planner/geometry.ts";
 import { useReducedMotion } from "motion/react-sync";
 import { LabelResizer } from "../../LabelResizer.tsx";
 import { NowLine } from "../PlannerAxis/NowLine.tsx";
-import { PlannerAxis, rangeText } from "../PlannerAxis/PlannerAxis.tsx";
+import { PlannerAxis } from "../PlannerAxis/PlannerAxis.tsx";
 import { ViewState } from "../ViewState/ViewState.tsx";
 import { unitsOf } from "../../../core/planner/people/units.ts";
 import { capacityUi } from "../../planner/capacityUiStore.ts";
-import { orderedDays, repeatReadout, type SharedModel } from "./model.ts";
-import { NO_WHEEL, repeatHeld, wheelEvent, type RepeatKey, type WheelState } from "./barGesture.ts";
+import { repeatReadout, type SharedModel } from "./model.ts";
+import { type RepeatKey } from "./barGesture.ts";
 import s from "./SharedCapacity.module.css";
+import { useBoardLayout } from "./useBoardLayout.ts";
+import { useRepeatAim } from "./useRepeatAim.ts";
+import { useWheelEdit } from "./useWheelEdit.ts";
+import { useSectionHandlers } from "./useSectionHandlers.ts";
 import { PersonSection, personViewOf } from "./PersonSection.tsx";
 import {
   H_CAP,
@@ -21,16 +24,11 @@ import {
   DAY_W,
   type BarAddress,
   type BarEdits,
-  type RepeatAim,
-  dayInLane,
   barKey,
   type WriteState,
   type DaysOffRange,
   TimeUnit,
   infoOf,
-  type BandSel,
-  type SectionHandlers,
-  type BandDrag,
 } from "./shared.ts";
 
 export interface SharedCapacityProps {
@@ -97,19 +95,13 @@ function SharedCapacityBoard({
   initialOpen = [],
   openMembers,
   onOpenMembers,
-  initialHover,
   onLeave,
   onJoin,
-  onChangeDaysOff,
-  onCopyDaysOff,
-  onRemoveDaysOff,
-  onToggleDaysOff,
   labelWidth,
   onLabelWidth,
-  initialBand,
   initialCalendar,
-  initialExact,
   initialAim,
+  ...rest
 }: SharedCapacityProps) {
   const time = model?.units?.time ?? unitsOf(undefined).time;
   // The people shown open live in the page's UI store; each section reads its own (056/D2). Controlled by the host
@@ -122,310 +114,26 @@ function SharedCapacityBoard({
     if (openMembers !== undefined) capacityUi.getState().setPeople(openMembers);
   }, [openMembers]);
   const reduceMotion = useReducedMotion() ?? false;
-  const [hover, setHover] = useState<{ personId: string; day: Day } | undefined>(initialHover);
-  const [band, setBand] = useState<BandSel | undefined>(initialBand);
-  const [bandDrag, setBandDrag] = useState<BandDrag | undefined>();
-  const [calendar, setCalendar] = useState<string | undefined>(initialCalendar?.personId);
-  // The exact-hours card (FR-008) and the repeat (FR-009): what the pointer is over and whether the key is down.
-  const [exact, setExact] = useState<BarAddress | undefined>(initialExact);
-  const [aim, setAim] = useState<RepeatAim | undefined>(initialAim);
-  const [held, setHeld] = useState(initialAim !== undefined);
   const repeatKey: RepeatKey = model?.repeatModifier ?? "ctrl";
   const live = useRef({ key: repeatKey, from: model?.from ?? 0 });
   live.current = { key: repeatKey, from: model?.from ?? 0 };
-  // The people column: its width while the pointer drags, the panel it is clamped to.
-  const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null);
-  const [panelWidth, setPanelWidth] = useState(() => window.innerWidth);
-  const [labelW, setLabelW] = useState(labelWidth ?? PINNED_MIN_W);
-  useEffect(() => setLabelW(labelWidth ?? PINNED_MIN_W), [labelWidth]);
-  useEffect(() => {
-    const el = rootEl;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => setPanelWidth(el.clientWidth || window.innerWidth));
-    ro.observe(el);
-    setPanelWidth(el.clientWidth || window.innerWidth);
-    return () => ro.disconnect();
-  }, [rootEl]);
-
-  // The scroll container the board sits in: cards are fitted to its view again when it scrolls (or resizes).
-  const [scroller, setScroller] = useState<HTMLElement | null>(null);
-  const [, setView] = useState(0);
-  const cardsOpen = useRef(false);
-  useEffect(() => {
-    let el = rootEl?.parentElement ?? null;
-    while (el && !/(auto|scroll)/.test(getComputedStyle(el).overflowX)) el = el.parentElement;
-    setScroller(el);
-    if (!el) return;
-    const again = (): void => {
-      if (cardsOpen.current) setView((n) => n + 1);
-    };
-    el.addEventListener("scroll", again, { passive: true });
-    return () => el.removeEventListener("scroll", again);
-  }, [rootEl]);
-
-  // The wheel (FR-007): one native listener for all bars; the gesture's owner is kept between events.
-  const wheel = useRef<{ state: WheelState; target: [BarAddress, string] | undefined }>({
-    state: NO_WHEEL,
-    target: undefined,
-  });
   const editBars = useRef(bars);
   editBars.current = bars;
-  useEffect(() => {
-    const el = rootEl;
-    if (!el) return;
-    const onWheel = (e: WheelEvent): void => {
-      const hit = e.target instanceof Element ? e.target : undefined;
-      const overBar = hit?.closest<HTMLElement>("[data-bar]");
-      const part = hit?.closest<HTMLElement>("[data-activity][data-person]");
-      const ctrl = e.ctrlKey || e.metaKey;
-      const key = live.current.key;
-      // Over a bar, Ctrl + wheel (a pinch too) never zooms the page, and Shift + wheel never pans when Shift repeats.
-      if (overBar && (ctrl || (e.shiftKey && key === "shift"))) e.preventDefault();
-      const writable = part?.closest("[data-writable]") != null;
-      const out = wheelEvent(wheel.current.state, {
-        at: e.timeStamp,
-        deltaX: e.deltaX,
-        deltaY: e.deltaY,
-        deltaMode: e.deltaMode,
-        shift: e.shiftKey,
-        ctrl,
-        alt: e.altKey,
-        repeatKey: key,
-        onActivity: writable && editBars.current !== undefined,
-      });
-      wheel.current.state = out.state;
-      // The gesture stays on the activity it started on.
-      if (out.fresh)
-        wheel.current.target =
-          out.action === "edit" && part
-            ? [
-                {
-                  personId: part.dataset["person"] ?? "",
-                  teamId: part.dataset["team"] ?? "",
-                  sprintId: part.dataset["sprint"] ?? "",
-                },
-                part.dataset["activity"] ?? "",
-              ]
-            : undefined;
-      const target = wheel.current.target;
-      if (out.action !== "edit" || !target) return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (out.notches === 0) return;
-      const lane = (part ?? overBar)?.closest("[data-bar]")?.parentElement;
-      const day = lane ? dayInLane(lane, e.clientX, live.current.from) : undefined;
-      editBars.current?.step(target[0], target[1], out.notches, out.repeat ? day : undefined);
-      if (out.repeat) setAim((cur) => (cur ? { ...cur, sign: out.notches > 0 ? 1 : -1 } : cur));
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [rootEl]);
-
-  // The repeat's aim (FR-009): the activity or boundary under the pointer, and whether the modifier is down.
-  useEffect(() => {
-    const el = rootEl;
-    if (!el) return;
-    const flags = (e: globalThis.KeyboardEvent | globalThis.PointerEvent | WheelEvent): void =>
-      setHeld(
-        repeatHeld(live.current.key, {
-          ctrl: e.ctrlKey || e.metaKey,
-          alt: e.altKey,
-          shift: e.shiftKey,
-        }),
-      );
-    const onMove = (e: globalThis.PointerEvent): void => {
-      flags(e);
-      const hit = e.target instanceof Element ? e.target : undefined;
-      const spot = hit?.closest<HTMLElement>(
-        "[data-activity][data-person],[data-boundary][data-person]",
-      );
-      const bar = spot?.closest<HTMLElement>("[data-writable]");
-      const lane = bar?.parentElement;
-      if (!spot || !bar || !lane) return setAim((cur) => (cur?.frozen ? cur : undefined));
-      const activities =
-        spot.dataset["activity"] !== undefined
-          ? [spot.dataset["activity"]]
-          : [spot.dataset["before"] ?? "", spot.dataset["after"] ?? ""];
-      const next: RepeatAim = {
-        bar: {
-          personId: spot.dataset["person"] ?? "",
-          teamId: spot.dataset["team"] ?? "",
-          sprintId: spot.dataset["sprint"] ?? "",
-        },
-        activities,
-        day: dayInLane(lane, e.clientX, live.current.from),
-      };
-      setAim((cur) => {
-        if (cur?.frozen) return cur;
-        const same =
-          cur &&
-          barKey(cur.bar) === barKey(next.bar) &&
-          cur.day === next.day &&
-          cur.activities.join("|") === activities.join("|");
-        return same ? cur : next;
-      });
-    };
-    const onLeave = (): void => setAim((cur) => (cur?.frozen ? cur : undefined));
-    const onKey = (e: globalThis.KeyboardEvent): void => flags(e);
-    const onBlur = (): void => setHeld(false);
-    el.addEventListener("pointermove", onMove);
-    el.addEventListener("pointerleave", onLeave);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("keyup", onKey);
-    window.addEventListener("blur", onBlur);
-    return () => {
-      el.removeEventListener("pointermove", onMove);
-      el.removeEventListener("pointerleave", onLeave);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("keyup", onKey);
-      window.removeEventListener("blur", onBlur);
-    };
-  }, [rootEl]);
-
   // Only the first day matters: a person's change leaves `x`, and so every section's props, as they were (056/D5).
   const modelFrom = model?.from;
   const x = useCallback(
     (day: Day): number => (modelFrom !== undefined ? dayX(day, modelFrom, PX_PER_WEEK) : 0),
     [modelFrom],
   );
-  const labelPx = clampLabelWidth(labelW, panelWidth, PINNED_MIN_W);
-  const daysW = model ? x(model.to + 1) : 0;
-  // The latest of what the handlers read: they are made once, so the sections keep the props they were given.
-  const ui = useRef({ model, hover, band, bandDrag, scroller, openMembers });
-  ui.current = { model, hover, band, bandDrag, scroller, openMembers };
-  const calls = useRef({
-    onChangeDaysOff,
-    onCopyDaysOff,
-    onRemoveDaysOff,
-    onToggleDaysOff,
-    onLeave,
-    onJoin,
-    onRetryWrite,
-    onOpenMembers,
-  });
-  calls.current = {
-    onChangeDaysOff,
-    onCopyDaysOff,
-    onRemoveDaysOff,
-    onToggleDaysOff,
-    onLeave,
-    onJoin,
-    onRetryWrite,
-    onOpenMembers,
-  };
-  /** The day under `clientX` in a person's strip. */
-  const dayAt = useCallback(
-    (el: Element, clientX: number): Day =>
-      Math.floor(
-        (ui.current.model?.from ?? 0) +
-          ((clientX - el.getBoundingClientRect().left) * 7) / PX_PER_WEEK,
-      ),
-    [],
+  const { rootEl, setRootEl, panelWidth, setLabelW, labelPx, daysW, scroller, cardsOpen, fit } =
+    useBoardLayout(model, labelWidth, x);
+  const { aim, setAim, held } = useRepeatAim(rootEl, live, initialAim);
+  useWheelEdit(rootEl, live, editBars, setAim);
+  const { hover, band, bandDrag, calendar, exact, handlers, dayAt } = useSectionHandlers(
+    { model, openMembers, initialCalendar, onLeave, onJoin, onRetryWrite, onOpenMembers, ...rest },
+    scroller,
+    setAim,
   );
-  /** A card's left, kept inside the part of the days area that is on screen (the scroll container's view). */
-  const fit = useCallback(
-    (left: number, cardW: number): number => {
-      const el = scroller;
-      const first = el ? el.scrollLeft : 0;
-      const right = el ? first + el.clientWidth - labelPx : daysW;
-      return Math.max(first, 0, Math.min(left, Math.min(daysW, right) - cardW - 8));
-    },
-    [scroller, labelPx, daysW],
-  );
-  const handlers = useMemo<SectionHandlers>(() => {
-    /** The days-off editor sits inside the strip: its pointer and key events are not the strip's. */
-    const fromEditor = (e: { target: EventTarget }): boolean =>
-      e.target instanceof Element && e.target.closest('[role="dialog"]') !== null;
-    return {
-      toggle: (id) => {
-        capacityUi.getState().togglePerson(id);
-        calls.current.onOpenMembers?.(Object.keys(capacityUi.getState().openPeople));
-      },
-      setCalendar,
-      move: (e, person) => {
-        const { hover: cur, bandDrag: drag } = ui.current;
-        if (!drag && fromEditor(e)) {
-          if (cur) setHover(undefined);
-          return;
-        }
-        const day = dayAt(e.currentTarget, e.clientX);
-        if (drag && drag.day !== day) setBandDrag({ ...drag, day });
-        if (drag) return;
-        const over = person.days.some((b) => b.day === day);
-        if (over && (cur?.personId !== person.id || cur.day !== day))
-          setHover({ personId: person.id, day });
-        if (!over && cur) setHover(undefined);
-      },
-      leaveStrip: () => {
-        if (!ui.current.bandDrag) setHover(undefined);
-      },
-      release: (person) => {
-        const drag = ui.current.bandDrag;
-        if (!drag) return;
-        const { first, last } = orderedDays(drag.fixed, drag.day);
-        setBandDrag(undefined);
-        if (first !== drag.was[0] || last !== drag.was[1])
-          calls.current.onChangeDaysOff?.(person.id, drag.index, {
-            start: dayToIso(first),
-            end: dayToIso(last),
-          });
-        setBand(undefined);
-      },
-      cancelDrag: () => setBandDrag(undefined),
-      /** ← and → on the focused header move the card from day to day. */
-      keys: (e, person) => {
-        if (fromEditor(e)) return;
-        if (e.key === "Escape") return setHover(undefined);
-        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-        e.preventDefault();
-        const cur = ui.current.hover;
-        const at =
-          cur?.personId === person.id ? person.days.findIndex((b) => b.day === cur.day) : -1;
-        const next =
-          e.key === "ArrowRight"
-            ? person.days[at + 1]
-            : person.days[at < 0 ? person.days.length - 1 : at - 1];
-        if (next) setHover({ personId: person.id, day: next.day });
-      },
-      clearHover: () => setHover(undefined),
-      selectBand: (personId, index) => {
-        if (index === undefined) return;
-        const cur = ui.current.band;
-        setBand(
-          cur?.personId === personId && cur.index === index ? undefined : { personId, index },
-        );
-      },
-      clearBand: () => setBand(undefined),
-      /** The press on an end handle of a days-off band. */
-      pressEdge: (e, personId, b, start) => {
-        const dy = e.currentTarget.closest<HTMLElement>("[data-dy]");
-        if (e.button !== 0 || !dy || b.index === undefined) return;
-        e.stopPropagation();
-        dy.setPointerCapture(e.pointerId);
-        setBandDrag({
-          personId,
-          index: b.index,
-          fixed: start ? b.end - 1 : b.start,
-          day: start ? b.start : b.end - 1,
-          was: [b.start, b.end - 1],
-        });
-      },
-      setExact,
-      setAim,
-      toggleDaysOff: (id, days) => calls.current.onToggleDaysOff?.(id, days),
-      changeDaysOff: (id, index, range) => calls.current.onChangeDaysOff?.(id, index, range),
-      copyDaysOff: (id, range) => calls.current.onCopyDaysOff?.(id, range),
-      removeDaysOff: (id, index) => calls.current.onRemoveDaysOff?.(id, index),
-      leaveTeam: (edit) => calls.current.onLeave?.(edit),
-      join: (edit, hours) => calls.current.onJoin?.(edit, hours),
-      retry: () => calls.current.onRetryWrite?.(),
-      /** "Jan 11 – 15 · 5 days". */
-      daysText: (a, b) => {
-        const n = workingDayList(a, b, ui.current.model?.workingDays ?? []).length;
-        return `${rangeText(a, b)} · ${String(n)} ${n === 1 ? "day" : "days"}`;
-      },
-    };
-  }, [dayAt]);
   // The edits of the bars, behind one object that stays the same: the page makes a new one at every draw.
   const hasSet = bars?.set !== undefined;
   const hasFlush = bars?.flush !== undefined;
