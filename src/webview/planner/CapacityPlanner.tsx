@@ -13,7 +13,7 @@ import { flushSync } from "react-dom";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
 import { PINNED_MIN_W } from "../../core/planner/geometry.ts";
 import { todayLeft } from "../../core/planner/scrollToday.ts";
-import { SHARED_PX_PER_WEEK } from "../components/SharedCapacity/SharedCapacity.tsx";
+import { SHARED_PX_PER_WEEK } from "../components/SharedCapacity/shared.ts";
 import { PEOPLE_PX_PER_WEEK } from "../components/PeopleBoard/PeopleBoard.tsx";
 import {
   CapacityFooter,

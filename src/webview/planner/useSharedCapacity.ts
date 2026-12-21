@@ -25,11 +25,7 @@ import {
 } from "../../core/planner/people/memberEdits.ts";
 import { unitsOf } from "../../core/planner/people/units.ts";
 import type { DayRange } from "../../core/team/daysOff.ts";
-import type {
-  BarAddress,
-  BarEdits,
-  RepeatPreview,
-} from "../components/SharedCapacity/SharedCapacity.tsx";
+import type { BarAddress, BarEdits, RepeatPreview } from "../components/SharedCapacity/shared.ts";
 import { keepShared } from "./stableModel.ts";
 import type { SharedModel } from "../components/SharedCapacity/model.ts";
 import type {

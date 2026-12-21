@@ -14,7 +14,8 @@ import {
   SHARED_TODAY,
   withHours,
 } from "../../planner/sharedFixtures.ts";
-import { SharedCapacity, SharedCapacityLegend, type BarEdits } from "./SharedCapacity.tsx";
+import { SharedCapacity, SharedCapacityLegend } from "./SharedCapacity.tsx";
+import type { BarEdits } from "./shared.ts";
 
 let root: Root | undefined;
 let host: HTMLDivElement | undefined;

@@ -25,7 +25,8 @@ import {
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import type { ActivityInfo, DayBar } from "./model.ts";
-import { SharedCapacity, type BarEdits, type SharedCapacityProps } from "./SharedCapacity.tsx";
+import { SharedCapacity, type SharedCapacityProps } from "./SharedCapacity.tsx";
+import type { BarEdits } from "./shared.ts";
 
 const d = (iso: string): Day => parseDay(iso) as Day;
 const build = (
