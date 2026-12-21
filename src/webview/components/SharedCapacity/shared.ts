@@ -1,8 +1,10 @@
-import { createContext } from "react";
+import { createContext, type KeyboardEvent, type PointerEvent } from "react";
+import type { JoinEdit, LeaveEdit } from "../../../core/planner/people/participation.ts";
+import type { Hours } from "../../../core/planner/people/memberEdits.ts";
 import type { Day } from "../../../core/planner/dates.ts";
 import { unitsOf, type CapacityUnits } from "../../../core/planner/people/units.ts";
 import { activityColor } from "./activityColor.ts";
-import type { ActivityInfo } from "./model.ts";
+import type { ActivityInfo, OffBand, PersonRow } from "./model.ts";
 
 /** The header's height scale: 1.5 x the daily target is this many pixels (FR-002); the row is 60 px. */
 export const H_CAP = 42;
@@ -97,3 +99,54 @@ export function infoOf(
 }
 
 export const round1 = (v: number): number => Math.round(v * 10) / 10;
+
+/** A band of days off drawn on a person's header, and an end dragged (kept from T023). */
+export interface BandSel {
+  personId: string;
+  index: number;
+}
+
+export interface BandDrag {
+  personId: string;
+  index: number;
+  fixed: Day;
+  day: Day;
+  /** The band's own first and last day: a release with no change writes nothing. */
+  was: readonly [Day, Day];
+}
+
+/** What a person's section calls: one object for the whole board, made once, so the sections keep their props (056/D2). */
+export interface SectionHandlers {
+  toggle: (id: string) => void;
+  setCalendar: (id: string | undefined) => void;
+  move: (e: PointerEvent<HTMLElement>, person: PersonRow) => void;
+  leaveStrip: () => void;
+  release: (person: PersonRow) => void;
+  cancelDrag: () => void;
+  keys: (e: KeyboardEvent<HTMLElement>, person: PersonRow) => void;
+  clearHover: () => void;
+  selectBand: (personId: string, index: number | undefined) => void;
+  clearBand: () => void;
+  pressEdge: (
+    e: PointerEvent<HTMLElement>,
+    personId: string,
+    band: OffBand,
+    start: boolean,
+  ) => void;
+  setExact: (bar: BarAddress | undefined) => void;
+  setAim: (aim: RepeatAim | undefined) => void;
+  toggleDaysOff: (personId: string, days: string[]) => void;
+  changeDaysOff: (personId: string, index: number, range: DaysOffRange) => void;
+  copyDaysOff: (personId: string, range: DaysOffRange) => void;
+  removeDaysOff: (personId: string, index: number) => void;
+  leaveTeam: (edit: LeaveEdit) => void;
+  join: (edit: JoinEdit, hours?: Hours) => void;
+  retry: () => void;
+  daysText: (a: Day, b: Day) => string;
+}
+
+/** What a repeat shows on one person's bars: the marks of its sprints, and the readout on the lane of the aim. */
+export interface PersonView {
+  marks: ReadonlyMap<string, { kind: "target" } | { kind: "skipped"; reason: string }>;
+  readout: { teamId: string; day: Day; text: string } | undefined;
+}

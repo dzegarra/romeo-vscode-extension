@@ -8,7 +8,6 @@ import {
   useState,
   type RefObject,
 } from "react";
-import {} from "../../../core/planner/dates.ts";
 import { POPOVER_WIDTH } from "../Popover/Popover.tsx";
 import { Popover, PopoverContent } from "../ui/popover/popover.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";

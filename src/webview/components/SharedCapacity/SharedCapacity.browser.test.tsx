@@ -642,7 +642,7 @@ describe("the team sprint bar's geometry", () => {
 
 describe("segment labels (FR-003)", () => {
   it('"Dev 4" from 46 px, the number alone from 16 px, nothing below', async () => {
-    const { segmentLabel } = await import("./SharedCapacity.tsx");
+    const { segmentLabel } = await import("./SprintBarView.tsx");
     expect(segmentLabel("Development", 4, 46)).toBe("Dev 4");
     expect(segmentLabel("Development", 4, 45)).toBe("4");
     expect(segmentLabel("Development", 4, 16)).toBe("4");
