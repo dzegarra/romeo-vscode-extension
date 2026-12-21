@@ -58,7 +58,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   TimelineOptions: { group: "Controls", height: 360, width: 460 },
   TimelineLegend: { group: "Layout", height: 900, width: 820 },
   ScopeToggle: { group: "Controls", height: 90 },
-  PeopleButton: { group: "Controls", height: 90 },
+  PickerPopover: { group: "Controls", height: 460, width: 460 },
   PeoplePicker: { group: "Controls", height: 1700, width: 420 },
   DensityToggle: { group: "Controls", height: 70 },
   PeriodSelect: { group: "Controls", height: 70 },

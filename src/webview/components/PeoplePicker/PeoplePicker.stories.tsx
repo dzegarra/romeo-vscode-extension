@@ -122,6 +122,8 @@ export const NobodyChosen: Story = {
 
 /** The button alone, closed. */
 export const Closed: Story = { args: { picker: TICKED, open: false } };
+/** `compact`: a 24 px button. */
+export const Compact: Story = { args: { picker: TICKED, open: false, compact: true } };
 
 /** Every typed word must be in the name or the sign-in name; matches are marked. */
 export const Filtered: Story = {

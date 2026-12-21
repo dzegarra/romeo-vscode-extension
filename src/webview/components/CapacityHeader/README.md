@@ -1,6 +1,6 @@
 # CapacityHeader
 
-The header of the Capacity planner (035): the By team | By person | Members capacity switch, Changes, the lock, Refresh and the Capacity settings button. No title and no mode label; warnings and notes are in the footer (`CapacityFooter`, 035/FR-017).
+The header of the Capacity planner (035): the By team | By person | Members capacity switch (`Segments`, 32 px, an icon each), Changes, the lock, Refresh and the Capacity settings button. No title and no mode label; warnings and notes are in the footer (`CapacityFooter`, 035/FR-017).
 
 ## Props
 

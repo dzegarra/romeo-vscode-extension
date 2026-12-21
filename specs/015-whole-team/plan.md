@@ -45,7 +45,7 @@ src/
 │   └── viewModel.ts       # + scope, person sections, read-only rows, days off spans
 ├── store/timelineController.ts  # + scope, people, request() on draw while visible
 ├── views/timelinePanel.ts       # + messages below
-└── webview/components/  PeopleButton/, PeoplePicker/, ScopeToggle/, PersonSection/ (+ changes)
+└── webview/components/  PeoplePicker/, ScopeToggle/, PersonSection/ (+ changes)
 ```
 
 **Structure Decision**: the data layer sits beside 004's and knows nothing of the timeline (SC-004); `core/timeline/teamSections.ts` maps its snapshot. Picker and scope components are generic (Track board).
@@ -55,7 +55,6 @@ src/
 | Component / screen                               | Path                                                                                              | Reference                               | States                                                                |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------- |
 | ScopeToggle (Mine / Whole team)                  | variant of old `Segment` (port as-is) on our `DensityToggle` look                                 | old Whole team board                    | two values, disabled while not connected                              |
-| PeopleButton ("People N ▾")                      | port as-is                                                                                        | old board                               | none chosen, N chosen, open                                           |
 | PeoplePicker                                     | port and generalize: + Teams list                                                                 | old board; new Teams list on the canvas | filter, no match, teams loading/failed, chosen/candidates, Clear      |
 | PersonSection (header, rail, summary, OFF marks) | port and generalize of old `Sections.tsx` person header; `Avatar`, `TimelineSection`              | old board                               | folded/open, no items, skeleton rows, user ("You"), days off          |
 | TimelineRow, TimelineChildRows                   | variant: read-only, link text after the bar                                                       | old board                               | read-only, CI failed without details, approximate start               |

@@ -8,9 +8,9 @@ The options of the Release planner (032 FR-006, FR-017): a panel opened from the
 
 ## Rules
 
-- 380 px wide at most, a raised panel with a pop shadow; the parent places it.
+- 380 px wide at most, a raised panel with a pop shadow; the parent places it. Padding 16; `FieldGroup size="sm"` (10 between fields, 6 inside one).
 - Levels: "Cards" picks any portfolio level, "Grouped in" one of the levels above it or None. Changing the card level keeps the group level while it is still above, else takes the one just above. With one portfolio level (Basic) both are disabled and a note says so.
-- Three switches (28 x 16 px): Colours by Epic, Hide title prefixes, Refresh on return. The thumb moves, so reading it never depends on colour.
+- Three switches (20 x 36 px): Colours by Epic, Hide title prefixes, Refresh on return. The thumb moves, so reading it never depends on colour.
 - The old panel's colour-by, shade-by, show checks, capacity and read-only settings are left out (later specs).
 
 ## Behaviour

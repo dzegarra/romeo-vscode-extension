@@ -3,6 +3,7 @@ import { Button } from "../Button/Button.tsx";
 import { Segments } from "../Button/Segments.tsx";
 import { EditLockButton } from "../EditLockButton/EditLockButton.tsx";
 import { RefreshButton } from "../RefreshButton/RefreshButton.tsx";
+import type { GlyphName } from "../icons.tsx";
 import s from "./CapacityHeader.module.css";
 
 export type CapacityGrouping = "team" | "person" | "members";
@@ -38,10 +39,10 @@ export interface CapacityHeaderProps {
   onLog?: () => void;
 }
 
-const SWITCH: readonly { value: CapacityGrouping; text: string }[] = [
-  { value: "team", text: "By team" },
-  { value: "person", text: "By person" },
-  { value: "members", text: "Members capacity" },
+const SWITCH: readonly { value: CapacityGrouping; text: string; icon: GlyphName }[] = [
+  { value: "team", text: "By team", icon: "users" },
+  { value: "person", text: "By person", icon: "user" },
+  { value: "members", text: "Members capacity", icon: "effort" },
 ];
 
 /**
@@ -71,9 +72,8 @@ export function CapacityHeader({
       <div className={s.root} role="toolbar" aria-label="Capacity planner">
         <Segments
           label="Group by"
-          compact
           value={grouping}
-          options={SWITCH.map((o) => ({ value: o.value, label: o.text }))}
+          options={SWITCH.map((o) => ({ value: o.value, label: o.text, icon: o.icon }))}
           onChange={(v) => onGrouping?.(v)}
         />
         <span className={s.fill} />

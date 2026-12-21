@@ -1,0 +1,164 @@
+.root {
+  position: relative;
+  display: inline-block;
+}
+.text {
+  white-space: nowrap;
+}
+/* One width, one height, for every picker. Unlayered, so it wins over the kit's utility classes. */
+.popup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(var(--overlay), calc(100vw - 2 * var(--space-2)));
+  max-height: min(75vh, calc(100vh - 60px)); /* style-ok: popover height against the viewport */
+  box-sizing: border-box;
+  padding: var(--space-3) var(--space-1) var(--space-3) var(--space-3);
+  font: 400 var(--text-group-size) / var(--text-group-line) var(--font-sans);
+}
+.popup mark {
+  border-radius: var(--radius-2xs);
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+.filter {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-right: var(--space-2);
+}
+.search {
+  flex: 1;
+  min-width: 0;
+}
+.list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: var(--space-2);
+  scrollbar-width: thin;
+}
+.footer {
+  flex: none;
+  margin-right: var(--space-2);
+  padding: var(--space-2) var(--space-2) 0;
+  border-top: 1px solid var(--hairline);
+  color: var(--fg-muted);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3) var(--space-2);
+  color: var(--fg-muted);
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0\.5);
+}
+.group + .group {
+  margin-top: var(--space-2);
+}
+.separated {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--hairline);
+}
+.title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 var(--space-2) var(--space-1);
+  background: var(--popover);
+  color: var(--fg-muted);
+  font: 600 var(--text-caption-size) / var(--text-caption-line) var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--row);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.row:hover {
+  background: var(--raised-hover);
+}
+.locked {
+  cursor: default;
+}
+.lead {
+  display: inline-flex;
+  flex: none;
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg);
+  font: 500 var(--text-group-size) / var(--text-group-line) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trail {
+  flex: none;
+  max-width: calc(var(--overlay) / 2);
+  overflow: hidden;
+  color: var(--fg-muted);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.now {
+  color: var(--fg);
+  font-weight: 700;
+}
+.past {
+  color: var(--fg-subtle);
+}
+.sep {
+  display: block;
+  height: 1px;
+  margin: var(--space-1) var(--space-2);
+  background: var(--hairline);
+}
+.skeleton {
+  cursor: default;
+}
+.skeleton:hover {
+  background: transparent;
+}
+.skBox {
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-xs);
+  background: var(--track);
+}
+.skDot {
+  width: var(--avatar-md);
+  height: var(--avatar-md);
+  border-radius: var(--radius-full);
+  background: var(--track);
+}
+.lineA {
+  width: 62%;
+}
+.lineB {
+  width: 48%;
+}
+.lineC {
+  width: 70%;
+}
+.skLine {
+  height: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--track);
+}

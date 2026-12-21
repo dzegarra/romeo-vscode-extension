@@ -14,7 +14,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div style={{ width: 740 }}>
+      <div style={{ width: 668 }}>
         <Story />
       </div>
     ),
@@ -102,6 +102,17 @@ export const MembersOff: Story = { args: { grouping: "members", off: true } };
 
 /** The plan is locked: "Edit plan". */
 export const Locked: Story = { args: { grouping: "members", changes: 1, lock: { locked: true } } };
+/** Every tool at once, on one line in the narrowest panel (700 px less its gutters). */
+export const AllTools: Story = {
+  args: {
+    grouping: "members",
+    changes: 3,
+    lock: { locked: false, minutesLeft: 9 },
+    onRefresh: () => undefined,
+    onLegend: () => undefined,
+    onSettings: () => undefined,
+  },
+};
 /** Editing: the amber button with the minutes left. */
 export const Editing: Story = {
   args: { grouping: "team", lock: { locked: false, minutesLeft: 9 } },

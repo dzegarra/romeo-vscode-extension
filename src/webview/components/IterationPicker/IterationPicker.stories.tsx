@@ -121,6 +121,11 @@ export const Closed: Story = {
   args: { iterations: BY_TEAM, open: false, today: "2026-11-28" },
 };
 
+/** `compact`: a 24 px button. */
+export const Compact: Story = {
+  args: { iterations: BY_TEAM, open: false, compact: true, today: "2026-11-28" },
+};
+
 export const NoneChosen: Story = {
   args: {
     iterations: BY_TEAM.map((i) => ({ ...i, chosen: false })),

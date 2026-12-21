@@ -1,3 +1,4 @@
+import { FieldGroup } from "../Field/Field.tsx";
 import { SwitchField } from "../Field/ChoiceFields.tsx";
 import s from "./TimelineOptions.module.css";
 
@@ -47,19 +48,22 @@ export function TimelineOptions({ value, onChange }: TimelineOptionsProps) {
   const isOn = (name: (typeof OPTIONS)[number]["name"]) => value[name] ?? DEFAULTS[name] ?? false;
   return (
     <div className={s.root} role="dialog" aria-label="View options">
-      <span className={s.head}>View options</span>
-      {OPTIONS.map((o) => (
-        <SwitchField
-          key={o.name}
-          label={o.title}
-          hint={o.text}
-          checked={isOn(o.name)}
-          onCheckedChange={(on) => onChange?.(o.name, on)}
-        />
-      ))}
-      <span className={s.note}>
-        Forgotten work (zZ) is set with &ldquo;Mark items asleep after&rdquo; in Settings.
-      </span>
+      <FieldGroup size="sm">
+        <span className={s.head}>View options</span>
+        {OPTIONS.map((o) => (
+          <SwitchField
+            size="sm"
+            key={o.name}
+            label={o.title}
+            hint={o.text}
+            checked={isOn(o.name)}
+            onCheckedChange={(on) => onChange?.(o.name, on)}
+          />
+        ))}
+        <span className={s.note}>
+          Forgotten work (zZ) is set with &ldquo;Mark items asleep after&rdquo; in Settings.
+        </span>
+      </FieldGroup>
     </div>
   );
 }

@@ -6,7 +6,7 @@
 
 The Sprint timeline (014) shows the user's own work. This spec adds a **Whole team** scope: the work of people the user chooses, one section per person, under the same axis, and the days they are off. The scope, the people and the loading of their work are a **data layer of their own, shared with the future Track board** (phase three), which draws the same people as swimlanes. **Out of scope**: past sprints as they were, Reviewed by you / Reviewed this sprint (TIMELINE-59), the base-branch lane, the Track board itself.
 
-**UI path**: ports of the old `PeopleButton`, `PeoplePicker`, `Segment` and person sections; table in plan.md; approved boards "015 Whole team" on the canvas page "Sprint timeline".
+**UI path**: ports of the old `PeoplePicker`, `Segment` and person sections; table in plan.md; approved boards "015 Whole team" on the canvas page "Sprint timeline".
 
 ## User Scenarios & Testing _(mandatory)_
 

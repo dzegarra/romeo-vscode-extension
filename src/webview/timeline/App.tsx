@@ -814,6 +814,7 @@ function AppBody({
     setPeopleOpen(open);
     if (open) {
       setPanel(undefined);
+      setPickerOpen(false);
       send({ type: "openPeople" });
     }
   }, []);

@@ -8,7 +8,7 @@ The dialog of the Capacity planner's settings (035/FR-020): how capacity is coun
 
 ## Rules
 
-- 560 px dialog. Off is the default; Save stays off until something changes and the numbers are valid.
+- 520 px dialog in the form spacing of `Field`: padding 24, sections 28 apart, legend to first field 12, footer 24 below. Off is the default; Save stays off until something changes and the numbers are valid.
 - Task hours: link to Microsoft's capacity docs; disabled with the reason and a guide link when the process lacks Activity or Remaining Work.
 - `<requirementType> estimates`: estimate field, then velocity share (N sprints) or fixed ratio (a line "Units = hours" then ÷ hours in a working day, × units per full day of work, × % of the day spent on planned work; a live example from `ratioSteps`, or the reason a field is invalid, replaces it; the share is typed as a percent, 1–100, saved as a fraction), with the quiet "Why hours?" link.
 - Native radios, checkbox, select and number inputs, styled with tokens (no library component fits the CSS-module setup).

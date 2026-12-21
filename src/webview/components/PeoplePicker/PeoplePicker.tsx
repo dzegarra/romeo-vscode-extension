@@ -1,13 +1,4 @@
-import {
-  Fragment,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { useEffect, useState } from "react";
 import { filterPeople, filterTeams, filterWords } from "../../../core/team/people.ts";
 import type {
   PeoplePicker as PeoplePickerModel,
@@ -16,16 +7,22 @@ import type {
 } from "../../../core/timeline/types.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { Button } from "../Button/Button.tsx";
-import { cx } from "../cx.ts";
-import { CheckboxField } from "../Field/ChoiceFields.tsx";
 import { Glyph } from "../icons.tsx";
-import { SearchField } from "../TextField/TextField.tsx";
-import { PeopleButton } from "../PeopleButton/PeopleButton.tsx";
+import { Marked } from "../PickerPopover/Marked.tsx";
+import {
+  PickerGroup,
+  PickerRow,
+  PickerSeparator,
+  PickerSkeleton,
+} from "../PickerPopover/PickerParts.tsx";
+import { PickerPopover, type PickerPopoverProps } from "../PickerPopover/PickerPopover.tsx";
 import s from "./PeoplePicker.module.css";
 
 export interface PeoplePickerProps {
   picker: PeoplePickerModel;
   open: boolean;
+  /** The trigger's size, as in `Button`: 24 px when set, else 32 px. */
+  compact?: PickerPopoverProps["compact"];
   onOpenChange?: (open: boolean) => void;
   /** A person was ticked or unticked (never one locked by a ticked team). Saved at once. */
   onTogglePerson?: (person: PickerPerson) => void;
@@ -44,49 +41,9 @@ export interface PeoplePickerProps {
   emptyText?: string;
 }
 
-/** The widest panel, and the space kept between it and the edges of the tab (px, measured at runtime). */
-const PANEL_WIDTH = 320;
-const GUTTER = 8;
-
-/** `text` with the typed words marked: plain text nodes and `<mark>`, never markup from the data. */
-function Marked({ text, words }: { text: string; words: readonly string[] }): ReactNode {
-  if (words.length === 0) return text;
-  const lower = text.toLowerCase();
-  const on = Array.from({ length: text.length }, () => false);
-  for (const w of words) {
-    for (let at = lower.indexOf(w); at >= 0; at = lower.indexOf(w, at + w.length))
-      on.fill(true, at, at + w.length);
-  }
-  const out: ReactNode[] = [];
-  for (let i = 0; i < text.length;) {
-    let j = i;
-    while (j < text.length && on[j] === on[i]) j++;
-    const part = text.slice(i, j);
-    out.push(on[i] ? <mark key={i}>{part}</mark> : <Fragment key={i}>{part}</Fragment>);
-    i = j;
-  }
-  return out;
-}
-
 /** The sign-in name before the "@": short enough for the row. */
 const shortSignIn = (name: string | undefined): string | undefined =>
   name ? (name.split("@")[0] ?? name) : undefined;
-
-/** Skeleton rows: the lines are 62, 48 and 70 % wide, in turn. */
-function Skeleton({ rows }: { rows: number }) {
-  const lines = [s.lineA, s.lineB, s.lineC];
-  return (
-    <>
-      {Array.from({ length: rows }, (_, i) => (
-        <span key={i} className={cx(s.row, s.skeleton)} aria-hidden="true">
-          <span className={s.skBox} />
-          <span className={s.skDot} />
-          <span className={cx(s.skLine, lines[i % lines.length])} />
-        </span>
-      ))}
-    </>
-  );
-}
 
 function teamAux(t: PickerTeam): string {
   if (t.state === "loading") return "reading…";
@@ -97,7 +54,7 @@ function teamAux(t: PickerTeam): string {
 }
 
 /**
- * The people of the Whole team view (015 US1): the "People N ▾" button and its picker. A filter
+ * The people of the Whole team view (015 US1): the "People N ▾" button and its picker, on `PickerPopover`. A filter
  * box and Clear, then the Teams (ticking one follows its members) and the People: the chosen
  * first, then the candidates. A person who comes through a ticked team is ticked and locked.
  * Ticks save at once. The parent owns `open`; Escape or a click outside closes it.
@@ -105,6 +62,7 @@ function teamAux(t: PickerTeam): string {
 export function PeoplePicker({
   picker,
   open,
+  compact,
   onOpenChange,
   onTogglePerson,
   onToggleTeam,
@@ -115,61 +73,12 @@ export function PeoplePicker({
   clearDisabled,
   emptyText = "Nobody to choose: your teams have no members.",
 }: PeoplePickerProps) {
-  const panelId = useId();
-  const rootRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
-  const [place, setPlace] = useState<CSSProperties | undefined>();
 
-  // Keep the panel inside the tab: as wide as the room allows (at most 320 px) and shifted left
-  // when its anchor is too near the right edge. Measured from the viewport, again on a resize.
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    if (!open || !root) return setPlace(undefined);
-    const fit = () => {
-      const room = document.documentElement.clientWidth - 2 * GUTTER;
-      const width = Math.max(0, Math.min(PANEL_WIDTH, room));
-      const at = root.getBoundingClientRect().left;
-      const left = Math.max(
-        GUTTER,
-        Math.min(at, document.documentElement.clientWidth - GUTTER - width),
-      );
-      setPlace({ width, left: left - at });
-    };
-    fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
-  }, [open]);
-
-  // Open: the filter has the focus. Closed: the filter is empty again.
+  // Closed: the filter is empty again.
   useEffect(() => {
-    if (open)
-      panelRef.current
-        ?.querySelector<HTMLInputElement>("input[type=search]")
-        ?.focus({ preventScroll: true });
-    else setQuery("");
+    if (!open) setQuery("");
   }, [open]);
-
-  // A click outside closes it (the focus stays where the reader clicked); Escape closes it and
-  // the focus goes back to the button.
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) onOpenChange?.(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      onOpenChange?.(false);
-      buttonRef.current?.focus({ preventScroll: true });
-    };
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open, onOpenChange]);
 
   const words = filterWords(query);
   const teams = filterTeams(picker.teams, query);
@@ -188,143 +97,98 @@ export function PeoplePicker({
     const locked = p.via !== undefined;
     const hint = shortSignIn(p.uniqueName);
     return (
-      <CheckboxField
+      <PickerRow
         key={p.id}
-        className={cx(s.row, locked && s.via)}
+        locked={locked}
         title={locked ? `Follows ${p.via ?? ""}: untick the team to remove them` : undefined}
         checked={p.chosen}
-        disabled={locked}
         onCheckedChange={() => onTogglePerson?.(p)}
-        label={
-          <>
-            <span className={s.avatar} aria-hidden="true">
-              <Avatar name={p.name} person={p.personKey} />
-            </span>
-            <span className={s.name}>
-              <Marked text={p.name} words={words} />
-            </span>
-            {locked ? (
-              <span className={s.aux}>via {p.via}</span>
-            ) : (
-              hint && (
-                <span className={s.aux} title={p.uniqueName}>
-                  <Marked text={hint} words={words} />
-                </span>
-              )
-            )}
-          </>
-        }
+        leading={<Avatar name={p.name} person={p.personKey} />}
+        name={<Marked text={p.name} words={words} />}
+        trailing={locked ? `via ${p.via ?? ""}` : hint && <Marked text={hint} words={words} />}
+        trailingTitle={locked ? undefined : p.uniqueName}
       />
     );
   };
 
   return (
-    <div ref={rootRef} className={s.root}>
-      <PeopleButton
-        ref={buttonRef}
-        count={picker.count}
-        open={open}
-        disabled={disabled}
-        controls={panelId}
-        onClick={() => onOpenChange?.(!open)}
-      />
-      {open && (
-        <div
-          id={panelId}
-          ref={panelRef}
-          className={s.panel}
-          style={place}
-          role="dialog"
-          aria-label="People"
-          aria-busy={loading || undefined}
+    <PickerPopover
+      compact={compact}
+      open={open}
+      onOpenChange={onOpenChange}
+      text="People"
+      glyph="users"
+      count={picker.count}
+      ariaLabel={
+        picker.count > 0 ? `People, ${String(picker.count)} chosen` : "People, nobody chosen"
+      }
+      title="Choose the people and teams to show"
+      disabled={disabled}
+      label="People"
+      filterLabel="Filter by name or sign-in"
+      query={query}
+      onQueryChange={setQuery}
+      busy={loading}
+      filterEnd={
+        <Button
+          variant="link"
+          disabled={clearDisabled ?? (picker.count === 0 && !anyTicked)}
+          onClick={onClear}
         >
-          <div className={s.top}>
-            <div className={s.filter}>
-              <SearchField
-                label="Filter by name or sign-in"
-                compact
-                value={query}
-                onValueChange={setQuery}
-              />
+          {clearLabel}
+        </Button>
+      }
+      empty={nothing && (query ? <>No team or person matches “{query.trim()}”.</> : emptyText)}
+    >
+      {(teams.length > 0 || loading || failed) && (
+        <PickerGroup title="Teams" busy={loading}>
+          {failed && (
+            <div className={s.fail} role="alert">
+              <Glyph name="alert" size={14} />
+              <span>Your teams could not be read.</span>
+              <Button variant="link" onClick={onRetry}>
+                Retry
+              </Button>
             </div>
-            <Button
-              variant="link"
-              disabled={clearDisabled ?? (picker.count === 0 && !anyTicked)}
-              onClick={onClear}
-            >
-              {clearLabel}
-            </Button>
-          </div>
-          <div className={s.lists}>
-            {nothing && query && (
-              <p className={s.empty} role="status">
-                No team or person matches “{query.trim()}”.
-              </p>
-            )}
-            {nothing && !query && (
-              <p className={s.empty} role="status">
-                {emptyText}
-              </p>
-            )}
-            {(teams.length > 0 || loading || failed) && (
-              <div className={s.group} aria-busy={loading || undefined}>
-                <span className={s.title}>Teams</span>
-                {failed && (
-                  <div className={s.fail} role="alert">
-                    <Glyph name="alert" size={14} />
-                    <span>Your teams could not be read.</span>
-                    <Button variant="link" onClick={onRetry}>
-                      Retry
-                    </Button>
-                  </div>
-                )}
-                {teams.map((t) => (
-                  <CheckboxField
-                    key={t.id}
-                    className={s.row}
-                    checked={t.ticked}
-                    onCheckedChange={() => onToggleTeam?.(t)}
-                    label={
-                      <>
-                        <span className={s.tile} aria-hidden="true">
-                          <Glyph name="users" size={12} />
-                        </span>
-                        <span className={s.name}>
-                          <Marked text={t.name} words={words} />
-                        </span>
-                        <span className={s.aux}>{teamAux(t)}</span>
-                      </>
-                    }
-                  />
-                ))}
-                {loading && picker.teams.length === 0 && <Skeleton rows={2} />}
-              </div>
-            )}
-            {(people.length > 0 || loading) && (
-              <div className={s.group}>
-                <span className={s.title}>People</span>
-                {chosen.map(personRow)}
-                {chosen.length > 0 && others.length > 0 && <span className={s.sep} />}
-                {others.map(personRow)}
-                {loading && (
-                  <>
-                    {chosen.length > 0 && others.length === 0 && <span className={s.sep} />}
-                    <Skeleton rows={3} />
-                  </>
-                )}
-                {failed && others.length === 0 && (
-                  <span className={s.note}>
-                    Only the people already chosen: the candidates come from your teams.
-                  </span>
-                )}
-              </div>
-            )}
-            {words.length > 0 && !nothing && teams.length === 0 && !loading && !failed && (
-              <span className={s.note}>Teams: none match.</span>
-            )}
-          </div>
-        </div>
+          )}
+          {teams.map((t) => (
+            <PickerRow
+              key={t.id}
+              checked={t.ticked}
+              onCheckedChange={() => onToggleTeam?.(t)}
+              leading={
+                <span className={s.tile}>
+                  <Glyph name="users" size={12} />
+                </span>
+              }
+              name={<Marked text={t.name} words={words} />}
+              trailing={teamAux(t)}
+            />
+          ))}
+          {loading && picker.teams.length === 0 && <PickerSkeleton rows={2} />}
+        </PickerGroup>
       )}
-    </div>
+      {(people.length > 0 || loading) && (
+        <PickerGroup title="People">
+          {chosen.map(personRow)}
+          {chosen.length > 0 && others.length > 0 && <PickerSeparator />}
+          {others.map(personRow)}
+          {loading && (
+            <>
+              {chosen.length > 0 && others.length === 0 && <PickerSeparator />}
+              <PickerSkeleton rows={3} />
+            </>
+          )}
+          {failed && others.length === 0 && (
+            <span className={s.note}>
+              Only the people already chosen: the candidates come from your teams.
+            </span>
+          )}
+        </PickerGroup>
+      )}
+      {words.length > 0 && !nothing && teams.length === 0 && !loading && !failed && (
+        <span className={s.note}>Teams: none match.</span>
+      )}
+    </PickerPopover>
   );
 }

@@ -65,7 +65,7 @@ describe("IterationPicker", () => {
     const h = await draw(many(120, 22));
     const button = h.querySelector("button[aria-haspopup=dialog]") as HTMLButtonElement;
     expect(button.getAttribute("aria-label")).toBe("Iterations 22");
-    expect(button.getBoundingClientRect().height).toBeLessThanOrEqual(30);
+    expect(button.getBoundingClientRect().height).toBe(32);
     const panel = h.querySelector("[role=dialog]") as HTMLElement;
     const rect = panel.getBoundingClientRect();
     expect(rect.bottom).toBeLessThanOrEqual(window.innerHeight);

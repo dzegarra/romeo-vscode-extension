@@ -5,6 +5,7 @@ import {
   FieldError,
   FieldGroup as KitFieldGroup,
   FieldLabel,
+  type FieldSize,
 } from "../ui/field/field.tsx";
 import { cn } from "../../lib/cn.ts";
 
@@ -23,6 +24,8 @@ export interface FieldProps {
   id: string;
   children: ReactNode;
   className?: string;
+  /** `sm`: the compact density of popovers (inside a field 6, field to field 10 in a `FieldGroup size="sm"`). */
+  size?: FieldSize;
 }
 
 /** The ids a control uses so a screen reader reads its hint and error. */
@@ -43,12 +46,13 @@ export function useFieldId(id?: string) {
 }
 
 /** Label, control, hint and error in the kit's spacing. */
-export function Field({ label, hint, error, disabled, id, children, className }: FieldProps) {
+export function Field({ label, hint, error, disabled, id, children, className, size }: FieldProps) {
   const ids = fieldIds(id, hint, error);
   return (
     <KitField
       data-invalid={error ? true : undefined}
       data-disabled={disabled ? true : undefined}
+      {...(size ? { size } : {})}
       className={className}
     >
       {label ? (

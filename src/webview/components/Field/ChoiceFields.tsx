@@ -54,15 +54,20 @@ export function CheckboxField({
 }
 
 export interface SwitchFieldProps extends Common {
+  /** `sm`: label to hint 6 (a popover), under a `FieldGroup size="sm"`. */
+  size?: "default" | "sm";
   checked?: boolean;
   onCheckedChange?: (checked: boolean) => void;
 }
 
 /** A 20 x 36 switch with its label (baby-ui `switch`); the hint and error sit under it. */
-export function SwitchField({ error, hint, ...rest }: SwitchFieldProps) {
+export function SwitchField({ error, hint, size = "default", ...rest }: SwitchFieldProps) {
   const id = useFieldId();
   return (
-    <div className="flex flex-col gap-2" data-invalid={error ? true : undefined}>
+    <div
+      className={size === "sm" ? "flex flex-col gap-1.5" : "flex flex-col gap-2"}
+      data-invalid={error ? true : undefined}
+    >
       <KitSwitch {...rest} />
       <FieldMessages id={id} hint={hint} error={error} />
     </div>

@@ -115,7 +115,7 @@ FR-018–FR-022.
 - **FR-010**: Whole team: the NOW line is drawn above the people's headers.
 - **FR-011**: Whole team: a person's header names the teams their work items belong to (teams read, matched by area path), no request added.
 - **FR-012**: Whole team: OFF labels are clipped by the first column like the bars.
-- **FR-013**: Picker: "Apply" beside "Reset" commits the ticks (nothing read or redrawn before; closing drops them); 30 px wider; max height 75 % of the window; current iterations: bold date range, no "Current" badge.
+- **FR-013**: Picker: "Apply" beside "Reset" commits the ticks (nothing read or redrawn before; closing drops them); the popup is as wide as the People picker (`PickerPopover`); max height 75 % of the window; current iterations: bold date range, no "Current" badge.
 - **FR-014**: Every timeline read (iteration change included) shows the footer's loading note.
 - **FR-015**: `romeo-azdo.reviews.includeOptional` (020's "Show optional", already a setting) drives the PRs tab, the Now tab and the timeline's "Waiting for review".
 - **FR-016**: The sidebar's vertical scrollbar is an overlay, shown only on overflow; the content width never changes.

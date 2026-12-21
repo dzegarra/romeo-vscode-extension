@@ -166,9 +166,18 @@ export {
 export { DependencyList, type DependencyListProps } from "./DependencyList/DependencyList.tsx";
 export { ActivityList, type ActivityListProps } from "./ActivityList/ActivityList.tsx";
 export type { ActivityFilter } from "./ActivityList/activityRows.ts";
+export { PickerPopover, type PickerPopoverProps } from "./PickerPopover/PickerPopover.tsx";
+export {
+  PickerGroup,
+  PickerRow,
+  PickerSeparator,
+  PickerSkeleton,
+  type PickerGroupProps,
+  type PickerRowProps,
+} from "./PickerPopover/PickerParts.tsx";
+export { Marked } from "./PickerPopover/Marked.tsx";
 export { IterationPicker, type IterationPickerProps } from "./IterationPicker/IterationPicker.tsx";
 export { ScopeToggle, type ScopeToggleProps, type ScopeValue } from "./ScopeToggle/ScopeToggle.tsx";
-export { PeopleButton, type PeopleButtonProps } from "./PeopleButton/PeopleButton.tsx";
 export { PeoplePicker, type PeoplePickerProps } from "./PeoplePicker/PeoplePicker.tsx";
 export { TimelineHeader, type TimelineHeaderProps } from "./TimelineHeader/TimelineHeader.tsx";
 export { TimelineZoom, type TimelineZoomProps } from "./TimelineHeader/TimelineZoom.tsx";

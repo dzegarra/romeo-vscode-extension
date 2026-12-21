@@ -11,6 +11,7 @@ import {
 import { defaultEstimateUnit } from "../../../core/planner/people/units.ts";
 import { ratioSteps } from "../../../core/planner/people/conversion.ts";
 import { Button } from "../Button/Button.tsx";
+import { FieldGroup } from "../Field/Field.tsx";
 import { RadioField, type RadioOption } from "../Field/ChoiceFields.tsx";
 import { Select } from "../Select/Select.tsx";
 import { TextField } from "../TextField/TextField.tsx";
@@ -239,362 +240,370 @@ export function CapacitySettings({
 
   return (
     <div className={s.dialog} role="dialog" aria-labelledby={titleId}>
-      <h3 id={titleId} className={s.title}>
-        Capacity
-      </h3>
-      <div className={s.sub}>
-        How the Capacity planner counts capacity in {project}: meters, activities and warnings.
+      <div className={s.header}>
+        <h3 id={titleId} className={s.title}>
+          Capacity
+        </h3>
+        <div className={s.sub}>
+          How the Capacity planner counts capacity in {project}: meters, activities and warnings.
+        </div>
       </div>
 
-      <fieldset className={s.section}>
-        <legend className={s.group}>Count capacity as</legend>
-        <RadioField
-          label="Count capacity as"
-          hideLabel
-          layout="cards"
-          name={group}
-          className={s.choices}
-          value={d.mode ?? OFF}
-          onValueChange={(v) => set({ mode: v === OFF ? undefined : (v as CapacityMode) })}
-          options={[
-            mode(OFF, "Off", "No meters, activities or warnings: lanes and cards only."),
-            mode(
-              "taskHours",
-              "Task hours",
-              "Remaining Work of each person's Tasks against their time.",
-              taskHoursAvailable ? (
-                <a
-                  className={s.link}
-                  href={CAPACITY_DOCS_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  Learn about capacity in Azure DevOps
-                </a>
-              ) : (
-                <span className={s.why}>
-                  Needs an Activity and a Remaining Work field on Tasks.{" "}
-                  {/* The card is a label: the click must not reach its radio. */}
-                  <span onClick={(e) => e.preventDefault()}>
-                    <Button
-                      variant="link"
-                      inline
-                      onClick={() => onOpenGuide?.(GUIDE_TASK_HOURS_ANCHOR)}
-                    >
-                      Why is Task hours unavailable?
-                    </Button>
+      <FieldGroup>
+        <fieldset className={s.section}>
+          <legend className={s.group}>Count capacity as</legend>
+          <RadioField
+            label="Count capacity as"
+            hideLabel
+            layout="cards"
+            name={group}
+            className={s.choices}
+            value={d.mode ?? OFF}
+            onValueChange={(v) => set({ mode: v === OFF ? undefined : (v as CapacityMode) })}
+            options={[
+              mode(OFF, "Off", "No meters, activities or warnings: lanes and cards only."),
+              mode(
+                "taskHours",
+                "Task hours",
+                "Remaining Work of each person's Tasks against their time.",
+                taskHoursAvailable ? (
+                  <a
+                    className={s.link}
+                    href={CAPACITY_DOCS_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    Learn about capacity in Azure DevOps
+                  </a>
+                ) : (
+                  <span className={s.why}>
+                    Needs an Activity and a Remaining Work field on Tasks.{" "}
+                    {/* The card is a label: the click must not reach its radio. */}
+                    <span onClick={(e) => e.preventDefault()}>
+                      <Button
+                        variant="link"
+                        inline
+                        onClick={() => onOpenGuide?.(GUIDE_TASK_HOURS_ANCHOR)}
+                      >
+                        Why is Task hours unavailable?
+                      </Button>
+                    </span>
                   </span>
-                </span>
+                ),
+                !taskHoursAvailable,
               ),
-              !taskHoursAvailable,
-            ),
-            mode(
-              "pbiEstimates",
-              `${requirementType} estimates`,
-              `Estimates of each person's ${requirementPlural} and Bugs against their time.`,
-            ),
-          ]}
-        />
-      </fieldset>
+              mode(
+                "pbiEstimates",
+                `${requirementType} estimates`,
+                `Estimates of each person's ${requirementPlural} and Bugs against their time.`,
+              ),
+            ]}
+          />
+        </fieldset>
 
-      {d.mode && (
-        <div className={s.section}>
-          <div className={s.group}>Time</div>
-          <div className={s.line}>
-            <span className={s.label}>Time unit</span>
-            <RadioField
-              label="Time unit"
-              hideLabel
-              layout="row"
-              name={`${group}-time`}
-              value={d.timeUnit}
-              onValueChange={(v) => set({ timeUnit: v as typeof d.timeUnit })}
-              options={[
-                { value: "hours", label: "Hours" },
-                { value: "days", label: "Days" },
-              ]}
-            />
-          </div>
-          <p className={s.hint}>
-            As your teams enter capacity and Remaining Work: numbers are not converted.
-          </p>
-          <div className={s.line}>
-            <label className={s.label} htmlFor={`${group}-target`}>
-              Daily target
-            </label>
-            <TextField
-              id={`${group}-target`}
-              label="Daily target"
-              hideLabel
-              compact
-              className={s.number}
-              type="number"
-              min={0}
-              step="any"
-              placeholder={time.target}
-              aria-invalid={!targetOk}
-              value={d.target}
-              onChange={(e) => set({ target: e.target.value })}
-            />
-            <span>{time.short} a day</span>
-          </div>
-          <p className={s.hint}>
-            The target line of the Members view, per person. Empty: {time.target} {time.short}.
-          </p>
-          {!targetOk && (
-            <p className={`${s.example} ${s.exampleBad}`} role="alert">
-              The daily target must be above 0.
-            </p>
-          )}
-        </div>
-      )}
-
-      {d.mode === "taskHours" && (
-        <div className={s.section}>
-          <div className={s.group}>Task hours</div>
-          <div className={s.muted}>
-            Activities come from the Activity of each Task: no rules needed.
-          </div>
-        </div>
-      )}
-
-      {d.mode === "pbiEstimates" && (
-        <>
+        {d.mode && (
           <div className={s.section}>
-            <div className={s.group}>Estimates</div>
+            <div className={s.group}>Time</div>
             <div className={s.line}>
-              <label className={s.label} htmlFor={`${group}-field`}>
-                Estimate field
-              </label>
-              <Select
-                id={`${group}-field`}
-                compact
+              <span className={s.label}>Time unit</span>
+              <RadioField
+                label="Time unit"
                 hideLabel
-                label="Estimate field"
-                placeholder="Choose a field"
-                value={d.estimateField || (estimateFields.some((f) => f.role) ? ROLE : undefined)}
-                options={estimateFields.map((f) => ({
-                  value: f.role ? ROLE : f.ref,
-                  label: f.name,
-                }))}
-                onValueChange={(v) => set({ estimateField: v === ROLE ? "" : v })}
+                layout="row"
+                name={`${group}-time`}
+                value={d.timeUnit}
+                onValueChange={(v) => set({ timeUnit: v as typeof d.timeUnit })}
+                options={[
+                  { value: "hours", label: "Hours" },
+                  { value: "days", label: "Days" },
+                ]}
               />
-              <span className={`${s.sub} ${s.mono}`}>
-                {d.estimateField || estimateFields.find((f) => f.role)?.ref}
-              </span>
-            </div>
-            <div className={s.names}>
-              <span className={s.field}>
-                <TextField
-                  id={`${group}-plural`}
-                  label="Unit name"
-                  compact
-                  type="text"
-                  maxLength={20}
-                  placeholder={fallback.plural}
-                  value={d.plural}
-                  onChange={(e) => set({ plural: e.target.value })}
-                />
-              </span>
-              <span className={s.field}>
-                <TextField
-                  id={`${group}-short`}
-                  label="Short"
-                  compact
-                  type="text"
-                  maxLength={6}
-                  placeholder={fallback.short}
-                  value={d.short}
-                  onChange={(e) => set({ short: e.target.value })}
-                />
-              </span>
             </div>
             <p className={s.hint}>
-              Shown as <em>5 {short}</em> next to numbers and <em>5 {plural}</em> in sentences.
+              As your teams enter capacity and Remaining Work: numbers are not converted.
             </p>
+            <div className={s.line}>
+              <label className={s.label} htmlFor={`${group}-target`}>
+                Daily target
+              </label>
+              <TextField
+                id={`${group}-target`}
+                label="Daily target"
+                hideLabel
+                compact
+                className={s.number}
+                type="number"
+                min={0}
+                step="any"
+                placeholder={time.target}
+                aria-invalid={!targetOk}
+                value={d.target}
+                onChange={(e) => set({ target: e.target.value })}
+              />
+              <span>{time.short} a day</span>
+            </div>
+            <p className={s.hint}>
+              The target line of the Members view, per person. Empty: {time.target} {time.short}.
+            </p>
+            {!targetOk && (
+              <p className={`${s.example} ${s.exampleBad}`} role="alert">
+                The daily target must be above 0.
+              </p>
+            )}
           </div>
+        )}
 
-          <fieldset className={s.section}>
-            <legend className={s.legendLine}>
-              <span className={s.group}>
-                {cap(time.long)} to {plural}
-              </span>
-              <Button variant="link" compact onClick={() => onOpenGuide?.(GUIDE_WHY_HOURS_ANCHOR)}>
-                Why {time.long}?
-              </Button>
-            </legend>
-            <RadioField
-              label={`${cap(time.long)} to ${plural}`}
-              hideLabel
-              name={`${group}-kind`}
-              className={s.option}
-              value={d.kind}
-              onValueChange={(v) => set({ kind: v as typeof d.kind })}
-              options={[
-                {
-                  value: "velocity",
-                  label: (
-                    <span className={s.grow}>
-                      <b>Velocity share</b>
-                      <span className={s.sub}>
-                        Each team's average done estimates, shared by each person's {time.long}.
-                      </span>
-                      {d.kind === "velocity" && (
-                        <>
-                          <span className={s.line}>
-                            Average of the last
-                            <TextField
-                              compact
-                              hideLabel
-                              className={s.number}
-                              type="number"
-                              min={1}
-                              step={1}
-                              label="Past sprints"
-                              aria-invalid={!good(d.sprints, true)}
-                              value={d.sprints}
-                              onChange={(e) => set({ sprints: e.target.value })}
-                            />
-                            past sprints
-                          </span>
-                          {velocitySummary && <span className={s.muted}>{velocitySummary}</span>}
-                        </>
-                      )}
-                    </span>
-                  ),
-                },
-                {
-                  value: "ratio",
-                  label: (
-                    <span className={s.grow}>
-                      <b>Fixed ratio</b>
-                      <span className={s.sub}>
-                        The same number of {plural} for every {days ? "day" : "hour"}, in every
-                        team.
-                      </span>
-                      {d.kind === "ratio" && (
-                        <>
-                          <span className={s.ratio}>
-                            <span className={s.ratioLead}>
-                              {cap(plural)} = {time.long}
+        {d.mode === "taskHours" && (
+          <div className={s.section}>
+            <div className={s.group}>Task hours</div>
+            <div className={s.muted}>
+              Activities come from the Activity of each Task: no rules needed.
+            </div>
+          </div>
+        )}
+
+        {d.mode === "pbiEstimates" && (
+          <>
+            <div className={s.section}>
+              <div className={s.group}>Estimates</div>
+              <div className={s.line}>
+                <label className={s.label} htmlFor={`${group}-field`}>
+                  Estimate field
+                </label>
+                <Select
+                  id={`${group}-field`}
+                  compact
+                  hideLabel
+                  label="Estimate field"
+                  placeholder="Choose a field"
+                  value={d.estimateField || (estimateFields.some((f) => f.role) ? ROLE : undefined)}
+                  options={estimateFields.map((f) => ({
+                    value: f.role ? ROLE : f.ref,
+                    label: f.name,
+                  }))}
+                  onValueChange={(v) => set({ estimateField: v === ROLE ? "" : v })}
+                />
+                <span className={`${s.sub} ${s.mono}`}>
+                  {d.estimateField || estimateFields.find((f) => f.role)?.ref}
+                </span>
+              </div>
+              <div className={s.names}>
+                <span className={s.field}>
+                  <TextField
+                    id={`${group}-plural`}
+                    label="Unit name"
+                    compact
+                    type="text"
+                    maxLength={20}
+                    placeholder={fallback.plural}
+                    value={d.plural}
+                    onChange={(e) => set({ plural: e.target.value })}
+                  />
+                </span>
+                <span className={s.field}>
+                  <TextField
+                    id={`${group}-short`}
+                    label="Short"
+                    compact
+                    type="text"
+                    maxLength={6}
+                    placeholder={fallback.short}
+                    value={d.short}
+                    onChange={(e) => set({ short: e.target.value })}
+                  />
+                </span>
+              </div>
+              <p className={s.hint}>
+                Shown as <em>5 {short}</em> next to numbers and <em>5 {plural}</em> in sentences.
+              </p>
+            </div>
+
+            <fieldset className={s.section}>
+              <legend className={s.legendLine}>
+                <span className={s.group}>
+                  {cap(time.long)} to {plural}
+                </span>
+                <Button
+                  variant="link"
+                  compact
+                  onClick={() => onOpenGuide?.(GUIDE_WHY_HOURS_ANCHOR)}
+                >
+                  Why {time.long}?
+                </Button>
+              </legend>
+              <RadioField
+                label={`${cap(time.long)} to ${plural}`}
+                hideLabel
+                name={`${group}-kind`}
+                className={s.option}
+                value={d.kind}
+                onValueChange={(v) => set({ kind: v as typeof d.kind })}
+                options={[
+                  {
+                    value: "velocity",
+                    label: (
+                      <span className={s.grow}>
+                        <b>Velocity share</b>
+                        <span className={s.sub}>
+                          Each team's average done estimates, shared by each person's {time.long}.
+                        </span>
+                        {d.kind === "velocity" && (
+                          <>
+                            <span className={s.line}>
+                              Average of the last
+                              <TextField
+                                compact
+                                hideLabel
+                                className={s.number}
+                                type="number"
+                                min={1}
+                                step={1}
+                                label="Past sprints"
+                                aria-invalid={!good(d.sprints, true)}
+                                value={d.sprints}
+                                onChange={(e) => set({ sprints: e.target.value })}
+                              />
+                              past sprints
                             </span>
-                            {!days && (
-                              <>
-                                <i>÷</i>
-                                <TextField
-                                  compact
-                                  hideLabel
-                                  className={s.number}
-                                  type="number"
-                                  min={0}
-                                  step="any"
-                                  label="Hours in a working day"
-                                  aria-invalid={!good(d.hoursPerDay)}
-                                  value={d.hoursPerDay}
-                                  onChange={(e) => set({ hoursPerDay: e.target.value })}
-                                />
-                                <span>h in a working day</span>
-                              </>
-                            )}
-                            <i>×</i>
-                            <TextField
-                              compact
-                              hideLabel
-                              className={s.number}
-                              type="number"
-                              min={0}
-                              step="any"
-                              label="Units per full day of work"
-                              aria-invalid={!good(d.unitsPerDay)}
-                              value={d.unitsPerDay}
-                              onChange={(e) => set({ unitsPerDay: e.target.value })}
-                            />
-                            <span>{short} per full day of work</span>
-                            <i>×</i>
-                            <TextField
-                              compact
-                              hideLabel
-                              className={s.number}
-                              type="number"
-                              min={1}
-                              max={100}
-                              step="any"
-                              label="Share of the day spent on planned work, in percent"
-                              aria-invalid={!percentGood(d.focus)}
-                              value={d.focus}
-                              onChange={(e) => set({ focus: e.target.value })}
-                            />
-                            <span>% of the day spent on planned work</span>
-                          </span>
-                          {steps ? (
-                            <span className={s.example}>
-                              For example, someone available {days ? "0.75 d" : "6 h"} a day in a
-                              10-day sprint:
-                              <span className={s.calc}>
-                                {days ? (
-                                  <span>7.5 d</span>
-                                ) : (
-                                  <>
-                                    <span>
-                                      60 h ÷ <b>{String(num(d.hoursPerDay))} h</b>
-                                    </span>{" "}
-                                    <span>= {trim(steps.days)} days</span>
-                                  </>
-                                )}{" "}
-                                <span>
-                                  ×{" "}
-                                  <b>
-                                    {String(num(d.unitsPerDay))} {short}
-                                  </b>
-                                </span>{" "}
-                                <span>
-                                  × <b>{String(num(d.focus))} %</b>
-                                </span>{" "}
-                                <span>
-                                  ={" "}
-                                  <em>
-                                    {steps.unitsRounded} {short}
-                                  </em>
+                            {velocitySummary && <span className={s.muted}>{velocitySummary}</span>}
+                          </>
+                        )}
+                      </span>
+                    ),
+                  },
+                  {
+                    value: "ratio",
+                    label: (
+                      <span className={s.grow}>
+                        <b>Fixed ratio</b>
+                        <span className={s.sub}>
+                          The same number of {plural} for every {days ? "day" : "hour"}, in every
+                          team.
+                        </span>
+                        {d.kind === "ratio" && (
+                          <>
+                            <span className={s.ratio}>
+                              <span className={s.ratioLead}>
+                                {cap(plural)} = {time.long}
+                              </span>
+                              {!days && (
+                                <>
+                                  <i>÷</i>
+                                  <TextField
+                                    compact
+                                    hideLabel
+                                    className={s.number}
+                                    type="number"
+                                    min={0}
+                                    step="any"
+                                    label="Hours in a working day"
+                                    aria-invalid={!good(d.hoursPerDay)}
+                                    value={d.hoursPerDay}
+                                    onChange={(e) => set({ hoursPerDay: e.target.value })}
+                                  />
+                                  <span>h in a working day</span>
+                                </>
+                              )}
+                              <i>×</i>
+                              <TextField
+                                compact
+                                hideLabel
+                                className={s.number}
+                                type="number"
+                                min={0}
+                                step="any"
+                                label="Units per full day of work"
+                                aria-invalid={!good(d.unitsPerDay)}
+                                value={d.unitsPerDay}
+                                onChange={(e) => set({ unitsPerDay: e.target.value })}
+                              />
+                              <span>{short} per full day of work</span>
+                              <i>×</i>
+                              <TextField
+                                compact
+                                hideLabel
+                                className={s.number}
+                                type="number"
+                                min={1}
+                                max={100}
+                                step="any"
+                                label="Share of the day spent on planned work, in percent"
+                                aria-invalid={!percentGood(d.focus)}
+                                value={d.focus}
+                                onChange={(e) => set({ focus: e.target.value })}
+                              />
+                              <span>% of the day spent on planned work</span>
+                            </span>
+                            {steps ? (
+                              <span className={s.example}>
+                                For example, someone available {days ? "0.75 d" : "6 h"} a day in a
+                                10-day sprint:
+                                <span className={s.calc}>
+                                  {days ? (
+                                    <span>7.5 d</span>
+                                  ) : (
+                                    <>
+                                      <span>
+                                        60 h ÷ <b>{String(num(d.hoursPerDay))} h</b>
+                                      </span>{" "}
+                                      <span>= {trim(steps.days)} days</span>
+                                    </>
+                                  )}{" "}
+                                  <span>
+                                    ×{" "}
+                                    <b>
+                                      {String(num(d.unitsPerDay))} {short}
+                                    </b>
+                                  </span>{" "}
+                                  <span>
+                                    × <b>{String(num(d.focus))} %</b>
+                                  </span>{" "}
+                                  <span>
+                                    ={" "}
+                                    <em>
+                                      {steps.unitsRounded} {short}
+                                    </em>
+                                  </span>
                                 </span>
                               </span>
-                            </span>
-                          ) : (
-                            <span className={`${s.example} ${s.exampleBad}`} role="alert">
-                              {problem}
-                            </span>
-                          )}
-                        </>
-                      )}
-                    </span>
-                  ),
-                },
-              ]}
-            />
-          </fieldset>
-        </>
-      )}
+                            ) : (
+                              <span className={`${s.example} ${s.exampleBad}`} role="alert">
+                                {problem}
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </span>
+                    ),
+                  },
+                ]}
+              />
+            </fieldset>
+          </>
+        )}
 
-      {d.mode === "pbiEstimates" && (
-        <ActivityRules
-          rules={d.rules}
-          onChange={(rules) => {
-            set({ rules });
-            onRulesChange?.(rules.filter((r) => ruleProblem(r) === undefined));
-          }}
-          requirementPlural={requirementPlural}
-          activities={activities}
-          {...(unmatched === undefined ? {} : { unmatched })}
-          {...(ruleValues ? { valuesOf: ruleValues } : {})}
-          {...(onNeedRuleValues ? { onNeedValues: onNeedRuleValues } : {})}
-        />
-      )}
+        {d.mode === "pbiEstimates" && (
+          <ActivityRules
+            rules={d.rules}
+            onChange={(rules) => {
+              set({ rules });
+              onRulesChange?.(rules.filter((r) => ruleProblem(r) === undefined));
+            }}
+            requirementPlural={requirementPlural}
+            activities={activities}
+            {...(unmatched === undefined ? {} : { unmatched })}
+            {...(ruleValues ? { valuesOf: ruleValues } : {})}
+            {...(onNeedRuleValues ? { onNeedValues: onNeedRuleValues } : {})}
+          />
+        )}
 
-      {refusal && (
-        <div className={s.refusal} role="alert">
-          <b>Couldn't save.</b> {refusal}
-        </div>
-      )}
+        {refusal && (
+          <div className={s.refusal} role="alert">
+            <b>Couldn't save.</b> {refusal}
+          </div>
+        )}
+      </FieldGroup>
 
       <div className={s.footer}>
         <span className={s.key}>{settingKey}</span>

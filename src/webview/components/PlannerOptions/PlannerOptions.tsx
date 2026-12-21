@@ -1,5 +1,6 @@
 import type { Levels, PlannerOption } from "../../plannerProtocol.ts";
 import { Button } from "../Button/Button.tsx";
+import { FieldGroup } from "../Field/Field.tsx";
 import { SwitchField } from "../Field/ChoiceFields.tsx";
 import { Select } from "../Select/Select.tsx";
 import s from "./PlannerOptions.module.css";
@@ -60,12 +61,14 @@ function Pick({
   value,
   disabled,
   options,
+  hint,
   onChange,
 }: {
   label: string;
   value: string;
   disabled?: boolean;
   options: readonly { value: string; label: string }[];
+  hint?: string;
   onChange: (value: string) => void;
 }) {
   return (
@@ -75,6 +78,8 @@ function Pick({
       value={value}
       disabled={disabled}
       compact
+      size="sm"
+      hint={hint}
       onValueChange={onChange}
     />
   );
@@ -104,8 +109,8 @@ export function PlannerOptions({
     onChange?.({ name: "levels", value: { cardId, groupId } });
   return (
     <div className={s.root} role="dialog" aria-label="View options">
-      <span className={s.head}>View options</span>
-      <div className={s.levels}>
+      <FieldGroup size="sm">
+        <span className={s.head}>View options</span>
         <span className={s.title}>Levels</span>
         <Pick
           label="Cards"
@@ -130,45 +135,46 @@ export function PlannerOptions({
             { value: "", label: "None" },
             ...above.map((l) => ({ value: l.id, label: l.name })),
           ]}
+          hint={
+            choosable
+              ? `${levels.requirement.name} sit inside the cards. Levels above the group are not drawn.`
+              : "This process has one portfolio level: nothing to choose."
+          }
           onChange={(groupId) => setLevels(value.levels.cardId, groupId === "" ? null : groupId)}
         />
-        <span className={s.desc}>
-          {choosable
-            ? `${levels.requirement.name} sit inside the cards. Levels above the group are not drawn.`
-            : "This process has one portfolio level: nothing to choose."}
-        </span>
-      </div>
-      {SWITCHES.map((o) => (
-        <SwitchField
-          key={o.name}
-          label={o.name === "colourByEpic" ? `${o.title} ${groupName}` : o.title}
-          hint={o.text}
-          checked={value[o.name]}
-          onCheckedChange={(on) => onChange?.({ name: o.name, value: on })}
-        />
-      ))}
-      {onCapacitySettings && (
-        <div className={s.opt}>
-          <span className={s.text}>
-            <span className={s.title}>Capacity</span>
-            <span className={s.desc}>
-              How this project counts capacity in the Capacity planner.
+        {SWITCHES.map((o) => (
+          <SwitchField
+            size="sm"
+            key={o.name}
+            label={o.name === "colourByEpic" ? `${o.title} ${groupName}` : o.title}
+            hint={o.text}
+            checked={value[o.name]}
+            onCheckedChange={(on) => onChange?.({ name: o.name, value: on })}
+          />
+        ))}
+        {onCapacitySettings && (
+          <div className={s.opt}>
+            <span className={s.text}>
+              <span className={s.title}>Capacity</span>
+              <span className={s.desc}>
+                How this project counts capacity in the Capacity planner.
+              </span>
             </span>
-          </span>
-          <Button variant="secondary" compact onClick={onCapacitySettings}>
-            Settings…
-          </Button>
-        </div>
-      )}
-      {dateFieldProblems && dateFieldProblems.length > 0 && (
-        <ul className={s.problems} aria-label="Date field problems">
-          {dateFieldProblems.map((line) => (
-            <li key={line} className={s.problem}>
-              {line}
-            </li>
-          ))}
-        </ul>
-      )}
+            <Button variant="secondary" compact onClick={onCapacitySettings}>
+              Settings…
+            </Button>
+          </div>
+        )}
+        {dateFieldProblems && dateFieldProblems.length > 0 && (
+          <ul className={s.problems} aria-label="Date field problems">
+            {dateFieldProblems.map((line) => (
+              <li key={line} className={s.problem}>
+                {line}
+              </li>
+            ))}
+          </ul>
+        )}
+      </FieldGroup>
     </div>
   );
 }
