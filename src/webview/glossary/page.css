@@ -74,37 +74,17 @@ body {
   color: var(--danger);
 }
 
-/* Work item type blocks (053): plain tables. */
-.gl-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-meta-size);
-  line-height: var(--text-meta-line);
-}
-/* Fields: fixed columns, so every type's table lines up (ui-check). */
+/* Work item type blocks (053): the kit's Table; fixed columns, so every type's table lines up (ui-check). */
+.gl-states,
 .gl-fields {
   table-layout: fixed;
 }
+.gl-states thead th:nth-child(1),
 .gl-fields thead th:nth-child(1) {
   width: 40%;
 }
 .gl-fields td {
   overflow-wrap: anywhere;
-}
-.gl-table th,
-.gl-table td {
-  text-align: left;
-  padding: var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--hairline);
-  vertical-align: baseline;
-}
-.gl-table thead th {
-  color: var(--fg-muted);
-  font-weight: 600;
-}
-.gl-group th {
-  background: var(--sunken);
-  font-weight: 600;
 }
 .gl-code {
   font-family: var(--font-mono);
@@ -187,12 +167,11 @@ body {
 .gl-block-body {
   padding-left: var(--space-4);
 }
-.gl-states thead th:nth-child(1) {
-  width: 40%;
-}
 .gl-category {
   vertical-align: top;
   font-weight: 400;
+  /* The kit's head cell pads more than a body cell: line up with the first state. */
+  padding-block: var(--space-1);
 }
 .gl-lines {
   list-style: none;

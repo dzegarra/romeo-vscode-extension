@@ -15,6 +15,14 @@ import {
   searchHints,
   type TypeBlockRows,
 } from "../../core/glossary/search.ts";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../components/Table/Table.tsx";
 import { statesByCategory } from "../../core/glossary/types.ts";
 import type {
   GlossaryField,
@@ -74,23 +82,23 @@ function statesTable(t: GlossaryType, states: GlossaryType["states"]): ReactNode
   if (groups.length === 0)
     return states.length < t.states.length ? null : <p className="gl-note">No states.</p>;
   return (
-    <table className="gl-table gl-states">
-      <thead>
-        <tr>
-          <th scope="col">State category</th>
-          <th scope="col">State name</th>
-        </tr>
-      </thead>
-      <tbody>
+    <Table className="gl-states">
+      <TableHeader>
+        <TableRow>
+          <TableHead scope="col">State category</TableHead>
+          <TableHead scope="col">State name</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {groups.flatMap((g) =>
           g.states.map((st, i) => (
-            <tr key={`${g.category}:${st.name}`}>
+            <TableRow key={`${g.category}:${st.name}`}>
               {i === 0 ? (
-                <th scope="rowgroup" rowSpan={g.states.length} className="gl-category">
+                <TableHead scope="rowgroup" rowSpan={g.states.length} className="gl-category">
                   <Copyable text={g.category} />
-                </th>
+                </TableHead>
               ) : null}
-              <td>
+              <TableCell>
                 <span className="gl-name">
                   <StateMarker
                     size="sm"
@@ -104,12 +112,12 @@ function statesTable(t: GlossaryType, states: GlossaryType["states"]): ReactNode
                     </Badge>
                   ) : null}
                 </span>
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           )),
         )}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }
 
@@ -124,24 +132,24 @@ function fieldsBlock(
     return <p className="gl-note">Loading fields…</p>;
   if (items.length === 0) return searching ? null : <p className="gl-note">No fields.</p>;
   return (
-    <table className="gl-table gl-fields">
-      <thead>
-        <tr>
-          <th scope="col">Label</th>
-          <th scope="col">Reference name</th>
-        </tr>
-      </thead>
-      <tbody>
+    <Table className="gl-fields">
+      <TableHeader>
+        <TableRow>
+          <TableHead scope="col">Label</TableHead>
+          <TableHead scope="col">Reference name</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {items.map((f) => (
-          <tr key={f.referenceName}>
-            <td>{f.label}</td>
-            <td>
+          <TableRow key={f.referenceName}>
+            <TableCell>{f.label}</TableCell>
+            <TableCell>
               <Copyable text={f.referenceName} />
-            </td>
-          </tr>
+            </TableCell>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }
 

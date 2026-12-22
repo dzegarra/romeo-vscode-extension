@@ -40,6 +40,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   LinkCard: { group: "Controls", height: 520, width: 300 },
   Button: { group: "Primitives", height: 230 },
   Badge: { group: "Primitives", height: 70 },
+  Table: { group: "Primitives", height: 520 },
   Avatar: { group: "Primitives", height: 70 },
   Hint: { group: "Primitives", height: 90 },
   Spinner: { group: "Primitives", height: 70 },

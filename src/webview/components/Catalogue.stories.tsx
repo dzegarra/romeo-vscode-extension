@@ -36,6 +36,7 @@ import { Spinner } from "./Spinner/Spinner.tsx";
 import { StateBar } from "./StateBar/StateBar.tsx";
 import { SnoozedChip } from "./SnoozedChip/SnoozedChip.tsx";
 import { SprintChip } from "./SprintChip/SprintChip.tsx";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./Table/Table.tsx";
 import { TeamBadge } from "./TeamBadge/TeamBadge.tsx";
 import { DateField } from "./TextField/DateField.tsx";
 import { NumberField, SearchField, TextareaField, TextField } from "./TextField/TextField.tsx";
@@ -735,6 +736,42 @@ function BadgesNarrow() {
 
 export const Badges: Story = {
   render: () => <Family wide={<BadgesWide />} narrow={<BadgesNarrow />} />,
+};
+
+// ---------------------------------------------------------------- Table
+
+function TableDemo() {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead scope="col">Category</TableHead>
+          <TableHead scope="col">State</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow>
+          <TableHead scope="rowgroup" rowSpan={2} className="align-top font-normal">
+            InProgress
+          </TableHead>
+          <TableCell>Active</TableCell>
+        </TableRow>
+        <TableRow data-state="selected">
+          <TableCell>Resolved</TableCell>
+        </TableRow>
+        <TableRow>
+          <TableHead scope="rowgroup" className="font-normal">
+            Completed
+          </TableHead>
+          <TableCell>Closed</TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
+  );
+}
+
+export const Tables: Story = {
+  render: () => <Family wide={<TableDemo />} narrow={<TableDemo />} />,
 };
 
 // ---------------------------------------------------------------- Forms

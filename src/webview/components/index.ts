@@ -72,6 +72,17 @@ export { TaskRow, type TaskRowProps } from "./TaskRow/TaskRow.tsx";
 export { DetailsTaskRow, TaskList, type DetailsTaskRowProps } from "./TaskRow/DetailsTaskRow.tsx";
 export { AddTaskRow, type AddTaskRowProps } from "./TaskRow/AddTaskRow.tsx";
 export { Spinner, type SpinnerProps } from "./Spinner/Spinner.tsx";
+export {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+  type TableProps,
+} from "./Table/Table.tsx";
 export { Skeleton, type SkeletonProps } from "./Skeleton/Skeleton.tsx";
 export { Hint, type HintProps } from "./Hint/Hint.tsx";
 export { WorkCard, type WorkCardProps } from "./WorkCard/WorkCard.tsx";
