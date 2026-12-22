@@ -26,13 +26,30 @@ The Structure matrix (Structure panel) is a tree grid with cells of its own. It 
 - **Shared look, shared pieces.** One canvas round approves a common board look. The pieces the families share become shared components. Each board keeps its own layout, drag, scrolling and data.
 - **Snap to the scale.** Board geometry uses the existing `--space-*`, `--radius-*`, `TYPE` and size tokens. Off-scale values (3, 5, 18, 30, 44 px…) move to the nearest step or existing size token. No board-only token is added unless the round shows that a step breaks a board (FR-004).
 - **Tables from baby-ui.** baby-ui's Table joins the catalogue. The Structure matrix is rebuilt on it.
+- **Research first.** Before any canvas round, a research phase looks for inspiration (Mobbin) and for third-party tools that draw timelines, Gantt charts, resource planners and data grids. This project is unlikely to be the first to need them (FR-012, FR-013).
+- **A new proposal on each board.** Each canvas board shows today's pieces, the common set snapped to the scale, and a new proposal drawn from the research (FR-001, FR-006).
 - **Out of scope**: the Glossary table and tables inside rich text (work item descriptions).
 
 ## User Scenarios & Testing _(mandatory)_
 
-### User Story 1 - One approved board look (Priority: P1)
+### User Story 1 - Research before design (Priority: P1)
 
-The owner sees the board pieces of the three families side by side: axis, row, bar and track, card, lane label, today line, drag and link layers. Next to them is a proposed common set on the token scale. They approve one set. It is shown on the catalogue page under a new "Board" family.
+Before anything is drawn, the owner gets a short findings note. It lists the best board and table screens found on Mobbin (timelines, Gantt charts, roadmaps, resource and capacity planners, data tables), with what each does well. It also lists the third-party tools that draw such boards and grids, checked against this project's constraints, with a recommendation for each: adopt, borrow an idea, or reject.
+
+**Why this priority**: The canvas rounds need it. A good existing pattern or tool can replace hand-made board code, and that decision must come before the design, not after.
+
+**Independent Test**: The findings note exists in plan.md, names at least five inspiration screens with their links and at least three tools, and gives a recommendation for each tool.
+
+**Acceptance Scenarios**:
+
+1. **Given** a tool that needs a network request, injects styles or has an incompatible licence, **When** it is assessed, **Then** it is rejected and the note says which constraint fails.
+2. **Given** a tool recommended for adoption, **When** the owner accepts it, **Then** the spec and plan are amended before any board code changes.
+
+---
+
+### User Story 2 - One approved board look (Priority: P1)
+
+The owner sees the board pieces of the three families side by side: axis, row, bar and track, card, lane label, today line, drag and link layers. Next to them are a common set snapped to the token scale and a new proposal drawn from the research. They approve one set, or a mix of the two. It is shown on the catalogue page under a new "Board" family.
 
 **Why this priority**: Every other board story needs the approved set. It is also where the snapped values become visible and accepted.
 
@@ -42,10 +59,11 @@ The owner sees the board pieces of the three families side by side: axis, row, b
 
 1. **Given** the axis of the Timeline and of the Capacity planner, **When** the owner approves the set, **Then** the catalogue shows one axis (heights, label type, tick and today marks) that both use.
 2. **Given** a bar height or gap that is off the scale today, **When** the set is proposed, **Then** the board shows the snapped value next to the current one, so the owner sees the shift.
+3. **Given** the new proposal, **When** it is shown, **Then** each of its choices names the inspiration screen or tool it comes from.
 
 ---
 
-### User Story 2 - The boards use the approved look (Priority: P1)
+### User Story 3 - The boards use the approved look (Priority: P1)
 
 The Timeline, the Capacity planner, and the Teams, People and Phase boards draw their axis, rows, bars, cards and lane labels from the approved pieces and tokens only. Bars, tracks and labels of the same role look the same in every board.
 
@@ -61,9 +79,9 @@ The Timeline, the Capacity planner, and the Teams, People and Phase boards draw 
 
 ---
 
-### User Story 3 - One table look (Priority: P2)
+### User Story 4 - One table look (Priority: P2)
 
-The owner approves a table look in the catalogue: header, row, cell, row header, hover, selected, focused cell, sticky header and the column resizer. The Structure matrix uses it. A later table (for example a list in a panel) has a ready pattern.
+After the research, the owner approves a table look in the catalogue: header, row, cell, row header, hover, selected, focused cell, sticky header and the column resizer. The Structure matrix uses it. A later table (for example a list in a panel) has a ready pattern.
 
 **Why this priority**: Only one surface uses it today, but without it the next table brings its own look.
 
@@ -89,18 +107,24 @@ The owner approves a table look in the catalogue: header, row, cell, row header,
 
 ### Functional Requirements
 
+**Research**
+
+- **FR-012**: A research phase comes before the canvas rounds. It searches Mobbin for board and table screens (timeline, Gantt, roadmap, resource or capacity planner, schedule, data table, tree table) and picks the strongest examples, each with its link and what to take from it (axis, density, bars, cards, lane labels, drag, row states).
+- **FR-013**: The same phase assesses third-party tools that draw timelines, Gantt charts, resource schedulers or data grids (libraries, headless or styled), and also open-source apps whose board code can be studied. Each is checked against the webview constraints: React 18, the strict style and script policy (no injected `<style>`, no web fonts or requests), our tokens and themes, bundle size, accessibility (keyboard, roles), virtualisation of long boards, and a licence compatible with a public extension. Each gets one recommendation: adopt (for a whole board, a piece, or the Structure matrix), borrow an idea, or reject. Adopting one is the owner's decision. It amends this spec and the plan before any board code changes.
+- **FR-014**: The findings note (inspiration, tools, recommendations) goes into plan.md under "Research" in at most about 4 KB, with links to the sources. The ui-designer gets it as the brief for both rounds.
+
 **Board look**
 
-- **FR-001**: One canvas round (`[UI:variant]`, ui-designer, dark board) shows the current board pieces of the three families and the sidebar tracks, each with where it is used, next to a proposed common set on the token scale. The owner approves it explicitly before any board code changes.
+- **FR-001**: One canvas round (`[UI:variant]`, ui-designer, dark board) shows the current board pieces of the three families and the sidebar tracks, each with where it is used, in three columns: today, a common set snapped to the token scale, and a new proposal drawn from the research (FR-012), each choice naming its source. The owner approves it explicitly before any board code changes.
 - **FR-002**: The approved set defines, once for all boards: the axis (row heights, month, week and day label type, tick, today and sprint marks), the row (height per density, title and meta type, child indent), the bar and track (heights per role, radius, stacking gap), the card on the board (heights, radius, padding, type), the lane label (type, avatar size, gap) and the drag, link and days-off layers (outline, handle, stripe).
-- **FR-003**: Pieces that two or more families draw become shared components or shared CSS on tokens, used by every board that draws them. Each board keeps its own layout, scroll, virtualisation, drag and data code. No board engine is merged.
+- **FR-003**: Pieces that two or more families draw become shared components or shared CSS on tokens, used by every board that draws them. Each board keeps its own layout, scroll, virtualisation, drag and data code. No board engine is merged, unless the owner adopts a tool after the research (FR-013).
 - **FR-004**: Every length, font, radius and colour in board files uses the existing tokens: `--space-*`, `--radius-*`, `TYPE`, `--row`, `--control`, `--avatar-*` and the colour tokens. Off-scale values snap to the nearest step. A board-only size token is added only when FR-001's board shows that a step breaks a board, and the round approves it.
 - **FR-005**: The Board family joins "Design system / Catalogue": every approved piece in its states (default, hover, selected, dragging, today, disabled or empty where it applies), in dark and light, at 700 px, and the sidebar tracks at 300 px.
 
 **Tables**
 
-- **FR-006**: baby-ui's Table is installed as source (057/FR-006) and added to the catalogue through one `[UI:variant]` round. The round covers the header, row, row header, cell, hover, selected, focused cell, sticky header, column resizer and an expandable tree row. A narrowing wrapper exposes only the approved variants.
-- **FR-007**: The Structure matrix is built on the Table family. It keeps its tree grid roles, its keyboard paths, its tooltips, its column resizer and its test ids. If baby-ui's parts cannot carry the tree grid roles or the sticky header, the Table family is our own component on the same theme, and its README says why (057/FR-006 fallback order).
+- **FR-006**: baby-ui's Table is installed as source (057/FR-006) and added to the catalogue through one `[UI:variant]` round. Like FR-001, the board shows today's Structure matrix, baby-ui's Table on our tokens, and a new proposal from the research. The round covers the header, row, row header, cell, hover, selected, focused cell, sticky header, column resizer and an expandable tree row. A narrowing wrapper exposes only the approved variants.
+- **FR-007**: The Structure matrix is built on the Table family. It keeps its tree grid roles, its keyboard paths, its tooltips, its column resizer and its test ids. If the research adopts a grid tool for it (FR-013), that tool replaces baby-ui's Table here. If baby-ui's parts cannot carry the tree grid roles or the sticky header, the Table family is our own component on the same theme, and its README says why (057/FR-006 fallback order).
 
 **Guard and migration**
 
@@ -125,11 +149,13 @@ The owner approves a table look in the catalogue: header, row, cell, row header,
 - **SC-002**: Each board piece (axis, bar or track, card, lane label) has one look across the three families. ui-check finds no difference in height, radius, gap or type between boards for pieces of the same role.
 - **SC-003**: One table look exists in the catalogue, and the Structure matrix uses it with no styles of its own for cells, rows or headers.
 - **SC-004**: Every existing board and Structure matrix test passes, and drag, link, scroll, resize and keyboard behave as before in the Extension Development Host.
+- **SC-005**: Every choice on the two approved boards that departs from today's look traces back to an inspiration screen or a tool in the findings note.
 
 ## Assumptions
 
 - No Azure DevOps request is added or removed (constitution IV: cost zero).
-- No new dependency apart from baby-ui's Table source (its packages came with 057). Third-party notices are updated if it pulls a new one.
+- No new dependency apart from baby-ui's Table source (its packages came with 057), unless the owner adopts a tool after the research. Any new package goes into the third-party notices.
+- Mobbin is reached through its MCP server. Its screens are inspiration only: no Mobbin image goes into the repo, and designs are redrawn on our tokens.
 - Visible shifts of a few pixels on every board are expected (snapping). The canvas round is where the owner accepts them. There is no further approval per board.
 - Storybook stories and ui-check are the reference after the rounds (constitution VIII). The boards are deleted from the canvas once the stories pass ui-check.
 - Panels are checked at 700 px and sidebar tracks at 300 px (CLAUDE.md, one width per surface).

@@ -6,11 +6,11 @@
 
 ## Summary
 
-Two `[UI:variant]` canvas rounds come before any code. The first is the Board family (FR-001, FR-002): today's axis, row, bar and track, card, lane label and layer pieces of the three board families and the sidebar tracks, next to one proposed set snapped to the token scale. The second is the Table family (FR-006), from baby-ui's Table. After approval, the shared board pieces get their own CSS on tokens. The boards then switch to them family by family, and each switch removes that family's entries from `design/style-baseline.json`. The Structure matrix moves to the Table family. When the baseline is empty, the baseline file and its code path in the style check go. From then on every finding fails (FR-008). No board engine, layout, drag or data code changes (FR-003, FR-009).
+A research phase comes first (FR-012–FR-014). It covers inspiration from Mobbin and third-party board and grid tools, and its findings note becomes the "Research" section below and the ui-designer's brief. Then two `[UI:variant]` canvas rounds come before any code, each with a new proposal drawn from the research. The first is the Board family (FR-001, FR-002): today's axis, row, bar and track, card, lane label and layer pieces of the three board families and the sidebar tracks, next to a common set snapped to the token scale and the new proposal. The second is the Table family (FR-006), from baby-ui's Table. After approval, the shared board pieces get their own CSS on tokens. The boards then switch to them family by family, and each switch removes that family's entries from `design/style-baseline.json`. The Structure matrix moves to the Table family. When the baseline is empty, the baseline file and its code path in the style check go. From then on every finding fails (FR-008). No board engine, layout, drag or data code changes (FR-003, FR-009), unless the owner adopts a tool after the research. In that case this plan is amended before board code.
 
 ## Technical Context
 
-**Primary Dependencies**: nothing new. baby-ui's Table installs with `npx @baby-ui/cli add table` into `src/webview/components/ui/table/` (dependencies `clsx`, `tailwind-merge`, `tailwind-variants`, all from 057).
+**Primary Dependencies**: nothing new, unless the research leads to adopting a tool (FR-013). baby-ui's Table installs with `npx @baby-ui/cli add table` into `src/webview/components/ui/table/` (dependencies `clsx`, `tailwind-merge`, `tailwind-variants`, all from 057).
 
 **Performance Goals**: no Azure DevOps request (cost 0, constitution IV). The boards keep their render cost: no extra wrapper element per bar or cell where today's markup has none.
 
@@ -61,14 +61,21 @@ docs/design-system.md          # FR-011
 - **Snap, not new tokens** (owner, 2026-12-22): 3 → 4 px (`--space-1`), 5 → 4 or 6 px, 10/11.5 px type → the nearest `TYPE` step (`caption`, `badge`, `badge-sm`), 18/30/44 px axis rows → `--space-*` sums or `--row`. The board round shows each shift. A board token only when FR-004's exception applies. Rejected: a semantic board token set, which the owner declined.
 - **Shared CSS modules, not shared React pieces**: the boards place thousands of bars, and a wrapper component per bar would add elements and props to virtualised rows. Rejected: one Bar/Axis component per piece, except where one already exists (LaneLabel, DaysOffLayer).
 - **Table on a real `<table>`**: baby-ui's Table renders semantic elements. The Structure matrix sets `role="treegrid"` on the table and keeps `aria-level`, `aria-expanded` and its keyboard handler. A `<table>` with a treegrid role is valid ARIA. The sticky header uses `className` on `TableHeader`, and the column resizer sits inside the first `TableHead`. Fallback (FR-007): if the sticky header or the resizer cannot work inside `<table>` layout, the `Table` wrapper renders our own div grid on the same theme, and its README says why.
-- **Order**: rounds 1 and 2 run first, in parallel (owner approval). Then the shared board CSS and the catalogue Board family, then the families one at a time (tracks first: they are in the sidebar and the smallest), then the Table and the Structure matrix, then the guard change and the docs. Each family's commit lowers the baseline (057/FR-010 already fails if a count is too high).
+- **Research tooling**: Mobbin through its MCP server (`search_screens`, `search_flows`, `search_sections`; a Mobbin collection "058 boards" keeps the picks for the owner). Tools are found by web search and checked on their repo and docs: licence, React version, CSS approach, bundle size, virtualisation, keyboard and ARIA. Candidates to check include Gantt and scheduler libraries (for example Frappe Gantt, SVAR React Gantt, Bryntum, DHTMLX, react-calendar-timeline, Planby), headless grids (TanStack Table and TanStack Virtual) and open-source roadmap or planning apps. The list is a starting point, not a shortlist. Run by a Sonnet sub-agent with web access; the stage chat reviews the note.
+- **Research gate**: a tool recommended for adoption is put to the owner before round 1. If they accept, spec and plan are amended (FR-003, FR-007 and the structure above) in the same chat, and the rounds draw on that tool's look.
+- **Order**: the research runs first. Then rounds 1 and 2 run, in parallel (owner approval). Then the shared board CSS and the catalogue Board family, then the families one at a time (tracks first: they are in the sidebar and the smallest), then the Table and the Structure matrix, then the guard change and the docs. Each family's commit lowers the baseline (057/FR-010 already fails if a count is too high).
 - **Inline literals** (PersonSection, TimelineChildRows, TimelineSection `style-literal`): turned into CSS variables set from tokens, or `style-ok` when the value is computed at runtime.
 - **Canvas cleanup**: once the Board and Table families pass ui-check, the implement chat deletes both boards from the canvas (CLAUDE.md).
+
+## Research
+
+_Filled in by the research task (FR-014): inspiration screens with links, tools with a recommendation each, and what goes into the new proposals. At most about 4 KB._
 
 ## Checks
 
 1. `npm run check` passes, and `design/style-baseline.json` no longer exists. Adding `padding: 10px` to `TimelineRow.module.css` fails the check.
-2. Storybook "Design system / Catalogue" Board and Table families match the approved boards in dark and light.
-3. ui-check on the Timeline, Capacity planner and Teams/People/Phase board stories (700 px) and the sidebar tracks (300 px), both themes: no off-catalogue piece, and pieces of the same role match across boards.
-4. In the Extension Development Host, on the test organization: drag a card in the Capacity planner, draw a link in the Timeline, resize the label column, and scroll a long board. Everything behaves as before.
-5. In the Structure panel: arrow keys, expand and collapse, column resize and tooltips behave as before. A screen reader announces a tree grid.
+2. The Research section lists at least five Mobbin screens and three tools, each with a recommendation. Every departure on the approved boards names its source.
+3. Storybook "Design system / Catalogue" Board and Table families match the approved boards in dark and light.
+4. ui-check on the Timeline, Capacity planner and Teams/People/Phase board stories (700 px) and the sidebar tracks (300 px), both themes: no off-catalogue piece, and pieces of the same role match across boards.
+5. In the Extension Development Host, on the test organization: drag a card in the Capacity planner, draw a link in the Timeline, resize the label column, and scroll a long board. Everything behaves as before.
+6. In the Structure panel: arrow keys, expand and collapse, column resize and tooltips behave as before. A screen reader announces a tree grid.
