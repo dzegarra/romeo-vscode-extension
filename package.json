@@ -68,7 +68,7 @@
     "@fontsource/ibm-plex-sans": "5.3.1",
     "@fontsource/space-grotesk": "5.3.1",
     "@tanstack/db": "1.0.0-rc.1.7",
-    "@tanstack/query-core": "5.108.7",
+    "@tanstack/query-core": "5.108.9",
     "@tanstack/react-virtual": "3.14.32",
     "cacache": "20.0.4",
     "clsx": "2.1.1",
