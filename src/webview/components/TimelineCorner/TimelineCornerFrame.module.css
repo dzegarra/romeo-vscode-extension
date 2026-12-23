@@ -1,8 +1,11 @@
+/* The date-row slot of the axis: 24 px high, with its padding. */
 .frame {
-  position: relative;
+  display: flex;
+  align-items: center;
   width: 260px;
-  height: 56px;
+  height: var(--space-6);
   box-sizing: border-box;
+  padding: 0 var(--space-3);
   border-right: 1px solid var(--hairline-strong);
   background: color-mix(in srgb, var(--raised) 60%, var(--bg));
 }

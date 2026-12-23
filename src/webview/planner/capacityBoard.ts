@@ -2,6 +2,8 @@
 // (`people/load.ts`, `availability.ts`, `conversion.ts`) say, as the models `PeopleBoard` draws. Pure; the page only
 // holds the folds and the grouping. Sprints are matched by name (the last segment of the iteration path).
 import { createElement } from "react";
+import type { Cadence } from "../../core/planner/cadences.ts";
+import { BOARD_ZOOM } from "../../core/board/timeScale.ts";
 import { workingDaysBetween, type Day } from "../../core/planner/dates.ts";
 import { unitsOfHours } from "../../core/planner/people/conversion.ts";
 import { unitsOf, type CapacityUnits } from "../../core/planner/people/units.ts";
@@ -52,7 +54,6 @@ import {
 } from "../../core/planner/people/breakdown.ts";
 import { activityMeterOf } from "../components/ActivityBar/ActivityBar.tsx";
 import type {
-  PeopleAxisRow,
   PeopleDates,
   PeopleBoardLabels,
   PeopleBoardNote,
@@ -68,17 +69,12 @@ import { stableFn } from "./stableModel.ts";
 import type { DropLane } from "./capacityDrop.ts";
 
 /** Pixels per day of the board: a two-week sprint is 180 px. */
-export const PX_PER_DAY = 180 / 14;
+export const PX_PER_DAY = BOARD_ZOOM.capacityPlanner.default;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const monthDay = (day: Day): string => {
   const d = new Date(day * 86_400_000);
   return `${MONTHS[d.getUTCMonth()] ?? ""} ${String(d.getUTCDate())}`;
-};
-const dates = (s: CadenceSprint): string => {
-  const a = monthDay(s.start);
-  const b = monthDay(s.end);
-  return a.slice(0, 3) === b.slice(0, 3) ? `${a} – ${b.slice(4)}` : `${a} – ${b}`;
 };
 
 // The same element for the same name at every build, so an equal lane stays equal (056/D5).
@@ -125,6 +121,8 @@ export interface CapacityBoardInput {
   capacity?: CapacityData;
   grouping: "team" | "person";
   today: Day;
+  /** The zoom: px per day (the default is `BOARD_ZOOM.capacityPlanner.default`). */
+  pxPerDay?: number;
   onToggleUnassigned?: () => void;
   /** The Capacity page action of the No activity group: the team and the sprint's iteration path (or name). */
   onOpenCapacityPage?: (team: string, sprint: string) => void;
@@ -135,7 +133,8 @@ export interface CapacityBoardInput {
 }
 
 export interface CapacityBoardModel {
-  axisRows: PeopleAxisRow[];
+  /** The cadences of the teams shown, one axis row each (the board draws them with `rowsOfCadences`). */
+  cadences: Cadence[];
   /** The days of the axis: the date row's months, today's chip and the Now line. */
   axisDates: PeopleDates;
   /** The corner line under the sprint rows: "2 teams". */
@@ -205,7 +204,7 @@ interface TeamSpan {
 }
 
 /** One cadence's sprints of a team, placed on the days of the release. */
-function spansOf(plan: PlanSnapshot, team: string, origin: Day): TeamSpan[] {
+function spansOf(plan: PlanSnapshot, team: string, origin: Day, pxPerDay: number): TeamSpan[] {
   const sprints = plan.cadences
     .filter((c) => c.teams.includes(team))
     .flatMap((c) => c.sprints)
@@ -217,8 +216,8 @@ function spansOf(plan: PlanSnapshot, team: string, origin: Day): TeamSpan[] {
     return {
       sprint: own ? { ...sprint, name: own } : sprint,
       label: sprint.name,
-      x: Math.round((sprint.start - origin) * PX_PER_DAY),
-      w: Math.round((finish - sprint.start) * PX_PER_DAY),
+      x: (sprint.start - origin) * pxPerDay,
+      w: (finish - sprint.start) * pxPerDay,
     };
   });
 }
@@ -255,6 +254,7 @@ const withTone = (m: LoadMeterModel): LoadMeterModel => {
 /** The Capacity planner's board from the plan and the capacity reads. */
 export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardModel {
   const { plan, capacity, grouping, today } = input;
+  const pxPerDay = input.pxPerDay ?? PX_PER_DAY;
   const mode = capacity?.mode;
   const units = capacity?.units ?? unitsOf(undefined);
   const unit =
@@ -281,7 +281,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
   const axisSprints = plan.cadences
     .filter((c) => (shown.length ? shown : teams).some((t) => c.teams.includes(t)))
     .flatMap((c) => c.sprints);
-  const spans = new Map(teams.map((t) => [t, spansOf(plan, t, origin)]));
+  const spans = new Map(teams.map((t) => [t, spansOf(plan, t, origin, pxPerDay)]));
   const requirement = capacity?.requirementType ?? plan.levels.requirement.types[0] ?? "";
   const modeLabel =
     mode === "taskHours"
@@ -307,25 +307,19 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
   };
 
   // Axis: one row per cadence, led by the badges of its teams shown (teams with the same sprint dates share one).
-  const axisRows: PeopleAxisRow[] = plan.cadences
+  const cadences: Cadence[] = plan.cadences
     .filter((c) => c.teams.some((t) => (shown.length ? shown : teams).includes(t)))
-    .map((c) => {
-      const rowTeams = c.teams.filter((t) => (shown.length ? shown : teams).includes(t));
-      const team = rowTeams[0] ?? "";
-      const own = spans.get(team) ?? spansOf(plan, team, origin);
-      return {
-        key: c.key,
-        teams: rowTeams,
-        columns: own.map((sp) => ({
-          key: String(sp.sprint.start),
-          label: sp.label,
-          sub: dates(sp.sprint),
-          x: sp.x,
-          w: sp.w,
-          current: sp.sprint.start <= today && today <= sp.sprint.end,
-        })),
-      };
-    });
+    .map((c) => ({
+      key: c.key,
+      teams: c.teams.filter((t) => (shown.length ? shown : teams).includes(t)),
+      sprints: c.sprints.map((s) => ({
+        start: s.start,
+        end: s.end,
+        label: s.name,
+        members: [],
+        ...(s.projected ? { projected: true as const } : {}),
+      })),
+    }));
 
   // People: the Capacity pages' members, with their activities (activities with hours) in each team.
   const names = new Map((capacity?.people ?? []).map((p) => [p.key, p.name]));
@@ -768,6 +762,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     const person = lane.person ?? "";
     return {
       key: lane.key,
+      team: lane.team,
       open: false,
       cells: cellsOf(lane, (s) => {
         const model = personMeter(person, lane.team, s)?.model;
@@ -793,7 +788,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
   ): CapacityBoardModel => {
     const empty = groups.every((g) => g.lanes.length === 0 && !g.action && g.fold == null);
     return {
-      axisRows,
+      cadences,
       axisDates,
       axisLabel: `${String((shown.length ? shown : teams).length)} ${(shown.length ? shown : teams).length === 1 ? "team" : "teams"}`,
       groups,
@@ -994,6 +989,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           const poolActivity = mode === "pbiEstimates" ? lane.activity : undefined;
           return {
             key: lane.key,
+            team: lane.team,
             pool: true,
             open: false,
             cells: cellsOf(lane, (s) =>
@@ -1176,8 +1172,8 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           }));
           return {
             key: `${String(piece.start)}`,
-            x: Math.round((piece.start - origin) * PX_PER_DAY),
-            w: Math.round((piece.end + 1 - piece.start) * PX_PER_DAY),
+            x: (piece.start - origin) * pxPerDay,
+            w: (piece.end + 1 - piece.start) * pxPerDay,
             meter: shown,
           };
         })
@@ -1216,6 +1212,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         laneKeys.push(lane.key);
         return {
           key: lane.key,
+          team: lane.team,
           pool: true,
           open: false,
           cells: cellsOf(lane, () => undefined),

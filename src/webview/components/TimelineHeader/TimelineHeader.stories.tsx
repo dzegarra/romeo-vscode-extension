@@ -38,7 +38,7 @@ const iterations = [
   },
 ];
 const picker = <IterationPicker compact iterations={iterations} open={false} />;
-const zoom = <TimelineZoom zoom={100} fit={50} />;
+const zoom = <TimelineZoom zoom={100} />;
 
 export const Normal: Story = {
   args: {
@@ -57,14 +57,14 @@ export const Loading: Story = { args: { ...Normal.args, loading: true } };
 /** Refresh is running over a drawn timeline: the arrows turn. */
 export const Refreshing: Story = { args: { ...Normal.args, refreshing: true } };
 
-/** The zoom at "fit": − is disabled (the whole axis already shows). */
-export const ZoomAtFit: Story = {
-  args: { ...Normal.args, zoom: <TimelineZoom zoom={50} fit={80} /> },
+/** The minimum zoom: − is disabled. */
+export const ZoomAtMin: Story = {
+  args: { ...Normal.args, zoom: <TimelineZoom zoom={50} /> },
 };
 
 /** The zoom at its maximum: + is disabled. */
 export const ZoomAtMax: Story = {
-  args: { ...Normal.args, zoom: <TimelineZoom zoom={1000} fit={50} /> },
+  args: { ...Normal.args, zoom: <TimelineZoom zoom={1000} /> },
 };
 
 /** Legend and options open: their buttons are drawn pressed. */

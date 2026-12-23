@@ -19,7 +19,7 @@ export interface TimelineCornerProps {
 
 /**
  * The controls at the foot of the corner cell of the timeline (014): fold or unfold the rows one
- * level, and scroll to today. Fill the corner (it is `position: absolute`, 30 px high).
+ * level, and scroll to today. Fill the date-row slot of the axis (`BoardAxis` `dateSlot`).
  */
 export function TimelineCorner({
   canFold,

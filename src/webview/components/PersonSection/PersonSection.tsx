@@ -1,12 +1,15 @@
 import { AnimatePresence, motion } from "motion/react-sync";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
+import type { TimeScale } from "../../../core/board/timeScale.ts";
+import { spanDays } from "../../../core/timeline/boardRows.ts";
 import type { DayOffSpan, PersonSection as PersonModel } from "../../../core/timeline/types.ts";
 import { FOLD, TRANSITION } from "../../motion.tsx";
 import { Avatar, hueOf } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
-import { DaysOffLayer } from "../TimelineAxis/TimelineAxis.tsx";
-import { dayX, daySpan } from "../TimelineAxis/grid.ts";
+import { NowLine } from "../BoardAxis/NowLine.tsx";
+import { BoardGrid } from "../BoardGrid/BoardGrid.tsx";
+import { daySpan } from "../dayGrid.ts";
 import s from "./PersonSection.module.css";
 
 export interface PersonSectionProps {
@@ -26,8 +29,10 @@ export interface PersonSectionProps {
    * the header lane draws the same band as the axis, under the stripes, OFF and summary.
    */
   bandRuns?: readonly (readonly [number, number])[];
-  /** Today's position on the axis, in days: the header lane draws its own NOW line (the sprint-wide one is under the header). */
-  now?: number;
+  /** The board's scale (its days are the axis days, index for index): the stripes over their rows are drawn on it. */
+  scale?: TimeScale;
+  /** Where now is, in px from the left of the days (`scale.x(now)`): the header lane draws its own line (the sprint-wide one is under the header). */
+  nowX?: number;
   /** The person's sections and rows; they sit under the rail. */
   children?: ReactNode;
 }
@@ -80,7 +85,8 @@ export function PersonSection({
   onFold,
   off = [],
   bandRuns = [],
-  now,
+  scale,
+  nowX,
   children,
 }: PersonSectionProps) {
   const { id, name, personKey, you, folded, summary, loading, teams } = person;
@@ -132,9 +138,7 @@ export function PersonSection({
               data-day-band=""
             />
           ))}
-          {now === undefined ? null : (
-            <span className={s.now} style={{ left: dayX(now) }} aria-hidden="true" data-now="" />
-          )}
+          {nowX === undefined ? null : <NowLine x={nowX} />}
           {off.map((sp) => (
             <span key={sp.from} className={s.off} style={daySpan(sp.from, sp.to)}>
               <span className={s.offMark} title={sp.title} aria-label={sp.title}>
@@ -181,7 +185,18 @@ export function PersonSection({
             <div className={s.railTrack} aria-hidden="true">
               <div className={s.rail} />
             </div>
-            {loading ? null : <DaysOffLayer spans={off} />}
+            {loading || !scale || off.length === 0 ? null : (
+              <div className={s.offGrid} data-days-off-layer="">
+                <BoardGrid
+                  scale={scale}
+                  personDaysOff={off.map((sp) => ({
+                    top: 0,
+                    ...spanDays(scale, sp.from, sp.to),
+                    title: sp.title,
+                  }))}
+                />
+              </div>
+            )}
             {loading ? <Skeleton /> : null}
             {empty && !loading ? (
               <div className={s.empty}>

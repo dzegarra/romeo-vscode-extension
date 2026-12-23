@@ -8,6 +8,7 @@ import {
   type PointerEvent,
 } from "react";
 import { flushSync } from "react-dom";
+import { nowPosition } from "../../core/board/timeScale.ts";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
 import {
   DEFAULT_STEP,
@@ -263,6 +264,9 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const [density, setDensity] = useState<"compact" | "comfortable">(saved.density);
   const light = useLight();
   const today = fixedToday ?? dayOfDate(new Date());
+  // The line follows the working hours; a fixed day (tests, stories) has it in the middle of the day.
+  const now =
+    fixedToday === undefined ? nowPosition(new Date(), message?.workingHours) : fixedToday + 0.5;
 
   const step = clampStep(saved.step);
   const pxPerWeek = pxPerWeekOf(step);
@@ -917,6 +921,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                 releaseEnd={board.end}
                 pxPerWeek={pxPerWeek}
                 today={today}
+                now={now}
                 summary={`${String(board.teams.length)} ${board.teams.length === 1 ? "team" : "teams"}`}
                 layout={board.layout}
                 window={renderWin}

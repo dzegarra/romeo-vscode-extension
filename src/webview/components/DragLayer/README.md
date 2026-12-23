@@ -4,7 +4,7 @@ The drop highlight of the Release planner (032 T027). Reference: the approved bo
 
 ## Props
 
-`view` (`DropView`: `lane`, `day`, `zone` `[from, to)`, `headerDay`, `refused`, `text`), `lane` (`{ y, h }` from the layout), `releaseStart`, `pxPerWeek`, `ghost?` (stories: the card in the hand). Also exports `DragGhost` and `DragLabel` (the page draws the card apart: it follows every move), and `dropAxis(view)`, which is what `PlannerAxis` takes as `drop`.
+`view` (`DropView`: `lane`, `day`, `zone` `[from, to)`, `headerDay`, `refused`, `text`), `lane` (`{ y, h }` from the layout), `releaseStart`, `pxPerWeek`, `ghost?` (stories: the card in the hand). Also exports `DragGhost` and `DragLabel` (the page draws the card apart: it follows every move), and `dropAxis(view)`, which is what `PlannerBoard` takes as `drop`.
 
 ## Rules
 

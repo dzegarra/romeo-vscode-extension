@@ -1,3 +1,4 @@
+import type { WorkingHours } from "../core/board/timeScale";
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
 import type { TeamPalette } from "../core/cards/teamColors";
 import type { ProjectCapacity } from "../core/planner/people/settings";
@@ -119,6 +120,8 @@ export interface PlannerPanelDeps {
   teamPalette?: () => TeamPalette | undefined;
   /** The change log of the release on screen, sent with the plan. */
   changes?: () => ChangeGroup[] | undefined;
+  /** The working hours of the Now line, sent with the plan. */
+  workingHours?: () => WorkingHours | undefined;
   /** `romeo-azdo.planner.dateFields` names a field (033): sent with the plan. */
   dateFields?: () => boolean;
   /** The date mismatches of the plan on screen (033/FR-004); sent after each plan. */
@@ -210,8 +213,10 @@ export class PlannerPanel implements Disposable {
       const unread = this.deps.unread?.();
       const dateFields = this.deps.dateFields?.() ?? false;
       const problems = this.deps.dateFieldProblems?.() ?? [];
+      const workingHours = this.deps.workingHours?.();
       const model: PlannerModel = {
         plan,
+        ...(workingHours ? { workingHours } : {}),
         ...(footer ? { footer } : {}),
         ...(plan.release ? { releaseLabel: releaseLabel(plan.release) } : {}),
         ...(options ? { options } : {}),

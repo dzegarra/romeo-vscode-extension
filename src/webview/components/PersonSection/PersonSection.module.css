@@ -76,21 +76,10 @@
   height: 7px;
   background: linear-gradient(var(--pc), var(--pc)) 27px 0 / 2px 100% no-repeat var(--bg);
 }
-/* The NOW line, again: the sprint-wide one is under this header (it is one layer); this one is under the label cell. */
-.now {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--warning);
-  z-index: 1;
-  pointer-events: none;
-}
 /* Weekends and whole-team days off: the axis' band (`--day-band`), over the opaque header
    background and under the stripes, OFF and the summary (they come later in the lane). */
 .dayBand {
-  composes: dayBand from "../TimelineAxis/dayBand.module.css";
+  composes: dayBand from "../dayBand.module.css";
   position: absolute;
   top: 0;
   bottom: 0;
@@ -176,6 +165,16 @@
   --off-bottom: var(--space-1\.5);
   position: relative;
   padding-bottom: var(--space-1\.5);
+}
+/* The stripes over the person's rows (the board grid, days off only): after the label column, down to where the rail ends. */
+.offGrid {
+  position: absolute;
+  top: 0;
+  bottom: var(--off-bottom, 0px);
+  left: var(--label-width, 0px);
+  /* Drawn before the rows in the DOM, so bars and labels paint over it at full contrast. */
+  z-index: 0;
+  pointer-events: none;
 }
 .railTrack {
   position: absolute;

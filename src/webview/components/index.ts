@@ -207,21 +207,7 @@ export {
   type LegendState,
   type TimelineLegendProps,
 } from "./TimelineLegend/TimelineLegend.tsx";
-export {
-  DaysOffLayer,
-  TimelineAxis,
-  TimelineGrid,
-  NowLine,
-  type TimelineAxisProps,
-} from "./TimelineAxis/TimelineAxis.tsx";
-export {
-  DEFAULT_DAY_WIDTH,
-  dayOffRuns,
-  dayX,
-  daySpan,
-  daysWidth,
-  gridVars,
-} from "./TimelineAxis/grid.ts";
+export { DEFAULT_DAY_WIDTH, dayOffRuns, dayX, daySpan, daysWidth, gridVars } from "./dayGrid.ts";
 export {
   TimelineChildRows,
   type TimelineChildRowsProps,
@@ -271,17 +257,36 @@ export {
   type LinkCardProps,
   type LinkEndInfo,
 } from "./LinkCard/LinkCard.tsx";
-export { PlannerCells, type PlannerCellsProps } from "./PlannerCells/PlannerCells.tsx";
-export { PlannerAxis, type PlannerAxisProps } from "./PlannerAxis/PlannerAxis.tsx";
 export {
-  NowLine as PlannerNowLine,
-  type NowLineProps as PlannerNowLineProps,
-} from "./PlannerAxis/NowLine.tsx";
+  AXIS_DATE_H,
+  AXIS_ROW_H,
+  AXIS_ROW_TALL_H,
+  BoardAxis,
+  boardAxisHeight,
+  laneHeight,
+  type AxisRange,
+  type AxisTone,
+  type BoardAxisProps,
+} from "./BoardAxis/BoardAxis.tsx";
+export { cellText, type CellText } from "./BoardAxis/cellText.ts";
+export {
+  NowLine as BoardNowLine,
+  type NowLineProps as BoardNowLineProps,
+} from "./BoardAxis/NowLine.tsx";
+export {
+  BoardGrid,
+  type BoardGridProps,
+  type GridBand,
+  type GridDaysOff,
+  type GridRowBand,
+} from "./BoardGrid/BoardGrid.tsx";
 export {
   PlannerBoard,
   axisHeight,
   boardWidth,
+  type AxisDrop,
   type BoardLane,
+  type PlannerBoardAxisProps,
   type PlannerBoardProps,
 } from "./PlannerBoard/PlannerBoard.tsx";
 export {
@@ -349,7 +354,6 @@ export {
 } from "./CapacityHeader/CapacityHeader.tsx";
 export {
   PeopleBoard,
-  type PeopleAxisRow,
   type PeopleBoardLabels,
   type PeopleBoardNote,
   type PeopleBoardProps,

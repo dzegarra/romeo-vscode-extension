@@ -1,6 +1,8 @@
 import { createContext, type KeyboardEvent, type PointerEvent } from "react";
 import type { JoinEdit, LeaveEdit } from "../../../core/planner/people/participation.ts";
 import type { Hours } from "../../../core/planner/people/memberEdits.ts";
+import type { SprintCellSprint } from "../../../core/board/sprintRows.ts";
+import type { TimeScale } from "../../../core/board/timeScale.ts";
 import type { Day } from "../../../core/planner/dates.ts";
 import { unitsOf, type CapacityUnits } from "../../../core/planner/people/units.ts";
 import { activityColor } from "./activityColor.ts";
@@ -8,15 +10,17 @@ import type { ActivityInfo, OffBand, PersonRow } from "./model.ts";
 
 /** The header's height scale: 1.5 x the daily target is this many pixels (FR-002); the row is 60 px. */
 export const H_CAP = 42;
-export const PX_PER_WEEK = 80;
-/** For the page's scroll to today (051/FR-008). */
-export const SHARED_PX_PER_WEEK = PX_PER_WEEK;
-export const DAY_W = PX_PER_WEEK / 7;
 /** The width of one character of a segment's label (10.5 px mono) and the segment's padding. */
 export const CHAR_W = 6.3;
 export const PAD_W = 6;
 /** A boundary handle needs this much of a segment on each side. */
 export const HANDLE_MIN = 8;
+
+/** What the grid behind a lane needs (058): the scale of the days, and the sprints of the lane's team. */
+export interface LaneGrid {
+  scale: TimeScale;
+  sprintsOf: (team: string) => readonly SprintCellSprint[];
+}
 
 /** A team sprint of a person: the address of a bar. */
 export interface BarAddress {
@@ -61,9 +65,9 @@ export interface RepeatAim {
   frozen?: boolean;
 }
 
-/** The day under `clientX` in a lane or header (it starts at the board's first day). */
-export const dayInLane = (lane: Element, clientX: number, from: Day): Day =>
-  Math.floor(from + ((clientX - lane.getBoundingClientRect().left) * 7) / PX_PER_WEEK);
+/** The day under `clientX` in a lane or header (it starts at the board's first day), at `pxPerDay` (the zoom). */
+export const dayInLane = (lane: Element, clientX: number, from: Day, pxPerDay: number): Day =>
+  Math.floor(from + (clientX - lane.getBoundingClientRect().left) / pxPerDay);
 
 export const barKey = (b: BarAddress): string => `${b.personId}/${b.teamId}/${b.sprintId}`;
 

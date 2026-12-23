@@ -24,9 +24,31 @@
  "axis": {
   "days": [
    {
+    "date": "2026-11-05",
+    "label": "Th 5",
+    "weekStart": false,
+    "today": false,
+    "before": true,
+    "after": false,
+    "gap": false,
+    "startMs": 1793836800000,
+    "endMs": 1793923200000
+   },
+   {
+    "date": "2026-11-06",
+    "label": "Fr 6",
+    "weekStart": false,
+    "today": false,
+    "before": true,
+    "after": false,
+    "gap": false,
+    "startMs": 1793923200000,
+    "endMs": 1794009600000
+   },
+   {
     "date": "2026-11-09",
     "label": "Mo 9",
-    "weekStart": false,
+    "weekStart": true,
     "today": false,
     "before": false,
     "after": false,
@@ -156,19 +178,10 @@
     "endMs": 1795564800000
    }
   ],
-  "brackets": [
-   {
-    "iterationId": "054e8a50-6c46-4da7-8497-1a2f358df451",
-    "name": "Sprint 1",
-    "from": 0,
-    "to": 10,
-    "current": true,
-    "lane": 0
-   }
-  ],
-  "before": 0,
+  "before": 2,
   "after": 2,
-  "now": 3.5,
+  "now": 5.5,
+  "nowMs": 1794484800000,
   "weekends": false
  },
  "sections": [

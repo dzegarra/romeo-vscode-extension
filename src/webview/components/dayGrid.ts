@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { AxisDay } from "../../../core/timeline/types.ts";
+import type { AxisDay } from "../../core/timeline/types.ts";
 
 // The grid the Sprint timeline shares between its axis, its rows and its overlay: a CSS variable
 // `--day-width` (px, set once on a common ancestor) and positions in days of the axis

@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactElement, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { T } from "../../../../design/data.ts";
+import type { Cadence } from "../../../core/planner/cadences.ts";
 import { parseDay } from "../../../core/planner/dates.ts";
 import { componentDocs } from "../storyFrames.tsx";
 import { Avatar } from "../Avatar/Avatar.tsx";
@@ -274,27 +275,26 @@ export const DropRefused: Story = {
   },
 };
 
-/** The Release planner's header: months and today's chip in the date row, the Now line down the lanes (today in Sprint 42), Sprint 41 is past. */
 const START = parseDay("2026-11-02") ?? 0;
-const SPRINT_DATES = ["Nov 2 – 13", "Nov 16 – 27", "Nov 30 – Dec 11"];
+/** The sprints of a two-week cadence from `START`, one per name; the second is the current one. */
+const cadence = (teams: string[], names: readonly string[]): Cadence => ({
+  key: names.join("|"),
+  teams,
+  sprints: names.map((label, i) => ({
+    start: START + 14 * i,
+    end: START + 14 * i + 11,
+    label,
+    members: [],
+  })),
+});
+const SPRINT_NAMES = ["Sprint 41", "Sprint 42", "Sprint 43"];
+/** The Release planner's header: months and today's chip in the date row, the Now line down the lanes (today in Sprint 42), Sprint 41 is past. */
 export const TimelineHeader: Story = {
   args: {
     columns,
     colW: 180,
     axisLabel: "2 teams",
-    axisRows: [
-      {
-        key: "a",
-        teams: ["Team Alpha"],
-        columns: columns.map((c, i) => ({
-          ...c,
-          sub: SPRINT_DATES[i] ?? "",
-          x: i * 180,
-          w: 180,
-          ...(i === 1 ? { current: true } : {}),
-        })),
-      },
-    ],
+    cadences: [cadence(["Team Alpha"], SPRINT_NAMES)],
     dates: { start: START, end: START + 41, today: START + 17 },
     groups: [
       group([
@@ -333,19 +333,12 @@ export const LongNameWideColumn: Story = {
 };
 
 // The team column (051/FR-006): By team, a cell left of the labels per team, its first row the Team sprints line.
-const TEAM_COLUMNS = columns.map((c, i) => ({
-  ...c,
-  sub: SPRINT_DATES[i] ?? "",
-  x: i * 180,
-  w: 180,
-  ...(i === 1 ? { current: true } : {}),
-}));
 const teamArgs = {
   columns,
   colW: 180,
   teamColumn: true,
   axisLabel: "1 team",
-  axisRows: [{ key: "a", teams: ["Team Alpha"], columns: TEAM_COLUMNS }],
+  cadences: [cadence(["Team Alpha"], SPRINT_NAMES)],
   dates: { start: START, end: START + 41, today: START + 17 },
   labels,
 } satisfies Partial<PeopleBoardProps>;
@@ -479,15 +472,11 @@ export const TeamColumnLongSprintName: Story = {
   decorators: [wrap],
   args: {
     ...teamArgs,
-    axisRows: [
-      {
-        key: "a",
-        teams: ["Team Alpha"],
-        columns: TEAM_COLUMNS.map((c) => ({
-          ...c,
-          label: `${c.label} of the long migration project`,
-        })),
-      },
+    cadences: [
+      cadence(
+        ["Team Alpha"],
+        SPRINT_NAMES.map((n) => `${n} of the long migration project`),
+      ),
     ],
     groups: [
       team(

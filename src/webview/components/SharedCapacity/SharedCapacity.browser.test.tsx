@@ -230,7 +230,7 @@ describe("the target line (FR-002)", () => {
       act(() => root!.render(<SharedCapacity model={scaled} />));
       const header = host.querySelector("[data-dy]")!;
       const stack = header.querySelector("[data-day]")!.firstElementChild!.getBoundingClientRect();
-      const line = header.querySelector("[aria-hidden]")!.getBoundingClientRect();
+      const line = header.querySelector("i[aria-hidden]")!.getBoundingClientRect();
       expect(Math.abs(stack.top - line.top)).toBeLessThanOrEqual(1);
     });
   }
@@ -255,7 +255,7 @@ describe("over and under the target", () => {
     root = createRoot(host);
     act(() => root!.render(<SharedCapacity model={{ ...model, people, dailyTarget: 8 }} />));
     const header = host.querySelector("[data-dy]")!;
-    const line = header.querySelector("[aria-hidden]")!.getBoundingClientRect();
+    const line = header.querySelector("i[aria-hidden]")!.getBoundingClientRect();
     const [over, under] = [...header.querySelectorAll("[data-day]")];
     const excess = over!.querySelector<HTMLElement>('[class*="excess"]')!.getBoundingClientRect();
     expect(excess.bottom).toBeLessThanOrEqual(line.top + 4);

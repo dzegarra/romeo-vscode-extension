@@ -127,14 +127,12 @@ describe("PeopleBoard", () => {
     };
     board(false, 8, { overlay, labelWidth: 350 });
     expect(seen).toBe(350 + 160);
-    const axisRows = [{ key: "a", teams: [], columns: [{ key: "a", label: "Sprint 1" }] }];
-    const fixed = board(false, 8, { axisRows, labelWidth: 350 });
+    const fixed = board(false, 8, { labelWidth: 350 });
     expect(fixed).toContain("--label-width:350px");
     // Never under the pinned minimum (By team's two columns, 312 px).
-    expect(board(false, 8, { axisRows, labelWidth: 250 })).toContain("--label-width:312px");
+    expect(board(false, 8, { labelWidth: 250 })).toContain("--label-width:312px");
     expect(fixed).not.toContain('role="separator"');
     const resizable = board(false, 8, {
-      axisRows,
       labelWidth: 5000,
       onLabelWidth: () => undefined,
     });

@@ -1,12 +1,14 @@
 import { useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { dayToIso, type Day } from "../../../core/planner/dates.ts";
 import { workingDayList } from "../../../core/planner/people/memberEdits.ts";
-import { rangeText } from "../PlannerAxis/PlannerAxis.tsx";
+import { rangeText } from "../../../core/board/dateText.ts";
 import { capacityUi } from "../../planner/capacityUiStore.ts";
+import { BOARD_ZOOM } from "../../../core/board/timeScale.ts";
 import { orderedDays } from "./model.ts";
-import { PX_PER_WEEK } from "./shared.ts";
 import type { BandDrag, BandSel, BarAddress, RepeatAim, SectionHandlers } from "./shared.ts";
 import type { SharedCapacityProps } from "./SharedCapacity.tsx";
+
+const DEFAULT_PX = BOARD_ZOOM.capacityPlanner.default;
 
 /** What the board keeps of its people: the hover, the days-off band, the calendar and the exact-hours card, and the one object of handlers the sections call. */
 export function useSectionHandlers(
@@ -25,6 +27,7 @@ export function useSectionHandlers(
     onJoin,
     onRetryWrite,
     onOpenMembers,
+    pxPerDay,
   }: Pick<
     SharedCapacityProps,
     | "model"
@@ -41,6 +44,7 @@ export function useSectionHandlers(
     | "onJoin"
     | "onRetryWrite"
     | "onOpenMembers"
+    | "pxPerDay"
   >,
   scroller: HTMLElement | null,
   setAim: Dispatch<SetStateAction<RepeatAim | undefined>>,
@@ -52,8 +56,8 @@ export function useSectionHandlers(
   // The exact-hours card (FR-008) and the repeat (FR-009): what the pointer is over and whether the key is down.
   const [exact, setExact] = useState<BarAddress | undefined>(initialExact);
   // The latest of what the handlers read: they are made once, so the sections keep the props they were given.
-  const ui = useRef({ model, hover, band, bandDrag, scroller, openMembers });
-  ui.current = { model, hover, band, bandDrag, scroller, openMembers };
+  const ui = useRef({ model, hover, band, bandDrag, scroller, openMembers, pxPerDay });
+  ui.current = { model, hover, band, bandDrag, scroller, openMembers, pxPerDay };
   const calls = useRef({
     onChangeDaysOff,
     onCopyDaysOff,
@@ -79,7 +83,7 @@ export function useSectionHandlers(
     (el: Element, clientX: number): Day =>
       Math.floor(
         (ui.current.model?.from ?? 0) +
-          ((clientX - el.getBoundingClientRect().left) * 7) / PX_PER_WEEK,
+          (clientX - el.getBoundingClientRect().left) / (ui.current.pxPerDay ?? DEFAULT_PX),
       ),
     [],
   );

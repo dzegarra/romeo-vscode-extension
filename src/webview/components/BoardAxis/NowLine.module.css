@@ -1,0 +1,15 @@
+.now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  z-index: 1;
+  width: var(--space-0\.5);
+  margin-left: calc(var(--space-0\.5) / -2);
+  background: var(--warning);
+  pointer-events: none;
+}
+/* Down the lanes: above the cards (2), below the notes (4) and the sticky lane labels (5) */
+.overCards {
+  z-index: 3;
+}

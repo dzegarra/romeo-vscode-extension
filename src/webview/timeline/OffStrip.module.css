@@ -1,0 +1,83 @@
+/* Who is off (015 US4): the avatars above each day of the axis's custom row. */
+.strip {
+  position: relative;
+  height: 100%;
+}
+.offCell {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+.offs {
+  display: inline-flex;
+  align-items: center;
+  cursor: default;
+}
+.offs > * + * {
+  margin-left: calc(var(--space-0\.5) * -1);
+}
+/* The tooltip is the cell's: the avatars inside do not answer the pointer. */
+.av {
+  position: relative;
+  display: inline-flex;
+  pointer-events: none;
+}
+.me {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: var(--avatar-sm);
+  height: var(--avatar-sm);
+  box-sizing: border-box;
+  border: var(--ring-width) solid var(--warning);
+  border-radius: var(--radius-full);
+  background: var(--bg);
+  color: var(--warning-fg);
+  font: 600 var(--text-badge-sm-size) / 1 var(--font-sans);
+  pointer-events: none;
+}
+/* With a photo: the amber ring is an inset shadow (a border of 1.5px is rounded to 1px), the photo
+   is inside it, and the box has the separation line the other avatars have. */
+.mePhoto {
+  position: relative;
+  border: 0;
+  box-shadow:
+    inset 0 0 0 var(--ring-width) var(--warning),
+    0 0 0 var(--ring-width) var(--bg);
+}
+.meImg {
+  position: absolute;
+  inset: var(--ring-width);
+  display: block;
+  width: calc(100% - 2 * var(--ring-width));
+  height: calc(100% - 2 * var(--ring-width));
+  border-radius: var(--radius-full);
+  object-fit: cover;
+}
+/* Positioned like each `.av`: a later box is drawn over the photo before it (DOM order). */
+.more {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--space-4);
+  height: var(--space-4);
+  box-sizing: border-box;
+  padding: 0 var(--space-0\.5);
+  border-radius: var(--radius-full);
+  background: var(--track);
+  box-shadow: 0 0 0 var(--ring-width) var(--bg);
+  color: var(--fg-muted);
+  font: 600 var(--text-badge-sm-size) / 1 var(--font-mono);
+  pointer-events: none;
+}
+/* From +10 the count is wider: the fit rule counts 22 px. */
+.wide {
+  min-width: calc(var(--space-6) - var(--space-0\.5));
+}

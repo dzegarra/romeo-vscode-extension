@@ -1,6 +1,5 @@
-/* Release planner axis (032 T016), from the approved board "Release planner axis". Positions are runtime values (inline left/width). */
+/* The board axis (058): sprint rows over a date row. Positions and widths are runtime values (inline left/width/height). */
 .axis {
-  --label-width: 200px;
   display: flex;
   flex-direction: column;
   width: calc(var(--label-width) + var(--days-width));
@@ -10,12 +9,7 @@
   position: relative;
   display: flex;
 }
-.hr {
-  height: 30px;
-}
-.he {
-  height: 44px;
-}
+/* The board's slot at the left of a row: pinned, as wide as its label column. */
 .lb {
   position: sticky;
   left: 0;
@@ -35,12 +29,6 @@
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
 }
-.lbEnd {
-  justify-content: flex-end;
-}
-.hr .lb {
-  font-weight: 500;
-}
 .dy {
   position: relative;
   flex: none;
@@ -48,12 +36,21 @@
   /* clip, not hidden: a sticky name inside needs the board's scroller, not this box */
   overflow: clip;
 }
+.lanes {
+  display: flex;
+  flex-direction: column;
+}
+.lane {
+  position: relative;
+}
 .h {
   position: absolute;
   top: 0;
   bottom: 0;
   box-sizing: border-box;
-  padding: var(--space-1\.5) 2px 0;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1) var(--space-0\.5) var(--space-0\.5);
 }
 .t {
   /* The name stays readable past the sticky label column while its sprint scrolls under it (the cell is its limit) */
@@ -70,30 +67,37 @@
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
 }
+.stack {
+  flex-direction: column;
+  gap: 0;
+  align-items: flex-start;
+}
 .e {
-  font-size: 10px;
-  line-height: 12px;
+  font: 400 var(--text-badge-sm-size) / var(--text-badge-sm-line) var(--font-sans);
 }
 .n {
+  min-width: 0;
+  overflow: hidden;
   color: var(--fg);
   font: 600 var(--text-caption-size) / var(--text-caption-line) var(--font-display);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  text-overflow: ellipsis;
 }
-/* The bracket: a line under the name with a tick at each end (014's stacked brackets). */
+/* The bracket: a line under the name with a tick at each end (014's stacked brackets). A drag recolours it. */
 .k {
   position: relative;
   display: block;
-  height: 5px;
-  margin-top: 2px;
+  flex: none;
+  box-sizing: border-box;
+  height: var(--space-1);
+  margin-top: auto;
   border-bottom: 1px solid var(--fg-subtle);
 }
 .k::before,
 .k::after {
   content: "";
   position: absolute;
-  bottom: -1px;
-  height: 5px;
+  top: 0;
+  bottom: 0;
   border-left: 1px solid var(--fg-subtle);
 }
 .k::before {
@@ -109,14 +113,14 @@
   color: var(--link);
 }
 .c .k {
-  border-bottom-width: 2px;
+  height: var(--space-1\.5);
+  border-bottom-width: var(--space-0\.5);
   border-bottom-color: var(--link);
 }
 .c .k::before,
 .c .k::after {
-  bottom: -2px;
-  height: 6px;
-  border-left: 2px solid var(--link);
+  border-left-width: var(--space-0\.5);
+  border-left-color: var(--link);
 }
 .p .n {
   color: var(--fg-muted);
@@ -128,22 +132,30 @@
   background: repeating-linear-gradient(
     135deg,
     color-mix(in oklab, var(--page, var(--bg)), var(--fg) 9%) 0 1px,
-    transparent 1px 6px
+    transparent 1px var(--space-1\.5)
   );
 }
-/* A drag is over this sprint (032 T027): blue where the drop is allowed, red where it is refused. */
+/* A drag is over this sprint: blue where the drop is allowed, red where it is refused. */
 .ok {
   background: color-mix(in oklab, var(--page, var(--bg)), var(--link) 18%);
-  box-shadow: inset 0 -2px 0 var(--link);
+}
+.h.ok .k,
+.h.ok .k::before,
+.h.ok .k::after {
+  border-color: var(--link);
 }
 .h.no {
   background: color-mix(in oklab, var(--page, var(--bg)), var(--danger) 12%);
-  box-shadow: inset 0 -2px 0 var(--danger);
+}
+.h.no .k,
+.h.no .k::before,
+.h.no .k::after {
+  border-color: var(--danger);
 }
 .h.no .n {
   color: var(--danger);
 }
-/* A gap between two sprints of a cadence. */
+/* A gap between two sprints of a row. */
 .gs {
   position: absolute;
   top: var(--space-1);
@@ -155,75 +167,103 @@
   overflow: hidden;
   border: 1px dashed var(--hairline-strong);
   border-radius: var(--radius-sm);
-  color: var(--fg-subtle);
+  color: var(--fg-muted);
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
 }
+.gs.ok {
+  border-color: var(--link);
+}
 .gs.no {
-  border: 1.5px dashed var(--danger);
+  border: var(--ring-width) dashed var(--danger);
   background: color-mix(in oklab, var(--page, var(--bg)), var(--danger) 12%);
   color: var(--danger);
 }
+/* A custom row (a strip of the board's own, e.g. who is off). */
+.custom {
+  height: var(--row);
+}
+.cu {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  overflow: hidden;
+}
 .date {
-  height: 20px;
+  height: var(--space-6);
+  box-sizing: border-box;
   border-top: 1px solid var(--hairline);
   border-bottom: 1px solid var(--hairline-strong);
-  box-sizing: border-box;
+}
+.date .dy {
+  height: 100%;
+}
+.band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in oklab, var(--page, var(--bg)), var(--fg) 4%);
+}
+.today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in oklab, var(--page, var(--bg)), var(--warning) 7%);
+}
+.mo,
+.wk,
+.mk {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding-left: var(--space-1);
+  white-space: nowrap;
 }
 .mo {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  padding-left: var(--space-1);
   border-left: 1px solid var(--hairline-strong);
   color: var(--fg);
-  font: 600 var(--text-caption-size) / 18px var(--font-sans);
+  font: 600 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
 }
+/* A week or day label: a tick at the bottom and the date in mono. */
 .wk {
+  /* One space between "Nov" and "16": a mono space is wide, so it is narrowed */
+  word-spacing: calc(var(--space-1) * -1);
+  color: var(--fg-muted);
+  font: 400 var(--text-badge-sm-size) / var(--text-badge-sm-line) var(--font-mono);
+}
+.wk::before {
+  content: "";
   position: absolute;
   bottom: 0;
-  height: 5px;
+  left: 0;
+  height: var(--space-1);
   border-left: 1px solid var(--hairline);
 }
-.wn {
-  position: absolute;
-  top: 0;
-  padding-left: 3px;
-  color: var(--fg-subtle);
-  font: 400 10px / 18px var(--font-mono);
+/* A label that moved under the pinned slot hands its month to the next one: "Dec 14" (set from the DOM). */
+.wk[data-carry] .tx {
+  display: none;
+}
+.wk[data-carry]::after {
+  content: attr(data-carry-text);
+}
+.mk {
+  padding-left: 0;
+  border-left: 1px dashed var(--hairline-strong);
 }
 .td {
   position: absolute;
-  top: 0;
+  top: var(--space-0\.5);
+  bottom: var(--space-0\.5);
   z-index: 3;
+  display: flex;
+  align-items: center;
   padding: 0 var(--space-1);
   transform: translateX(-50%);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background: var(--warning-soft);
   color: var(--warning-fg);
-  font: 600 var(--text-caption-size) / 18px var(--font-sans);
-  white-space: nowrap;
-}
-.now {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: var(--x);
-  z-index: 1;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--warning);
-  pointer-events: none;
-}
-/* Down the lanes and their gaps: above the cards (2), below the notes (4) and the sticky lane labels (5) */
-.overCards {
-  z-index: 3;
-}
-.cadenceText {
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 400;
-  color: var(--fg-muted);
-  text-overflow: ellipsis;
+  font: 600 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
 }

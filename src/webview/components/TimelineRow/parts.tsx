@@ -3,7 +3,7 @@ import { dayText } from "../../../core/timeline/phases.ts";
 import { cx } from "../cx.ts";
 import { Glyph } from "../icons.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
-import { dayX, daySpan } from "../TimelineAxis/grid.ts";
+import { dayX, daySpan } from "../dayGrid.ts";
 import s from "./TimelineRow.module.css";
 
 export const TONE_CLASS = {

@@ -2,6 +2,7 @@
 // imports, so the host, the webview protocol and the page all import them from here.
 // Positions (`from`, `to`, `at`) are in days of the axis: 1.5 is the middle of the second day.
 
+import type { WorkingHours } from "../board/timeScale";
 import type { TeamPalette } from "../cards/teamColors";
 import type { PersonKey } from "../avatars/descriptor";
 import type { HoverChain } from "../cards/hoverCard";
@@ -20,7 +21,7 @@ export interface AxisDay {
   /** A day off, drawn only when the weekends are shown. */
   dayOff?: boolean;
   today: boolean;
-  /** Margin before the first chosen iteration, or after the last one. */
+  /** In the 2-working-day margin before the first chosen iteration, or after the last one. */
   before: boolean;
   after: boolean;
   /** A day outside every chosen iteration but between two of them (drawn like any other day). */
@@ -42,21 +43,13 @@ export interface OffPerson {
 
 export interface Axis {
   days: AxisDay[];
-  brackets: {
-    iterationId: string;
-    name: string;
-    from: number;
-    to: number;
-    lane: number;
-    current: boolean;
-    /** 022: the sprint names a merged bracket stands for. */
-    names?: string[];
-  }[];
   /** Days of margin before and after the iterations. */
   before: number;
   after: number;
-  /** The moment now, in days of the axis. */
+  /** The moment now, in days of the axis (the bars' end). */
   now?: number;
+  /** The moment the model was built (ms): the page puts the now line from it, with the working hours. */
+  nowMs: number;
   weekends: boolean;
 }
 
@@ -259,6 +252,8 @@ export interface TimelineView {
   mergeSprints?: boolean;
   /** `romeo-azdo.timeline.showReviews` (022): display the user's PRs to review; unset: true. */
   showReviews?: boolean;
+  /** `romeo-azdo.workingHours`, normalized: the day share the Now line moves through. */
+  workingHours?: WorkingHours;
 }
 
 /** The package.json defaults. */

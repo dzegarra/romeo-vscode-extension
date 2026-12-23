@@ -18,6 +18,19 @@
   white-space: nowrap;
 }
 
+.zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.percent {
+  min-width: calc(var(--space-6) * 3); /* style-ok: fixed width so the zoom label does not jump */
+  color: var(--fg-muted);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
 .root > .fill {
   flex: 1 1 0;
   min-width: 0;

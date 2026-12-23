@@ -23,28 +23,28 @@ describe("buildAxis", () => {
       workingDays: WEEK,
       now: at(2027, 1, 1),
     });
-    expect(axis?.days.map((d) => d.date)).toHaveLength(10);
-    expect(axis?.days[0]?.label).toBe("Mo 9");
-    expect(axis?.days.filter((d) => d.weekStart).map((d) => d.date)).toEqual(["2026-11-16"]);
+    // Fr 6 and Th 5 before, Mo 23 and Tu 24 after.
+    expect(axis?.days.map((d) => d.date)).toHaveLength(14);
+    expect(axis?.days[0]?.label).toBe("Th 5");
+    expect(axis?.days.filter((d) => d.weekStart).map((d) => d.date)).toEqual([
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+    ]);
     expect(axis?.weekends).toBe(false);
   });
 
-  it("no margin after for a past iteration, +2 working days while one is current", () => {
-    const past = buildAxis({
-      iterations: [s1],
-      workingDays: WEEK,
-      now: at(2026, 12, 1),
-    });
-    expect(past?.after).toBe(0);
-    expect(past?.now).toBeUndefined();
-    const live = buildAxis({
-      iterations: [s1],
-      workingDays: WEEK,
-      now: at(2026, 11, 16),
-    });
-    expect(live?.after).toBe(2);
-    expect(live?.days.at(-1)?.date).toBe("2026-11-24");
-    expect(live?.days.at(-1)?.after).toBe(true);
+  it("2 working days before the first start and after the last end, always (058)", () => {
+    for (const now of [at(2026, 12, 1), at(2026, 11, 16)]) {
+      const axis = buildAxis({ iterations: [s1], workingDays: WEEK, now });
+      expect(axis?.days[0]?.date).toBe("2026-11-05");
+      expect(axis?.days.at(-1)?.date).toBe("2026-11-24");
+      expect(axis?.before).toBe(2);
+      expect(axis?.after).toBe(2);
+    }
+    expect(buildAxis({ iterations: [s1], workingDays: WEEK, now: at(2026, 12, 1) })?.now).toBe(
+      undefined,
+    );
   });
 
   it("now sits inside its day; weekend moments move to the next working day", () => {
@@ -53,20 +53,12 @@ describe("buildAxis", () => {
       workingDays: WEEK,
       now: at(2026, 11, 11, 12),
     });
-    expect(axis?.now).toBeCloseTo(2.5, 1);
-    expect(axisPosition(at(2026, 11, 14).getTime(), axis?.days ?? [])).toBe(5);
+    expect(axis?.now).toBeCloseTo(4.5, 1);
+    expect(axis?.nowMs).toBe(at(2026, 11, 11, 12).getTime());
+    expect(axisPosition(at(2026, 11, 14).getTime(), axis?.days ?? [])).toBe(7);
   });
 
-  it("one day before only for an earlier PR", () => {
-    const base = { iterations: [s1], workingDays: WEEK, now: at(2027, 1, 1) };
-    expect(buildAxis(base)?.before).toBe(0);
-    expect(buildAxis({ ...base, earliestMs: at(2026, 11, 10).getTime() })?.before).toBe(0);
-    const early = buildAxis({ ...base, earliestMs: at(2026, 11, 5).getTime() });
-    expect(early?.before).toBe(1);
-    expect(early?.days[0]?.date).toBe("2026-11-06");
-  });
-
-  it("gap days between iterations are flagged; brackets cover each iteration", () => {
+  it("gap days between iterations are flagged", () => {
     const axis = buildAxis({
       iterations: [s2, s1],
       workingDays: WEEK,
@@ -74,13 +66,9 @@ describe("buildAxis", () => {
     });
     const gaps = axis?.days.filter((d) => d.gap).map((d) => d.date);
     expect(gaps).toEqual(["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"]);
-    expect(axis?.brackets.map((b) => [b.iterationId, b.from, b.to, b.lane])).toEqual([
-      ["a", 0, 10, 0],
-      ["b", 15, 20, 0],
-    ]);
   });
 
-  it("overlapping iterations stack in lanes", () => {
+  it("overlapping iterations leave no gap day", () => {
     const other = {
       id: "c",
       name: "Other",
@@ -92,7 +80,6 @@ describe("buildAxis", () => {
       workingDays: WEEK,
       now: at(2027, 1, 1),
     });
-    expect(axis?.brackets.map((b) => b.lane)).toEqual([0, 1]);
     expect(axis?.days.some((d) => d.gap)).toBe(false);
   });
 
@@ -103,7 +90,8 @@ describe("buildAxis", () => {
       now: at(2026, 11, 16),
       showWeekends: true,
     });
-    expect(axis?.days).toHaveLength(12 + 4);
+    // Nov 5 .. Nov 24: 20 days.
+    expect(axis?.days).toHaveLength(20);
     expect(axis?.days.find((d) => d.date === "2026-11-14")?.dayOff).toBe(true);
     expect(axis?.days.find((d) => d.date === "2026-11-14")?.weekStart).toBe(false);
     expect(axis?.days.filter((d) => d.after && !d.dayOff)).toHaveLength(2);
@@ -113,9 +101,11 @@ describe("buildAxis", () => {
   it("a day off of the whole team is a weekend: no column, a moment on it moves on (015 US4)", () => {
     const base = { iterations: [s1], workingDays: WEEK, now: at(2027, 1, 1) };
     const axis = buildAxis({ ...base, daysOff: ["2026-11-11"] });
-    expect(axis?.days).toHaveLength(9);
     expect(axis?.days.some((d) => d.date === "2026-11-11")).toBe(false);
-    expect(axisPosition(at(2026, 11, 11).getTime(), axis?.days ?? [])).toBe(2);
+    // The 2 margin days are working days: the day off does not count.
+    expect(axis?.days[0]?.date).toBe("2026-11-05");
+    expect(axis?.days).toHaveLength(13);
+    expect(axisPosition(at(2026, 11, 11).getTime(), axis?.days ?? [])).toBe(4);
     const shown = buildAxis({
       ...base,
       daysOff: ["2026-11-11"],
@@ -157,7 +147,8 @@ describe("buildAxis", () => {
       workingDays: [],
       now: at(2027, 1, 1),
     });
-    expect(axis?.days).toHaveLength(12);
+    // Nov 7 and 8 (the 2 days before), then Nov 9..20 and Nov 21, 22.
+    expect(axis?.days).toHaveLength(16);
   });
 });
 
@@ -173,75 +164,5 @@ describe("unionWorkingDays, isCurrent", () => {
   it("is current from the first to the last day, both included", () => {
     expect(isCurrent(s1, at(2026, 11, 20, 23))).toBe(true);
     expect(isCurrent(s1, at(2026, 11, 21, 1))).toBe(false);
-  });
-});
-
-describe("buildAxis merged sprints (022)", () => {
-  const a = { id: "a", name: "Team 1 Sprint 3", start: "2026-11-09", finish: "2026-11-20" };
-  const b = { id: "b", name: "Team 2 Sprint 3", start: "2026-11-09", finish: "2026-11-20" };
-  it("one bracket with the shared label and the full names, one lane", () => {
-    const axis = buildAxis({
-      iterations: [a, b],
-      workingDays: WEEK,
-      now: at(2026, 11, 12),
-      mergeSprints: true,
-    });
-    expect(axis?.brackets).toHaveLength(1);
-    expect(axis?.brackets[0]).toMatchObject({
-      name: "Sprint 3",
-      lane: 0,
-      current: true,
-      names: ["Team 1 Sprint 3", "Team 2 Sprint 3"],
-    });
-  });
-  it("off: stacked brackets", () => {
-    const axis = buildAxis({ iterations: [a, b], workingDays: WEEK, now: at(2027, 1, 1) });
-    expect(axis?.brackets.map((x) => [x.name, x.lane])).toEqual([
-      ["Team 1 Sprint 3", 0],
-      ["Team 2 Sprint 3", 1],
-    ]);
-  });
-});
-
-describe("buildAxis unique sprint labels (046)", () => {
-  const r = (id: string, label: string, start: string, finish: string) => ({
-    id,
-    name: "Sprint 6",
-    label,
-    start,
-    finish,
-  });
-  const run = (mergeSprints: boolean, same: boolean) =>
-    buildAxis({
-      iterations: [
-        r("a", "R1 / Sprint 6", "2026-11-16", "2026-11-27"),
-        r(
-          "b",
-          "R2 / Sprint 6",
-          same ? "2026-11-16" : "2026-11-23",
-          same ? "2026-11-27" : "2026-12-04",
-        ),
-      ],
-      workingDays: WEEK,
-      now: at(2027, 1, 1),
-      mergeSprints,
-    });
-  it("different dates: bracket names are the unique labels", () => {
-    expect(run(true, false)?.brackets.map((b) => b.name)).toEqual([
-      "R1 / Sprint 6",
-      "R2 / Sprint 6",
-    ]);
-  });
-  it("same dates merged: Sprint 6, tooltip lists both", () => {
-    const b = run(true, true)?.brackets;
-    expect(b).toHaveLength(1);
-    expect(b?.[0]?.name).toBe("Sprint 6");
-    expect(b?.[0]?.names).toEqual(["R1 / Sprint 6", "R2 / Sprint 6"]);
-  });
-  it("merge off: each sprint keeps its label", () => {
-    expect(run(false, true)?.brackets.map((b) => b.name)).toEqual([
-      "R1 / Sprint 6",
-      "R2 / Sprint 6",
-    ]);
   });
 });

@@ -9,12 +9,12 @@ import {
   TimelineZoom,
   type LegendState,
   type ViewOptionName,
-  DaysOffLayer,
-  TimelineAxis,
+  BoardAxis,
+  BoardGrid,
+  TeamBadge,
   TimelineCorner,
   TimelineFooter,
   BranchLane,
-  TimelineGrid,
   TimelineHeader,
   PopoverPanel,
   TimelineRow,
@@ -23,7 +23,13 @@ import {
   ViewState,
   dayOffRuns,
   gridVars,
+  type AxisRange,
+  type GridBand,
+  type GridDaysOff,
 } from "../components/index.ts";
+import { nowPosition } from "../../core/board/timeScale.ts";
+import { dayOfDate } from "../../core/planner/dates.ts";
+import { axisScale, spanDays, timelineRows } from "../../core/timeline/boardRows.ts";
 import {
   levelToFold,
   levelToUnfold,
@@ -32,8 +38,7 @@ import {
 } from "../../core/timeline/foldLevels.ts";
 import { DEFAULT_VIEW, type RowAction, type TimelineView } from "../../core/timeline/types.ts";
 import {
-  drawnDayWidth,
-  fitZoom,
+  dayMinWidth,
   isZoomWheel,
   nextZoomIn,
   nextZoomOut,
@@ -67,6 +72,7 @@ import {
   sanitizeLabelWidth,
 } from "../../core/timeline/labelWidth";
 import { LabelResizer } from "../LabelResizer.tsx";
+import { OffStrip } from "./OffStrip.tsx";
 import { useDragPan } from "./useDragPan.ts";
 import { REVEAL_EVENT, VirtualFlow } from "../virtual/VirtualFlow.tsx";
 
@@ -616,8 +622,79 @@ function AppBody({
   const axis = model?.axis;
   const days = axis?.days.length ?? 12;
   const laneWidth = Math.max(0, scrollWidth - labelWidth - GRID_PAD);
-  const fit = fitZoom(laneWidth, days);
-  const dayWidth = drawnDayWidth(view.zoom, fit);
+  // A day is 64 px at 100 %; the days do not stretch to fill the panel (058).
+  const dayWidth = dayMinWidth(view.zoom);
+  const scale = useMemo(
+    () => (axis ? axisScale(axis.days, dayWidth) : undefined),
+    [axis, dayWidth],
+  );
+  // Where now is: today plus the share of the working hours elapsed. `nowMs` is the moment the model was built.
+  const nowDate = useMemo(() => (axis ? new Date(axis.nowMs) : undefined), [axis]);
+  const todayDay = nowDate ? dayOfDate(nowDate) : undefined;
+  const nowDay = nowDate ? nowPosition(nowDate, model?.view.workingHours) : undefined;
+  const todayDrawn = scale?.days.some((d) => d.day === todayDay) ?? false;
+  const nowX = scale && todayDrawn && nowDay !== undefined ? scale.x(nowDay) : undefined;
+  const sprintRows = useMemo(
+    () =>
+      timelineRows(iterations, {
+        merge: view.mergeSprints !== false,
+        ...(todayDay === undefined ? {} : { today: todayDay }),
+      }),
+    [iterations, view.mergeSprints, todayDay],
+  );
+  const scopeTeam = model?.scope === "team";
+  const ranges = useMemo<AxisRange[]>(() => {
+    if (!axis || !scale) return [];
+    const out: AxisRange[] = dayOffRuns(axis.days).map(([a, b]) => ({
+      kind: "band",
+      ...spanDays(scale, a, b),
+    }));
+    if (scopeTeam) {
+      const first = scale.days[0]?.day ?? 0;
+      out.push({
+        kind: "custom",
+        key: "off",
+        from: first,
+        to: (scale.days.at(-1)?.day ?? first) + 1,
+        render: ({ x }) => <OffStrip days={axis.days} scale={scale} x={x} />,
+      });
+    } else {
+      axis.days.forEach((d, i) => {
+        if (d.off && !d.dayOff)
+          out.push({
+            kind: "mark",
+            day: scale.days[i]?.day ?? 0,
+            text: "OFF",
+            title: `Off on ${d.label}`,
+          });
+      });
+    }
+    return out;
+  }, [axis, scale, scopeTeam]);
+  const gridBands = useMemo<GridBand[]>(
+    () => ranges.flatMap((r) => (r.kind === "band" ? [{ from: r.from, to: r.to }] : [])),
+    [ranges],
+  );
+  // One band for the whole body: the lines at each sprint start (the rows are people and sections, not sprint rows).
+  const sprintBands = useMemo(
+    () => [
+      {
+        top: 0,
+        sprints: sprintRows.flatMap((r) =>
+          r.lanes.flat().flatMap((c) => (c.kind === "sprint" ? [c] : [])),
+        ),
+      },
+    ],
+    [sprintRows],
+  );
+  // Mine: the user's own days off, hatched over every row (TIMELINE-62).
+  const mineDaysOff = useMemo<GridDaysOff[]>(() => {
+    if (!scale || loading || !model) return [];
+    if (model.scope === "team" && model.personSections.length > 0) return [];
+    return Object.values(model.daysOff.byPerson)
+      .flat()
+      .map((sp) => ({ top: 0, ...spanDays(scale, sp.from, sp.to), title: sp.title }));
+  }, [scale, loading, model]);
 
   useEffect(() => {
     if (!scrollEl || typeof ResizeObserver === "undefined") return;
@@ -641,14 +718,14 @@ function AppBody({
 
   // Zoom: it applies at once and is sent; the host saves it a moment later. The day under `cursorX`
   // (from the left edge of the scroll area) stays where it is.
-  const live = useRef({ view, fit, dayWidth, labelWidth, laneWidth });
-  live.current = { view, fit, dayWidth, labelWidth, laneWidth };
+  const live = useRef({ view, dayWidth, labelWidth, laneWidth });
+  live.current = { view, dayWidth, labelWidth, laneWidth };
   const applyZoom = useCallback(
     (next: number, cursorX?: number) => {
       const cur = live.current;
       if (next === cur.view.zoom) return;
       handsOff.current = true;
-      const nextWidth = drawnDayWidth(next, cur.fit);
+      const nextWidth = dayMinWidth(next);
       if (scrollEl && nextWidth !== cur.dayWidth) {
         pendingScroll.current = scrollAfterZoom(
           scrollEl.scrollLeft,
@@ -664,13 +741,10 @@ function AppBody({
   );
   // The now line sits near the right edge of the visible lanes; the vertical scroll is kept. The
   // Today button and the first draw share this.
-  const todayIndex = axis?.days.findIndex((d) => d.today) ?? -1;
-  const nowAt = axis?.now ?? (todayIndex >= 0 ? todayIndex + 0.5 : undefined);
   const nowLeft = useCallback((): number | undefined => {
-    if (!scrollEl || todayIndex < 0 || nowAt === undefined) return undefined;
-    const cur = live.current;
-    return scrollForNow(nowAt, cur.dayWidth, cur.labelWidth, scrollEl.clientWidth);
-  }, [scrollEl, todayIndex, nowAt]);
+    if (!scrollEl || nowX === undefined) return undefined;
+    return scrollForNow(nowX, live.current.labelWidth, scrollEl.clientWidth);
+  }, [scrollEl, nowX]);
   const scrollToToday = useCallback(() => {
     const left = nowLeft();
     if (!scrollEl || left === undefined) return;
@@ -692,31 +766,6 @@ function AppBody({
       for (const e of events) scrollEl.removeEventListener(e, stop);
     };
   }, [scrollEl]);
-  // The NOW chip hangs below the axis, past the corner's height: once any of it is under the label column it is hidden
-  // (a data attribute on the scroll area, read by page.css), so no part of it shows through the column.
-  useEffect(() => {
-    if (!scrollEl || axis?.now === undefined) return;
-    const centre = axis.now * dayWidth;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const chip = scrollEl.querySelector<HTMLElement>("[data-now-label]");
-      scrollEl.toggleAttribute(
-        "data-now-hidden",
-        centre - (chip?.offsetWidth ?? 0) / 2 < scrollEl.scrollLeft,
-      );
-    };
-    const onScroll = () => {
-      if (frame === 0) frame = requestAnimationFrame(update);
-    };
-    update();
-    scrollEl.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      scrollEl.removeEventListener("scroll", onScroll);
-      if (frame !== 0) cancelAnimationFrame(frame);
-      scrollEl.removeAttribute("data-now-hidden");
-    };
-  }, [scrollEl, axis?.now, dayWidth]);
   const openAt = model?.state === "ready" && viewSynced && scrollWidth > 0 ? nowLeft() : undefined;
   useLayoutEffect(() => {
     if (!scrollEl || openAt === undefined || handsOff.current) return;
@@ -741,7 +790,7 @@ function AppBody({
       if (!isZoomWheel(e, cur.view.zoomModifier, isMac())) return;
       e.preventDefault();
       const delta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
-      const next = wheelZoom(cur.view.zoom, cur.fit, delta);
+      const next = wheelZoom(cur.view.zoom, delta);
       applyZoom(next, e.clientX - scrollEl.getBoundingClientRect().left);
     };
     scrollEl.addEventListener("wheel", onWheel, { passive: false });
@@ -862,10 +911,9 @@ function AppBody({
             zoom={
               <TimelineZoom
                 zoom={view.zoom}
-                fit={fit}
                 keyName={zoomKeyName(view.zoomModifier, isMac())}
-                onZoomOut={() => applyZoom(nextZoomOut(view.zoom, fit))}
-                onZoomIn={() => applyZoom(nextZoomIn(view.zoom, fit))}
+                onZoomOut={() => applyZoom(nextZoomOut(view.zoom))}
+                onZoomIn={() => applyZoom(nextZoomIn(view.zoom))}
                 onReset={() => applyZoom(DEFAULT_ZOOM)}
               />
             }
@@ -935,25 +983,29 @@ function AppBody({
                   ["--axis-height" as string]: `${String(axisHeight)}px`,
                 }}
               >
-                {axis && (
+                {axis && scale && (
                   <div className="tl-axis-row" ref={setAxisRow}>
-                    <div
-                      className={`tl-axis-label${model?.scope === "team" ? "" : " tl-axis-label-mine"}`}
-                    >
-                      <TimelineCorner
-                        canFold={toFold !== undefined}
-                        canUnfold={toUnfold !== undefined}
-                        canToday={todayIndex >= 0}
-                        loading={loading}
-                        onFold={() => setLevel(toFold, false)}
-                        onUnfold={() => setLevel(toUnfold, true)}
-                        onToday={scrollToToday}
-                      />
-                    </div>
-                    <TimelineAxis
-                      axis={axis}
-                      dayWidth={dayWidth}
-                      off={model?.scope === "team" ? "team" : "mine"}
+                    <BoardAxis
+                      scale={scale}
+                      rows={sprintRows}
+                      labelWidth={labelWidth}
+                      {...(todayDay === undefined ? {} : { today: todayDay })}
+                      {...(nowX === undefined || nowDay === undefined ? {} : { now: nowDay })}
+                      ranges={ranges}
+                      rowSlot={(row) =>
+                        row.teams.map((team) => <TeamBadge key={team} name={team} size="sm" />)
+                      }
+                      dateSlot={
+                        <TimelineCorner
+                          canFold={toFold !== undefined}
+                          canUnfold={toUnfold !== undefined}
+                          canToday={todayDrawn}
+                          loading={loading}
+                          onFold={() => setLevel(toFold, false)}
+                          onUnfold={() => setLevel(toUnfold, true)}
+                          onToday={scrollToToday}
+                        />
+                      }
                     />
                   </div>
                 )}
@@ -961,17 +1013,18 @@ function AppBody({
                   <div className="tl-pinned-track" aria-hidden="true">
                     <div className="tl-pinned" />
                   </div>
-                  {axis && (
+                  {scale && (
                     <div className="tl-lines">
-                      <TimelineGrid axis={axis} dayWidth={dayWidth} />
+                      <BoardGrid
+                        scale={scale}
+                        rowsBands={sprintBands}
+                        bands={gridBands}
+                        personDaysOff={mineDaysOff}
+                        {...(todayDay === undefined ? {} : { today: todayDay })}
+                        {...(nowX === undefined || nowDay === undefined ? {} : { now: nowDay })}
+                      />
                     </div>
                   )}
-                  {/* Mine: the user's own days off, striped over every row (TIMELINE-62). */}
-                  {!loading &&
-                    model &&
-                    !(model.scope === "team" && model.personSections.length > 0) && (
-                      <DaysOffLayer spans={Object.values(model.daysOff.byPerson).flat()} />
-                    )}
                   <div className="tl-rows">
                     {loading || !model ? (
                       <Skeleton />
@@ -993,7 +1046,8 @@ function AppBody({
                             onFold={(id) => send({ type: "foldPerson", id })}
                             off={model.daysOff.byPerson[p.id] ?? []}
                             bandRuns={axis ? dayOffRuns(axis.days) : []}
-                            now={axis?.now}
+                            {...(scale ? { scale } : {})}
+                            {...(nowX === undefined ? {} : { nowX })}
                           >
                             {drawSections(
                               p.sections,

@@ -51,7 +51,7 @@ Under WAITING FOR REVIEW, each PR that waits for the user's review (009) is a ro
 
 ### User Story 4 - Reading the timeline comfortably (Priority: P4)
 
-Zoom (− + reset, wheel with a modifier) from "fit" to 1000 % (TIMELINE-48, TIMELINE-49); Normal / Compact (TIMELINE-32); a legend (TIMELINE-34); view options (TIMELINE-45): group completed items, PR events always visible, show weekends (TIMELINE-53), dim completed (TIMELINE-46). The completion badge colour (success, or the state's process colour) is a setting only. IN PROGRESS (label blue) and DONE (label green) fold (TIMELINE-56): IN PROGRESS open at first, folded "4 items · 2 need you"; DONE folded at first, "3 Done · 1 Removed" by state.
+Zoom (− + reset, wheel with a modifier) from 50 to 1000 % (TIMELINE-48, TIMELINE-49); Normal / Compact (TIMELINE-32); a legend (TIMELINE-34); view options (TIMELINE-45): group completed items, PR events always visible, show weekends (TIMELINE-53), dim completed (TIMELINE-46). The completion badge colour (success, or the state's process colour) is a setting only. IN PROGRESS (label blue) and DONE (label green) fold (TIMELINE-56): IN PROGRESS open at first, folded "4 items · 2 need you"; DONE folded at first, "3 Done · 1 Removed" by state.
 
 1. **Given** a zoom change, **Then** it applies at once and is saved; the label column stays sticky while the grid scrolls sideways.
 2. **Given** a view option toggled, **Then** the view redraws without a request.
@@ -74,7 +74,7 @@ With `asleepAfterDays` set (0, off, by default), an InProgress item whose fields
 
 - **FR-001**: One editor tab (reused), opened from a sidebar title button and a command.
 - **FR-002**: Rows MUST be 004's items for the current sprints, plus the user's items now in any other chosen iteration, in 004's order.
-- **FR-003**: The axis MUST follow US1 (2 days after only while a chosen iteration is current; up to 1 day before when a PR started earlier, TIMELINE-2); NOW line within it. The choice is kept per workspace.
+- **FR-003**: The axis MUST follow US1, with 2 working days before the first chosen iteration and after the last (058/"Decisions per role" 2); NOW line within it. The choice is kept per workspace.
 - **FR-004**: State spans MUST come from the item's updates (API-WI-6, API-WI-19) in the process state colour, or the user's colour from `romeo-azdo.states.colors`; categories, never state names, decide the not-started tint, badges and "In review" (constitution I).
 - **FR-005**: PR phases MUST come from the PR, its threads (API-PR-4), iterations (API-PR-5) and builds (API-BLD-2); the unknown is drawn approximate, never guessed.
 - **FR-006**: A PR's first commit MUST be read only on first hover or focus of its row (or with events always visible). The commits endpoint is verified before use (constitution V).

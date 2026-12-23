@@ -3,6 +3,17 @@ import { Fragment, useState, type ReactNode } from "react";
 import { AvatarFace, type AvatarFaceProps } from "./Avatar/AvatarFace.tsx";
 import { Badge, type BadgeTone } from "./Badge/Badge.tsx";
 import { Banner } from "./Banner/Banner.tsx";
+import { BoardAxis } from "./BoardAxis/BoardAxis.tsx";
+import {
+  day as boardDay,
+  LABEL_W as BOARD_LABEL_W,
+  rowsOf,
+  scaleOf,
+  TODAY as BOARD_TODAY,
+} from "./BoardAxis/boardFixture.ts";
+import { BoardGrid } from "./BoardGrid/BoardGrid.tsx";
+import { rowSprintsFor } from "../../core/board/sprintRows.ts";
+import { nowPosition } from "../../core/board/timeScale.ts";
 import { Button } from "./Button/Button.tsx";
 import { SplitButton } from "./Button/SplitButton.tsx";
 import { Glyph, type GlyphName } from "./icons.tsx";
@@ -772,6 +783,69 @@ function TableDemo() {
 
 export const Tables: Story = {
   render: () => <Family wide={<TableDemo />} narrow={<TableDemo />} />,
+};
+
+// ---------------------------------------------------------------- Board
+
+/** The board axis over its grid: the three precisions, one under the other, as a board draws them. */
+function BoardDemo() {
+  const now = nowPosition(new Date(2026, 11, 2, 10, 30));
+  const rows = rowsOf(BOARD_TODAY, boardDay("2027-03-14"));
+  const lane = 56;
+  const precisions = [
+    { name: "Month", scale: scaleOf(30 / 7, boardDay("2026-11-16"), boardDay("2027-03-14")) },
+    { name: "Week", scale: scaleOf(80 / 7, boardDay("2026-11-16"), boardDay("2027-02-07")) },
+    { name: "Day", scale: scaleOf(48, boardDay("2026-11-23"), boardDay("2026-12-20")) },
+  ];
+  return (
+    <>
+      {precisions.map(({ name, scale }) => (
+        <div key={name} className="flex flex-col gap-1">
+          <Cap>{name} precision</Cap>
+          <div className="overflow-x-auto rounded-xs border border-hairline">
+            <BoardAxis
+              scale={scale}
+              rows={rows}
+              labelWidth={BOARD_LABEL_W}
+              today={BOARD_TODAY}
+              now={now}
+              dateSlot="3 teams"
+              ranges={
+                name === "Day"
+                  ? [
+                      { kind: "band", from: boardDay("2026-11-28"), to: boardDay("2026-11-30") },
+                      { kind: "band", from: boardDay("2026-12-05"), to: boardDay("2026-12-07") },
+                      { kind: "band", from: boardDay("2026-12-12"), to: boardDay("2026-12-14") },
+                      { kind: "mark", day: boardDay("2026-12-08"), text: "OFF" },
+                    ]
+                  : []
+              }
+            />
+            <div className="relative" style={{ height: lane * 2, marginLeft: BOARD_LABEL_W }}>
+              <BoardGrid
+                scale={scale}
+                currentSprint
+                today={BOARD_TODAY}
+                now={now}
+                rowsBands={["Team A", "Team C"].map((team, i) => ({
+                  top: i * lane,
+                  height: lane,
+                  sprints: rowSprintsFor(rows, team),
+                }))}
+                {...(name === "Day"
+                  ? { bands: [{ from: boardDay("2026-11-28"), to: boardDay("2026-11-30") }] }
+                  : {})}
+              />
+            </div>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+export const Board: Story = {
+  render: () => <Family wide={<BoardDemo />} narrow={<BoardDemo />} />,
 };
 
 // ---------------------------------------------------------------- Forms

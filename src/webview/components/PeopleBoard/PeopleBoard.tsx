@@ -10,6 +10,10 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
+import { rowsOfCadences, rowSprintsFor } from "../../../core/board/sprintRows.ts";
+import type { SprintCellSprint } from "../../../core/board/sprintRows.ts";
+import { BOARD_ZOOM, buildTimeScale, type TimeScale } from "../../../core/board/timeScale.ts";
+import type { Cadence } from "../../../core/planner/cadences.ts";
 import type { Day } from "../../../core/planner/dates.ts";
 import { PINNED_MIN_W, TEAM_COL_W } from "../../../core/planner/geometry.ts";
 import { clampLabelWidth } from "../../../core/timeline/labelWidth.ts";
@@ -23,8 +27,9 @@ import { RenderCount } from "../../pageStore.ts";
 import { LaneLabel, type LaneLabelProps } from "../LaneLabel/LaneLabel.tsx";
 import { BARE_METER_WIDTH, LoadMeter, type LoadMeterModel } from "../LoadMeter/LoadMeter.tsx";
 import type { PlanCardCallbacks, PlanItemModel } from "../PlanCard/planCardTypes.ts";
-import { AxisDates } from "../PlannerAxis/PlannerAxis.tsx";
-import { NowLine } from "../PlannerAxis/NowLine.tsx";
+import { BoardAxis, boardAxisHeight } from "../BoardAxis/BoardAxis.tsx";
+import { NowLine } from "../BoardAxis/NowLine.tsx";
+import { BoardGrid } from "../BoardGrid/BoardGrid.tsx";
 import { PlanCardItem } from "../PlanCardItem/PlanCardItem.tsx";
 import { PlannerSkeleton } from "../PlannerSkeleton/PlannerSkeleton.tsx";
 import { SprintPeople, type SprintPeopleProps } from "./SprintPeople.tsx";
@@ -36,11 +41,10 @@ import s from "./PeopleBoard.module.css";
 /** The cards a closed row shows in a cell; the rest are behind "+N more". */
 export const CLOSED_ITEMS = 2;
 
+/** The height of the header of a board with no sprint rows (the loading skeleton). */
 const AXIS_H = 28;
-/** The date row under the sprint rows: months and today (as the Release planner's). */
-const DATE_H = 20;
-/** The board's days run at the Capacity planner's scale: a 14-day sprint is 180 px. */
-export const PEOPLE_PX_PER_WEEK = 90;
+/** The board's days by default: the Capacity planner's zoom, a 14-day sprint is 180 px. */
+export const PEOPLE_PX_PER_DAY = BOARD_ZOOM.capacityPlanner.default;
 /** Every header row (a team, an activity group, a person): one height, its content centred. */
 const GROUP_H = 32;
 /** A section's header row (a team By team, a person By person): taller, on a tint. */
@@ -71,6 +75,8 @@ export interface PeopleCellModel {
 
 export interface PeopleLaneModel {
   key: string;
+  /** The team of the lane: the grid draws the sprints of its cadence behind it. */
+  team?: string;
   /** What the label says; `action` is added by the board ("Show more", "Show less"). */
   label: Omit<LaneLabelProps, "action" | "onToggle" | "folded">;
   /** A pool of unassigned items: a quiet frame. */
@@ -138,14 +144,6 @@ export interface PeopleColumn {
   current?: boolean;
 }
 
-/** One row of the axis: the sprints of one cadence, led by the badges of its teams. */
-export interface PeopleAxisRow {
-  key: string;
-  /** The teams that share the cadence (the same sprint dates): a badge each. */
-  teams: readonly string[];
-  columns: readonly PeopleColumn[];
-}
-
 export interface PeopleBoardLabels {
   /** "+3 more": `over` is the days over, when the cell is over (written with the unit of the mode). */
   more: (count: number, over?: string) => string;
@@ -189,10 +187,14 @@ export interface PeopleDrop {
 export interface PeopleBoardProps {
   /** The sprints, in order: one column each. */
   columns: readonly { key: string; label: string }[];
-  /** One axis row per cadence, each sprint at its own `x` and `w`: replaces the single row of `columns`. */
-  axisRows?: readonly PeopleAxisRow[];
+  /** One axis row per cadence (the teams shown, its sprints), drawn by the shared `BoardAxis`; replaces the single row of `columns`. */
+  cadences?: readonly Cadence[];
+  /** Zoom, px per day: the cells' `x` and `w` are already in it (default `PEOPLE_PX_PER_DAY`). */
+  pxPerDay?: number;
   /** The days of the axis: months and today in the date row, and the Now line down the lanes. */
   dates?: PeopleDates;
+  /** Where now is (`nowPosition`): the Now line. Default the middle of today. */
+  now?: number;
   /** The line under the axis rows in the corner ("2 teams"), where the fold icon sits. */
   axisLabel?: string;
   /** Width of a column (px). */
@@ -287,6 +289,7 @@ interface PlacedLane {
 }
 
 type Folds = Readonly<Record<string, true>>;
+const NO_SPRINTS: readonly SprintCellSprint[] = [];
 const NO_FOLDS: Folds = {};
 
 /** The groups the board shows folded: the model's group without its lanes, one object per group (stable between draws). */
@@ -386,6 +389,9 @@ interface BoardCtx {
   resizable: boolean;
   reduceMotion: boolean;
   railNowX: number | undefined;
+  /** The scale of the days (the shared axis and grid) and the sprints of a team's row: the grid behind each lane. */
+  scale: TimeScale | undefined;
+  sprintsOf: (team: string | undefined) => readonly SprintCellSprint[];
   labels: PeopleBoardLabels;
   overText: (meter: LoadMeterModel) => string;
   onToggleRow: ((laneKey: string) => void) | undefined;
@@ -576,6 +582,7 @@ const LaneView = memo(function LaneView({
       <LaneBody
         lane={lane}
         open={open}
+        h={h}
         shown={shown}
         more={more}
         drop={drop}
@@ -590,6 +597,7 @@ const LaneView = memo(function LaneView({
 const LaneBody = memo(function LaneBody({
   lane,
   open,
+  h,
   shown,
   more,
   drop,
@@ -598,17 +606,30 @@ const LaneBody = memo(function LaneBody({
 }: {
   lane: PeopleLaneModel;
   open: boolean;
+  /** The lane's height: the grid behind it. */
+  h: number;
   shown: Map<number, readonly PlanItemModel[]>;
   more: Map<number, number>;
   drop: PeopleDrop | undefined;
   dragId: number | undefined;
   ctx: BoardCtx;
 }) {
-  const { lw, colW, labels, onToggleRow, overText, pending } = ctx;
+  const { lw, colW, labels, onToggleRow, overText, pending, scale, sprintsOf } = ctx;
   const toggles = open || [...more.values()].some((count) => count > 0);
   return (
     <RenderCount id="Cap.Lane">
       <>
+        {scale && (
+          // The days of the lane on the shared scale: lines, and the sprints of the lane's team (their starts, hatching, gaps).
+          <div className={s.grid} style={{ left: lw, width: scale.width }}>
+            <BoardGrid
+              scale={scale}
+              height={h}
+              currentSprint
+              rowsBands={[{ top: 0, height: h, sprints: sprintsOf(lane.team) }]}
+            />
+          </div>
+        )}
         <div className={s.labels}>
           <LaneLabel
             {...lane.label}
@@ -648,9 +669,6 @@ const LaneBody = memo(function LaneBody({
                     </span>
                   )}
                 </span>
-                {cell.x !== undefined && cell.x > 0 && (
-                  <span className={s.divider} style={{ left: x }} aria-hidden="true" />
-                )}
                 {cell.meter && (
                   <div className={s.meter} style={{ left: x + GAP, top: PAD, width: cardW }}>
                     <RenderCount id="Cap.Meter">
@@ -972,8 +990,10 @@ const TreeNode = memo(
  */
 export function PeopleBoard({
   columns,
-  axisRows,
+  cadences,
+  pxPerDay = PEOPLE_PX_PER_DAY,
   dates,
+  now,
   axisLabel = "",
   colW = 160,
   groups,
@@ -1062,7 +1082,31 @@ export function PeopleBoard({
     }
     return out;
   }, [bands]);
-  const axisTotal = (axisRows?.length ?? 0) > 0 ? axisRows!.length * AXIS_H + DATE_H : AXIS_H;
+  // The days of the shared axis and grid: `x` of the scale is where the model put the cells (from `dates.start`).
+  const scale = useMemo(
+    () =>
+      dates && cadences && cadences.length > 0
+        ? buildTimeScale({ from: dates.start, to: dates.end, pxPerDay })
+        : undefined,
+    [dates?.start, dates?.end, cadences, pxPerDay],
+  );
+  const axisRows = useMemo(
+    () =>
+      cadences
+        ? rowsOfCadences(cadences, dates?.today === undefined ? {} : { today: dates.today })
+        : [],
+    [cadences, dates?.today],
+  );
+  const sprintsOf = useMemo(() => {
+    const byTeam = new Map<string, readonly SprintCellSprint[]>();
+    return (team: string | undefined): readonly SprintCellSprint[] => {
+      if (team === undefined) return NO_SPRINTS;
+      let own = byTeam.get(team);
+      if (!own) byTeam.set(team, (own = rowSprintsFor(axisRows, team)));
+      return own;
+    };
+  }, [axisRows]);
+  const axisTotal = scale ? boardAxisHeight(axisRows, scale.precision) : AXIS_H;
   const virtual =
     !!scroller && !loading && !note && shouldVirtualize(flat.length, BOARD_VIRTUAL_THRESHOLD);
   const virtualizer = useVirtualizer({
@@ -1092,15 +1136,14 @@ export function PeopleBoard({
   const inView = useMemo(() => (windowKeys ? new Set(windowKeys) : undefined), [windowSig]);
   const reduceMotion = useReducedMotion() ?? false;
   const axisH = axisTotal;
+  const nowAt = now ?? (dates?.today ?? 0) + 0.5;
   const railNowX =
     dates?.today !== undefined && dates.today >= dates.start && dates.today <= dates.end
-      ? lw + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7
+      ? lw + (scale?.x(nowAt) ?? (nowAt - dates.start) * pxPerDay)
       : undefined;
   const widest = Math.max(
     columns.length * colW,
-    ...(axisRows ?? []).flatMap((row) =>
-      row.columns.map((c, i) => (c.x ?? i * colW) + (c.w ?? colW)),
-    ),
+    scale?.width ?? 0,
     ...shownGroups.flatMap((g) => [
       ...(g.meters ?? []).map((m) => m.x + m.w),
       ...g.lanes.flatMap((lane) => lane.cells.map((c) => (c.x ?? c.col * colW) + (c.w ?? colW))),
@@ -1117,6 +1160,8 @@ export function PeopleBoard({
       resizable,
       reduceMotion,
       railNowX,
+      scale,
+      sprintsOf,
       labels,
       overText,
       onToggleRow,
@@ -1137,6 +1182,8 @@ export function PeopleBoard({
       resizable,
       reduceMotion,
       railNowX,
+      scale,
+      sprintsOf,
       labels,
       overText,
       onToggleRow,
@@ -1191,7 +1238,6 @@ export function PeopleBoard({
     "--team-col": `${String(off)}px`,
     width: width + off,
   } as CSSProperties;
-  const rows: readonly PeopleAxisRow[] = axisRows ?? [];
   const foldButton =
     foldMode && onFoldAll ? (
       <Button
@@ -1229,55 +1275,30 @@ export function PeopleBoard({
           </div>
         </div>
       )}
-      {rows.length === 0 ? (
+      {!scale || !dates ? (
         <div className={s.axis} style={{ height: AXIS_H }}>
           <div className={s.corner} style={{ width: lw + off }}>
             {foldButton}
           </div>
-          {columns.map((column) => (
-            <div key={column.key} className={s.column} style={{ width: colW }}>
-              {column.label}
-            </div>
-          ))}
         </div>
       ) : (
         <div className={s.axisRows}>
-          {rows.map((row) => (
-            <div key={row.key} className={s.axis} style={{ height: AXIS_H }}>
-              <div className={cx(s.corner, s.badges)} style={{ width: lw + off }}>
-                {row.teams.map((team) => (
-                  <TeamBadge key={team} name={team} size="sm" />
-                ))}
-              </div>
-              <div className={s.span} style={{ width: width - lw }}>
-                {row.columns.map((column, i) => (
-                  <div
-                    key={column.key}
-                    className={cx(s.column, s.sprint, column.current && s.current)}
-                    style={{ left: column.x ?? i * colW, width: column.w ?? colW }}
-                  >
-                    <b>{column.label}</b>
-                    {column.sub && <span>{column.sub}</span>}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-          <div className={cx(s.axis, s.dateRow)} style={{ height: DATE_H }}>
-            <div className={s.corner} style={{ width: lw + off }}>
-              <span className={s.axisLabel}>{axisLabel}</span>
-              <span className={s.cornerFold}>{foldButton}</span>
-            </div>
-            {dates && (
-              <AxisDates
-                releaseStart={dates.start}
-                releaseEnd={dates.end}
-                pxPerWeek={PEOPLE_PX_PER_WEEK}
-                mondays={false}
-                {...(dates.today === undefined ? {} : { today: dates.today })}
-              />
-            )}
-          </div>
+          <BoardAxis
+            scale={scale}
+            rows={axisRows}
+            labelWidth={lw + off}
+            {...(dates.today === undefined ? {} : { today: dates.today })}
+            {...(railNowX === undefined || dates.today === undefined ? {} : { now: nowAt })}
+            rowSlot={(row) =>
+              row.teams.map((team) => <TeamBadge key={team} name={team} size="sm" />)
+            }
+            dateSlot={
+              <>
+                <span className={s.axisLabel}>{axisLabel}</span>
+                <span className={s.cornerFold}>{foldButton}</span>
+              </>
+            }
+          />
         </div>
       )}
       <div className={s.body} style={{ height: height + PAD }}>
@@ -1295,10 +1316,7 @@ export function PeopleBoard({
         {dates?.today !== undefined && dates.today >= dates.start && dates.today <= dates.end && (
           // Ends at the last lane: the body has PAD below it. The header rows draw their own piece (GroupView).
           <div style={{ position: "absolute", top: 0, left: 0, width: 0, height }}>
-            <NowLine
-              x={off + lw + ((dates.today + 0.5 - dates.start) * PEOPLE_PX_PER_WEEK) / 7}
-              overCards
-            />
+            <NowLine x={off + lw + (scale?.x(nowAt) ?? 0)} overCards />
           </div>
         )}
         {overlay && (

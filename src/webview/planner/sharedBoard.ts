@@ -26,7 +26,7 @@ import {
   workingDayList,
 } from "../../core/planner/people/memberEdits.ts";
 import { expandRanges, type DayRange } from "../../core/team/daysOff.ts";
-import { monthDay, rangeText } from "../components/PlannerAxis/PlannerAxis.tsx";
+import { monthDay, rangeText } from "../../core/board/dateText.ts";
 import type {
   ActivityInfo,
   CardTeam,

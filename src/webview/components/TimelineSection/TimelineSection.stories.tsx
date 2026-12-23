@@ -6,7 +6,7 @@ import type { Section, TimelineRow as TimelineRowModel } from "../../../core/tim
 import { TimelineSection } from "./TimelineSection.tsx";
 import { TimelineRow } from "../TimelineRow/TimelineRow.tsx";
 import { AXIS, REVIEWS } from "../../timeline/fixtures.ts";
-import { DEFAULT_DAY_WIDTH, gridVars } from "../TimelineAxis/grid.ts";
+import { DEFAULT_DAY_WIDTH, gridVars } from "../dayGrid.ts";
 
 const meta = {
   title: "Rows/TimelineSection",

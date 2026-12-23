@@ -15,8 +15,11 @@ import type {
   PlanItemModel,
   PlanParentModel,
 } from "../PlanCard/planCardTypes.ts";
-import { PlannerBoard, type BoardLane } from "../PlannerBoard/PlannerBoard.tsx";
-import type { PlannerAxisProps } from "../PlannerAxis/PlannerAxis.tsx";
+import {
+  PlannerBoard,
+  type BoardLane,
+  type PlannerBoardAxisProps,
+} from "../PlannerBoard/PlannerBoard.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import s from "./TeamsBoard.module.css";
 import { useMoveMotion } from "./useMoveMotion.ts";
@@ -43,7 +46,7 @@ export interface TeamsBoardLabels {
   done: (count: number, unfolded: boolean) => string;
 }
 
-export interface TeamsBoardProps extends Omit<PlannerAxisProps, "drop"> {
+export interface TeamsBoardProps extends Omit<PlannerBoardAxisProps, "drop"> {
   layout: TeamsLayout;
   /** What to draw: the visible days +- 14 in 7-day buckets (`renderWindow`). */
   window: RenderWindow;
@@ -231,7 +234,6 @@ export function TeamsBoard({
     const state = model?.state;
     return {
       box,
-      sprints: model?.sprints ?? [],
       label: (
         <LaneLabel
           {...(box.folded

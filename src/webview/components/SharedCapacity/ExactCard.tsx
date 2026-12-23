@@ -2,7 +2,7 @@ import { useContext, useId, useState } from "react";
 import { weekdayOf, type Day } from "../../../core/planner/dates.ts";
 import { workingDayList } from "../../../core/planner/people/memberEdits.ts";
 import { Button } from "../Button/Button.tsx";
-import { rangeText } from "../PlannerAxis/PlannerAxis.tsx";
+import { rangeText } from "../../../core/board/dateText.ts";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import { TextField } from "../TextField/TextField.tsx";
 import { cx } from "../cx.ts";

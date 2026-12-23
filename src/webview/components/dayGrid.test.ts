@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { AxisDay } from "../../../core/timeline/types.ts";
-import { dayOffRuns, runs } from "./grid.ts";
+import type { AxisDay } from "../../core/timeline/types.ts";
+import { dayOffRuns, runs } from "./dayGrid.ts";
 
 const d = (over: Partial<AxisDay> = {}): AxisDay => ({
   date: "2026-11-16",

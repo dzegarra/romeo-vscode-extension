@@ -3,10 +3,11 @@ import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { useEffect, useState, type ComponentType } from "react";
 import { T } from "../../../../design/data.ts";
+import { buildTimeScale } from "../../../core/board/timeScale.ts";
 import type { TimelineRow as Row } from "../../../core/timeline/types.ts";
-import { DEFAULT_DAY_WIDTH, gridVars } from "../TimelineAxis/grid.ts";
+import { DEFAULT_DAY_WIDTH, gridVars } from "../dayGrid.ts";
 import { Button } from "../Button/Button.tsx";
-import { DaysOffLayer } from "../TimelineAxis/TimelineAxis.tsx";
+import { BoardGrid } from "../BoardGrid/BoardGrid.tsx";
 import { OPEN_AND_MERGED, REOPENED, TWO_OPEN } from "../WorkItemCard/storyCards.ts";
 import { TimelineRow } from "./TimelineRow.tsx";
 
@@ -602,8 +603,10 @@ export const WaitingForPersonPublicationLoading: Story = {
   },
 };
 
+const DAYS_OFF_SCALE = buildTimeScale({ from: 20_000, to: 20_011, pxPerDay: DEFAULT_DAY_WIDTH });
+
 /**
- * The person's days off (015 US4): the stripes lie over the rows (45deg)
+ * The person's days off (015 US4): the stripes lie over the rows
  * and lets the pointer through: the bar, the badge and the buttons under it stay usable.
  */
 export const OnDaysOff: Story = {
@@ -619,7 +622,12 @@ export const OnDaysOff: Story = {
     <div style={{ position: "relative" }}>
       <TimelineRow {...args} />
       <TimelineRow {...args} row={{ ...args.row, id: "i125" }} />
-      <DaysOffLayer spans={[{ from: 3, to: 5, days: 2, title: "You · off Th 19 – Fr 20" }]} />
+      <div style={{ position: "absolute", top: 0, bottom: 0, left: 300, pointerEvents: "none" }}>
+        <BoardGrid
+          scale={DAYS_OFF_SCALE}
+          personDaysOff={[{ top: 0, from: 20_003, to: 20_005, title: "You · off Th 19 – Fr 20" }]}
+        />
+      </div>
     </div>
   ),
 };

@@ -1,12 +1,10 @@
-import { MAX_ZOOM, canZoomOut, effectiveZoom } from "../../../core/timeline/zoom.ts";
+import { MAX_ZOOM, MIN_ZOOM, normalizeZoom } from "../../../core/timeline/zoom.ts";
 import { Button } from "../Button/Button.tsx";
 import s from "./TimelineHeader.module.css";
 
 export interface TimelineZoomProps {
   /** The zoom setting, in percent (50 to 1000). */
   zoom: number;
-  /** The zoom at which the whole axis fits the lanes. */
-  fit: number;
   /** How the wheel key is named in the tooltips: "Ctrl", "Cmd" or "Shift". */
   keyName?: string;
   onZoomOut?: () => void;
@@ -17,13 +15,12 @@ export interface TimelineZoomProps {
 /** The zoom buttons of the timeline header: − and + (disabled at their limits), reset, and the zoom drawn. */
 export function TimelineZoom({
   zoom,
-  fit,
   keyName = "Ctrl",
   onZoomOut,
   onZoomIn,
   onReset,
 }: TimelineZoomProps) {
-  const shown = effectiveZoom(zoom, fit);
+  const shown = normalizeZoom(zoom);
   return (
     <span className={s.zoomGroup} role="group" aria-label="Zoom of the timeline">
       <Button
@@ -31,7 +28,7 @@ export function TimelineZoom({
         compact
         icon="zoom-out"
         label={`Zoom out (${keyName} + wheel)`}
-        disabled={!canZoomOut(zoom, fit)}
+        disabled={shown <= MIN_ZOOM}
         onClick={onZoomOut}
       />
       <Button

@@ -228,7 +228,7 @@
   );
 }
 .band {
-  composes: dayBand from "../TimelineAxis/dayBand.module.css";
+  composes: dayBand from "../dayBand.module.css";
   background-image: linear-gradient(
     90deg,
     transparent 7px,

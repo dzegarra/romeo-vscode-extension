@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { BranchLaneView } from "../../../core/branches/branchLane.ts";
 import { cx } from "../cx.ts";
-import { dayX, daySpan } from "../TimelineAxis/grid.ts";
+import { dayX, daySpan } from "../dayGrid.ts";
 import s from "./BranchLane.module.css";
 
 export interface BranchLaneProps {

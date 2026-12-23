@@ -69,45 +69,12 @@ body.tl-panning * {
   padding-bottom: var(--gutter);
   box-sizing: border-box;
 }
+/* The board axis (058), pinned at the top while the rows scroll; its label slots are pinned at the left. */
 .tl-axis-row {
-  display: grid;
-  grid-template-columns: var(--label-width) auto;
-  align-items: end;
-  /* Pinned at the top while the rows scroll; the corner cell is also pinned at the left. */
   position: sticky;
   top: 0;
-  /* Above everything under it, a person's header stuck below it (lane 6, label 11) included: the NOW label hangs below the axis and stays readable. */
+  /* Above everything under it, a person's header stuck below it (lane 6, label 11) included. */
   z-index: 12;
-}
-.tl-axis-row > :not(.tl-axis-label) {
-  background: var(--page);
-}
-.tl-axis-label {
-  position: sticky;
-  left: 0;
-  /* Above the axis lane's NOW chip (6): the chip hides under the corner when scrolled under it. */
-  z-index: 7;
-  align-self: stretch;
-  box-sizing: border-box;
-  border-right: 1px solid var(--frost-edge);
-  background: var(--frost-bg);
-  -webkit-backdrop-filter: var(--frost-filter);
-  backdrop-filter: var(--frost-filter);
-}
-/* The NOW chip scrolled under the label column (App.tsx sets the attribute): hidden whole. */
-.tl-scroll[data-now-hidden] [data-now-label] {
-  visibility: hidden;
-}
-/* Mine: the axis' OFF tabs hang 7 px below it; this strip under the corner hides them when scrolled under the
-   label column (in the team scope the person header sits there instead, and has its own). */
-.tl-axis-label-mine::after {
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  height: var(--space-2);
-  background: var(--page);
 }
 /* The body: the grid sits behind the rows, after the label column. */
 .tl-body {
@@ -145,9 +112,6 @@ body.tl-panning * {
   bottom: 0;
   left: var(--label-width);
   pointer-events: none;
-}
-.tl-lines > div {
-  height: 100%;
 }
 .tl-rows {
   position: relative;

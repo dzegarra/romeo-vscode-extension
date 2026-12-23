@@ -10,11 +10,10 @@ import {
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
+import { nowPosition } from "../../core/board/timeScale.ts";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
 import { PINNED_MIN_W } from "../../core/planner/geometry.ts";
 import { todayLeft } from "../../core/planner/scrollToday.ts";
-import { SHARED_PX_PER_WEEK } from "../components/SharedCapacity/shared.ts";
-import { PEOPLE_PX_PER_WEEK } from "../components/PeopleBoard/PeopleBoard.tsx";
 import {
   CapacityFooter,
   CapacityHeader,
@@ -45,6 +44,7 @@ import { capacityUi, useCapacityUi } from "./capacityUiStore.ts";
 import { useSharedCapacity } from "./useSharedCapacity.ts";
 import { outsideTip } from "./releaseOutside.ts";
 import { useOverlapFold } from "./overlapFold.ts";
+import { useCapacityZoom } from "./useCapacityZoom.ts";
 import type { SprintOverlap } from "../../core/planner/cadences.ts";
 
 const NO_OVERLAPS: readonly SprintOverlap[] = [];
@@ -87,6 +87,8 @@ interface Saved {
   labelWidth?: number;
   /** The scroll position of each view; they share one scroller with different scales (051/FR-007, FR-008). */
   left?: { board?: number; members?: number };
+  /** The zoom of the three views, px per day (058). */
+  pxPerDay?: number;
 }
 
 export interface CapacityPlannerProps {
@@ -107,6 +109,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const plan = page.usePage((m) => m.plan);
   const options = page.usePage((m) => m.options);
   const footer = page.usePage((m) => m.footer);
+  const workingHours = page.usePage((m) => m.workingHours);
   const teamPalette = page.usePage((m) => m.teamPalette);
   const hasModel = page.usePage(() => true) === true;
   const [capacity, setCapacity] = useState<CapacityMessage | undefined>();
@@ -138,6 +141,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   // The capacity read runs (the host says so); the footer and Refresh show it.
   const [capacityBusy, setCapacityBusy] = useState(false);
   const today = fixedToday ?? dayOfDate(new Date());
+  // The Now line follows the working hours; a fixed day (tests, stories) has it in the middle of the day.
+  const now = fixedToday === undefined ? nowPosition(new Date(), workingHours) : fixedToday + 0.5;
   const write = usePlannerWrite(send);
   const { onHost } = write;
   // The estimate editor (035/FR-016): open on a card; `writing` once Enter sent the value, until the write is over.
@@ -307,6 +312,23 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const [overlapFolded, toggleOverlap, unfoldOverlap] = useOverlapFold(
     plan?.overlaps ?? NO_OVERLAPS,
   );
+  // The zoom (058): one value for the three views; the pinned columns do not scale, so they are where the days start.
+  const pinnedW = Math.max(saved.labelWidth ?? PINNED_MIN_W, PINNED_MIN_W);
+  const view = members ? "members" : "board";
+  const left = useRef<{ board?: number; members?: number }>({ ...saved.left });
+  const zoom = useCapacityZoom({
+    saved: saved.pxPerDay,
+    onChange: (pxPerDay) => setSaved({ pxPerDay }),
+    scroller,
+    laneStart: pinnedW,
+    // The position kept for the view that is not shown follows the days' new width.
+    rescale: (ratio) => {
+      const other = view === "members" ? "board" : "members";
+      const kept = left.current[other];
+      if (kept !== undefined) left.current[other] = kept * ratio;
+    },
+  });
+  const pxPerDay = zoom.px;
   const lastBoard = useRef<CapacityBoardModel | undefined>(undefined);
   const board = useMemo(() => {
     if (!plan) return undefined;
@@ -315,6 +337,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
       ...(capacity ? { capacity } : {}),
       grouping,
       today,
+      pxPerDay,
       onToggleUnassigned: toggleUnassigned,
       onOpenCapacityPage: openCapacityPage,
       membership,
@@ -323,14 +346,11 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     // A group, lane, cell or card that did not change keeps its object (056/D5).
     lastBoard.current = keepBoard(lastBoard.current, built);
     return lastBoard.current;
-  }, [plan, capacity, grouping, today, membership, onJoin]);
+  }, [plan, capacity, grouping, today, pxPerDay, membership, onJoin]);
   // Scroll (051/FR-007, FR-008): the first time each view is shown it opens on today; afterwards on its saved position.
-  const view = members ? "members" : "board";
-  const left = useRef<{ board?: number; members?: number }>({ ...saved.left });
   const placed = useRef({ board: false, members: false });
   const sharedFrom = shared.model?.from;
   const viewReady = members ? sharedFrom !== undefined : board !== undefined;
-  const pinnedW = Math.max(saved.labelWidth ?? PINNED_MIN_W, PINNED_MIN_W);
   const boardDates = board?.axisDates;
   useEffect(() => {
     const el = scroller;
@@ -343,7 +363,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             today,
             from: sharedFrom ?? today,
             to: shared.model?.to ?? today,
-            pxPerWeek: SHARED_PX_PER_WEEK,
+            pxPerWeek: pxPerDay * 7,
             labelW: pinnedW,
             viewW: el.clientWidth,
           })
@@ -351,7 +371,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             today,
             from: boardDates?.start ?? today,
             to: boardDates?.end ?? today,
-            pxPerWeek: PEOPLE_PX_PER_WEEK,
+            pxPerWeek: pxPerDay * 7,
             labelW: pinnedW,
             viewW: el.clientWidth,
           });
@@ -583,6 +603,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               send({ type: "refresh" });
             }}
             onGrouping={setGrouping}
+            zoom={{ px: pxPerDay, atMin: zoom.atMin, atMax: zoom.atMax, onZoom: zoom.zoomBy }}
             onSettings={() => {
               if (panel !== "settings") setSettingsRun((n) => n + 1);
               setPanel(panel === "settings" ? undefined : "settings");
@@ -649,6 +670,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               {...(shared.model ? { model: shared.model } : {})}
               {...(error ? { error } : {})}
               bars={shared.bars}
+              pxPerDay={pxPerDay}
+              now={now}
               readOnly={write.locked}
               writeStates={shared.writeStates}
               onRetryWrite={shared.retryWrite}
@@ -667,8 +690,10 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
           ) : board ? (
             <PeopleBoard
               columns={[]}
-              axisRows={board.axisRows}
+              cadences={board.cadences}
+              pxPerDay={pxPerDay}
               dates={board.axisDates}
+              now={now}
               axisLabel={board.axisLabel}
               groups={board.groups}
               teamColumn={board.teamColumn}

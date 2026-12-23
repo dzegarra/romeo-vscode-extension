@@ -439,36 +439,44 @@ describe("timeline page (014 T021)", () => {
     await act(async () => scroller.scrollTo(0, 0));
     await userEvent.click(host.querySelector('button[aria-label="Scroll to today"]')!);
     await vi.waitFor(() => expect(Math.abs(scroller.scrollLeft - opened)).toBeLessThanOrEqual(1));
-    const line = host.querySelector<HTMLElement>("[class*=nowLine]")!.getBoundingClientRect();
+    const line = host.querySelector<HTMLElement>("span[style*='--x']")!.getBoundingClientRect();
     const view = scroller.getBoundingClientRect();
     expect(line.left).toBeLessThanOrEqual(view.right);
     expect(view.right - line.left).toBeGreaterThan(100);
     expect(view.right - line.left).toBeLessThanOrEqual(205);
   });
 
-  it("hides the NOW chip once it reaches the label column, shows it again in the lanes", async () => {
+  it("today's chip goes under the label column when scrolled there, and shows again in the lanes", async () => {
+    await page.viewport(1300, 900);
     const h = installHarness();
     host = document.createElement("div");
-    host.style.width = "450px"; // room to scroll the chip under the column
+    host.style.width = "700px"; // room to scroll the chip under the column
     host.style.height = "400px";
     document.body.append(host);
     root = createRoot(host);
     await act(async () => root!.render(<App />));
-    await act(async () => h.send({ type: "model", seq: 0, model: READY }));
+    await act(async () =>
+      h.send({ type: "model", seq: 0, model: { ...READY, view: { ...DEFAULT_VIEW, zoom: 300 } } }),
+    );
     const scroller = host.querySelector<HTMLElement>(".tl-scroll")!;
-    const chip = host.querySelector<HTMLElement>("[data-now-label]")!;
-    const label = host.querySelector<HTMLElement>(".tl-axis-label")!;
+    const chip = host.querySelector<HTMLElement>("[data-today-chip]")!;
+    const label = host.querySelector<HTMLElement>('.tl-axis-row [role="toolbar"]')!.parentElement!;
     const edge = () => label.getBoundingClientRect().right;
     const centre = () => chip.getBoundingClientRect().left + chip.offsetWidth / 2;
-    // Opened where Today goes: the chip is in the lanes, drawn.
+    const top = () => {
+      const r = chip.getBoundingClientRect();
+      return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    };
+    // Opened where Today goes: the chip is in the lanes, on top.
     expect(centre() - chip.offsetWidth / 2).toBeGreaterThan(edge());
-    expect(getComputedStyle(chip).visibility).toBe("visible");
-    // Scrolled until its centre is left of the column's edge: hidden.
-    await act(async () => scroller.scrollBy(centre() - edge() + 2, 0));
-    await vi.waitFor(() => expect(getComputedStyle(chip).visibility).toBe("hidden"));
-    // And back: drawn.
-    await act(async () => scroller.scrollTo(0, 0));
-    await vi.waitFor(() => expect(getComputedStyle(chip).visibility).toBe("visible"));
+    expect(top()).toBe(chip);
+    // Scrolled until its centre is left of the column's edge: the column is over it.
+    await act(async () => scroller.scrollBy(centre() - edge() + 40, 0));
+    await vi.waitFor(() => expect(label.contains(top())).toBe(true));
+    // And back in the lanes: on top again.
+    await act(async () => scroller.scrollBy(-(centre() - edge() + 100), 0));
+    await vi.waitFor(() => expect(top()).toBe(chip));
+    await page.viewport(414, 896);
   });
 
   it("opens at Today's position even when the host's zoom arrives after the first draw", async () => {
@@ -1535,9 +1543,9 @@ describe("Whole team: one section per person (015 US2)", () => {
   it("the header and the rail line up with the axis' label column", async () => {
     const h = installHarness();
     await mount(h, WHOLE_TEAM_READY);
-    const axis = host!.querySelector(".tl-axis-row")!;
-    const axisLane = axis.children[1]!.getBoundingClientRect().left;
-    const axisLabel = axis.children[0]!.getBoundingClientRect();
+    const axisLabelEl = host!.querySelector('.tl-axis-row [role="toolbar"]')!.parentElement!;
+    const axisLane = axisLabelEl.nextElementSibling!.getBoundingClientRect().left;
+    const axisLabel = axisLabelEl.getBoundingClientRect();
     const bar = head("Iris Mendel");
     expect(bar.children[1]!.getBoundingClientRect().left).toBeCloseTo(axisLane, 0);
     expect(bar.children[0]!.getBoundingClientRect().width).toBeCloseTo(axisLabel.width, 0);
@@ -1669,7 +1677,7 @@ describe("days off (015 US4; TIMELINE-60..62)", () => {
     const h = installHarness();
     await mount(h, MINE_DAYS_OFF);
     expect(hatches()).toHaveLength(1);
-    const layer = host!.querySelector<HTMLElement>("[data-days-off-layer]")!;
+    const layer = hatches()[0]!.parentElement!;
     expect(getComputedStyle(layer).pointerEvents).toBe("none");
     expect(getComputedStyle(hatches()[0]!).pointerEvents).toBe("none");
     const r = hatches()[0]!.getBoundingClientRect();
@@ -1677,22 +1685,22 @@ describe("days off (015 US4; TIMELINE-60..62)", () => {
     const row = host!.querySelector<HTMLElement>("[data-row-id]")!.getBoundingClientRect();
     const hit = document.elementFromPoint(r.left + r.width / 2, row.top + row.height / 2);
     expect(hit).not.toBeNull();
-    expect(hit!.closest("[data-days-off-layer]")).toBeNull();
+    expect(hit!.closest(".tl-lines")).toBeNull();
     expect(hit!.closest("[data-row-id]")).not.toBeNull();
   });
 
-  it("the stripes of a day off go at 45 degrees", async () => {
+  it("the stripes of a day off are hatched", async () => {
     const h = installHarness();
     await mount(h, MINE_DAYS_OFF);
     const image = getComputedStyle(hatches()[0]!).backgroundImage;
-    expect(image).toContain("repeating-linear-gradient(45deg");
+    expect(image).toContain("repeating-linear-gradient(135deg");
   });
 
   it("the band of a team day off goes on from the axis through the headers to the last row", async () => {
     const h = installHarness();
     await mount(h, WHOLE_TEAM_DAY_BAND);
     const rect = (sel: string) => host!.querySelector<HTMLElement>(sel)!.getBoundingClientRect();
-    const axis = rect("[data-day-bands] > span");
+    const axis = rect("[data-axis-band]");
     const grid = rect("[data-grid-band]");
     // Only the axis' 1 px bottom line between the two.
     expect(grid.top - axis.bottom).toBeLessThanOrEqual(1.5);
@@ -1705,17 +1713,19 @@ describe("days off (015 US4; TIMELINE-60..62)", () => {
     }
   });
 
-  it("Mine: the user's own days off over all rows, and OFF above the day", async () => {
+  it("Mine: the user's own days off over all rows; the date row keeps the day's date, with the tooltip", async () => {
     const h = installHarness();
     await mount(h, MINE_DAYS_OFF);
     expect(host!.querySelector("[data-off-strip]")).toBeNull();
-    const mark = host!.querySelector<HTMLElement>("[data-off-mark]")!;
-    expect(mark.textContent).toBe("OFF");
+    const mark = host!.querySelector<HTMLElement>('[data-mark="OFF"]')!;
+    expect(mark.textContent).toBe("");
     expect(mark.getAttribute("title")).toBe("Off on Fr 27");
+    const label = [...host!.querySelectorAll<HTMLElement>("[data-label]")].find(
+      (l) => l.getAttribute("title") === "Off on Fr 27",
+    );
+    expect(label?.textContent).toBe("Fr 27");
     const body = host!.querySelector<HTMLElement>(".tl-body")!.getBoundingClientRect();
-    const layer = host!
-      .querySelector<HTMLElement>("[data-days-off-layer]")!
-      .getBoundingClientRect();
+    const layer = hatches()[0]!.getBoundingClientRect();
     expect(Math.round(layer.top)).toBe(Math.round(body.top));
     expect(Math.round(layer.bottom)).toBe(Math.round(body.bottom));
   });
@@ -1749,7 +1759,7 @@ describe("days off (015 US4; TIMELINE-60..62)", () => {
     const iris = sectionOf("iris");
     const marks = [
       ...iris.querySelectorAll<HTMLElement>("[title$='off We 18 – Th 19'], [title$='off Fr 27']"),
-    ];
+    ].filter((m) => m.textContent === "OFF");
     expect(marks.map((m) => m.getAttribute("title"))).toEqual([
       "Iris Mendel · off We 18 – Th 19",
       "Iris Mendel · off Fr 27",
@@ -1792,42 +1802,33 @@ describe("days off (015 US4; TIMELINE-60..62)", () => {
 
   const hit = (a: DOMRect, b: DOMRect): boolean =>
     a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-  /** The box of the text itself (the day label's cell has padding around it). */
-  const byText = (t: string) => {
-    const el = [...host!.querySelectorAll<HTMLElement>(".tl-axis-row span")].find(
-      (e) => e.children.length === 0 && e.textContent === t,
-    )!;
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    return range;
-  };
-
-  it("today on a day off: OFF meets neither the NOW label nor the day label (Mine)", async () => {
+  it("today on a day off (Mine): today's chip shows no OFF", async () => {
     await page.viewport(1300, 900);
     const h = installHarness();
     await mount(h, MINE_TODAY_OFF);
-    const off = host!.querySelector<HTMLElement>("[data-off-mark]")!.getBoundingClientRect();
-    expect(hit(off, byText("NOW").getBoundingClientRect())).toBe(false);
-    expect(hit(off, byText("We 25").getBoundingClientRect())).toBe(false);
+    // No OFF on today's day: neither in the chip nor beside it.
+    expect(host!.querySelector('[data-mark="OFF"]')).toBeNull();
+    expect(host!.querySelector("[data-today-chip]")?.textContent).not.toContain("OFF");
   });
 
-  it("today on a day off: the avatars meet neither the NOW label nor the day label (Whole team)", async () => {
+  it("today on a day off: the avatars of the strip are in their own row, not under today's chip (Whole team)", async () => {
     await page.viewport(1300, 900);
     const h = installHarness();
     await mount(h, WHOLE_TEAM_TODAY_OFF);
     const cell = strip().querySelector<HTMLElement>("[data-off-day]")!.getBoundingClientRect();
-    expect(hit(cell, byText("NOW").getBoundingClientRect())).toBe(false);
-    expect(hit(cell, byText("We 25").getBoundingClientRect())).toBe(false);
+    expect(
+      hit(cell, host!.querySelector<HTMLElement>("[data-today-chip]")!.getBoundingClientRect()),
+    ).toBe(false);
   });
 
   it("the hatch is under the bars and labels: they keep full contrast", async () => {
     const h = installHarness();
     await mount(h, MINE_DAYS_OFF);
-    const layer = host!.querySelector<HTMLElement>("[data-days-off-layer]")!;
+    const layer = host!.querySelector<HTMLElement>(".tl-lines")!;
     expect(layer.compareDocumentPosition(host!.querySelector(".tl-rows")!)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    expect(getComputedStyle(layer).zIndex).toBe("0");
+    expect(getComputedStyle(layer).zIndex).toBe("auto");
   });
 });
 
@@ -1947,7 +1948,7 @@ describe("avatars on the timeline page (016 T022)", () => {
     expect(photoOf(rev)).toBe(PHOTO_B);
     expect(lettersOf(markBox("Nora Nokey approved"))).toBe("NN");
     expect(photoOf(markBox("Nora Nokey approved"))).toBeNull();
-    // TimelineAxis
+    // The who-is-off strip of the axis
     const off = boxes(strip(DAY), "Iris Mendel");
     await photoDrawn(off[0]!);
     expect(photoOf(off[0]!)).toBe(PHOTO_A);

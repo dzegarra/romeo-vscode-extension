@@ -2,10 +2,22 @@ import { memo, useMemo, type CSSProperties } from "react";
 import { type Day } from "../../../core/planner/dates.ts";
 import { RenderCount } from "../../pageStore.ts";
 import { useCapacityUi } from "../../planner/capacityUiStore.ts";
+import { BoardGrid } from "../BoardGrid/BoardGrid.tsx";
 import { cx } from "../cx.ts";
 import { type ActivityInfo, type DayBar, type PersonRow } from "./model.ts";
 import s from "./SharedCapacity.module.css";
-import { DAY_W, hText, infoOf, round1 } from "./shared.ts";
+import { hText, infoOf, round1, type LaneGrid } from "./shared.ts";
+
+/** The board's grid down a person's header, as down their team lanes: the sprints of their first team. */
+export function HeaderGrid({ grid, team }: { grid: LaneGrid; team: string | undefined }) {
+  return (
+    <BoardGrid
+      scale={grid.scale}
+      currentSprint
+      rowsBands={[{ top: 0, sprints: grid.sprintsOf(team ?? "") }]}
+    />
+  );
+}
 
 /** A day of the header: the stack of activities, the amber gap under the target, the red top above it, the cut. */
 const DayColumn = memo(function DayColumn({
@@ -36,7 +48,7 @@ const DayColumn = memo(function DayColumn({
     <RenderCount id="Cap.Cell">
       <i
         className={s.col}
-        style={{ left: x(bar.day) + 1.5, width: DAY_W - 3 }}
+        style={{ left: x(bar.day) + 1.5, width: Math.max(1, x(bar.day + 1) - x(bar.day) - 3) }}
         data-day={bar.day}
         data-person={personId}
       >

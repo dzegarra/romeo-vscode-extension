@@ -6,7 +6,7 @@ import { dayInLane, type BarAddress, type BarEdits, type RepeatAim } from "./sha
 /** The wheel on the bars (FR-007): one native listener on the board. */
 export function useWheelEdit(
   rootEl: HTMLDivElement | null,
-  live: RefObject<{ key: RepeatKey; from: Day }>,
+  live: RefObject<{ key: RepeatKey; from: Day; pxPerDay: number }>,
   editBars: RefObject<BarEdits | undefined>,
   setAim: Dispatch<SetStateAction<RepeatAim | undefined>>,
 ) {
@@ -58,7 +58,9 @@ export function useWheelEdit(
       e.stopPropagation();
       if (out.notches === 0) return;
       const lane = (part ?? overBar)?.closest("[data-bar]")?.parentElement;
-      const day = lane ? dayInLane(lane, e.clientX, live.current.from) : undefined;
+      const day = lane
+        ? dayInLane(lane, e.clientX, live.current.from, live.current.pxPerDay)
+        : undefined;
       editBars.current?.step(target[0], target[1], out.notches, out.repeat ? day : undefined);
       if (out.repeat) setAim((cur) => (cur ? { ...cur, sign: out.notches > 0 ? 1 : -1 } : cur));
     };

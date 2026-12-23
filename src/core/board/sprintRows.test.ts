@@ -3,7 +3,12 @@ import { buildCadences } from "../planner/cadences";
 import { parseDay, type Day } from "../planner/dates";
 import type { TeamSprint } from "../planner/release";
 import { cadenceSlots } from "../planner/slots";
-import { buildSprintRows, rowSprintsFor, type SprintCellSprint } from "./sprintRows";
+import {
+  buildSprintRows,
+  rowSprintsFor,
+  rowsOfCadences,
+  type SprintCellSprint,
+} from "./sprintRows";
 
 const d = (iso: string): Day => parseDay(iso) as Day;
 const sp = (team: string, name: string, start: string, end: string): TeamSprint => ({
@@ -69,11 +74,18 @@ describe("buildSprintRows", () => {
     const r = buildSprintRows({ sprints: [a1, a2], teamOrder: ["A"], exactEnds: true });
     const [c1c] = cells(r[0]?.lanes[0] ?? []);
     expect(c1c?.to).toBe(d("2026-01-17"));
-    expect(r[0]?.lanes[0]?.[1]).toEqual({
-      kind: "gap",
-      from: d("2026-01-17"),
-      to: d("2026-01-19"),
-    });
+    // The weekend between back-to-back sprints stays blank: no gap, as without exactEnds.
+    expect(r[0]?.lanes[0]?.some((c) => c.kind === "gap")).toBe(false);
+  });
+  it("exactEnds draws the gaps the non-exact row has, from the slot end", () => {
+    const x1 = sp("A", "Sprint 1", "2026-01-05", "2026-01-16");
+    const x2 = sp("A", "Sprint 2", "2026-01-26", "2026-02-06");
+    const gap = (exactEnds: boolean) =>
+      buildSprintRows({ sprints: [x1, x2], teamOrder: ["A"], exactEnds })[0]?.lanes[0]?.find(
+        (c) => c.kind === "gap",
+      );
+    expect(gap(true)).toEqual({ kind: "gap", from: d("2026-01-19"), to: d("2026-01-26") });
+    expect(gap(true)).toEqual(gap(false));
   });
   it("merge: false stacks same-date sprints", () => {
     const r = buildSprintRows({ sprints: [a1, b1], teamOrder: ["A", "B"], merge: false });
@@ -120,5 +132,23 @@ describe("rowSprintsFor", () => {
     expect(rowSprintsFor(rows, "A").map((c) => c.label)).toEqual(["A Sprint 1", "A Sprint 2"]);
     expect(rowSprintsFor(rows, "C")).toHaveLength(1);
     expect(rowSprintsFor(rows, "Z")).toEqual([]);
+  });
+});
+
+describe("rowsOfCadences", () => {
+  it("gives the rows buildSprintRows gives for the same cadences", () => {
+    const sprints = [a1, a2, b1, b2, c1];
+    const today = d("2026-01-20");
+    for (const exactEnds of [false, true]) {
+      const built = buildSprintRows({
+        sprints,
+        teamOrder: order,
+        projectUntil: end,
+        today,
+        exactEnds,
+      });
+      const cads = buildCadences(sprints, order, end);
+      expect(rowsOfCadences(cads, { today, exactEnds })).toEqual(built);
+    }
   });
 });

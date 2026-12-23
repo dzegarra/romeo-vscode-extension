@@ -289,6 +289,8 @@ import {
   prEventsSettings,
   affectsStatusBar,
   affectsTimeline,
+  affectsWorkingHours,
+  workingHours,
   affectsPlanner,
   plannerCapacitySetting,
   plannerActivityCapacity,
@@ -2071,6 +2073,7 @@ export function activate(context: vscode.ExtensionContext): void {
         e.affectsConfiguration("romeo-azdo.reviews.includeOptional")
       )
         timelinePanel.update();
+      if (affectsWorkingHours(e)) timelinePanel.update();
       if (!affectsTimeline(e)) return;
       // The page's own zoom write comes back as a change: the page draws it already.
       const zoom = e.affectsConfiguration("romeo-azdo.timeline.zoom");
@@ -2286,6 +2289,7 @@ export function activate(context: vscode.ExtensionContext): void {
       dateMismatches: () => plannerWriter.mismatches(),
       dateFieldProblems: () => plannerStore.state.plan?.dateFieldProblems,
       teamPalette: () => teamPalette(),
+      workingHours,
       epicColours: () => {
         const chosen = plannerStore.state.plan?.epicColours;
         return chosen
@@ -2351,6 +2355,7 @@ export function activate(context: vscode.ExtensionContext): void {
       // The target line and the repeat key (045/FR-021): the screen gets its data again.
       if (e.affectsConfiguration("romeo-azdo.planner.repeatModifier"))
         void sharedCapacity.settingsChanged();
+      if (affectsWorkingHours(e)) for (const panel of [plannerPanel, capacityPanel]) panel.update();
       if (affectsPlanner(e) && eitherVisible()) {
         if (e.affectsConfiguration("romeo-azdo.planner.dateFields")) plannerStore.rebuild();
         else if (

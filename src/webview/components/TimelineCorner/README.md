@@ -1,6 +1,6 @@
 # TimelineCorner
 
-The controls at the foot of the corner cell of the Sprint timeline (014): fold or unfold the rows one level, and scroll to today. Level with the day row.
+The controls in the date-row slot of the Sprint timeline's axis (014, 058): fold or unfold the rows one level, and scroll to today.
 
 ## Props
 
@@ -8,9 +8,9 @@ The controls at the foot of the corner cell of the Sprint timeline (014): fold o
 
 ## Rules
 
-- A 30 px bar pinned to the bottom of the corner (the parent is positioned: the corner cell). Left: two 24 px icon Buttons, gap 2: "Fold one level" (list-chevrons-down-up), "Unfold one level" (list-chevrons-up-down). Right, 8 px from the edge: the mini Button "Today" with the calendar-1 glyph (14 px, `fg-muted`, `fg` on hover).
+- A bar that fills the slot (`BoardAxis` `dateSlot`, the slot has the padding). Left: two 24 px icon Buttons, gap 2: "Fold one level" (list-chevrons-down-up), "Unfold one level" (list-chevrons-up-down). Right: the mini Button "Today" with the calendar-1 glyph (14 px, `fg-muted`, `fg` on hover).
 - Fold one level closes every open row at the deepest open level; unfold one level opens every expandable row at the shallowest closed level; sections are not levels (`rowsToFold`, `rowsToUnfold` in core/timeline/foldLevels). The page does the work.
-- Today scrolls the lane so today's column starts one day-width right of the label column (smooth; instant with reduced motion; vertical scroll kept). Disabled when today is not among the days drawn: its name is then "Today is outside these iterations", else "Scroll to today".
+- Today scrolls the lane so that now is about 200 px from the right edge (smooth; instant with reduced motion; vertical scroll kept). Disabled when today is not among the days drawn: its name is then "Today is outside these iterations", else "Scroll to today".
 
 ## Accessibility
 

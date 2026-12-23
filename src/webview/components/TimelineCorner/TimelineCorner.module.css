@@ -1,14 +1,11 @@
+/* Fills the axis's date-row slot (the slot has the padding). */
 .root {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
   display: flex;
+  flex: 1;
   align-items: center;
   gap: var(--space-0\.5);
-  height: 30px;
-  padding: 0 var(--space-2) 0 calc(var(--gutter, 0px) + var(--space-1));
-  box-sizing: border-box;
+  min-width: 0;
+  height: 100%;
 }
 .right {
   display: inline-flex;

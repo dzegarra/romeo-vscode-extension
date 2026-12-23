@@ -407,6 +407,10 @@ export function workingHours(): WorkingHours {
   return normalizeWorkingHours(config().get("workingHours"));
 }
 
+export function affectsWorkingHours(e: vscode.ConfigurationChangeEvent): boolean {
+  return e.affectsConfiguration(`${SECTION}.workingHours`);
+}
+
 /** 014: the sprint timeline's settings the host reads (the page sets the others). */
 export function timelineSettings(): TimelineView {
   const c = config();
@@ -421,6 +425,7 @@ export function timelineSettings(): TimelineView {
     asleepAfterDays: normalizeAsleepDays(c.get("timeline.asleepAfterDays")),
     mergeSprints: c.get<boolean>("timeline.mergeSprints") !== false,
     showReviews: c.get<boolean>("timeline.showReviews") !== false,
+    workingHours: workingHours(),
   };
 }
 

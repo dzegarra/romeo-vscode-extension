@@ -6,7 +6,6 @@ import type { BranchFacts, PullRequestFacts, ReviewFacts } from "../sidebar/inpu
 import type { Team } from "../sprints/model";
 import type { DaysOff } from "../team/daysOff";
 import { offModel } from "./daysOffSpans";
-import { uniqueSprintLabels } from "../sprints/sprintLabels";
 import { buildAxis, isCurrent, unionWorkingDays, type AxisIteration } from "./axis";
 import { buildSections } from "./sections";
 import type { CommitRef } from "./codingStart";
@@ -95,8 +94,6 @@ export interface ViewModelInput {
   reviews?: ReviewFacts;
   /** Working days without an update after which an InProgress item is asleep; unset or 0: off. */
   asleepAfterDays?: number;
-  /** `romeo-azdo.timeline.mergeSprints` (022); unset: true. */
-  mergeSprints?: boolean;
   /** `romeo-azdo.timeline.showReviews` (022); unset: true. */
   showReviews?: boolean;
   /** `romeo-azdo.reviews.includeOptional` (022 FR-015): optional reviews in WAITING FOR REVIEW; unset: off. */
@@ -233,26 +230,17 @@ function buildModel(input: ViewModelInput): TimelineModel {
       dated.push({
         id: it.id,
         name: it.name,
-        ...(it.path ? { path: it.path } : {}),
         start: it.start,
         finish: it.finish,
       });
   }
-  const labels = uniqueSprintLabels(
-    dated.flatMap((d) => (d.path ? [{ path: d.path, name: d.name }] : [])),
-  );
-  const labelled = dated.map((d) => {
-    const label = d.path ? labels.get(d.path.toLowerCase()) : undefined;
-    return label && label !== d.name ? { ...d, label } : d;
-  });
   const drawnTeams = teams.filter((t) => t.sprints.some((s) => chosen.has(s.id)));
   const axis = buildAxis({
-    iterations: labelled,
+    iterations: dated,
     workingDays: unionWorkingDays(drawnTeams.map((t) => t.workingDays)),
     now,
     ...(input.daysOff?.axisDaysOff.length ? { daysOff: input.daysOff.axisDaysOff } : {}),
     ...(input.showWeekends ? { showWeekends: true } : {}),
-    mergeSprints: input.mergeSprints !== false,
   });
   if (!axis)
     return {

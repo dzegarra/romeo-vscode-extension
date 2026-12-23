@@ -87,11 +87,8 @@ describe("planner page (032 T020)", () => {
   it("has one header row for one cadence and two for a 2 and a 3 week team", async () => {
     const h = installHarness();
     await mount(h, ONE_CADENCE);
-    // 057: count the module class `hr` as a whole token, not any Tailwind class containing "hr" (shrink-0).
-    const rows = () =>
-      [...host!.querySelectorAll("[class]")].filter((e) =>
-        [...e.classList].some((c) => /(^|_)hr(_|$)/.test(c)),
-      ).length;
+    // The axis draws one `data-row` per sprint row (a cadence).
+    const rows = () => host!.querySelectorAll("[data-row]").length;
     const one = rows();
     expect(one).toBeGreaterThan(0);
     await act(async () => root?.unmount());

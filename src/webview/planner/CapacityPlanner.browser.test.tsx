@@ -279,3 +279,39 @@ describe("Capacity planner Changes popover", () => {
     await vi.waitFor(() => expect(panel()).toBeNull());
   });
 });
+
+describe("Capacity planner zoom (058)", () => {
+  const board = () => host!.querySelector<HTMLElement>('[aria-label="Capacity planner board"]')!;
+  const width = () => board().scrollWidth;
+
+  it("the − / + buttons change the width of the days, and Ctrl + wheel zooms too", async () => {
+    await mount(false);
+    const before = width();
+    await act(async () => host!.querySelector<HTMLElement>('[aria-label^="Zoom in"]')!.click());
+    const closer = width();
+    expect(closer).toBeGreaterThan(before);
+    await act(async () => host!.querySelector<HTMLElement>('[aria-label^="Zoom out"]')!.click());
+    expect(width()).toBe(before);
+    await act(async () => {
+      board().dispatchEvent(
+        new WheelEvent("wheel", { deltaY: -100, ctrlKey: true, bubbles: true, cancelable: true }),
+      );
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+    expect(width()).toBeGreaterThan(before);
+    // A wheel over a bar that took it never zooms (045/FR-009).
+    const now = width();
+    const prevented = new WheelEvent("wheel", {
+      deltaY: -100,
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    prevented.preventDefault();
+    await act(async () => {
+      board().dispatchEvent(prevented);
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+    expect(width()).toBe(now);
+  });
+});

@@ -54,7 +54,6 @@ function Board({
         drop={dropAxis(view)}
         lanes={layout.lanes.map((box) => ({
           box,
-          sprints: sprintsOf(box.name),
           label: <LaneLabel name={box.name} sub="Lane label" />,
         }))}
       >

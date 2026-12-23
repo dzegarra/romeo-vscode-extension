@@ -6,7 +6,7 @@ import { PersonAvatar } from "../Avatar/PersonAvatar.tsx";
 import { Button } from "../Button/Button.tsx";
 import { DaysOffCalendar } from "../DaysOffCalendar/DaysOffCalendar.tsx";
 import { DaysOffPopover } from "../DaysOffCalendar/DaysOffPopover.tsx";
-import { rangeText } from "../PlannerAxis/PlannerAxis.tsx";
+import { rangeText } from "../../../core/board/dateText.ts";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import { RenderCount } from "../../pageStore.ts";
 import { useCapacityUi } from "../../planner/capacityUiStore.ts";
@@ -27,13 +27,14 @@ import {
   type RepeatAim,
   type WriteState,
   TimeUnit,
+  type LaneGrid,
   hText,
   type BandDrag,
   type SectionHandlers,
   type PersonView,
 } from "./shared.ts";
 import type { SharedCapacityProps } from "./SharedCapacity.tsx";
-import { PersonDays } from "./PersonDays.tsx";
+import { PersonDays, HeaderGrid } from "./PersonDays.tsx";
 import { OffBandView, OffEditor } from "./DaysOffBand.tsx";
 import { DayCard } from "./DayCard.tsx";
 
@@ -61,6 +62,7 @@ interface SectionProps {
   person: PersonRow;
   model: SharedModel;
   x: (d: Day) => number;
+  grid: LaneGrid;
   dayAt: (el: Element, clientX: number) => Day;
   fit: (left: number, cardW: number) => number;
   h: SectionHandlers;
@@ -114,6 +116,7 @@ export const PersonSection = memo(
     person,
     model,
     x,
+    grid,
     dayAt,
     fit,
     h,
@@ -145,6 +148,7 @@ export const PersonSection = memo(
     const retry = hasRetry ? h.retry : undefined;
     const bandOf = (index: number): OffBand | undefined =>
       person.off.find((o) => o.index === index);
+    const drag = bandDrag && orderedDays(bandDrag.fixed, bandDrag.day);
     const editing = band === undefined || anyDrag ? undefined : bandOf(band);
     return (
       <RenderCount id="Cap.Section">
@@ -244,6 +248,7 @@ export const PersonSection = memo(
               onKeyDown={(e) => h.keys(e, person)}
               onBlur={h.clearHover}
             >
+              <HeaderGrid grid={grid} team={person.teams[0]} />
               <i className={s.target} aria-hidden>
                 <em>{`${hText(target)} ${u}`}</em>
               </i>
@@ -272,22 +277,12 @@ export const PersonSection = memo(
                   onEdge={h.pressEdge}
                 />
               ))}
-              {bandDrag && (
+              {drag && (
                 <span
                   className={s.selb}
-                  style={{
-                    left: x(orderedDays(bandDrag.fixed, bandDrag.day).first),
-                    width:
-                      x(orderedDays(bandDrag.fixed, bandDrag.day).last + 1) -
-                      x(orderedDays(bandDrag.fixed, bandDrag.day).first),
-                  }}
+                  style={{ left: x(drag.first), width: x(drag.last + 1) - x(drag.first) }}
                 >
-                  <span className={s.dragLabel}>
-                    {(() => {
-                      const { first, last } = orderedDays(bandDrag.fixed, bandDrag.day);
-                      return h.daysText(first, last);
-                    })()}
-                  </span>
+                  <span className={s.dragLabel}>{h.daysText(drag.first, drag.last)}</span>
                 </span>
               )}
               <AnimatePresence>
@@ -336,6 +331,7 @@ export const PersonSection = memo(
                     person={person}
                     model={model}
                     x={x}
+                    grid={grid}
                     dayAt={dayAt}
                     fit={fit}
                     h={h}

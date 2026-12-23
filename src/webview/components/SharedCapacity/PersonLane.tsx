@@ -2,6 +2,7 @@ import { type Day } from "../../../core/planner/dates.ts";
 import { AnimatePresence } from "motion/react-sync";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import { RenderCount } from "../../pageStore.ts";
+import { BoardGrid } from "../BoardGrid/BoardGrid.tsx";
 import { cx } from "../cx.ts";
 import { type PersonRow, type SharedModel } from "./model.ts";
 import { type RepeatKey } from "./barGesture.ts";
@@ -13,6 +14,7 @@ import {
   barKey,
   writeKeyOf,
   type SectionHandlers,
+  type LaneGrid,
   type PersonView,
 } from "./shared.ts";
 import type { SharedCapacityProps } from "./SharedCapacity.tsx";
@@ -24,6 +26,7 @@ export function PersonLane({
   person,
   model,
   x,
+  grid,
   dayAt,
   fit,
   h,
@@ -42,6 +45,7 @@ export function PersonLane({
   person: PersonRow;
   model: SharedModel;
   x: (d: Day) => number;
+  grid: LaneGrid;
   dayAt: (el: Element, clientX: number) => Day;
   fit: (left: number, cardW: number) => number;
   h: SectionHandlers;
@@ -67,7 +71,12 @@ export function PersonLane({
           <TeamBadge name={lane.team} />
           {lane.part?.teamOff && <span className={s.teamOff}>{lane.part.teamOff}</span>}
         </div>
-        <div className={cx(s.dy, s.grid)}>
+        <div className={s.dy}>
+          <BoardGrid
+            scale={grid.scale}
+            currentSprint
+            rowsBands={[{ top: 0, sprints: grid.sprintsOf(lane.team) }]}
+          />
           {lane.bars.map((b) => (
             <SprintBarView
               key={b.sprintId}

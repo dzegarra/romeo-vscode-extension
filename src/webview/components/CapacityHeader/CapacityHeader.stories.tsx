@@ -26,6 +26,13 @@ type Story = StoryObj<typeof meta>;
 
 /** No changes yet: no Changes button. */
 export const NoChanges: Story = { args: { grouping: "team", onRefresh: () => undefined } };
+/** The zoom (058): the Release planner's − / + and its "px/week" label; at a limit the button is disabled. */
+export const Zoom: Story = {
+  args: {
+    grouping: "person",
+    zoom: { px: 90 / 7, atMin: false, atMax: false, onZoom: () => undefined },
+  },
+};
 /** The release has a Changes group: the button with its count, in all three views. */
 export const WithChanges: Story = {
   args: { grouping: "team", changes: 3, onRefresh: () => undefined },

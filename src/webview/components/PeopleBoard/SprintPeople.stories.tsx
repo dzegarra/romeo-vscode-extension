@@ -48,7 +48,6 @@ function Header({ second }: { second: SprintPeopleProps }) {
         columns={[]}
         groups={[group]}
         labels={labels}
-        axisRows={[]}
         dates={{ start: START, end: START + 27 }}
         onToggleRow={() => {}}
         onFoldAll={() => {}}

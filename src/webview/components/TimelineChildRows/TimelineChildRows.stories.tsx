@@ -3,7 +3,7 @@ import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { T } from "../../../../design/data.ts";
 import type { TimelineRow as Row } from "../../../core/timeline/types.ts";
-import { DEFAULT_DAY_WIDTH, gridVars } from "../TimelineAxis/grid.ts";
+import { DEFAULT_DAY_WIDTH, gridVars } from "../dayGrid.ts";
 import { TimelineChildRows } from "./TimelineChildRows.tsx";
 
 const meta = {

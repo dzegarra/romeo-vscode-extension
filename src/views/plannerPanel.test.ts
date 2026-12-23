@@ -275,6 +275,28 @@ describe("plan messages", () => {
 });
 
 describe("plan message extras", () => {
+  it("carries the working hours of the Now line", () => {
+    const panels: FakePanel[] = [];
+    const panel = new PlannerPanel({
+      createPanel: () => {
+        const p = new FakePanel();
+        panels.push(p);
+        return p;
+      },
+      plan: () => plan([1]),
+      loading: () => false,
+      workingHours: () => ({ start: 480, end: 960 }),
+      error: () => undefined,
+      lockAfterMinutes: () => 5,
+    });
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    expect(panels[0]?.posted.at(-1)).toMatchObject({
+      type: "model",
+      model: { workingHours: { start: 480, end: 960 } },
+    });
+  });
+
   it("carries the release in words, the saved options and the Epic colours", () => {
     const panels: FakePanel[] = [];
     const panel = new PlannerPanel({

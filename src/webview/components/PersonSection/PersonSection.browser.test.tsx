@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import "../../tokens.css";
-import { gridVars } from "../TimelineAxis/grid.ts";
+import { gridVars } from "../dayGrid.ts";
 import { PersonSection } from "./PersonSection.tsx";
 
 // tokens.css reads the VS Code theme at :root; give it a dark one.

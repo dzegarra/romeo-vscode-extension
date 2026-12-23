@@ -3,6 +3,7 @@ import type {
   SharedEdits as CoreSharedEdits,
   TeamSprintRead,
 } from "../core/planner/people/memberEdits";
+import type { WorkingHours } from "../core/board/timeScale";
 import type { SharedBase, WriteKey } from "../core/planner/people/sharedWrite";
 import type {
   JoinEdit,
@@ -288,6 +289,8 @@ export interface PlannerModel {
   /** The one team palette: the team badges of the axes and lanes read it. */
   teamPalette?: TeamPalette;
   plan: PlanSnapshot;
+  /** `romeo-azdo.workingHours`, normalized: the Now line of both planners. */
+  workingHours?: WorkingHours;
   footer?: string;
   /** The release in words, for the header: a node's name, or the dates of a range. */
   releaseLabel?: string;

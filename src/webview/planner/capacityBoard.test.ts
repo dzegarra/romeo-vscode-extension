@@ -30,7 +30,7 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     const board = build(CAPACITY_BY_TEAM_ESTIMATES);
     expect(board.modeLabel).toBe(`${T.Pbi.name} estimates`);
     expect(board.unit).toBe("units");
-    expect(board.axisRows).toHaveLength(2); // one row per cadence
+    expect(board.cadences).toHaveLength(2); // one row per cadence
     const names = board.groups.map((g) => g.name);
     expect(names).toContain("Team A");
     expect(names).toContain("Development");
@@ -116,8 +116,8 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       today: TODAY,
     });
     expect(rest.length).toBeGreaterThan(0);
-    expect(board.axisRows).toHaveLength(1);
-    expect(board.axisRows[0]?.teams).toEqual(merged.teams);
+    expect(board.cadences).toHaveLength(1);
+    expect(board.cadences[0]?.teams).toEqual(merged.teams);
   });
 
   it("By team, Task hours: meters in hours on the people's sprints", () => {
@@ -235,7 +235,7 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     const un = board.groups.find((g) => g.name === "Unassigned");
     const ids = un?.lanes.flatMap((l) => l.cells.flatMap((c) => c.items.map((i) => i.id))) ?? [];
     expect(ids.sort((a, b) => a - b)).toEqual([1219, 1310]);
-    expect(board.axisRows[0]?.columns[0]?.label).toBe("Merged 0");
+    expect(board.cadences[0]?.sprints[0]?.label).toBe("Merged 0");
   });
 
   it("the Unassigned lanes and the pool lanes carry their cards, and the counts agree", () => {
@@ -458,11 +458,13 @@ describe("capacity board (035/FR-001–FR-004)", () => {
 
   it("Axis: dates start at the earliest sprint and carry today (the Now line)", () => {
     const board = build(CAPACITY_BY_TEAM_TASK_HOURS);
-    const xs = board.axisRows.flatMap((row) => row.columns.map((c) => c.x ?? 0));
-    expect(Math.min(...xs)).toBe(0);
+    const starts = board.cadences.flatMap((c) => c.sprints.map((sp) => sp.start));
+    expect(Math.min(...starts)).toBe(board.axisDates.start);
     expect(board.axisDates.today).toBe(TODAY);
     expect(board.axisDates.end).toBeGreaterThanOrEqual(board.axisDates.start);
-    expect(board.axisRows.some((r) => r.columns.some((c) => c.current))).toBe(true);
+    expect(
+      board.cadences.some((c) => c.sprints.some((sp) => sp.start <= TODAY && TODAY <= sp.end)),
+    ).toBe(true);
   });
 
   it("Past sprints: meters are marked past, never over; the current one is not", () => {

@@ -16,4 +16,4 @@ The tools are a toolbar. Every control is a real button with a label.
 
 ## TimelineZoom
 
-`zoom` (percent), `fit` (the zoom at which the axis fits the lanes), `keyName?` (Ctrl, Cmd or Shift, for the tooltips), `onZoomOut`, `onZoomIn`, `onReset`. A group of three icon buttons (− + reset) and the zoom drawn, in %. − is disabled at "fit", + at 1000 %, reset at 100 %. The % is a polite live region.
+`zoom` (percent), `keyName?` (Ctrl, Cmd or Shift, for the tooltips), `onZoomOut`, `onZoomIn`, `onReset`. A group of three icon buttons (− + reset) and the zoom drawn, in %. − is disabled at 50 %, + at 1000 %, reset at 100 %. The % is a polite live region.

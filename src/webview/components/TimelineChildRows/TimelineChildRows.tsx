@@ -19,7 +19,7 @@ import { sprintShort } from "../../../core/timeline/sprintShort.ts";
 import { PR_ABBREV } from "../../../core/cards/refAbbrev.ts";
 import { Hint } from "../Hint/Hint.tsx";
 import { Badge, Bar, MarkView, day, itemTarget } from "../TimelineRow/parts.tsx";
-import { daysWidth } from "../TimelineAxis/grid.ts";
+import { daysWidth } from "../dayGrid.ts";
 import r from "../TimelineRow/TimelineRow.module.css";
 import s from "./TimelineChildRows.module.css";
 

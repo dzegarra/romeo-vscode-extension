@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
-import { gridVars } from "../TimelineAxis/grid.ts";
+import { gridVars } from "../dayGrid.ts";
 import { BranchLane } from "./BranchLane.tsx";
 
 /* Fits the timeline's 600 px minimum: 180 px label + 12 days x 34 px = 588 px. */

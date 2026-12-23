@@ -4,11 +4,11 @@
 export const MIN_ZOOM = 50;
 export const MAX_ZOOM = 1000;
 export const DEFAULT_ZOOM = 100;
-/** Every step of − / + (and of a wheel notch of 100) multiplies or divides the zoom drawn by this: 25 % wider or narrower */
+/** Every step of − / + (and of a wheel notch of 100) multiplies or divides the zoom by this: 25 % wider or narrower */
 export const ZOOM_FACTOR = 1.25;
 /** The delta of one notch of a mouse wheel: one notch is one step */
 export const WHEEL_NOTCH = 100;
-/** The minimum width of a day at 100 %, in pixels */
+/** The width of a day at 100 %, in pixels */
 export const DAY_MIN_PX = 64;
 
 /** The setting as a whole percent from 50 to 1000 (anything that is not a number is 100) */
@@ -18,7 +18,7 @@ export function normalizeZoom(value: unknown): number {
     : DEFAULT_ZOOM;
 }
 
-/** The width of a day at this zoom (the `--tl-day-min` of the grid) */
+/** The width of a day at this zoom, in px (the scale's px per day: 32 to 640) */
 export const dayMinWidth = (zoom: number): number => (DAY_MIN_PX * normalizeZoom(zoom)) / 100;
 
 /**
@@ -41,58 +41,33 @@ export const NOW_MARGIN = 200;
 
 /**
  * The scroll position that puts the now line `NOW_MARGIN` px from the right edge of the visible area (at most half
- * of the visible lanes, in a narrow panel). `labelWidth` is the pinned label column, `viewWidth` the scroll area's width and `now` the
- * moment now in days of the axis. Never negative.
+ * of the visible lanes, in a narrow panel). `labelWidth` is the pinned label column, `viewWidth` the scroll area's width and
+ * `nowX` where now is, in px from the left of the days. Never negative.
  */
-export function scrollForNow(
-  now: number,
-  dayWidth: number,
-  labelWidth: number,
-  viewWidth: number,
-): number {
+export function scrollForNow(nowX: number, labelWidth: number, viewWidth: number): number {
   const margin = Math.min(NOW_MARGIN, Math.floor(Math.max(0, viewWidth - labelWidth) / 2));
-  return Math.max(0, Math.round(labelWidth + now * dayWidth - (viewWidth - margin)));
+  return Math.max(0, Math.round(labelWidth + nowX - (viewWidth - margin)));
 }
 
-/**
- * The zoom at which the whole axis fits the lanes (no sideways scroll): lane width / (days × the day width at 100 %),
- * in percent, rounded down so the grid never overflows the panel (the days stretch to the lanes). Unknown sizes give the lowest zoom
- */
-export function fitZoom(laneWidth: number, days: number): number {
-  return laneWidth > 0 && days > 0 ? Math.floor((laneWidth / (days * DAY_MIN_PX)) * 100) : MIN_ZOOM;
-}
-
-/** − is useful only above the "fit" zoom: at or below it the timeline already shows everything */
-export const canZoomOut = (zoom: number, fit: number): boolean => zoom > Math.max(fit, MIN_ZOOM);
-
-/** The zoom that is drawn: a stored value at or below "fit" draws as "fit" (and nothing is drawn above the maximum) */
-export const effectiveZoom = (zoom: number, fit: number): number =>
-  Math.max(normalizeZoom(zoom), Math.min(Math.floor(fit), MAX_ZOOM));
-
-/** The zoom after multiplying the zoom drawn by `factor`: whole percent, at least one point of change, within [max(fit, 50), 1000] */
-function scaled(zoom: number, fit: number, factor: number): number {
-  const current = effectiveZoom(zoom, fit);
+/** The zoom after multiplying it by `factor`: whole percent, at least one point of change, within [50, 1000] */
+function scaled(zoom: number, factor: number): number {
+  const current = normalizeZoom(zoom);
   const raw = current * factor;
   const rounded = Math.round(raw);
   const moved =
     rounded === current && raw !== current ? current + Math.sign(raw - current) : rounded;
-  return Math.min(MAX_ZOOM, Math.max(Math.floor(fit), MIN_ZOOM, moved));
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, moved));
 }
 
-/** The zoom after −: the zoom drawn ÷ 1.25, never below "fit" (nor 50); at the minimum, itself */
-export const nextZoomOut = (zoom: number, fit: number): number =>
-  scaled(zoom, fit, 1 / ZOOM_FACTOR);
+/** The zoom after −: the zoom ÷ 1.25; at the minimum, itself */
+export const nextZoomOut = (zoom: number): number => scaled(zoom, 1 / ZOOM_FACTOR);
 
-/** The zoom after +: the zoom drawn (so the first press changes what is seen, even when the setting is below "fit") × 1.25 */
-export const nextZoomIn = (zoom: number, fit: number): number => scaled(zoom, fit, ZOOM_FACTOR);
+/** The zoom after +: the zoom × 1.25; at the maximum, itself */
+export const nextZoomIn = (zoom: number): number => scaled(zoom, ZOOM_FACTOR);
 
 /** The zoom after a wheel delta (negative zooms in): one notch of 100 is one step of 1.25, small deltas of a trackpad add up */
-export const wheelZoom = (zoom: number, fit: number, delta: number): number =>
-  scaled(zoom, fit, ZOOM_FACTOR ** (-delta / WHEEL_NOTCH));
-
-/** The width of a day as drawn: a zoom at or below "fit" is stretched to it (the days share the lanes) */
-export const drawnDayWidth = (zoom: number, fit: number): number =>
-  (DAY_MIN_PX * Math.max(normalizeZoom(zoom), fit)) / 100;
+export const wheelZoom = (zoom: number, delta: number): number =>
+  scaled(zoom, ZOOM_FACTOR ** (-delta / WHEEL_NOTCH));
 
 /** How long after the write of the zoom setting its change event is still taken for the webview's own echo (ms) */
 export const OWN_WRITE_WINDOW_MS = 5000;

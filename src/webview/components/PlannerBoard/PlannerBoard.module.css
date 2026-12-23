@@ -47,6 +47,7 @@
 }
 .days {
   position: relative;
+  overflow: hidden;
   flex: 1;
   min-width: 0;
 }
@@ -67,4 +68,12 @@
   padding: 2px var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--page, var(--bg));
+}
+/* Text after a cadence's badges, in the axis's label slot */
+.cadenceText {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

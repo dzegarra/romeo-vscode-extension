@@ -28,14 +28,14 @@
   },
   "src/webview/components/PeopleBoard/PeopleBoard.module.css": {
     "css-font": 4,
-    "css-length": 14
+    "css-length": 9
   },
   "src/webview/components/PeopleBoard/SprintPeople.module.css": {
     "css-length": 1
   },
   "src/webview/components/PersonSection/PersonSection.module.css": {
     "css-font": 2,
-    "css-length": 19,
+    "css-length": 17,
     "css-radius": 1
   },
   "src/webview/components/PersonSection/PersonSection.tsx": {
@@ -51,10 +51,6 @@
     "css-length": 35,
     "css-radius": 2
   },
-  "src/webview/components/PlannerAxis/PlannerAxis.module.css": {
-    "css-font": 5,
-    "css-length": 20
-  },
   "src/webview/components/PlannerBoard/PlannerBoard.module.css": {
     "css-length": 3
   },
@@ -68,13 +64,6 @@
     "css-font": 2,
     "css-length": 3
   },
-  "src/webview/components/TimelineAxis/TimelineAxis.module.css": {
-    "css-font": 6,
-    "css-length": 18
-  },
-  "src/webview/components/TimelineAxis/TimelineAxisFrame.module.css": {
-    "css-length": 1
-  },
   "src/webview/components/TimelineChildRows/TimelineChildRows.module.css": {
     "css-font": 4,
     "css-length": 48,
@@ -83,11 +72,8 @@
   "src/webview/components/TimelineChildRows/TimelineChildRows.tsx": {
     "style-literal": 1
   },
-  "src/webview/components/TimelineCorner/TimelineCorner.module.css": {
-    "css-length": 1
-  },
   "src/webview/components/TimelineCorner/TimelineCornerFrame.module.css": {
-    "css-length": 2
+    "css-length": 1
   },
   "src/webview/components/TimelineRow/TimelineRow.module.css": {
     "css-color": 1,

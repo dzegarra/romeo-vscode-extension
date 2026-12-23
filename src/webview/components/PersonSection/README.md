@@ -4,7 +4,7 @@ One person's section of the Whole team timeline (015 US2): a header band and, un
 
 ## Props
 
-`person`: `id`, `name`, `you`, `folded`, `summary`, `loading` (the `PersonSection` of `core/timeline/types.ts`); `count?` ("3 open · 2 done", the label column's line); `empty?` (nothing to draw: "No work item in these iterations"); `onFold(id)`; `off?` (`DayOffSpan[]`: the days they are off, 015 US4); `children`: the person's sections and rows.
+`person`: `id`, `name`, `you`, `folded`, `summary`, `loading` (the `PersonSection` of `core/timeline/types.ts`); `count?` ("3 open · 2 done", the label column's line); `empty?` (nothing to draw: "No work item in these iterations"); `onFold(id)`; `off?` (`DayOffSpan[]`: the days they are off, 015 US4); `scale?` (the board's `TimeScale`, the axis days index for index: the hatch over their rows is drawn on it); `nowX?` (px of now: the header's own line); `children`: the person's sections and rows.
 
 ## Rules
 
@@ -14,4 +14,4 @@ One person's section of the Whole team timeline (015 US2): a header band and, un
 - Empty: the muted line "No work item in these iterations" in a 36 px row, and any section under it (a person chosen without work items still has a section).
 - No runtime text elsewhere: names and summaries are drawn as text, never as markup.
 - Weekends and team days off (`bandRuns`, `[from, to)` runs from `dayOffRuns`): the lane draws the axis' band (`--day-band`) over the opaque header background, under the stripes, OFF and summary; the header stays opaque to the rows scrolling under it.
-- Days off (`off`): the header gets the stripes (45 degrees, fg 12 %) over those days behind the summary, with "OFF" as a small tab on the band's bottom edge (never a line of the band; its title "<name> · off We 4 – Th 5"); the rows get `DaysOffLayer` (the pointer goes through), which folds away with them. "N days off" is a part of the summary, in the muted colour.
+- Days off (`off`): the header gets the stripes over those days behind the summary, with "OFF" as a small tab on the band's bottom edge (never a line of the band; its title "<name> · off We 4 – Th 5"); the rows get the board grid's hatch (`BoardGrid` `personDaysOff`, the pointer goes through), which folds away with them. "N days off" is a part of the summary, in the muted colour.

@@ -23,7 +23,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const { cadences, layout, sprintsOf } = fixture({});
+const { cadences, layout } = fixture({});
 
 /** Two lanes over their sprints, with today's line; no cards. */
 export const Frame: Story = {
@@ -37,7 +37,6 @@ export const Frame: Story = {
     height: layout.height,
     lanes: layout.lanes.map((box) => ({
       box,
-      sprints: sprintsOf(box.name),
       label: <LaneLabel name={box.name} sub="Lane label" />,
     })),
   },

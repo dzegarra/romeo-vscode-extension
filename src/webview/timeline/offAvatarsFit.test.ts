@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { offAvatarsFit } from "./TimelineAxis.tsx";
+import { offAvatarsFit } from "./OffStrip.tsx";
 
 // 016 T031: 20 px avatars overlapping by 2 px: 4 + 20 + 18 * (k - 1) + (pill - 2).
 describe("offAvatarsFit", () => {

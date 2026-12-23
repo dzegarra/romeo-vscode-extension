@@ -251,7 +251,7 @@ export const WholeTeamReadyWide: Story = {
   args: { model: WHOLE_TEAM_READY, width: 1200, height: 760 },
 };
 
-/** Mine with your own day off (Fr 27): striped over every row, "OFF" above the day. */
+/** Mine with your own day off (Fr 27): striped over every row, a dashed tick at the day ("OFF" in its tooltip). */
 export const MineWithDaysOff: Story = {
   args: { model: MINE_DAYS_OFF, width: 1100 },
 };

@@ -1,4 +1,5 @@
-import { mergeSprints } from "./sprintMerge";
+import { hiddenNonWorking } from "../board/timeScale";
+import { timelineRange } from "../board/range";
 import type { Axis, AxisDay } from "./types";
 
 // The days axis of the Sprint timeline (014 FR-003; TIMELINE-2, TIMELINE-31). Calendar dates
@@ -14,18 +15,9 @@ export function shortDay(ms: number): string {
   return `${WEEKDAYS[d.getDay()] ?? ""} ${String(d.getDate())}`;
 }
 
-/** Working days drawn after the last iteration while one of them is current (TIMELINE-31). */
-export const AFTER_DAYS = 2;
-/** Working days drawn before the first iteration when a PR started earlier. */
-export const BEFORE_DAYS = 1;
-
 export interface AxisIteration {
   id: string;
   name: string;
-  /** The iteration path (046), when known. */
-  path?: string;
-  /** Unique label when leaf names collide (046); the tooltip uses it. */
-  label?: string;
   /** `YYYY-MM-DD…`, the time part is ignored. */
   start: string;
   finish: string;
@@ -43,10 +35,6 @@ export interface AxisInput {
    * the weekends are shown, a gap day between iterations, bars move over them).
    */
   daysOff?: readonly string[];
-  /** Earliest moment drawn before the first iteration (a PR that started earlier), ms. */
-  earliestMs?: number;
-  /** 022: sprints with the same dates draw one bracket (default off here; the view passes the setting). */
-  mergeSprints?: boolean;
 }
 
 const parse = (date: string): number | undefined => {
@@ -80,9 +68,9 @@ export function isCurrent(it: Pick<AxisIteration, "start" | "finish">, now: Date
 }
 
 /**
- * The axis of the chosen iterations: one column per working day from the first start to the last
- * finish (gap days between iterations included), brackets with lanes, +2 days after only while an
- * iteration is current, 1 day before for an earlier PR. Undefined without dated iterations.
+ * The axis of the chosen iterations: one column per working day over `timelineRange` (the first start
+ * and the last finish, 2 working days beyond each; gap days between iterations included). Weekends and
+ * days off are skipped unless shown. Undefined without dated iterations.
  */
 export function buildAxis(input: AxisInput): Axis | undefined {
   const dated = input.iterations.flatMap((it) => {
@@ -92,35 +80,29 @@ export function buildAxis(input: AxisInput): Axis | undefined {
   });
   if (!dated.length) return undefined;
   const working = input.workingDays.length ? input.workingDays : [0, 1, 2, 3, 4, 5, 6];
-  const off = new Set(input.daysOff ?? []);
-  const isWorking = (utc: number): boolean =>
-    working.includes(new Date(utc).getUTCDay()) && !off.has(iso(utc));
+  const offDays = (input.daysOff ?? []).flatMap((d) => {
+    const t = parse(d);
+    return t === undefined ? [] : [t / DAY_MS];
+  });
+  const hidden = hiddenNonWorking(working, offDays);
+  const isWorking = (utc: number): boolean => !hidden(utc / DAY_MS);
   const first = Math.min(...dated.map((d) => d.s));
   const last = Math.max(...dated.map((d) => d.f));
-  const current = dated.some((d) => isCurrent(d.it, input.now));
-
-  const wantBefore = input.earliestMs !== undefined && earliestIsBefore(input.earliestMs, first);
-  let begin = first;
-  if (wantBefore) {
-    for (let found = 0, off = 1; found < BEFORE_DAYS && off <= 14; off += 1) {
-      if (isWorking(first - off * DAY_MS)) {
-        found += 1;
-        begin = first - off * DAY_MS;
-      }
-    }
-  }
+  const range = timelineRange(
+    dated.map((d) => ({ start: d.s / DAY_MS, end: d.f / DAY_MS })),
+    (day) => isWorking(day * DAY_MS),
+  );
+  const begin = (range?.from ?? first / DAY_MS) * DAY_MS;
+  const finish = (range?.to ?? last / DAY_MS) * DAY_MS;
 
   const today = localIso(input.now);
   const days: AxisDay[] = [];
-  let margin = 0;
   let previousWeekday = -1;
-  const limit = current ? AFTER_DAYS : 0;
-  for (let t = begin; t <= last || margin < limit; t += DAY_MS) {
+  for (let t = begin; t <= finish; t += DAY_MS) {
     const d = new Date(t);
     const weekday = d.getUTCDay();
     const dayOff = !isWorking(t);
     if (dayOff && !input.showWeekends) continue;
-    if (t > last && !dayOff) margin += 1;
     const y = d.getUTCFullYear();
     const m = d.getUTCMonth();
     const dd = d.getUTCDate();
@@ -139,68 +121,17 @@ export function buildAxis(input: AxisInput): Axis | undefined {
     if (!dayOff) previousWeekday = weekday;
   }
 
-  const span = (s: number, f: number): { from: number; to: number } | undefined => {
-    const idx = days.flatMap((day, i) => {
-      const t = parse(day.date) ?? 0;
-      return t >= s && t <= f ? [i] : [];
-    });
-    return idx.length ? { from: idx[0] ?? 0, to: (idx.at(-1) ?? 0) + 1 } : undefined;
-  };
-  const groups = input.mergeSprints
-    ? mergeSprints(dated.map((d) => d.it)).map((g) => ({
-        id: g.id,
-        label: g.label,
-        names: g.names,
-        members: g.members,
-      }))
-    : dated.map((d) => ({
-        id: d.it.id,
-        label: d.it.label ?? d.it.name,
-        names: undefined,
-        members: [d.it],
-      }));
-  const raw = groups
-    .map((g) => {
-      const m = g.members[0];
-      const s = m ? parse(m.start) : undefined;
-      const f = m ? parse(m.finish) : undefined;
-      const range = s !== undefined && f !== undefined ? span(s, f) : undefined;
-      return range
-        ? {
-            iterationId: g.id,
-            name: g.label,
-            ...range,
-            current: g.members.some((x) => isCurrent(x, input.now)),
-            ...(g.names ? { names: g.names } : {}),
-          }
-        : undefined;
-    })
-    .filter((b): b is NonNullable<typeof b> => b !== undefined)
-    .sort((a, b) => a.from - b.from || a.to - b.to);
-  const laneEnds: number[] = [];
-  const brackets = raw.map((b) => {
-    let lane = laneEnds.findIndex((end) => end <= b.from);
-    if (lane < 0) lane = laneEnds.length;
-    laneEnds[lane] = b.to;
-    return { ...b, lane };
-  });
-
   const nowPos = axisPosition(input.now.getTime(), days);
   const nowInside =
     days.length > 0 && input.now.getTime() >= (days[0]?.startMs ?? 0) && nowPos < days.length;
   return {
     days,
-    brackets,
     before: days.filter((d) => d.before).length,
     after: days.filter((d) => d.after).length,
     ...(nowInside ? { now: nowPos } : {}),
+    nowMs: input.now.getTime(),
     weekends: input.showWeekends === true,
   };
-}
-
-function earliestIsBefore(ms: number, firstUtc: number): boolean {
-  const f = new Date(firstUtc);
-  return ms < new Date(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate()).getTime();
 }
 
 /**

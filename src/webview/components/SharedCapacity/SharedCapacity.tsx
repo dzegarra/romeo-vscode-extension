@@ -5,8 +5,10 @@ import { type Hours } from "../../../core/planner/people/memberEdits.ts";
 import { dayX, PINNED_MIN_W } from "../../../core/planner/geometry.ts";
 import { useReducedMotion } from "motion/react-sync";
 import { LabelResizer } from "../../LabelResizer.tsx";
-import { NowLine } from "../PlannerAxis/NowLine.tsx";
-import { PlannerAxis } from "../PlannerAxis/PlannerAxis.tsx";
+import { BOARD_ZOOM } from "../../../core/board/timeScale.ts";
+import { BoardAxis, type AxisRange } from "../BoardAxis/BoardAxis.tsx";
+import { NowLine } from "../BoardAxis/NowLine.tsx";
+import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import { ViewState } from "../ViewState/ViewState.tsx";
 import { unitsOf } from "../../../core/planner/people/units.ts";
 import { capacityUi } from "../../planner/capacityUiStore.ts";
@@ -14,14 +16,14 @@ import { repeatReadout, type SharedModel } from "./model.ts";
 import { type RepeatKey } from "./barGesture.ts";
 import s from "./SharedCapacity.module.css";
 import { useBoardLayout } from "./useBoardLayout.ts";
+import { useBoardScale } from "./useBoardScale.ts";
 import { useRepeatAim } from "./useRepeatAim.ts";
 import { useWheelEdit } from "./useWheelEdit.ts";
 import { useSectionHandlers } from "./useSectionHandlers.ts";
 import { PersonSection, personViewOf } from "./PersonSection.tsx";
 import {
   H_CAP,
-  PX_PER_WEEK,
-  DAY_W,
+  type LaneGrid,
   type BarAddress,
   type BarEdits,
   barKey,
@@ -34,6 +36,10 @@ import {
 export interface SharedCapacityProps {
   /** Edits on the bars (T031); without it the bars are read-only. */
   bars?: BarEdits;
+  /** The zoom, px per day (default `BOARD_ZOOM.capacityPlanner.default`). */
+  pxPerDay?: number;
+  /** Where now is (`nowPosition`): the line. Default the middle of today. */
+  now?: number;
   /** The plan is locked (no Edit plan): bars take no edit, Set capacity… and Days off… are hidden, Copy is disabled (051/FR-013). */
   readOnly?: boolean;
   /** The write state of a bar (`person|teamId|sprintId`) or a person's days off (`person|daysOff`); none: written (051/FR-012). */
@@ -85,6 +91,8 @@ export interface SharedCapacityProps {
  */
 function SharedCapacityBoard({
   bars,
+  pxPerDay = BOARD_ZOOM.capacityPlanner.default,
+  now: nowAt,
   readOnly = false,
   writeStates,
   onRetryWrite,
@@ -115,16 +123,17 @@ function SharedCapacityBoard({
   }, [openMembers]);
   const reduceMotion = useReducedMotion() ?? false;
   const repeatKey: RepeatKey = model?.repeatModifier ?? "ctrl";
-  const live = useRef({ key: repeatKey, from: model?.from ?? 0 });
-  live.current = { key: repeatKey, from: model?.from ?? 0 };
+  const live = useRef({ key: repeatKey, from: model?.from ?? 0, pxPerDay });
+  live.current = { key: repeatKey, from: model?.from ?? 0, pxPerDay };
   const editBars = useRef(bars);
   editBars.current = bars;
   // Only the first day matters: a person's change leaves `x`, and so every section's props, as they were (056/D5).
   const modelFrom = model?.from;
   const x = useCallback(
-    (day: Day): number => (modelFrom !== undefined ? dayX(day, modelFrom, PX_PER_WEEK) : 0),
-    [modelFrom],
+    (day: Day): number => (modelFrom !== undefined ? dayX(day, modelFrom, pxPerDay * 7) : 0),
+    [modelFrom, pxPerDay],
   );
+  const { scale, axisRows, grid } = useBoardScale(model, pxPerDay);
   const { rootEl, setRootEl, panelWidth, setLabelW, labelPx, daysW, scroller, cardsOpen, fit } =
     useBoardLayout(model, labelWidth, x);
   const { aim, setAim, held } = useRepeatAim(rootEl, live, initialAim);
@@ -195,7 +204,7 @@ function SharedCapacityBoard({
   const rootStyle = {
     ["--label-width" as string]: `${String(labelPx)}px`,
     ["--days-width" as string]: `${String(daysW)}px`,
-    ["--day-w" as string]: `${String(DAY_W)}px`,
+    ["--day-w" as string]: `${String(pxPerDay)}px`,
     ["--hs" as string]: `${String(H_CAP / (target * 1.5))}px`,
     ["--target" as string]: String(target),
   };
@@ -224,8 +233,20 @@ function SharedCapacityBoard({
           };
         })()
       : undefined;
-  const todayX = x(model.today + 0.5);
-  const pastW = Math.max(0, x(model.today));
+  const now = nowAt ?? model.today + 0.5;
+  const todayX = x(now);
+  // The release's end is a mark in the axis's date row, where the dashed line was (the day after its last).
+  const marks: AxisRange[] =
+    model.releaseEnd < model.to
+      ? [
+          {
+            kind: "mark",
+            day: model.releaseEnd + 1,
+            text: "Release ends",
+            title: `${model.releaseName} ends`,
+          },
+        ]
+      : [];
 
   return (
     <div ref={setRootEl} className={s.root} style={rootStyle}>
@@ -246,29 +267,23 @@ function SharedCapacityBoard({
         </div>
         <div className={s.content}>
           <div className={s.axis}>
-            <PlannerAxis
-              cadences={model.cadences}
-              releaseStart={model.from}
-              releaseEnd={model.to}
-              pxPerWeek={PX_PER_WEEK}
-              today={model.today}
-              badgesEnd
-              clearToday
-              exactEnds
-              labelWidth={labelPx}
-            />
+            {scale && (
+              <BoardAxis
+                scale={scale}
+                rows={axisRows}
+                labelWidth={labelPx}
+                today={model.today}
+                now={now}
+                ranges={marks}
+                rowSlot={(row) => row.teams.map((name) => <TeamBadge key={name} name={name} />)}
+              />
+            )}
           </div>
           <div className={s.rows}>
             <div className={s.over} aria-hidden>
-              {pastW > 0 && <span className={s.past} style={{ width: pastW }} />}
               {/* Only when today is on the board: with no sprint running, the board starts later. */}
               {model.today >= model.from && model.today <= model.to && (
                 <NowLine x={todayX} overCards />
-              )}
-              {model.releaseEnd < model.to && (
-                <span className={s.rel} style={{ left: x(model.releaseEnd + 1) }}>
-                  <em>{model.releaseName} ends</em>
-                </span>
               )}
             </div>
             {model.people.map((person) => {
@@ -283,6 +298,7 @@ function SharedCapacityBoard({
                   person={person}
                   model={model}
                   x={x}
+                  grid={grid as LaneGrid}
                   dayAt={dayAt}
                   fit={fit}
                   h={handlers}

@@ -140,31 +140,6 @@
   z-index: 4;
   pointer-events: none;
 }
-.past {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  background: color-mix(in oklab, transparent, var(--page-bg) 55%);
-}
-.rel {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-left: 1px dashed var(--fg-subtle);
-}
-.rel em {
-  position: absolute;
-  bottom: var(--space-0\.5);
-  left: var(--space-1);
-  padding: 0 var(--space-0\.5);
-  border-radius: var(--radius-2xs);
-  background: var(--page-bg);
-  color: var(--fg-subtle);
-  font-style: normal;
-  white-space: nowrap;
-}
-
 /* Rows */
 .person {
   border-bottom: 1px solid var(--hairline);
@@ -414,11 +389,6 @@
   outline: var(--space-0\.5) solid var(--ring);
   outline-offset: calc(-1 * var(--space-0\.5));
 }
-.grid {
-  background: linear-gradient(90deg, var(--hairline) 1px, transparent 1px) 0 0 /
-    calc(var(--day-w) * 7) 100%;
-}
-
 /* The target: a dashed line at the daily target, labelled; the scale is 0 to 1.5 x the target (FR-002) */
 .target {
   position: absolute;

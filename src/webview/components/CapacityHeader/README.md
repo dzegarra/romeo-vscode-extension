@@ -4,7 +4,7 @@ The header of the Capacity planner (035): the By team | By person | Members capa
 
 ## Props
 
-`grouping`, `off?` (capacity is Off: the header offers "Choose how this project counts capacity…" instead of the settings button), `summary?` and `onGuide?` (the quiet "How capacity is counted" line, By team and By person), `onGrouping`, `onSettings`, `settingsOpen?`, `lock?`, `onLock?`; `changes?` (groups in the change log), `logOpen?`, `onLog?`; Refresh: `loading?`, `onRefresh?`.
+`grouping`, `off?` (capacity is Off: the header offers "Choose how this project counts capacity…" instead of the settings button), `summary?` and `onGuide?` (the quiet "How capacity is counted" line, By team and By person), `onGrouping`, `onSettings`, `settingsOpen?`, `lock?`, `onLock?`; `zoom?` (`px`, `atMin`, `atMax`, `onZoom`: the Release planner's − / + buttons and "px/week" label, in all three views), `changes?` (groups in the change log), `logOpen?`, `onLog?`; Refresh: `loading?`, `onRefresh?`.
 
 ## Rules
 

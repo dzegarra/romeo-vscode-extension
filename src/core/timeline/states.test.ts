@@ -56,7 +56,7 @@ describe.each(SLUGS)("stateSpans on %s", (slug) => {
     expect(r.spans[0]).toMatchObject({
       label: proposed.name,
       notStarted: "light",
-      from: expect.closeTo(0.4, 0),
+      from: expect.closeTo(2.4, 0), // 2 margin days before the sprint
     });
     expect(r.spans[0]?.colour).toBe(hex(proposed.color));
     expect(r.spans[1]).toMatchObject({ label: active.name, kind: "state" });

@@ -30,6 +30,8 @@ export interface CapacityHeaderProps {
   onLegend?: () => void;
   /** The legend popover is open: the button is pressed. */
   legendOpen?: boolean;
+  /** The zoom (058): px per day, the same − / + as the Release planner's; at a limit its button is disabled. */
+  zoom?: { px: number; atMin: boolean; atMax: boolean; onZoom: (direction: "in" | "out") => void };
   /** The edit lock (capacity edits, assign and estimate write to Azure DevOps): shown when given. */
   lock?: { locked: boolean; minutesLeft?: number };
   onLock?: (locked: boolean) => void;
@@ -66,6 +68,7 @@ export function CapacityHeader({
   settingsOpen = false,
   onLegend,
   legendOpen = false,
+  zoom,
   lock,
   onLock,
   changes = 0,
@@ -85,6 +88,29 @@ export function CapacityHeader({
           options={SWITCH.map((o) => ({ value: o.value, label: o.text, icon: o.icon }))}
           onChange={(v) => onGrouping?.(v)}
         />
+        {zoom && (
+          <span className={s.zoom} role="group" aria-label="Zoom">
+            <Button
+              variant="icon"
+              compact
+              icon="zoom-out"
+              label={zoom.atMin ? "Already the widest view" : "Zoom out (Ctrl + wheel)"}
+              disabled={zoom.atMin}
+              onClick={() => zoom.onZoom("out")}
+            />
+            <Button
+              variant="icon"
+              compact
+              icon="zoom-in"
+              label={zoom.atMax ? "Already the closest view" : "Zoom in (Ctrl + wheel)"}
+              disabled={zoom.atMax}
+              onClick={() => zoom.onZoom("in")}
+            />
+            <span className={s.percent} aria-live="polite" title="Pixels per week">
+              {Math.round(zoom.px * 7)} px/week
+            </span>
+          </span>
+        )}
         <span className={s.fill} />
         {changes > 0 && (
           <Button

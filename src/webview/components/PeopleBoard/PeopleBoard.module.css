@@ -42,23 +42,6 @@
   padding-left: var(--space-3);
   background: var(--page, var(--bg));
 }
-/* The teams of one cadence: a badge each, in one line. */
-.badges {
-  gap: var(--space-1\.5);
-  justify-content: flex-end;
-  padding-right: var(--space-3);
-  overflow: hidden;
-}
-
-.column {
-  flex: none;
-  box-sizing: border-box;
-  padding: 0 var(--space-2);
-  color: var(--fg-muted);
-  font: 500 var(--text-caption-size) / var(--row) var(--font-display);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
 
 .setActivities {
   pointer-events: auto;
@@ -266,7 +249,7 @@
   font-weight: 600;
 }
 
-/* One row per cadence: the badge of its first team, then its sprints at their own widths */
+/* The shared axis (BoardAxis): its rows stick together */
 .axisRows {
   position: sticky;
   top: 0;
@@ -274,82 +257,9 @@
   background: var(--page, var(--bg));
 }
 
-.axisRows .axis {
-  position: static;
-}
-
-.dateRow {
-  box-sizing: border-box;
-  border-top: 1px solid var(--hairline);
-  border-bottom: 1px solid var(--hairline-strong);
-}
-
 .cornerFold {
   margin-left: auto;
   padding-right: var(--space-2);
-}
-
-.span {
-  position: relative;
-  flex: none;
-}
-
-.sprint {
-  position: absolute;
-  top: 0;
-  display: flex;
-  gap: var(--space-1\.5);
-  align-items: baseline;
-  overflow: hidden;
-  white-space: nowrap;
-  text-transform: none;
-  letter-spacing: 0;
-  line-height: var(--row);
-}
-
-/* The bracket under every sprint, as PlannerAxis's: a line with a tick at each end */
-.sprint::after {
-  content: "";
-  position: absolute;
-  right: var(--space-1);
-  bottom: 3px;
-  left: var(--space-1);
-  height: 5px;
-  box-sizing: border-box;
-  border: 1px solid var(--fg-subtle);
-  border-top: 0;
-  pointer-events: none;
-}
-
-.sprint b {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--fg);
-  font: 600 var(--text-caption-size) / var(--row) var(--font-display);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.current {
-  background: color-mix(in oklab, var(--page, var(--bg)), var(--link) 7%);
-}
-
-.current::after {
-  bottom: 2px;
-  height: 6px;
-  border-width: 2px;
-  border-top-width: 0;
-  border-color: var(--link);
-}
-
-.sprint span {
-  flex: none;
-}
-
-.current b {
-  color: var(--link);
 }
 
 /* The thick bar of a band, over the span of its sprint */
@@ -372,15 +282,6 @@
 .axisLabel {
   color: var(--fg-muted);
   font: 400 var(--text-caption-size) / var(--row) var(--font-sans);
-}
-
-/* A hairline at the start of each sprint of the team's lanes */
-.divider {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-left: 1px solid var(--hairline);
-  pointer-events: none;
 }
 
 /* The sprint's name in the header of its team */
@@ -552,4 +453,11 @@
   color: var(--fg-muted);
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
+}
+
+/* The days of a lane (BoardGrid): behind the cells, from the end of the label column */
+.grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
 }

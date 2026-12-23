@@ -13,12 +13,15 @@ import {
   SECTIONS,
   TOM_FOLDED,
 } from "../../timeline/fixtures.ts";
-import { DEFAULT_DAY_WIDTH, gridVars } from "../TimelineAxis/grid.ts";
+import { axisScale } from "../../../core/timeline/boardRows.ts";
+import { DEFAULT_DAY_WIDTH, gridVars } from "../dayGrid.ts";
 import { TimelineRow } from "../TimelineRow/TimelineRow.tsx";
 import { TimelineSection } from "../TimelineSection/TimelineSection.tsx";
 import { PersonSection } from "./PersonSection.tsx";
 
 const days = AXIS?.days.length ?? 12;
+/** The days of the axis on the board's scale: the stripes over a person's rows are drawn on it. */
+const scale = AXIS ? axisScale(AXIS.days, DEFAULT_DAY_WIDTH) : undefined;
 
 const meta = {
   title: "Rows/PersonSection",
@@ -27,6 +30,7 @@ const meta = {
     docs: { description: { component: componentDocs(readme) } },
     layout: "fullscreen",
   },
+  args: scale ? { scale } : {},
   decorators: [
     (Story) => (
       <div

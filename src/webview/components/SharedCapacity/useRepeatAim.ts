@@ -6,7 +6,7 @@ import { barKey, dayInLane, type RepeatAim } from "./shared.ts";
 /** What the pointer is over and whether the repeat's key is down (FR-009). */
 export function useRepeatAim(
   rootEl: HTMLDivElement | null,
-  live: RefObject<{ key: RepeatKey; from: Day }>,
+  live: RefObject<{ key: RepeatKey; from: Day; pxPerDay: number }>,
   initialAim: RepeatAim | undefined,
 ) {
   const [aim, setAim] = useState<RepeatAim | undefined>(initialAim);
@@ -43,7 +43,7 @@ export function useRepeatAim(
           sprintId: spot.dataset["sprint"] ?? "",
         },
         activities,
-        day: dayInLane(lane, e.clientX, live.current.from),
+        day: dayInLane(lane, e.clientX, live.current.from, live.current.pxPerDay),
       };
       setAim((cur) => {
         if (cur?.frozen) return cur;

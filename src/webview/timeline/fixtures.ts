@@ -49,6 +49,10 @@ export const AXIS = buildAxis({
   now: NOW,
 });
 
+// Fixture positions are written as days from the first sprint's start (Mo 16); the axis begins earlier.
+const FIRST_DAY = AXIS!.days.findIndex((d) => d.date === "2026-11-16");
+const at = (n: number): number => FIRST_DAY + n;
+
 const active = {
   name: "Underway",
   category: "InProgress",
@@ -71,14 +75,14 @@ const item = (id: number, title: string, extra: Partial<TimelineRow> = {}): Time
   },
   spans: [
     {
-      from: 0,
-      to: 2,
+      from: at(0),
+      to: at(2),
       kind: "state",
       label: "Planned",
       notStarted: "light",
       colour: "#b2b2b2",
     },
-    { from: 2, to: 7.4, kind: "state", label: "Underway", colour: "#007acc" },
+    { from: at(2), to: at(7.4), kind: "state", label: "Underway", colour: "#007acc" },
   ],
   marks: [],
   expandable: false,
@@ -101,16 +105,16 @@ const pr: TimelineRow = {
   },
   spans: [
     {
-      from: 3,
-      to: 5,
+      from: at(3),
+      to: at(5),
       kind: "phase",
       phase: "draft",
       label: "Draft",
       colour: "#007acc",
     },
     {
-      from: 5,
-      to: 7.4,
+      from: at(5),
+      to: at(7.4),
       kind: "phase",
       phase: "review",
       label: "Review",
@@ -118,7 +122,7 @@ const pr: TimelineRow = {
       dashed: true,
     },
   ],
-  marks: [{ at: 6.5, kind: "ci", tone: "bad", count: 1, tooltip: ["CI failed"] }],
+  marks: [{ at: at(6.5), kind: "ci", tone: "bad", count: 1, tooltip: ["CI failed"] }],
   expandable: false,
 };
 
@@ -173,7 +177,7 @@ const review = (
   spans: [
     {
       from,
-      to: 7.4,
+      to: at(7.4),
       kind: "phase",
       waiting: true,
       label: "Waiting for your vote",
@@ -185,8 +189,8 @@ const review = (
 });
 
 export const REVIEWS: TimelineRow[] = [
-  review(52, "Retry webhooks that time out", "User 2", 3.2, "Th 19"),
-  review(55, "Cache the iteration lookups", "User 3", 4.1, "Fr 20"),
+  review(52, "Retry webhooks that time out", "User 2", at(3.2), "Th 19"),
+  review(55, "Cache the iteration lookups", "User 3", at(4.1), "Fr 20"),
 ];
 
 export const SECTIONS: Section[] = [
@@ -429,8 +433,8 @@ const theirPr: TimelineRow = {
   },
   spans: [
     {
-      from: 1.5,
-      to: 3.5,
+      from: at(1.5),
+      to: at(3.5),
       kind: "phase",
       phase: "implementation",
       label: "Implementing",
@@ -438,8 +442,8 @@ const theirPr: TimelineRow = {
       colour: "#007acc",
     },
     {
-      from: 3.5,
-      to: 7.4,
+      from: at(3.5),
+      to: at(7.4),
       kind: "phase",
       phase: "review",
       label: "Waiting on reviewers · 0 of 2 approvals",
@@ -463,8 +467,8 @@ const theirTask: TimelineRow = {
   },
   spans: [
     {
-      from: 3,
-      to: 7.4,
+      from: at(3),
+      to: at(7.4),
       kind: "state",
       label: "Underway",
       colour: "#007acc",
@@ -496,7 +500,7 @@ const waitsFor = (
   spans: [
     {
       from,
-      to: 7.4,
+      to: at(7.4),
       kind: "phase",
       waiting: true,
       label: extra.loading ? "waiting" : `waiting ${String(extra.days ?? 2)} d`,
@@ -509,11 +513,11 @@ const waitsFor = (
 });
 
 export const IRIS_WAITING: TimelineRow[] = [
-  waitsFor(IRIS.id, 45, "Let people pick the report columns", "your PR", 3.2, {
+  waitsFor(IRIS.id, 45, "Let people pick the report columns", "your PR", at(3.2), {
     you: true,
   }),
-  waitsFor(IRIS.id, 160, "Cache the team list", "Tom Reyes · required", 4.1),
-  waitsFor(IRIS.id, 162, "Show the API limits in the docs", "Maya Okafor · required", 3.6, {
+  waitsFor(IRIS.id, 160, "Cache the team list", "Tom Reyes · required", at(4.1)),
+  waitsFor(IRIS.id, 162, "Show the API limits in the docs", "Maya Okafor · required", at(3.6), {
     loading: true,
   }),
 ];
@@ -592,7 +596,7 @@ export const MAYA_WAITING = person("maya", "Maya Okafor", {
       title: "WAITING FOR REVIEW",
       folded: true,
       summary: "1 waiting",
-      rows: [waitsFor("maya", 170, "Rename the export columns", "Iris Mendel", 5.2)],
+      rows: [waitsFor("maya", 170, "Rename the export columns", "Iris Mendel", at(5.2))],
     },
   ],
 });
@@ -691,7 +695,7 @@ export const axisWithOff = (off: Record<string, OffPerson[]>) => ({
 const YOU_OFF: OffPerson = { name: "You", you: true };
 const offBy = (name: string): OffPerson => ({ name, you: false });
 
-/** Mine with the user's own day off on Fr 27: striped over every row, "OFF" above the day. */
+/** Mine with the user's own day off on Fr 27: striped over every row, a dashed tick at the day ("OFF" in its tooltip). */
 export const MINE_DAYS_OFF: TimelineModel = {
   ...READY,
   axis: axisWithOff({ "2026-11-27": [YOU_OFF] }),
