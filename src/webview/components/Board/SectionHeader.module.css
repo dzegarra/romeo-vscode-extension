@@ -1,0 +1,170 @@
+/* A section header (058 role 3). `--sc` is the section's colour; the board sets `--label-width`,
+   `--axis-height` and, for a column, `--section-col`. */
+.row,
+.band {
+  --sc: var(--fg-subtle);
+  --fold-colour: var(--sc);
+}
+
+.row {
+  --row-bg: color-mix(in oklab, var(--page, var(--bg)), var(--sc) 4%);
+  position: sticky;
+  top: var(--axis-height, 0px);
+  z-index: 7;
+  display: flex;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 100%;
+  min-height: calc(var(--space-6) + var(--space-4));
+  border-top: 1px solid var(--hairline-strong);
+  background: var(--row-bg);
+}
+
+.foldable {
+  cursor: pointer;
+}
+
+.foldable:hover {
+  --row-bg: color-mix(in oklab, var(--page, var(--bg)), var(--sc) 8%);
+}
+
+/* The pinned cell: the section's colour at 8 % and a bar in it at the left. */
+.cell {
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  background: color-mix(in oklab, var(--page, var(--bg)), var(--sc) 8%);
+  box-shadow: inset var(--space-1) 0 0 var(--sc);
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg);
+  font: 600 var(--text-group-size) / var(--text-group-line) var(--font-sans);
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-0\.5);
+  margin-left: auto;
+}
+
+.lane {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+}
+
+/* A column: the cell spans its rows; its content sticks under the axis while the rows scroll. */
+.band {
+  display: flex;
+}
+
+.column {
+  z-index: 7;
+  width: var(--section-col, var(--label-width));
+  border-top: 1px solid var(--hairline-strong);
+  background: color-mix(in oklab, var(--page, var(--bg)), var(--sc) 8%);
+  box-shadow: inset var(--space-1) 0 0 var(--sc);
+}
+
+.columnInner {
+  position: sticky;
+  top: var(--axis-height, 0px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+}
+
+.columnInner > button,
+.columnInner > span:first-child {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+
+/* In a column the name has its own line, under the chevron and the lead: a narrow column keeps whole words. */
+.columnInner .title {
+  flex-basis: 100%;
+  display: -webkit-box;
+  overflow-wrap: break-word;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.columnMeta {
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+
+.columnInner .actions {
+  margin-left: 0;
+}
+
+.columnRows {
+  --pinned-left: var(--section-col, 0px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+/* A column's first row: the section's widgets over the days, in the section's tint, its label pinned. */
+.laneRow {
+  --row-bg: color-mix(in oklab, var(--page, var(--bg)), var(--sc) 4%);
+  position: sticky;
+  top: var(--axis-height, 0px);
+  z-index: 6;
+  display: flex;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 100%;
+  min-height: var(--section-lane-h, var(--row));
+  border-top: 1px solid var(--hairline-strong);
+  background: var(--row-bg);
+}
+
+/* Folded: the first row is the only one and grows to the cell's height. */
+.laneRow:last-child {
+  flex: 1 0 auto;
+}
+
+.laneRow.foldable:hover {
+  --row-bg: color-mix(in oklab, var(--page, var(--bg)), var(--sc) 8%);
+}
+
+.laneCell {
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  overflow: hidden;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  white-space: nowrap;
+}

@@ -1,0 +1,75 @@
+/* A row label (058 role 3). The board sets `--label-width`; a tree indents through `--row-indent`. */
+.label {
+  z-index: 5;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3) var(--space-2)
+    calc(var(--space-3) + var(--row-indent, 0px));
+}
+
+.compact {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-1\.5);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.compact .head {
+  flex: 1 1 auto;
+}
+
+.foldSpace {
+  flex: none;
+  width: var(--space-4);
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg);
+  font: 400 var(--text-body-size) / var(--text-body-line) var(--font-sans);
+  letter-spacing: -0.005em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.strong {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-muted);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compact .line {
+  flex: 0 8 auto;
+}
+
+.actions {
+  align-self: flex-start;
+  margin-top: var(--space-1);
+}
+
+.compact .actions {
+  align-self: center;
+  margin: 0 0 0 auto;
+}

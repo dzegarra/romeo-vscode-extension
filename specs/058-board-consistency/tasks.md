@@ -16,8 +16,9 @@
 - [x] T001 [US1] Compare (1) axis and today line: `TimelineAxis` (with `NowLine`) vs `PlannerAxis` (with its `NowLine`, `AxisDates`) in `src/webview/components/BoardCompare.stories.tsx`, 700 px, dark and light, sizes and snapped values captioned (FR-002). Owner decides.
 - [x] T002 [US2] Apply (1) and (2) together, after T003 (owner, 2026-12-22: the axis and the grid share one time scale). Two steps: (a) the model in `src/core/board/` (done): time scale (zoom limits per board, precision by zoom, hidden weekends, working hours, the `romeo-azdo.workingHours` setting), the sprint-row helpers (rows, merged and projected sprints, gaps) and the Sprint timeline's range, pure and unit-tested; (b) the new axis and grid components with their stories, put straight into the boards (Release planner, Capacity planner, Sprint timeline), deleting the old pieces (FR-003, FR-004, FR-005). The branch may be broken between the two.
 - [x] T003 [US1] Compare (2) background grid and days off: `TimelineGrid` + `DaysOffLayer`, `PlannerCells`, PeopleBoard's sprint dividers, `SharedCapacity`'s lane grid (with its past shading and release-end line), in the same story file. Owner decides.
-- [ ] T005 [US1] Compare (3) group header and row or lane label: `TimelineSection`, `PersonSection`, PeopleBoard's `TeamBand`, `SharedCapacity/PersonSection`; `LaneLabel`, `SharedCapacity/PersonLane`, `TimelineRow`'s label. Owner decides.
-- [ ] T006 [US2] Apply (3). Inline literals in `PersonSection` and `TimelineSection` become CSS variables or `style-ok`.
+- [x] T005 [US1] Compare (3) group header and row or lane label: `TimelineSection`, `PersonSection`, PeopleBoard's `TeamBand`, `SharedCapacity/PersonSection`; `LaneLabel`, `SharedCapacity/PersonLane`, `TimelineRow`'s label. Owner decides.
+- [x] T006a [US2] [UI:variant] The role 3 shells in `src/webview/components/Board/` (plan "Role 3 architecture"): `SectionHeader`, `GroupHeader`, `RowLabel`, `fold.tsx` (`FoldChevron`), `board.module.css`, with stories and README; and a temporary "Board / Preview / Headers and labels" story that puts every board's section headers, group headers and row labels (their real content and widgets) in the shells, 700 px, dark and light. Owner approves the preview. Self-check: ui-check
+- [ ] T006b [US2] Apply (3), after T006a's approval: every board on the shells (Sprint timeline, Release planner, Capacity planner's three views); the frosted strip, the blurred labels, the ▸▾ carets and the replaced header and label CSS go; the comparison and preview stories go; the shells join the catalogue's Board family. Inline literals in `PersonSection` and `TimelineSection` become CSS variables or `style-ok`.
 - [ ] T007 [US1] Compare (4) bars: `TimelineRow` parts (`Bar`, `MarkView`), `TimelineChildRows`, `BranchLane`, `SharedCapacity/SprintBarView`, `SharedCapacity/DaysOffBand` (an editable bar, not background), `ReleaseStrip`. Owner decides.
 - [ ] T008 [US2] Apply (4). Inline literal in `TimelineChildRows` as in T006.
 - [ ] T009 [US1] Compare (5) card on the board: `PlanCard` and `PlanCardItem`, today vs snapped. Owner decides.
@@ -54,6 +55,6 @@
 Roles are done one at a time with the owner, so one chat can carry several roles while it stays light. Start a new chat when the current one grows long; spec.md "Decisions per role" and this file carry the state.
 
 1. **Axis and grid**: T001–T003, then T002.
-2. **Headers, labels and bars**: T005–T008.
+2. **Headers, labels and bars**: T005, T006a, T006b, T007, T008.
 3. **Card, layers, scope of chrome and tracks**: T009–T013.
 4. **Guard and docs**: T016–T018.

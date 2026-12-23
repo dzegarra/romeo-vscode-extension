@@ -1,0 +1,102 @@
+import type { CSSProperties, ReactNode } from "react";
+import { cx } from "../cx.ts";
+import b from "./board.module.css";
+import { FoldButton, rowClick, type Fold } from "./fold.tsx";
+import s from "./SectionHeader.module.css";
+
+export interface SectionHeaderProps {
+  /** The person's or the team's name. */
+  title: string;
+  fold?: Fold;
+  /** Left of the name: an avatar, a team badge. */
+  lead?: ReactNode;
+  /** After the name: a count, the teams, ▲/▽. In a column, under the name. */
+  meta?: ReactNode;
+  /** At the right of the pinned cell: small buttons ("Days off…"). */
+  actions?: ReactNode;
+  /**
+   * The board's widgets over the days (meters, day bars, OFF tabs, a summary): right of the pinned
+   * cell in a row; in a column, the section's first row, beside the cell, with `laneLabel` pinned.
+   */
+  lane?: ReactNode;
+  /** `column` only: the pinned label of the section's first row ("Team sprints", "3 open · 1 done"). */
+  laneLabel?: ReactNode;
+  /** The section's colour (a team's, a person's avatar colour): the row's tint, the cell's tint and bar, the chevron. */
+  colour?: string;
+  /** `row` (default): a header row above the section's rows. `column`: a cell at the left of its rows (`children`). */
+  placement?: "row" | "column";
+  /** `column` only: the section's rows, beside the cell. */
+  children?: ReactNode;
+  className?: string;
+  /** The board's own geometry: the row's height, its sticky top, its width. */
+  style?: CSSProperties;
+}
+
+/**
+ * The header of one person's or one team's block on a board (058 role 3). The shell gives every
+ * board the same name type, padding, chevron, stickiness and tint; the board fills the slots.
+ */
+export function SectionHeader({
+  title,
+  fold,
+  lead,
+  meta,
+  actions,
+  lane,
+  laneLabel,
+  colour,
+  placement = "row",
+  children,
+  className,
+  style,
+}: SectionHeaderProps) {
+  const vars = { ...(colour ? { "--sc": colour } : {}), ...style } as CSSProperties;
+  const name = (
+    <FoldButton fold={fold} label={`Click to fold or unfold ${title}`}>
+      {lead}
+      <span className={s.title} title={title}>
+        {title}
+      </span>
+    </FoldButton>
+  );
+  if (placement === "column")
+    return (
+      <div className={cx(s.band, className)} style={vars} data-section-header="column">
+        <div className={cx(b.pinned, s.column)}>
+          <div className={s.columnInner}>
+            {name}
+            {meta && <span className={s.columnMeta}>{meta}</span>}
+            {actions && <span className={s.actions}>{actions}</span>}
+          </div>
+        </div>
+        <div className={s.columnRows}>
+          {lane !== undefined && (
+            <div
+              className={cx(s.laneRow, fold && s.foldable)}
+              data-section-lane=""
+              onClick={rowClick(fold)}
+            >
+              <div className={cx(b.pinned, s.laneCell)}>{laneLabel}</div>
+              <div className={s.lane}>{lane}</div>
+            </div>
+          )}
+          {children}
+        </div>
+      </div>
+    );
+  return (
+    <div
+      className={cx(s.row, fold && s.foldable, className)}
+      style={vars}
+      data-section-header="row"
+      onClick={rowClick(fold)}
+    >
+      <div className={cx(b.pinned, s.cell)}>
+        {name}
+        {meta && <span className={s.meta}>{meta}</span>}
+        {actions && <span className={s.actions}>{actions}</span>}
+      </div>
+      {lane !== undefined && <div className={s.lane}>{lane}</div>}
+    </div>
+  );
+}

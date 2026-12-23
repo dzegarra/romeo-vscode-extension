@@ -1,0 +1,50 @@
+/* The shared look of the board parts (058 role 3). The stacking order of a board, low to high:
+   grid 0, bars and cards 1–4, row labels 5, group headers 6, section headers 7, the now line over
+   the lanes 8, the axis 12. A pinned cell is opaque: what scrolls under it never shows through. */
+
+/* The pinned left column: opaque, a strong hairline on its right, sticky at the left. */
+.pinned {
+  position: sticky;
+  /* Right of a section's column (By team), where there is one. */
+  left: var(--pinned-left, 0px);
+  flex: none;
+  box-sizing: border-box;
+  width: var(--label-width);
+  min-width: 0;
+  border-right: 1px solid var(--hairline-strong);
+  background: var(--row-bg, var(--page, var(--bg)));
+}
+
+.chevron {
+  flex: none;
+  width: var(--space-4);
+  display: inline-grid;
+  place-items: center;
+  color: var(--fold-colour, var(--fg-muted));
+}
+
+.foldContent,
+.foldButton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.foldButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.foldButton:focus-visible {
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: var(--space-0\.5);
+  border-radius: var(--radius-xs);
+}

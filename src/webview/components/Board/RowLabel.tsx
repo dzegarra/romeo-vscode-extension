@@ -1,0 +1,64 @@
+import type { CSSProperties, ReactNode } from "react";
+import { cx } from "../cx.ts";
+import b from "./board.module.css";
+import { FoldButton, type Fold } from "./fold.tsx";
+import s from "./RowLabel.module.css";
+
+export interface RowLabelProps {
+  /** The row's name: text, or a badge when the badge is the name (a team's row of a person). */
+  title: ReactNode;
+  fold?: Fold;
+  /** Left of the name: a type badge and id, an avatar, a team badge. */
+  lead?: ReactNode;
+  /** Under the name (normal) or after it (compact): stats, meta, state, days off. */
+  lines?: readonly ReactNode[];
+  /** Small buttons: under the lines (normal), at the right (compact). */
+  actions?: ReactNode;
+  density?: "normal" | "compact";
+  /** No fold, but its siblings fold: keeps the chevron's room so the names line up. */
+  foldSpace?: boolean;
+  /** The name in 600 (a team, a person); items keep 400. */
+  strong?: boolean;
+  className?: string;
+  /** The board's own geometry (its height, a tree indent through `--row-indent`). */
+  style?: CSSProperties;
+}
+
+/**
+ * The left cell of one row of bars or cards (058 role 3): pinned at the left, opaque. One element,
+ * so a virtualised row takes it in place of its own label cell without an extra wrapper.
+ */
+export function RowLabel({
+  title,
+  fold,
+  lead,
+  lines = [],
+  actions,
+  density = "normal",
+  foldSpace,
+  strong,
+  className,
+  style,
+}: RowLabelProps) {
+  return (
+    <div
+      className={cx(b.pinned, s.label, density === "compact" && s.compact, className)}
+      style={style}
+      data-row-label=""
+    >
+      <span className={s.head}>
+        <FoldButton fold={fold}>
+          {!fold && foldSpace && <span className={s.foldSpace} aria-hidden="true" />}
+          {lead}
+          <span className={cx(s.title, strong && s.strong)}>{title}</span>
+        </FoldButton>
+      </span>
+      {lines.map((line, i) => (
+        <span key={i} className={s.line}>
+          {line}
+        </span>
+      ))}
+      {actions && <span className={s.actions}>{actions}</span>}
+    </div>
+  );
+}
