@@ -6,84 +6,67 @@
 
 **Status**: Draft
 
-**Input**: User description: "Second part of 057-ui-consistency: the board internals of the timeline board families and one shared table look, starting with the Structure matrix." The table part was narrowed on 2026-12-22 to the Glossary.
+**Input**: User description: "Second part of 057-ui-consistency: the board internals of the timeline board families and one shared table look, starting with the Structure matrix." The table part was narrowed on 2026-12-22 to the Glossary. The board part was reworked the same day: one role at a time, choosing among the pieces that exist.
 
 ## Context
 
 057 gave every webview one catalogue of controls and a style check with a baseline that only shrinks (057/FR-008–FR-010). It left the board internals out (057, Context "Phased"). The baseline now holds 29 files, all board internals: 273 literal lengths, 58 font sizes, 12 radii, 3 inline literals and 1 colour.
 
-The three board families draw the same things in different ways. A survey on 2026-12-22 found:
+There are four boards:
 
-- **Axis**: 18 px tall in the Timeline and 30/44 px in the Capacity planner; labels in 10, 11 and 11.5 px, some in sans and some in mono.
-- **Bars and tracks**: 4, 5, 6 and 8 px tall, with radii of 2 px, `--radius-full` or none, and 3 px gaps between stacked bars (TrackBars, MiniTrack, PhaseTimeline, PeopleBoard).
-- **Cards and lane labels**: PlanCard uses 5 and 6 px radii, 24/44/48 px heights and 11.5 px type. LaneLabel uses 10 and 11.5 px type and 3 px gaps.
-- **Rows**: Timeline rows indent their children with 20 px and use 12 and 13 px titles. The People board has 22 px rows.
+1. **Release planner**: PlannerAxis, PlannerBoard, PlannerCells, TeamsBoard, LaneLabel, PlanCard, DragLayer, LinkDragLayer, ArrowLayer, ReleaseStrip.
+2. **Capacity planner, By team and By person**: one board, PeopleBoard (with TeamBand), on PlannerAxis, LaneLabel and PlanCard.
+3. **Capacity planner, Members capacity**: SharedCapacity (with its own PersonSection, PersonLane, SprintBarView, DaysOffBand), on PlannerAxis.
+4. **Sprint timeline**: TimelineAxis (with TimelineGrid, NowLine, DaysOffLayer), TimelineSection, PersonSection, TimelineRow, TimelineChildRows, BranchLane.
 
-The Glossary's two tables (states and fields) are plain `<table>`s with styles of their own. The next table should not invent its own look.
+Several pieces do the same job in different ways: two axes, two today lines, two grids, two days-off layers, four group headers, three row or lane labels and five kinds of bars. They differ in sizes, type and radii, mostly off the token scale.
+
+The Glossary's two tables (states and fields) were plain `<table>`s with styles of their own (done: they use the Table family).
 
 **Decisions (owner, 2026-12-22)**:
 
-- **Shared look, shared pieces.** One canvas round approves a common board look. The pieces the families share become shared components. Each board keeps its own layout, drag, scrolling and data.
-- **Snap to the scale.** Board geometry uses the existing `--space-*`, `--radius-*`, `TYPE` and size tokens. Off-scale values (3, 5, 18, 30, 44 px…) move to the nearest step or existing size token. No board-only token is added unless the round shows that a step breaks a board (FR-004).
-- **Tables from baby-ui.** baby-ui's Table joins the catalogue as it is, without a canvas round. The Glossary uses it. The Structure matrix keeps its own tree grid: it is a sticky, two-way scrolling grid with gridlines, and baby-ui's parts would need overriding almost everywhere.
-- **Research first.** Before any canvas round, a research phase looks for inspiration (public product pages) and for third-party tools that draw timelines, Gantt charts, resource planners and data grids. This project is unlikely to be the first to need them (FR-012, FR-013).
-- **A new proposal on each board.** Each canvas board shows today's pieces, the common set snapped to the scale, and a new proposal drawn from the research (FR-001, FR-006).
+- **One role at a time.** The boards' pieces are grouped by role (FR-001). For each role the owner sees the existing pieces side by side and picks the one that stays, or a mix. Every board then uses it, and the others are deleted. Then the next role.
+- **Compare in Storybook, not on the canvas.** A temporary comparison story renders the real components. No canvas board unless a role needs a new design instead of a choice.
+- **Snap to the scale.** Off-scale values (3, 5, 18, 30, 44 px…) move to the nearest `--space-*`, `--radius-*`, `TYPE` or size token, shown in the comparison. No board-only token unless a step breaks a board (FR-004).
+- **Tables from baby-ui.** baby-ui's Table joins the catalogue as it is. The Glossary uses it. The Structure matrix keeps its own tree grid.
 - **Out of scope**: the Structure matrix and tables inside rich text (work item descriptions).
 
 ## User Scenarios & Testing _(mandatory)_
 
-### User Story 1 - Research before design (Priority: P1)
+### User Story 1 - One piece per role (Priority: P1)
 
-Before anything is drawn, the owner gets a short findings note. It lists the best board and table screens found on public product pages (timelines, Gantt charts, roadmaps, resource and capacity planners, data tables), with what each does well. It also lists the third-party tools that draw such boards and grids, checked against this project's constraints, with a recommendation for each: adopt, borrow an idea, or reject.
+For one role at a time, the owner opens a comparison story that shows the pieces of that role from every board, side by side at 700 px in dark and light. Each piece lists its sizes and the boards that use it, and every off-scale value shows its nearest token step. The owner picks the piece that stays (or "A with B's label type"), and the choice is recorded in "Decisions per role".
 
-**Why this priority**: The Board canvas round needs it. A good existing pattern or tool can replace hand-made board code, and that decision must come before the design, not after.
+**Why this priority**: Every other board change follows from these choices, and choosing among real pieces is what the owner can judge well.
 
-**Independent Test**: The findings note exists in plan.md, names at least five inspiration screens with their links and at least three tools, and gives a recommendation for each tool.
-
-**Acceptance Scenarios**:
-
-1. **Given** a tool that needs a network request, injects styles or has an incompatible licence, **When** it is assessed, **Then** it is rejected and the note says which constraint fails.
-2. **Given** a tool recommended for adoption, **When** the owner accepts it, **Then** the spec and plan are amended before any board code changes.
-
----
-
-### User Story 2 - One approved board look (Priority: P1)
-
-The owner sees the board pieces of the three families side by side: axis, row, bar and track, card, lane label, today line, drag and link layers. Next to them are a common set snapped to the token scale and a new proposal drawn from the research. They approve one set, or a mix of the two. It is shown on the catalogue page under a new "Board" family.
-
-**Why this priority**: Every other board story needs the approved set. It is also where the snapped values become visible and accepted.
-
-**Independent Test**: Open "Design system / Catalogue": the Board family shows each approved piece in its states, in dark and light, and matches the approved board.
+**Independent Test**: Open "Board / Compare / <role>" in Storybook: every piece of the role is there, in both themes, with its sizes, its boards and the snapped values.
 
 **Acceptance Scenarios**:
 
-1. **Given** the axis of the Timeline and of the Capacity planner, **When** the owner approves the set, **Then** the catalogue shows one axis (heights, label type, tick and today marks) that both use.
-2. **Given** a bar height or gap that is off the scale today, **When** the set is proposed, **Then** the board shows the snapped value next to the current one, so the owner sees the shift.
-3. **Given** the new proposal, **When** it is shown, **Then** each of its choices names the inspiration screen or tool it comes from.
+1. **Given** the axis role, **When** its comparison story opens, **Then** it shows TimelineAxis and PlannerAxis (and both today lines) with their row heights, label type and marks.
+2. **Given** a value off the token scale, **When** it is shown, **Then** the snapped value is shown next to it.
+3. **Given** the owner's choice, **When** it is recorded, **Then** "Decisions per role" names the piece that stays, the pieces that go and any change to the kept one.
 
 ---
 
-### User Story 3 - The boards use the approved look (Priority: P1)
+### User Story 2 - The boards use the kept pieces (Priority: P1)
 
-The Timeline, the Capacity planner, and the Teams, People and Phase boards draw their axis, rows, bars, cards and lane labels from the approved pieces and tokens only. Bars, tracks and labels of the same role look the same in every board.
+After each decision, every board draws that role with the kept piece. The other pieces are deleted.
 
 **Why this priority**: This is the visible consistency the spec is for, and it empties the baseline.
 
-**Independent Test**: `design/style-baseline.json` is empty (or gone), and ui-check on the board stories (700 px, sidebar boards at 300 px, dark and light) reports no mismatch with the catalogue's Board family.
+**Independent Test**: After a role, its comparison story is gone, the board stories show the kept piece, ui-check reports no mismatch with it, and the role's files are out of the baseline. After the last role, `design/style-baseline.json` is gone.
 
 **Acceptance Scenarios**:
 
-1. **Given** a work item's state bar in the Timeline and a card's track in the Capacity planner, **When** compared, **Then** they share height, radius and gap.
-2. **Given** a lane label in the Capacity planner and a person row label in the People board, **When** compared, **Then** they use the same type, avatar size and spacing.
-3. **Given** any board, **When** the user drags a card, draws a link, scrolls or resizes the label column, **Then** it behaves as before.
+1. **Given** the kept axis, **When** the Release planner, the Capacity planner and the Sprint timeline are compared, **Then** their axes share heights, label type and marks.
+2. **Given** any board, **When** the user drags a card, draws a link, scrolls or resizes the label column, **Then** it behaves as before.
 
 ---
 
-### User Story 4 - One table look (Priority: P2)
+### User Story 3 - One table look (Priority: P2)
 
-The catalogue has a Table family: baby-ui's Table, compact, borderless, with header, row, hover and selected states. The Glossary's states and fields tables use it. A later table (for example a list in a panel) has a ready pattern.
-
-**Why this priority**: Only one surface uses it today, but without it the next table brings its own look.
+The catalogue has a Table family: baby-ui's Table, compact, borderless, with header, row, hover and selected states. The Glossary's states and fields tables use it.
 
 **Independent Test**: The catalogue shows the Table family in both themes. The Glossary stories show its tables on it, and the Glossary tests pass.
 
@@ -96,66 +79,76 @@ The catalogue has a Table family: baby-ui's Table, compact, borderless, with hea
 
 ### Edge Cases
 
-- A value computed at runtime (a bar's left and width, a lane's height from its items, a team or process colour) stays inline or a CSS variable and is never a finding (057 edge cases).
-- A 1 px hairline, a today line or an arrow stroke stays `1px`; arrow paths and marker sizes in SVG use tokens through CSS variables.
-- A snapped value that makes a dense board taller (for example 5 → 6 px bars across many rows) is accepted in the round. It is not a reason for a new token.
+- A value computed at runtime (a bar's left and width, a lane's height from its items, a team colour) stays inline or a CSS variable and is never a finding (057 edge cases).
+- A 1 px hairline, a today line or an arrow stroke stays `1px`.
+- A snapped value that makes a dense board taller is accepted in the comparison. It is not a reason for a new token.
 - A step that breaks a board (labels clip, rows overlap, a drag target becomes smaller than `--control`) is the only case for a board token (FR-004).
-- The board pieces in the sidebar (TrackBars, MiniTrack, BranchLane, StateBar) follow the same set at 300 px.
+- A kept piece that cannot go into another board's markup (for example bars in virtualised rows, where a wrapper component would add elements) is shared as a CSS module instead of a component.
 - High-contrast rules found in board files may be removed while migrating, never added.
 
 ## Requirements _(mandatory)_
 
 ### Functional Requirements
 
-**Research**
+**Board pieces**
 
-- **FR-012**: A research phase comes before the Board canvas round. It searches public product pages and docs for board and table screens (timeline, Gantt, roadmap, resource or capacity planner, schedule, data table, tree table) and picks the strongest examples, each with its link and what to take from it (axis, density, bars, cards, lane labels, drag, row states).
-- **FR-013**: The same phase assesses third-party tools that draw timelines, Gantt charts, resource schedulers or data grids (libraries, headless or styled), and also open-source apps whose board code can be studied. Each is checked against the webview constraints: React 18, the strict style and script policy (no injected `<style>`, no web fonts or requests), our tokens and themes, bundle size, accessibility (keyboard, roles), virtualisation of long boards, and a licence compatible with a public extension. Each gets one recommendation: adopt (for a whole board, a piece, or the Structure matrix), borrow an idea, or reject. Adopting one is the owner's decision. It amends this spec and the plan before any board code changes.
-- **FR-014**: The findings note (inspiration, tools, recommendations) goes into plan.md under "Research" in at most about 4 KB, with links to the sources. The ui-designer gets it as the brief for the Board round.
-
-**Board look**
-
-- **FR-001**: One canvas round (`[UI:variant]`, ui-designer, dark board) shows the current board pieces of the three families and the sidebar tracks, each with where it is used, in three columns: today, a common set snapped to the token scale, and a new proposal drawn from the research (FR-012), each choice naming its source. The owner approves it explicitly before any board code changes.
-- **FR-002**: The approved set defines, once for all boards: the axis (row heights, month, week and day label type, tick, today and sprint marks), the row (height per density, title and meta type, child indent), the bar and track (heights per role, radius, stacking gap), the card on the board (heights, radius, padding, type), the lane label (type, avatar size, gap) and the drag, link and days-off layers (outline, handle, stripe).
-- **FR-003**: Pieces that two or more families draw become shared components or shared CSS on tokens, used by every board that draws them. Each board keeps its own layout, scroll, virtualisation, drag and data code. No board engine is merged, unless the owner adopts a tool after the research (FR-013).
-- **FR-004**: Every length, font, radius and colour in board files uses the existing tokens: `--space-*`, `--radius-*`, `TYPE`, `--row`, `--control`, `--avatar-*` and the colour tokens. Off-scale values snap to the nearest step. A board-only size token is added only when FR-001's board shows that a step breaks a board, and the round approves it.
-- **FR-005**: The Board family joins "Design system / Catalogue": every approved piece in its states (default, hover, selected, dragging, today, disabled or empty where it applies), in dark and light, at 700 px, and the sidebar tracks at 300 px.
+- **FR-001**: The roles, in this order: (1) axis and today line, (2) background grid and days off, (3) group header and row or lane label, (4) bars, (5) card on the board, (6) drag, link and arrow layers, (7) board chrome: header, footer, legend and loading skeleton, (8) sidebar tracks (StateBar, TrackBars, MiniTrack, PhaseTimeline). Roles 7 and 8 are in scope only if the owner confirms when they come up.
+- **FR-002**: Each role gets a temporary comparison story ("Board / Compare / <role>") rendering the real components of that role from every board, at 700 px, dark and light, with each piece's sizes, the boards that use it, and the nearest token step for each off-scale value. The owner's choice is recorded in "Decisions per role" before any code of that role changes.
+- **FR-003**: Every board uses the kept piece of a role; the other pieces of that role are deleted with their stories. Each board keeps its own layout, scroll, virtualisation, drag and data code.
+- **FR-004**: Every length, font, radius and colour in board files uses the existing tokens: `--space-*`, `--radius-*`, `TYPE`, `--row`, `--control`, `--avatar-*` and the colour tokens. Off-scale values snap to the nearest step. A board-only size token is added only when the comparison shows that a step breaks a board, and the owner approves it.
+- **FR-005**: The kept pieces join "Design system / Catalogue" as the Board family, in their states (default, hover, selected, dragging, today, empty where it applies), in dark and light. The comparison story of a role is deleted when its role is done.
 
 **Tables**
 
-- **FR-006**: baby-ui's Table is installed as source (057/FR-006) and joins the catalogue as the Table family, without a canvas round (owner, 2026-12-22). A narrowing wrapper exposes one look: the default variant, compact density, not bordered.
+- **FR-006**: baby-ui's Table is installed as source (057/FR-006) and joins the catalogue as the Table family. A narrowing wrapper exposes one look: the default variant, compact density, not bordered.
 - **FR-007**: The Glossary's states and fields tables use the Table family. The page keeps only what the family doesn't do: fixed column widths so every type's tables line up, wrapping of long reference names, and the category cell's top alignment.
 
 **Guard and migration**
 
-- **FR-008**: All 29 baseline files end with zero findings. The baseline file and its "board internals" note are removed. The style check then fails on any finding in any file, as it does for a new file today (057/FR-010).
+- **FR-008**: All 29 baseline files end with zero findings. The baseline file and its "board internals" note are removed. The style check then fails on any finding in any file (057/FR-010).
 - **FR-009**: The migration changes no behaviour: the same actions, drag and drop, keyboard paths, tooltips, accessible names and test ids. Existing tests pass unchanged, apart from selectors of removed components.
-- **FR-010**: Removed board variants and duplicated pieces are deleted with their stories. Shared pieces have stories for every state (constitution IX).
+- **FR-011**: design-system.md removes the "Gaps" note on board-internal files, names the Board and Table families in "Catalogue and the rule", and drops the baseline sentence. The State bars paragraph keeps its colour rules and points to the catalogue for geometry. The ui-check agent compares board and table stories with the catalogue's Board and Table families.
 
-**Process**
+## Decisions per role
 
-- **FR-011**: design-system.md removes the "Gaps" note on board-internal files, names the Board and Table families (the Table family for data tables; the Structure matrix is its own grid) in "Catalogue and the rule", and drops the baseline sentence. The State bars paragraph keeps its colour rules and points to the catalogue for geometry. The ui-check agent compares board and table stories with the catalogue's Board and Table families.
-
-### Key Entities
-
-- **Board family**: the approved axis, row, bar and track, card, lane label and layer pieces, with their states.
-- **Table family**: baby-ui's table parts and states through the wrapper; used by the Glossary.
+1. **Axis and today line** (owner, 2026-12-22; open points marked): one axis for every board, from PlannerAxis (B). TimelineAxis, PeopleBoard's sprint header and the second NowLine go.
+   - **Sprint rows**: as B, with the sprint name as written (no uppercase), the current sprint in link colour on B's 7 % tint, projected sprints dashed and hatched, gaps "No sprint", the sticky name, the native tooltip (name, dates, working days), and the drop highlight (blue, or red when refused) as a generic highlighted range. "N working days left" on the current sprint only when it fits; a long name is cut with an ellipsis, then shortened ("S41") with its end day. Rows, merged sprints and projected sprints are computed outside the axis by pure, unit-tested helpers; the axis only draws the rows it is given. Members capacity keeps sprint ends on their last day.
+   - **Precision by zoom**: days from 40 px a day ("Tu 24"), weeks from about 8 px a day (the Monday's date, "Dec 7"; no week numbers), months below ("Dec", the year on the first month and on January). At day and week precision the first label of each month carries the month ("Dec 1"). Each board sets its own minimum and maximum zoom; the axis picks the precision. The Sprint timeline's "fit" zoom goes. The Capacity planner (all three views) gets a zoom.
+   - **Hidden weekends**: an option of the axis, used only by the Sprint timeline.
+   - **Today**: B's chip in the date row, with the date; at day precision it also shows the time (hh:mm) and today's column is tinted amber (A's tint). One NowLine for every board, in the date row and down the lanes. Inside today the line follows the working hours, and stops at their start or end outside them.
+   - **Label column**: not part of the axis. The axis has a sticky, empty slot at the left of each sprint row and of the date row, as wide as the board's label column; the board fills it.
+   - **Ranges**: the axis takes date ranges of four kinds: bands (weekends, team days off), marks (OFF), highlights (drop) and custom rows (a range plus a component to render; for example a who-is-off avatars strip that measures its width and reads identities from a provider).
+   - **Locale**: English names, weeks from Monday.
+   - **Team badges**: every board fills the slot of a sprint row with the badges of the teams it belongs to (new in the Sprint timeline).
+   - **Working hours**: a new setting, `romeo-azdo.workingHours` (start and end, default 09:00–17:00), read only by the view layer. Working days stay with each team's settings in Azure DevOps. VS Code's order applies: a value in the repository's `.vscode/settings.json` wins over the user's own, so a team can set common hours; the setting's docs say so.
+2. **Background grid and days off** (owner, 2026-12-23; open points marked): one grid for every board, on the axis's scale. TimelineGrid, PlannerCells, PeopleBoard's dividers and Members capacity's lane grid go.
+   - **Lines by precision**: day precision, faint day lines and stronger week lines; week precision, week lines; month precision, month lines. A line at each sprint start on every board.
+   - **Current sprint**: B's band down the current sprint, an option of the grid (the Sprint timeline does not use it).
+   - **Weekends and team days off**: a band on every board, at day precision only.
+   - **A person's days off**: hatched ranges over the rows the board names (the grid draws only there).
+   - **Per-row sprints**: the board gives the grid each row's own sprints (its team's), and the grid draws that row's sprint lines, projected hatching and gaps ("No sprint") there only. A row with no team gets the time lines only.
+   - **Removed**: the dimmed past and the release-end line of Members capacity. The release end becomes a mark in the axis's date row ("Release ends"), the same kind as the OFF marks.
+   - **Sprint timeline range**: its helper adds 2 working days at each edge, always (replaces today's 1 day before, only when an item starts earlier, and 2 after, only with the current sprint).
+3. Group header and row or lane label: pending.
+4. Bars: pending.
+5. Card on the board: pending.
+6. Drag, link and arrow layers: pending.
+7. Board chrome: pending (in scope?).
+8. Sidebar tracks: pending (in scope?).
 
 ## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 
 - **SC-001**: The style baseline goes from 29 files to none. A hard-coded length, font, radius or colour anywhere in the webviews fails `npm run check`.
-- **SC-002**: Each board piece (axis, bar or track, card, lane label) has one look across the three families. ui-check finds no difference in height, radius, gap or type between boards for pieces of the same role.
+- **SC-002**: Each role has one piece across the four boards. ui-check finds no difference in height, radius, gap or type between boards for pieces of the same role.
 - **SC-003**: One table look exists in the catalogue, and the Glossary's tables use it with no styles of their own for cells, rows or headers.
 - **SC-004**: Every existing board and Glossary test passes, and drag, link, scroll, resize and keyboard behave as before in the Extension Development Host.
-- **SC-005**: Every choice on the approved Board family board that departs from today's look traces back to an inspiration screen or a tool in the findings note.
 
 ## Assumptions
 
 - No Azure DevOps request is added or removed (constitution IV: cost zero).
-- No new dependency apart from baby-ui's Table source (its packages came with 057), unless the owner adopts a tool after the research. Any new package goes into the third-party notices.
-- Inspiration screens come from public product pages and docs (Mobbin needs a paid plan). They are inspiration only: no screenshot goes into the repo, and designs are redrawn on our tokens.
-- Visible shifts of a few pixels on every board are expected (snapping). The canvas round is where the owner accepts them. There is no further approval per board.
-- Storybook stories and ui-check are the reference after the round (constitution VIII). The board is deleted from the canvas once the stories pass ui-check.
+- No new dependency apart from baby-ui's Table source (its packages came with 057).
+- Visible shifts of a few pixels on every board are expected (snapping). The comparison is where the owner accepts them.
+- Storybook stories and ui-check are the reference (constitution VIII).
 - Panels are checked at 700 px and sidebar tracks at 300 px (CLAUDE.md, one width per surface).
