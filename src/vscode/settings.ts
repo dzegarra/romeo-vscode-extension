@@ -27,6 +27,7 @@ import {
   type PrOptionKey,
   type PrOptions,
 } from "../core/sidebar/prOptions";
+import { normalizeWorkingHours, type WorkingHours } from "../core/board/timeScale";
 import { normalizeStatusBarSettings, type StatusBarSettings } from "../core/statusBar/settings";
 import { parseCheckoutMode, type CheckoutMode } from "../core/worktrees/worktrees";
 
@@ -399,6 +400,11 @@ export function affectsDetails(e: vscode.ConfigurationChangeEvent): boolean {
 /** `romeo-azdo.timeline.asleepAfterDays`: an integer 0..60, else 0 (off). */
 function normalizeAsleepDays(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? Math.min(60, Math.max(0, Math.round(v))) : 0;
+}
+
+/** The working hours of the boards' today line (`romeo-azdo.workingHours`). */
+export function workingHours(): WorkingHours {
+  return normalizeWorkingHours(config().get("workingHours"));
 }
 
 /** 014: the sprint timeline's settings the host reads (the page sets the others). */

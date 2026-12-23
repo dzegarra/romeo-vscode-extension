@@ -2111,6 +2111,29 @@
             "order": 7,
             "markdownDescription": "Show the days off of the team on the sprint timeline axis."
           },
+          "romeo-azdo.workingHours": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "string",
+                "pattern": "^([01]?[0-9]|2[0-3]):[0-5][0-9]$",
+                "description": "Start of the working day, HH:MM."
+              },
+              "end": {
+                "type": "string",
+                "pattern": "^([01]?[0-9]|2[0-3]):[0-5][0-9]$",
+                "description": "End of the working day, HH:MM."
+              }
+            },
+            "additionalProperties": false,
+            "default": {
+              "start": "09:00",
+              "end": "17:00"
+            },
+            "scope": "resource",
+            "order": 7,
+            "markdownDescription": "The working hours the boards use to place the today line inside today. A value in the repository's `.vscode/settings.json` wins over your own, so a team can share common hours. Working days come from each team's settings in Azure DevOps."
+          },
           "romeo-azdo.timeline.mergeSprints": {
             "type": "boolean",
             "default": true,
