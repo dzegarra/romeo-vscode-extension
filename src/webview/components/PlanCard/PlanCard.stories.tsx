@@ -77,7 +77,7 @@ export const FeatureNew: Story = { args: { model: { ...card, tone: "new" } } };
 export const FeatureDone: Story = { args: { model: { ...card, tone: "done", days: "100%" } } };
 export const FeatureComfortable: Story = {
   args: {
-    model: { ...card, density: "comfortable", height: 44, meta: "6 items, 4 done · User 2" },
+    model: { ...card, density: "comfortable", height: 48, meta: "6 items, 4 done · User 2" },
   },
 };
 export const FeatureWithBadges: Story = {

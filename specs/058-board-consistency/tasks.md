@@ -21,11 +21,13 @@
 - [x] T006b [US2] Apply (3), after T006a's approval: every board on the shells (Sprint timeline, Release planner, Capacity planner's three views); the frosted strip, the blurred labels, the ▸▾ carets and the replaced header and label CSS go; the comparison and preview stories go; the shells join the catalogue's Board family. Inline literals in `PersonSection` and `TimelineSection` become CSS variables or `style-ok`.
 - [x] T007 [US1] Compare (4) bars: `TimelineRow` parts (`Bar`, `MarkView`), `TimelineChildRows`, `BranchLane`, `SharedCapacity/SprintBarView`, `SharedCapacity/DaysOffBand` (an editable bar, not background), `ReleaseStrip`. Owner decides.
 - [x] T008 [US2] Apply (4). Inline literal in `TimelineChildRows` as in T006. Also: the Sprint timeline's two-line row labels are 54 px in 48 px rows since T006b (`RowLabel` padding), so the bars sit 3 px low; and the literals left in files of applied roles (`PersonSection`, `PeopleBoard` with `SprintPeople`, `TimelineCornerFrame`, `TeamsBoard`; drag and drop outlines wait for T012).
-- [ ] T009 [US1] Compare (5) card on the board: `PlanCard` and `PlanCardItem`, today vs snapped. Owner decides.
-- [ ] T010 [US2] Apply (5).
-- [ ] T011 [US1] Compare (6) layers: `DragLayer`, `LinkDragLayer`, `ArrowLayer`. Owner decides.
-- [ ] T012 [US2] Apply (6).
-- [ ] T013 [US1] Ask the owner whether (7) board chrome and (8) sidebar tracks are in scope (FR-001). If so, compare and apply each as above (add tasks here); if not, record it in "Decisions per role" and leave their baseline entries for a later spec (then T016 keeps the baseline file for them).
+- [x] T009 [US1] Compare (5) card on the board: `PlanCard` and `PlanCardItem`, today vs snapped. Owner decides.
+- [x] T010 [US2] Apply (5).
+- [x] T011 [US1] Compare (6) layers: `DragLayer`, `LinkDragLayer`, `ArrowLayer`. Owner decides.
+- [x] T012 [US2] Apply (6).
+- [x] T013 [US1] Ask the owner whether (7) board chrome and (8) sidebar tracks are in scope (FR-001). If so, compare and apply each as above (add tasks here); if not, record it in "Decisions per role" and leave their baseline entries for a later spec (then T016 keeps the baseline file for them). (Owner, 2026-12-28: 7 out, 8 in.)
+- [x] T013a [US1] Compare (8) sidebar tracks: `StateBar` (700 px), `TrackBars` with `TrackCaption`, `MiniTrack` with `PrTracks`, `PhaseTimeline` (300 px), today vs snapped. Owner decides.
+- [x] T013b [US2] Apply (8).
 
 **Checkpoint**: every in-scope board file has zero findings; drag, link, scroll and label-column resize behave as before.
 

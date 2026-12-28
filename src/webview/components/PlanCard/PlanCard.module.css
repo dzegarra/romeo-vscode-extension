@@ -1,10 +1,10 @@
-/* One card, three looks. Group = FILLED with its hue (3 px border, 8 px radius), card level = OUTLINED (2 px border on a
- * faint wash, 5 px radius), requirement and bug = NEUTRAL grey surface (1 px border in the hue, 4 px radius). Readiness (the
+/* One card, three looks. Group = FILLED with its hue (2 px border, 8 px radius), card level = OUTLINED (2 px border on a
+ * faint wash, 6 px radius, as the box it opens), requirement and bug = NEUTRAL grey surface (1 px border in the hue, 4 px radius). Readiness (the
  * shade) keeps its steps in each look. overflow: clip (not hidden) keeps the card from being a scroll container, so the
  * title can stick to the left edge. The parent sets --label-width (the pinned label column). */
 .card {
   --hue: var(--link);
-  --lead-inset: 10px;
+  --lead-inset: var(--space-2);
   position: relative;
   display: flex;
   box-sizing: border-box;
@@ -35,8 +35,8 @@
   inset: 0;
   z-index: 1;
   box-sizing: border-box;
-  border: 2px solid color-mix(in oklab, var(--link) 70%, var(--fg));
-  border-radius: 6px;
+  border: var(--space-0\.5) solid color-mix(in oklab, var(--link) 70%, var(--fg));
+  border-radius: var(--radius-sm);
   background: color-mix(in oklab, var(--link) 14%, transparent);
   pointer-events: none;
 }
@@ -49,28 +49,27 @@
 }
 
 .parent:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: var(--space-0\.5) solid var(--ring);
+  outline-offset: 1px;
 }
 
 .group {
-  --lead-inset: 11px;
+  --lead-inset: var(--space-3);
+  --fold-colour: var(--fg);
   height: var(--row);
   border-radius: var(--radius-md);
 }
 
 .cardLevel {
-  height: 24px;
-  border-radius: 5px;
-  font-size: 11.5px;
+  --fold-colour: var(--hue);
+  height: var(--space-6);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-meta-size);
 }
 
-.comfortable.group {
-  height: 48px;
-}
-
+.comfortable.group,
 .comfortable.cardLevel {
-  height: 44px;
+  height: calc(2 * var(--space-6));
 }
 
 /* The card of an open parent is the header of its box: the bottom corners are square */
@@ -81,45 +80,45 @@
 
 .group.new,
 .group.light {
-  border: 3px solid var(--hue);
+  border: var(--space-0\.5) solid var(--hue);
   background: color-mix(in oklab, var(--bg), var(--hue) 30%);
 }
 
 .group.medium {
-  border: 3px solid var(--hue);
+  border: var(--space-0\.5) solid var(--hue);
   background: color-mix(in oklab, var(--bg), var(--hue) 48%);
 }
 
 .group.committed,
 .group.strong {
-  border: 3px solid var(--hue);
+  border: var(--space-0\.5) solid var(--hue);
   background: color-mix(in oklab, var(--bg), var(--hue) 62%);
 }
 
 .group.done {
-  border: 3px solid color-mix(in oklab, var(--hue) 40%, transparent);
+  border: var(--space-0\.5) solid color-mix(in oklab, var(--hue) 40%, transparent);
   background: color-mix(in oklab, var(--bg), var(--hue) 18%);
 }
 
 .cardLevel.new,
 .cardLevel.light {
-  border: 2px solid color-mix(in oklab, var(--hue) 85%, transparent);
+  border: var(--space-0\.5) solid color-mix(in oklab, var(--hue) 85%, transparent);
   background: color-mix(in oklab, var(--bg), var(--hue) 4%);
 }
 
 .cardLevel.medium {
-  border: 2px solid color-mix(in oklab, var(--hue) 85%, transparent);
+  border: var(--space-0\.5) solid color-mix(in oklab, var(--hue) 85%, transparent);
   background: color-mix(in oklab, var(--bg), var(--hue) 10%);
 }
 
 .cardLevel.committed,
 .cardLevel.strong {
-  border: 2px solid var(--hue);
+  border: var(--space-0\.5) solid var(--hue);
   background: color-mix(in oklab, var(--bg), var(--hue) 20%);
 }
 
 .cardLevel.done {
-  border: 2px solid color-mix(in oklab, var(--hue) 35%, transparent);
+  border: var(--space-0\.5) solid color-mix(in oklab, var(--hue) 35%, transparent);
   background: transparent;
 }
 
@@ -132,7 +131,7 @@
 .card.error {
   box-shadow:
     0 0 0 1px var(--bg),
-    0 0 0 2.5px var(--danger);
+    0 0 0 calc(1px + var(--space-0\.5)) var(--danger);
 }
 
 /* Sticks to the left of what is on screen: past the label column and the padding of the card */
@@ -148,24 +147,14 @@
   overflow: hidden;
 }
 
-.caret {
+.fold {
+  display: flex;
   flex: none;
-  width: 13px;
-  font-size: var(--text-body-size);
-  line-height: 1;
-}
-
-.group .caret {
-  color: var(--fg);
-}
-
-.cardLevel .caret {
-  color: color-mix(in oklab, var(--hue) 100%, var(--fg));
 }
 
 /* Closer to the RefBadge than the other gaps of the card */
 .tight {
-  margin-right: -3px;
+  margin-right: calc(-1 * var(--space-0\.5));
 }
 
 .text {
@@ -178,12 +167,13 @@
 .name {
   min-width: 0;
   overflow: hidden;
+  line-height: var(--text-meta-line);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .group .name {
-  font-size: 12.5px;
+  font-size: var(--text-meta-size);
   font-weight: 600;
 }
 
@@ -234,18 +224,19 @@
 .more {
   flex: none;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--text-caption-size);
 }
 
 /* ---- Requirement and bug: neutral grey surface, the border in the grouping hue ---- */
 .item {
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
-  height: 46px;
-  padding: 5px 7px;
+  gap: var(--space-0\.5);
+  height: calc(2 * var(--space-6));
+  padding: var(--space-1\.5);
   border-radius: var(--radius-xs);
-  font-size: 11.5px;
+  font-size: var(--text-meta-size);
+  line-height: var(--text-meta-line);
 }
 
 .item.new {
@@ -282,8 +273,8 @@
   gap: var(--space-1);
   min-width: 0;
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  line-height: 16px;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
 }
 
 /* Shrinks first, cut with an ellipsis: the badges and the effort keep their place in the card */
@@ -301,14 +292,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
+  width: var(--space-4);
+  height: var(--space-4);
   color: var(--warning);
 }
 
 .noCapacity svg {
-  width: 12px;
-  height: 12px;
+  width: var(--space-3);
+  height: var(--space-3);
   fill: currentColor;
 }
 
@@ -326,7 +317,7 @@
 /* The editor open on a card: baby-ui's popover under the estimate; the surface is the kit's */
 .estimateEditor {
   box-sizing: border-box;
-  min-width: 160px;
+  min-width: 160px; /* style-ok: the width of the estimate popup */
   padding: var(--space-2);
   outline: none;
 }
@@ -345,9 +336,9 @@
   color: var(--fg-muted);
 }
 
-/* The eagle view: the title alone fills the card (46 px: three lines at most) */
+/* The eagle view: the title alone fills the card (48 px: three lines at most) */
 .item.eagle {
-  padding: 3px 5px;
+  padding: var(--space-0\.5) var(--space-1);
 }
 
 .eagleTitle {
@@ -356,7 +347,7 @@
   -webkit-line-clamp: 3;
   line-clamp: 3;
   font-size: var(--text-caption-size);
-  line-height: 1.2;
+  line-height: var(--text-caption-line);
   white-space: normal;
   overflow: hidden;
   overflow-wrap: normal;
@@ -369,13 +360,13 @@
 
 .selected {
   box-shadow:
-    0 0 0 2px var(--bg),
-    0 0 0 3.5px var(--ring);
+    0 0 0 1px var(--bg),
+    0 0 0 calc(1px + var(--space-0\.5)) var(--ring);
 }
 
 /* Picked with Shift + click: a solid ring, drawn outside so the card keeps its size */
 .picked {
-  outline: 2px solid var(--link);
+  outline: var(--space-0\.5) solid var(--link);
   outline-offset: 1px;
 }
 
@@ -397,7 +388,7 @@
 .pendingLink::after {
   content: "";
   position: absolute;
-  inset: -3px;
+  inset: calc(-1 * (var(--space-0\.5) + 1px));
   border-radius: var(--radius-md);
   pointer-events: none;
   --ant: var(--link);
@@ -440,13 +431,13 @@
 .linkHandle {
   position: absolute;
   top: 50%;
-  right: -6px;
+  right: calc(-1 * var(--space-1\.5));
   z-index: 1;
   box-sizing: border-box;
-  width: 12px;
-  height: 12px;
+  width: var(--space-3);
+  height: var(--space-3);
   transform: translateY(-50%);
-  border: 1.5px solid var(--fg);
+  border: var(--space-0\.5) solid var(--fg);
   border-radius: 50%;
   background: var(--page);
   opacity: 0;
@@ -470,7 +461,7 @@
 
 /* The card under the line of a link being dragged (034: `data-link-target`, set by the drag) */
 .item[data-link-target] {
-  outline: 2px solid var(--link);
+  outline: var(--space-0\.5) solid var(--link);
   outline-offset: 1px;
 }
 
@@ -500,7 +491,7 @@
 
 /* The card's width is 300 px (inline); the popup is at most 220 px */
 .outsideCard.outsideCard {
-  max-width: 220px;
+  max-width: 220px; /* style-ok: the width of the warning popup */
   padding: var(--space-2);
 }
 .outsidePop {

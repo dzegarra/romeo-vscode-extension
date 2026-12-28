@@ -17,7 +17,7 @@
 }
 .id {
   color: var(--fg-muted);
-  font: 500 10px/var(--text-caption-line) var(--font-mono);
+  font: 500 var(--text-id-size) / var(--text-id-line) var(--font-mono);
 }
 .name {
   overflow: hidden;
@@ -78,7 +78,7 @@
   align-items: center;
   gap: var(--space-1);
   color: var(--fg-muted);
-  font: 500 10px / var(--text-meta-line) var(--font-mono);
+  font: 500 var(--text-caption-size) / var(--text-meta-line) var(--font-mono);
 }
 .merged {
   color: var(--success);

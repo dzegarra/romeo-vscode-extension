@@ -2,8 +2,8 @@
    Colours: green passed, blue in flight, amber your move (and needs attention: class yourMove), red broken, grey (--station-idle) not reached or not known. */
 .bar {
   display: block;
-  width: 8px;
-  height: 4px;
+  width: var(--space-2);
+  height: var(--space-1);
   border-radius: var(--radius-xs);
   background: var(--station-color, var(--station-idle));
 }

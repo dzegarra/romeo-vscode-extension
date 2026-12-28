@@ -145,10 +145,25 @@ The catalogue has a Table family: baby-ui's Table, compact, borderless, with hea
    - **Overdue reviews** keep their red stripes, 4 px wide (022/FR-021).
    - **Focus**: a 2 px ring (`--ring`) on sprint hours, marks and days-off bands.
    - **Days-off band and release strip** keep their own look; the strip moves to tokens (bar 8 px, window 16 px).
-5. Card on the board: pending.
-6. Drag, link and arrow layers: pending.
-7. Board chrome: pending (in scope?).
-8. Sidebar tracks: pending (in scope?).
+5. **Card on the board** (owner, 2026-12-28): `PlanCard` and `PlanCardItem` stay, with their three looks and colours, on the token steps.
+   - **Heights**: Epic 28 px, 48 comfortable; Feature 24 px, 48 comfortable; PBI and bug 48 px. The layout constants follow.
+   - **Borders and corners**: Epic 2 px, 8 px corners; Feature 2 px, `--radius-sm` (as the box it opens); PBI and bug 1 px, `--radius-xs`.
+   - **Type**: titles meta (12/16) on all three, 600 on an Epic; the head, second line and "+N" caption.
+   - **Spacing**: PBI padding 6 px, 2 px from head to title; eagle view 2 px 4 px.
+   - **Fold**: `FoldChevron`, as role 3.
+   - **Rings**: error, picked, estimate open and focus are 2 px, 1 px off the card. The warning mark is 16 px (glyph 12).
+   - The estimate and warning popups keep their widths (160 and 220 px, `style-ok`).
+6. **Drag, link and arrow layers** (owner, 2026-12-28): the three layers stay, they do different jobs; colours unchanged, values on the token steps.
+   - **Drop highlight**: dashed at `--ring-width`, 2 px inside the lane, on both planners; in the Release planner under the lane's first row, which would cover its top edge.
+   - **Card in the hand**: 24 px, `--radius-sm`, 2 px left edge (2 px all round for a Feature), title centred; "+N" 16 px high.
+   - **New link**: drawn as the arrow it becomes (1.75 px, dash 5 4); its head turns blue with the line over a card; the handle's border is 2 px.
+   - **Arrows**: lines unchanged; tags and counts 16 px high, tags, counts and labels in caption size.
+7. **Board chrome** (owner, 2026-12-28): out of scope; its files have no style findings.
+8. **Sidebar tracks** (owner, 2026-12-28): in scope, only to move their values to token steps.
+   - **State bar**: labels meta (12/16).
+   - **Track bars**: 4 px high, as the mini track, 2 px apart; the current station's ring may touch its neighbours but never moves them. Names below, 4 px under the bars, in the same columns.
+   - **Pull request rows on cards**: ids and counts 11 px.
+   - The mini track, the caption and the phases of a merged pull request keep their sizes.
 
 ## Success Criteria _(mandatory)_
 

@@ -109,13 +109,13 @@
 }
 /* The tag of a long link: a click scrolls to the other end */
 .tag {
-  height: 18px;
-  padding: 0 6px;
+  height: var(--space-4);
+  padding: 0 var(--space-1);
   border: 1px solid var(--kind, var(--link));
-  border-radius: 9px;
+  border-radius: var(--radius-full);
   background: var(--page);
-  font-size: 10.5px;
-  line-height: 16px;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
   white-space: nowrap;
   transform: translate(0, -50%);
   opacity: 0.6;
@@ -134,19 +134,19 @@
   display: none;
 }
 .count {
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
+  min-width: var(--space-4);
+  height: var(--space-4);
+  padding: 0 var(--space-1);
   transform: translate(-50%, -50%);
   border: 1px solid var(--kind, var(--link));
-  border-radius: 8px;
+  border-radius: var(--radius-full);
   background: var(--page);
-  font-size: 10px;
-  line-height: 14px;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
   text-align: center;
 }
 .label {
-  font-size: 10px;
+  font-size: var(--text-caption-size);
   white-space: nowrap;
 }
 /* The click target of an arrow whose end lies folded: a wide invisible stroke */

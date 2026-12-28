@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { cx } from "../cx.ts";
+import { FoldChevron } from "../Board/fold.tsx";
 import { PlanBadge } from "../PlanBadge/PlanBadge.tsx";
 import { PlanCardItem, type PlanCardItemProps } from "../PlanCardItem/PlanCardItem.tsx";
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
@@ -88,8 +89,8 @@ function PlanCardParent({
       }}
     >
       <span className={s.lead}>
-        <span className={cx(s.caret, !titleOnly && !group && s.tight)} aria-hidden="true">
-          {open ? "▾" : "▸"}
+        <span className={cx(s.fold, !titleOnly && !group && s.tight)}>
+          <FoldChevron open={open} />
         </span>
         {!titleOnly && id !== undefined && (
           <RefBadge

@@ -7,24 +7,26 @@
   pointer-events: none;
 }
 .zoneOk {
-  border: 1.5px dashed var(--link);
+  border: var(--ring-width) dashed var(--link);
   background: color-mix(in oklab, transparent, var(--link) 9%);
 }
 .zoneNo {
-  border: 1.5px dashed var(--danger);
+  border: var(--ring-width) dashed var(--danger);
   background: color-mix(in oklab, transparent, var(--danger) 8%);
 }
 /* The card in the hand: raised, with the accent line, above everything. */
 .ghost {
   position: absolute;
   z-index: 60;
+  display: flex;
+  align-items: center;
   box-sizing: border-box;
-  height: 24px;
+  height: var(--space-6);
   padding: 0 var(--space-2);
   overflow: visible;
   border: 1px solid var(--accent-line);
-  border-left: 3px solid var(--fg-subtle);
-  border-radius: var(--radius-md);
+  border-left: var(--space-0\.5) solid var(--fg-subtle);
+  border-radius: var(--radius-sm);
   background: var(--raised-hover);
   box-shadow: var(--shadow-pop);
   color: var(--fg);
@@ -34,17 +36,15 @@
 }
 /* A Feature card in the hand (033, the old `featureGhost`): a full foreground outline and a bold title. */
 .ghostFeature {
-  display: flex;
-  align-items: center;
   padding: 0 var(--space-3);
-  border: var(--ring-width) solid var(--fg);
+  border: var(--space-0\.5) solid var(--fg);
   font-weight: 600;
 }
 .label {
   position: absolute;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + var(--space-1\.5));
   left: 0;
-  padding: 2px 6px;
+  padding: var(--space-0\.5) var(--space-1\.5);
   border-radius: var(--radius-sm);
   font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
@@ -62,14 +62,14 @@
 /* The number of the other picked cards that move with the dragged one (033 FR-010). */
 .count {
   position: absolute;
-  top: -8px;
-  right: -8px;
+  top: calc(-1 * var(--space-2));
+  right: calc(-1 * var(--space-2));
   box-sizing: border-box;
-  min-width: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
+  min-width: var(--space-4);
+  padding: 1px var(--space-1);
+  border-radius: var(--radius-full);
   background: var(--link);
   color: var(--bg);
-  font: 600 var(--text-caption-size) / 18px var(--font-sans);
+  font: 600 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   text-align: center;
 }

@@ -13,14 +13,14 @@ import type { Box } from "../../../core/planner/routes.ts";
 import { ArrowLayer } from "./ArrowLayer.tsx";
 import s from "./ArrowLayerStories.module.css";
 
-// Arrows over plain boxes: sprints of 160 px, cards of 140 x 46 inset by 10 px, rows 62 px apart (panels are >= 600 px wide).
+// Arrows over plain boxes: sprints of 160 px, cards of 140 x 48 inset by 10 px, rows 64 px apart (panels are >= 600 px wide).
 const X0 = 0;
 const SPRINT = 120;
 const bounds = (width: number, step = SPRINT) =>
   Array.from({ length: Math.floor(width / step) + 1 }, (_, k) => X0 + k * step);
-const box = (sprint: number, row: number, w = 100, h = 46): Box => ({
+const box = (sprint: number, row: number, w = 100, h = 48): Box => ({
   x: X0 + sprint * SPRINT + 10,
-  y: 20 + row * 62,
+  y: 20 + row * 64,
   w,
   h,
 });
@@ -69,7 +69,7 @@ function Stage({
   const scene: ArrowScene = {
     pxPerWeek: 80,
     boundaries: bounds(width),
-    rowPitch: 62,
+    rowPitch: 64,
     entry: "auto",
     card: (id) => ends[id],
     ...(features ? { feature: (id: number) => features[id] } : {}),
@@ -327,7 +327,7 @@ export const LateAcrossCadences: Story = {
   args: noArgs,
   render: () => {
     const a = box(3, 0);
-    const c: Box = { x: 10 + 180, y: 20 + 62 * 3, w: 150, h: 46 };
+    const c: Box = { x: 10 + 180, y: 20 + 64 * 3, w: 150, h: 48 };
     return (
       <Stage
         cards={[card(1, a, "#1 Team A, sprint 4"), card(2, c, "#2 Team C, iteration 2")]}

@@ -11,8 +11,8 @@
 .line {
   fill: none;
   stroke: var(--fg);
-  stroke-width: 1.5;
-  stroke-dasharray: 5 3;
+  stroke-width: 1.75;
+  stroke-dasharray: 5 4;
   stroke-linejoin: round;
 }
 
@@ -24,8 +24,12 @@
   fill: var(--fg);
 }
 
+.headOver {
+  fill: var(--link);
+}
+
 .handle {
   fill: var(--page);
   stroke: var(--fg);
-  stroke-width: 1.5;
+  stroke-width: 2;
 }

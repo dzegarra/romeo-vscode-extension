@@ -4,8 +4,8 @@
   flex-direction: column;
   gap: var(--space-1\.5);
   min-width: 0;
-  font-size: 11px;
-  line-height: 16px;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-meta-line);
 }
 .head {
   display: flex;
@@ -27,7 +27,7 @@
 }
 .track {
   position: relative;
-  height: 6px;
+  height: var(--space-1\.5);
   margin: var(--space-0\.5) 0;
   border-radius: var(--radius-full);
   background: var(--track);
@@ -37,7 +37,7 @@
   top: 0;
   bottom: 0;
   background: var(--band);
-  box-shadow: -1px 0 0 var(--ring-bg, var(--raised));
+  box-shadow: calc(-1 * 1px) 0 0 var(--ring-bg, var(--raised));
 }
 .first {
   border-radius: var(--radius-full) 0 0 var(--radius-full);
@@ -64,12 +64,12 @@
 .mark {
   position: absolute;
   top: 50%;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
+  width: var(--space-2);
+  height: var(--space-2);
+  margin: calc(-1 * var(--space-1)) 0 0 calc(-1 * var(--space-1));
   border-radius: var(--radius-full);
   background: var(--dot);
-  box-shadow: 0 0 0 1.5px var(--ring-bg, var(--raised));
+  box-shadow: 0 0 0 var(--ring-width) var(--ring-bg, var(--raised));
 }
 .published {
   --dot: var(--link);
@@ -102,9 +102,9 @@
   white-space: nowrap;
 }
 .swatch {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-2xs);
   background: var(--band);
 }
 /* The skeleton while the threads are read: one margin so the bars sit on the text rows. */

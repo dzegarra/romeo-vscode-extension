@@ -37,7 +37,7 @@ export interface PlanParentModel extends PlanCardBase {
   /** "70% · 7d" or "70% · 7d / 22d", or empty. */
   days: string;
   daysTip?: string;
-  /** Height in pixels, from the layout: group 28 / 48, card 24 / 44. */
+  /** Height in pixels, from the layout: group 28 / 48, card 24 / 48. */
   height?: number;
   density?: PlanDensity;
   /** The second line of a comfortable card. */

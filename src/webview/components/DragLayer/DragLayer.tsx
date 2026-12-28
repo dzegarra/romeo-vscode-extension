@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Day } from "../../../core/planner/dates.ts";
 import { LABEL_W, dayX } from "../../../core/planner/geometry.ts";
+import { SIZES } from "../../../core/planner/layout.ts";
 import { cx } from "../cx.ts";
 import s from "./DragLayer.module.css";
 
@@ -54,7 +55,7 @@ export interface DragGhostBox {
 
 export interface DragLayerProps {
   view: DropView;
-  /** The lane box from the layout: the tint is as tall (less 3 px above and below). */
+  /** The lane box from the layout: the tint fills it under its first row (less 2 px above and below). */
   lane: { y: number; h: number };
   releaseStart: Day;
   pxPerWeek: number;
@@ -108,8 +109,8 @@ export function DragLayer({ view, lane, releaseStart, pxPerWeek, ghost }: DragLa
         // The lane has a 1 px border: its days start after the label column and that border.
         left: LABEL_W + 1 + x(zone.from),
         width: x(zone.to) - x(zone.from),
-        top: lane.y + 3,
-        height: lane.h - 6,
+        top: lane.y + SIZES.laneHead + 2,
+        height: lane.h - SIZES.laneHead - 4,
       }
     : undefined;
   return (

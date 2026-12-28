@@ -1,20 +1,20 @@
 /* The track: six stations as bars, their names, and the station to look at in words. */
 .track {
   display: grid;
-  gap: 3px;
+  gap: var(--space-1);
   min-width: 0;
 }
 .bars,
 .names {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 3px;
+  gap: var(--space-0\.5);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .station {
-  height: 5px;
+  height: var(--space-1);
   border-radius: var(--radius-xs);
   background: var(--station-color, var(--station-idle));
 }
@@ -30,16 +30,18 @@
 .broken {
   --station-color: var(--danger);
 }
-/* The station to look at. */
+/* The station to look at: the ring takes no room, it may touch its neighbours. */
 .current {
   outline: 1px solid var(--station-color, var(--fg));
   outline-offset: 1px;
 }
 .names {
-  font: 400 10px/12px var(--font-sans);
+  font: 400 var(--text-badge-sm-size) / var(--text-badge-sm-line) var(--font-sans);
   color: var(--fg-muted);
 }
+/* The columns are the bars'; the padding keeps a cut name off the next one. */
 .names li {
+  padding-right: var(--space-0\.5);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

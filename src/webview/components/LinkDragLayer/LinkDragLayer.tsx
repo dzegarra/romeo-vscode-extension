@@ -28,7 +28,7 @@ export function LinkDragLayer({ drag }: { drag: LinkDragState | undefined }) {
           refY="3"
           overflow="visible"
         >
-          <path className={s.head} d="M0 0 L6 3 L0 6 Z" />
+          <path className={drag.target === undefined ? s.head : s.headOver} d="M0 0 L6 3 L0 6 Z" />
         </marker>
       </defs>
       <circle className={s.handle} cx={drag.x0} cy={drag.y0} r="5" />

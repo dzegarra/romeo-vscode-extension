@@ -15,6 +15,16 @@ import { BoardGrid } from "./BoardGrid/BoardGrid.tsx";
 import * as branchStories from "./BranchLane/BranchLane.stories.tsx";
 import { BranchLane, type BranchLaneProps } from "./BranchLane/BranchLane.tsx";
 import { DEFAULT_DAY_WIDTH, gridVars } from "./dayGrid.ts";
+import * as arrowStories from "./ArrowLayer/ArrowLayer.stories.tsx";
+import * as trackStories from "./TrackBars/TrackBars.stories.tsx";
+import * as miniTrackStories from "./MiniTrack/MiniTrack.stories.tsx";
+import * as phaseStories from "./PhaseTimeline/PhaseTimeline.stories.tsx";
+import * as stateBarStories from "./StateBar/StateBar.stories.tsx";
+import * as dragStories from "./DragLayer/DragLayer.stories.tsx";
+import { PlanCard, type PlanCardProps } from "./PlanCard/PlanCard.tsx";
+import * as cardStories from "./PlanCard/PlanCard.stories.tsx";
+import { PlanCardItem, type PlanCardItemProps } from "./PlanCardItem/PlanCardItem.tsx";
+import * as cardItemStories from "./PlanCardItem/PlanCardItem.stories.tsx";
 import * as stripStories from "./ReleaseStrip/ReleaseStrip.stories.tsx";
 import { ReleaseStrip, type ReleaseStripProps } from "./ReleaseStrip/ReleaseStrip.tsx";
 import * as sharedStories from "./SharedCapacity/SharedCapacity.stories.tsx";
@@ -975,6 +985,86 @@ function BoardBarsDemo() {
   );
 }
 
+const cards = composeStories(cardStories);
+const cardItems = composeStories(cardItemStories);
+
+/** The card on the board (058 role 5): the three looks and the states, with the arguments of their own stories. */
+function BoardCardsDemo() {
+  const parents = [
+    cards.Epic,
+    cards.EpicOpen,
+    cards.EpicComfortable,
+    cards.Feature,
+    cards.FeatureOpen,
+    cards.FeatureComfortable,
+    cards.FeatureWithBadges,
+    cards.NotPlanned,
+  ];
+  const items = [
+    cardItems.Pbi,
+    cardItems.Bug,
+    cardItems.New,
+    cardItems.Done,
+    cardItems.Badges,
+    cardItems.Selected,
+    cardItems.Picked,
+    cardItems.PickedDragged,
+    cardItems.PendingSpinner,
+    cardItems.EagleView,
+  ];
+  return (
+    <div>
+      <Cap>Cards: Epic (filled), Feature (outlined), PBI and bug (neutral)</Cap>
+      <div className="grid max-w-2xl grid-cols-2 items-start gap-3 p-1">
+        <div className="flex flex-col gap-3">
+          {parents.map((story, i) => (
+            <PlanCard key={i} {...(story.args as PlanCardProps)} />
+          ))}
+        </div>
+        <div className="flex flex-col gap-3">
+          {items.map((story, i) => (
+            <PlanCardItem key={i} {...(story.args as PlanCardItemProps)} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const layerDrags = composeStories(dragStories);
+const layerArrows = composeStories(arrowStories);
+
+/** The layers over the board (058 role 6): the drop highlight with the card in the hand, and the arrows. */
+function BoardLayersDemo() {
+  return (
+    <div className="flex flex-col gap-3">
+      <Cap>Layers: drop allowed, drop refused, arrows at rest and of a hovered card</Cap>
+      <layerDrags.Allowed />
+      <layerDrags.GroupRefused />
+      <layerArrows.Rest />
+      <layerArrows.Hover />
+    </div>
+  );
+}
+
+const trackBars = composeStories(trackStories);
+const miniTracks = composeStories(miniTrackStories);
+const phases = composeStories(phaseStories);
+const stateBars = composeStories(stateBarStories);
+
+/** The tracks of the sidebar and the state bar of the details (058 role 8). */
+function BoardTracksDemo() {
+  return (
+    <div className="flex flex-col gap-3">
+      <Cap>Tracks and state bar</Cap>
+      <trackBars.CiFailed />
+      <miniTracks.AllStates />
+      <phases.ManyMarks />
+      <stateBars.AgileCurrent />
+    </div>
+  );
+}
+
 export const Board: Story = {
   render: () => (
     <Family
@@ -984,6 +1074,9 @@ export const Board: Story = {
           <Cap>Section, group headers and row labels</Cap>
           <BoardPartsDemo />
           <BoardBarsDemo />
+          <BoardCardsDemo />
+          <BoardLayersDemo />
+          <BoardTracksDemo />
         </>
       }
       narrow={<BoardDemo />}

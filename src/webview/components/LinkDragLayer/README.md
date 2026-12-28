@@ -9,5 +9,5 @@ The line of a new link in the Release planner (034 US2). A port of the old `Link
 ## Rules
 
 - Fixed over everything (`z-index` 60), no pointer events. A small ring marks the handle, an arrow head the pointer.
-- Dashed in the text colour; blue while over a target card, which gets a blue outline (`PlanCard.module.css`, `[data-link-target]`).
+- Dashed in the text colour, as thick as the arrow it becomes; line and head blue while over a target card, which gets a blue outline (`PlanCard.module.css`, `[data-link-target]`).
 - Dark and light only; colours from the theme tokens.

@@ -248,8 +248,8 @@
 /* A drag over the lanes (035/FR-015): nothing shifts; a dashed outline inside it, blue, or red where the drop is refused */
 .dropOk,
 .dropNo {
-  outline: 1.5px dashed var(--link);
-  outline-offset: -3px;
+  outline: var(--ring-width) dashed var(--link);
+  outline-offset: calc(-1 * (var(--space-0\.5) + var(--ring-width)));
 }
 
 .dropNo {

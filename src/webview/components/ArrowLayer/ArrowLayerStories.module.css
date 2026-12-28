@@ -8,7 +8,7 @@
 .card {
   position: absolute;
   box-sizing: border-box;
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   overflow: hidden;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);

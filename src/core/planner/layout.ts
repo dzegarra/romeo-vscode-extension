@@ -17,7 +17,7 @@ export const SIZES = {
   epicComfortable: 48,
   /** Height of a Feature card by density */
   compact: 24,
-  comfortable: 44,
+  comfortable: 48,
   /** Gap between Epic rows and between Feature rows, room for arrows: 8 px Compact, 16 px Comfortable (PLANNER-50) */
   cardGap: 8,
   cardGapComfortable: 16,
@@ -25,7 +25,7 @@ export const SIZES = {
   pad: 8,
   /** Gap between PBI rows */
   rowGap: 16,
-  item: 46,
+  item: 48,
   noSprint: 22,
   /** The first row of a lane, under which its cards start: a row of the board, 28 px */
   laneHead: 28,
