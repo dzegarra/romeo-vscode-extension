@@ -1,10 +1,15 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from "react";
 import { cx } from "../cx.ts";
 import b from "./board.module.css";
 import { FoldButton, type Fold } from "./fold.tsx";
 import s from "./RowLabel.module.css";
 
-export interface RowLabelProps {
+export interface RowLabelProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  "title" | "style" | "className" | "children"
+> {
+  /** The root element (a virtualised row measures it). */
+  ref?: Ref<HTMLDivElement>;
   /** The row's name: text, or a badge when the badge is the name (a team's row of a person). */
   title: ReactNode;
   fold?: Fold;
@@ -39,9 +44,11 @@ export function RowLabel({
   strong,
   className,
   style,
+  ...rest
 }: RowLabelProps) {
   return (
     <div
+      {...rest}
       className={cx(b.pinned, s.label, density === "compact" && s.compact, className)}
       style={style}
       data-row-label=""
@@ -55,7 +62,7 @@ export function RowLabel({
       </span>
       {lines.map((line, i) => (
         <span key={i} className={s.line}>
-          {line}
+          {typeof line === "string" ? <span className={s.text}>{line}</span> : line}
         </span>
       ))}
       {actions && <span className={s.actions}>{actions}</span>}

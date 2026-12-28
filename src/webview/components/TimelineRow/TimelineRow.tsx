@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react-sync";
-import type { KeyboardEvent, MouseEvent, ReactElement } from "react";
+import { Fragment, type ReactElement, type ReactNode } from "react";
 import { PR_ABBREV } from "../../../core/cards/refAbbrev.ts";
 import { teamInitials } from "../../../core/cards/teamInitials.ts";
 import { useTeamPaint } from "../../teamPalette.tsx";
@@ -7,10 +7,11 @@ import { WorkItemHover, type HoverRow } from "../Popover/WorkItemHover.tsx";
 import { layoutMarks, marksAtRest, mergeSpans } from "../../../core/timeline/layout.ts";
 import type { RowAction, TimelineRow as Row } from "../../../core/timeline/types.ts";
 import { sprintLine } from "../../../core/timeline/sprintShort.ts";
-import { TREE_DRAW, TRUNK } from "../../motion.tsx";
+import { TRUNK } from "../../motion.tsx";
 import { Button } from "../Button/Button.tsx";
+import { RowLabel } from "../Board/RowLabel.tsx";
+import { rowClick } from "../Board/fold.tsx";
 import { cx } from "../cx.ts";
-import { Glyph } from "../icons.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
 import { SprintChip } from "../SprintChip/SprintChip.tsx";
 import { TimelineChildRows } from "../TimelineChildRows/TimelineChildRows.tsx";
@@ -138,19 +139,50 @@ export function TimelineRow({
   const toggle = (want: boolean) => {
     if (want !== expanded) onToggle?.(row.id, want);
   };
-  // Only the label itself reacts: its badges and buttons keep their own click and keys.
-  const onLabelKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget) return;
-    if (e.key === "Enter" || e.key === " ") toggle(!expanded);
-    else if (e.key === "ArrowRight") toggle(true);
-    else if (e.key === "ArrowLeft") toggle(false);
-    else return;
-    e.preventDefault();
-  };
-  const onLabelClick = (e: MouseEvent<HTMLDivElement>) => {
-    if ((e.target as Element).closest("a, button")) return;
-    toggle(!expanded);
-  };
+  const labelLines: ReactNode[] = [];
+  if (review) {
+    if (label.meta)
+      labelLines.push(
+        <span
+          key="meta"
+          className={cx(s.meta, label.metaTone === "you" && s.metaYou)}
+          title={label.meta}
+        >
+          {label.meta}
+        </span>,
+      );
+  } else if (compact) {
+    if (label.here) labelLines.push(<span key="here" className={s.dot} title="Checked out here" />);
+  } else {
+    const parts: ReactNode[] = [];
+    if (sprint) parts.push(<SprintChip key="sprint" {...sprint} />);
+    if (state) parts.push(<Fragment key="state">{state}</Fragment>);
+    const detail = parts.flatMap((p, i) =>
+      i > 0
+        ? [
+            <span key={`sep${String(i)}`} className={s.sep}>
+              ·
+            </span>,
+            p,
+          ]
+        : [p],
+    );
+    if (label.here)
+      detail.push(
+        <span key="here" className={s.here} title="Its branch is checked out in this window">
+          <span className={s.dot} aria-hidden="true" />
+          here
+        </span>,
+      );
+    if (label.next)
+      detail.push(
+        <span key="next" className={cx(s.next, TONE_CLASS[label.next.tone])}>
+          {label.next.text}
+        </span>,
+      );
+    if (detail.length > 0) labelLines.push(<Fragment key="detail">{detail}</Fragment>);
+  }
+  const fold = expandable ? { open: expanded, onToggle: () => toggle(!expanded) } : undefined;
   return (
     <>
       <div
@@ -172,136 +204,57 @@ export function TimelineRow({
         data-read-only={row.readOnly || undefined}
         aria-busy={row.busy || undefined}
       >
-        <div
-          className={cx(s.label, expandable && s.toggle)}
-          role={expandable ? "button" : undefined}
-          tabIndex={expandable ? 0 : undefined}
-          aria-expanded={expandable ? expanded : undefined}
-          onClick={expandable ? onLabelClick : undefined}
-          onKeyDown={expandable ? onLabelKey : undefined}
-        >
-          <AnimatePresence presenceAffectsLayout={false} initial={false}>
-            {expanded ? (
-              <motion.span key="trunk" className={s.trunk} aria-hidden="true" {...TRUNK} />
-            ) : null}
-          </AnimatePresence>
-          {review ? (
+        <RowLabel
+          density={density}
+          {...(fold ? { fold, onClick: rowClick(fold) } : { foldSpace: true })}
+          strong={compact ? row.kind === "item" : expanded && row.kind === "item"}
+          lead={
             <>
-              <span className={s.l1}>
+              <AnimatePresence presenceAffectsLayout={false} initial={false}>
+                {expanded ? (
+                  <motion.span key="trunk" className={s.trunk} aria-hidden="true" {...TRUNK} />
+                ) : null}
+              </AnimatePresence>
+              {review ? (
                 <Badge info={label.ref} title={title} onOpenItem={onOpenItem} />
-                {compact ? (
-                  <span className={s.title} title={label.title}>
-                    {label.title}
-                  </span>
-                ) : null}
-                {label.meta ? (
-                  <span
-                    className={cx(s.meta, label.metaTone === "you" && s.metaYou)}
-                    title={label.meta}
-                  >
-                    {label.meta}
-                  </span>
-                ) : null}
-              </span>
-              {compact ? null : (
-                <span className={s.title} title={label.title}>
-                  {label.title}
+              ) : compact ? (
+                <>
+                  <ItemHover row={row} onOpenItem={onOpenItem}>
+                    <Badge info={label.ref} title={title} onOpenItem={onOpenItem} tabIndex={0} />
+                  </ItemHover>
+                  {label.linkedRef ? (
+                    <Badge info={label.linkedRef} title={title} onOpenItem={onOpenItem} />
+                  ) : null}
+                </>
+              ) : (
+                // A PR row names its task first, then the PR; an item row, the item.
+                <span className={s.badges}>
+                  {label.linkedRef ? (
+                    <Badge
+                      info={label.linkedRef}
+                      title={title}
+                      onOpenItem={onOpenItem}
+                      abbrev={label.abbrev}
+                    />
+                  ) : null}
+                  <ItemHover row={row} onOpenItem={onOpenItem}>
+                    <Badge
+                      info={label.ref}
+                      title={title}
+                      onOpenItem={onOpenItem}
+                      tabIndex={0}
+                      abbrev={
+                        label.ref.kind === "pr" ? (label.pr?.abbrev ?? PR_ABBREV) : label.abbrev
+                      }
+                    />
+                  </ItemHover>
                 </span>
               )}
             </>
-          ) : (
-            <>
-              <span className={s.l1}>
-                {expandable ? (
-                  <motion.span
-                    className={s.chev}
-                    aria-hidden="true"
-                    initial={false}
-                    animate={{ rotate: expanded ? 90 : 0 }}
-                    transition={TREE_DRAW}
-                  >
-                    <Glyph name="chevron-right" size={14} />
-                  </motion.span>
-                ) : (
-                  <span className={s.chev} aria-hidden="true" />
-                )}
-                {compact ? (
-                  <>
-                    <ItemHover row={row} onOpenItem={onOpenItem}>
-                      <Badge info={label.ref} title={title} onOpenItem={onOpenItem} tabIndex={0} />
-                    </ItemHover>
-                    {label.linkedRef ? (
-                      <Badge info={label.linkedRef} title={title} onOpenItem={onOpenItem} />
-                    ) : null}
-                    <span
-                      className={cx(s.title, row.kind === "item" && s.strong)}
-                      title={label.title}
-                    >
-                      {label.title}
-                    </span>
-                    {label.here ? <span className={s.dot} title="Checked out here" /> : null}
-                  </>
-                ) : (
-                  <>
-                    {/* A PR row names its task first, then the PR; an item row, the item. */}
-                    <span className={s.badges}>
-                      {label.linkedRef ? (
-                        <Badge
-                          info={label.linkedRef}
-                          title={title}
-                          onOpenItem={onOpenItem}
-                          abbrev={label.abbrev}
-                        />
-                      ) : null}
-                      <ItemHover row={row} onOpenItem={onOpenItem}>
-                        <Badge
-                          info={label.ref}
-                          title={title}
-                          onOpenItem={onOpenItem}
-                          tabIndex={0}
-                          abbrev={
-                            label.ref.kind === "pr" ? (label.pr?.abbrev ?? PR_ABBREV) : label.abbrev
-                          }
-                        />
-                      </ItemHover>
-                    </span>
-                    {sprint ? (
-                      <>
-                        <span className={s.sep}>·</span>
-                        <SprintChip {...sprint} />
-                      </>
-                    ) : null}
-                    {state ? (
-                      <>
-                        <span className={s.sep}>·</span>
-                        {state}
-                      </>
-                    ) : null}
-                    {label.here ? (
-                      <span className={s.here} title="Its branch is checked out in this window">
-                        <span className={s.dot} aria-hidden="true" />
-                        here
-                      </span>
-                    ) : null}
-                    {label.next ? (
-                      <span className={cx(s.next, TONE_CLASS[label.next.tone])}>
-                        {label.next.text}
-                      </span>
-                    ) : null}
-                  </>
-                )}
-              </span>
-              {compact ? null : (
-                <span
-                  className={cx(s.title, s.line2, expanded && row.kind === "item" && s.strong)}
-                  title={label.title}
-                >
-                  {label.title}
-                </span>
-              )}
-            </>
-          )}
-        </div>
+          }
+          title={<span title={label.title}>{label.title}</span>}
+          lines={labelLines}
+        />
         <div className={s.lane}>
           {spans.map((span) => (
             <Bar key={`${span.kind}${span.from}`} span={span} />

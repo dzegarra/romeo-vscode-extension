@@ -38,8 +38,8 @@ type Story = StoryObj<typeof meta>;
 const labels: PeopleBoardLabels = {
   more: (count, over) => `+${String(count)} more${over ? ` · ${over} over` : ""}`,
   moreTip: "Opens the whole row: every item of this person in every sprint",
-  showMore: "▾ Show more",
-  showLess: "▴ Show less",
+  showMore: "Show more",
+  showLess: "Show less",
   foldAll: "Fold all",
   loading: "Loading the people",
 };
@@ -341,6 +341,8 @@ const teamArgs = {
   cadences: [cadence(["Team Alpha"], SPRINT_NAMES)],
   dates: { start: START, end: START + 41, today: START + 17 },
   labels,
+  folds: {},
+  onToggleFold: () => undefined,
 } satisfies Partial<PeopleBoardProps>;
 const startsOf = (
   names: readonly string[],
@@ -376,6 +378,7 @@ const team = (
   section: true,
   name,
   sub,
+  fold: `team|${name}`,
   ...(starts ? { starts } : {}),
   lanes,
 });
@@ -449,7 +452,31 @@ export const TeamColumnCapacityOff: Story = {
     ...teamArgs,
     groups: [
       team("Team Alpha", "3 people", startsOf(["Sprint 41", "Sprint 42", "Sprint 43"], false), [
-        person("u2", "User 2", [cell(0, undefined, cards(100, 2, "User 2"))]),
+        {
+          ...person("u2", "User 2", [cell(0, undefined, cards(100, 2, "User 2"))]),
+          label: {
+            name: "User 2",
+            sub: "FE · 100% · shared with the Platform team until the end of the long migration project",
+            teams: ["Team Alpha"],
+          },
+        },
+        person("u3", "User 3", [cell(1, undefined, cards(110, 1, "User 3"))]),
+      ]),
+    ],
+  },
+};
+
+/** A folded team: its chevron points right and its people are not drawn. */
+export const TeamColumnFolded: Story = {
+  decorators: [wrap],
+  args: {
+    ...teamArgs,
+    folds: { "team|Team Beta": true },
+    groups: [
+      team("Team Alpha", "2 people", startsOf(["Sprint 41", "Sprint 42", "Sprint 43"], true), [
+        person("u2", "User 2", [cell(0, under, cards(100, 2, "User 2"))]),
+      ]),
+      team("Team Beta", "2 people", startsOf(["Sprint 41", "Sprint 42", "Sprint 43"], true), [
         person("u3", "User 3", [cell(1, undefined, cards(110, 1, "User 3"))]),
       ]),
     ],

@@ -107,7 +107,7 @@
 .board {
   position: relative;
   display: flex;
-  width: calc(var(--label-width) + var(--days-width));
+  width: calc(var(--label-width) + var(--section-col) + var(--days-width));
 }
 /* Zero wide, as tall as the board, pinned to the left edge: the resize handle stays on the column's edge while the days scroll. */
 .edge {
@@ -120,7 +120,7 @@
 }
 .content {
   flex: none;
-  width: calc(var(--label-width) + var(--days-width));
+  width: calc(var(--label-width) + var(--section-col) + var(--days-width));
 }
 .axis {
   position: sticky;
@@ -134,7 +134,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: var(--label-width);
+  left: calc(var(--label-width) + var(--section-col));
   width: var(--days-width);
   /* Over the bars (3); under the sticky names (5) and headers (6): today passes under the pinned column */
   z-index: 4;
@@ -144,6 +144,33 @@
 .person {
   border-bottom: 1px solid var(--hairline);
   contain: layout style;
+}
+/* Under the person's name (SectionHeader): their teams, then the days over and under */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-0\.5) var(--space-1);
+  min-width: 0;
+}
+.meta small {
+  white-space: nowrap;
+  font: 400 var(--text-badge-size) / var(--text-badge-line) var(--font-sans);
+}
+/* The first row's pinned label: the daily target, and the days-off button at its right */
+.dayLabel {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.dayLabel > button {
+  flex: none;
+  color: var(--fg-muted);
 }
 .opened {
   background: color-mix(in oklab, var(--page-bg), var(--fg) 2%);
@@ -158,78 +185,6 @@
   min-height: calc(var(--space-6) + var(--space-1\.5));
   border-top: 1px solid var(--hairline);
   background: color-mix(in oklab, var(--page-bg), var(--fg) 2%);
-}
-.lb {
-  position: sticky;
-  left: 0;
-  z-index: 5;
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-1\.5);
-  box-sizing: border-box;
-  width: var(--label-width);
-  padding: 0 var(--space-3);
-  overflow: hidden;
-  border-right: 1px solid var(--hairline-strong);
-  background: var(--page-bg);
-  white-space: nowrap;
-}
-.subLb {
-  padding-left: calc(var(--space-6) + var(--space-1));
-}
-.who {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--fg);
-  font: 600 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
-  text-align: left;
-  cursor: pointer;
-}
-.who:focus-visible {
-  outline: var(--space-0\.5) solid var(--ring);
-  outline-offset: var(--space-0\.5);
-}
-.name {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0\.5);
-  min-width: 0;
-}
-.nameText {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* Under the name: the teams, then the summary ("8 h/day"), which is cut first. */
-.meta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-0\.5);
-  min-width: 0;
-  overflow: hidden;
-}
-.meta small {
-  flex: 0 1 auto;
-  white-space: nowrap;
-  min-width: 0;
-  margin-left: var(--space-1);
-  overflow: hidden;
-  color: var(--fg-muted);
-  font: 400 var(--text-badge-size) / var(--text-badge-line) var(--font-sans);
-  text-overflow: ellipsis;
-}
-.teams {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-0\.5);
-  color: var(--fg-muted);
 }
 /* Days off, what a team sprint gets */
 .off {
@@ -381,6 +336,7 @@
 .dy {
   position: relative;
   flex: none;
+  align-self: stretch;
   width: var(--days-width);
   touch-action: none;
   user-select: none;
@@ -402,7 +358,7 @@
 }
 .target em {
   position: sticky;
-  left: calc(var(--label-width) + var(--space-0\.5));
+  left: calc(var(--label-width) + var(--section-col) + var(--space-0\.5));
   display: inline-block;
   padding: 0 var(--space-0\.5);
   background: var(--page-bg);
@@ -935,7 +891,7 @@
 }
 
 /* The days-off button: its edge shows on hover (open, the Button's own pressed edge wins) */
-.teams > button:hover {
+.dayLabel > button:hover {
   border-color: var(--hairline-strong);
 }
 /* The days-off button: the beach of the apply dialog's "Days off" */

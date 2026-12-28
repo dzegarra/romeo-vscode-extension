@@ -109,8 +109,8 @@ const round1 = (n: number): number => Math.round(n * 10) / 10;
 export const PEOPLE_LABELS: PeopleBoardLabels = {
   more: (count, over) => `+${String(count)} more${over ? ` · ${over} over` : ""}`,
   moreTip: "Opens the whole row: every item of this person in every sprint",
-  showMore: "▾ Show more",
-  showLess: "▴ Show less",
+  showMore: "Show more",
+  showLess: "Show less",
   foldAll: "Fold all",
   unfoldAll: "Unfold all",
   loading: "Loading the people",
@@ -920,6 +920,8 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
       )?.sprint;
       const header: PeopleGroupModel = {
         key: `team|${section.team}`,
+        // A team folds with its groups: its key is kept with the activities' (051/FR-003).
+        fold: `team|${section.team}`,
         section: true,
         name: section.team,
         sub: `${String(count)} ${count === 1 ? "person" : "people"}`,

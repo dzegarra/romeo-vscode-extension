@@ -237,7 +237,6 @@ export type {
   PlanParentModel,
 } from "./PlanCard/planCardTypes.ts";
 export { PlanCardItem, type PlanCardItemProps } from "./PlanCardItem/PlanCardItem.tsx";
-export { LaneLabel, type LaneLabelProps, type LaneStatsModel } from "./LaneLabel/LaneLabel.tsx";
 export {
   DragLayer,
   DragGhost,
@@ -268,6 +267,16 @@ export {
   type AxisTone,
   type BoardAxisProps,
 } from "./BoardAxis/BoardAxis.tsx";
+export * as Board from "./Board/Board.ts";
+export {
+  FoldChevron,
+  GroupHeader,
+  RowLabel,
+  SectionHeader,
+  type GroupHeaderProps,
+  type RowLabelProps,
+  type SectionHeaderProps,
+} from "./Board/Board.ts";
 export { cellText, type CellText } from "./BoardAxis/cellText.ts";
 export {
   NowLine as BoardNowLine,

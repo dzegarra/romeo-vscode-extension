@@ -1,10 +1,15 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from "react";
 import { cx } from "../cx.ts";
 import b from "./board.module.css";
 import { FoldButton, rowClick, type Fold } from "./fold.tsx";
 import s from "./SectionHeader.module.css";
 
-export interface SectionHeaderProps {
+export interface SectionHeaderProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  "title" | "style" | "className" | "children"
+> {
+  /** The root element (a virtualised row measures it). */
+  ref?: Ref<HTMLDivElement>;
   /** The person's or the team's name. */
   title: string;
   fold?: Fold;
@@ -16,7 +21,7 @@ export interface SectionHeaderProps {
   actions?: ReactNode;
   /**
    * The board's widgets over the days (meters, day bars, OFF tabs, a summary): right of the pinned
-   * cell in a row; in a column, the section's first row, beside the cell, with `laneLabel` pinned.
+   * cell in a row; in a column, the section's first row, beside the cell, with `laneLabel` pinned (no label: no pinned cell).
    */
   lane?: ReactNode;
   /** `column` only: the pinned label of the section's first row ("Team sprints", "3 open · 1 done"). */
@@ -49,6 +54,7 @@ export function SectionHeader({
   children,
   className,
   style,
+  ...rest
 }: SectionHeaderProps) {
   const vars = { ...(colour ? { "--sc": colour } : {}), ...style } as CSSProperties;
   const name = (
@@ -61,7 +67,7 @@ export function SectionHeader({
   );
   if (placement === "column")
     return (
-      <div className={cx(s.band, className)} style={vars} data-section-header="column">
+      <div {...rest} className={cx(s.band, className)} style={vars} data-section-header="column">
         <div className={cx(b.pinned, s.column)}>
           <div className={s.columnInner}>
             {name}
@@ -76,7 +82,9 @@ export function SectionHeader({
               data-section-lane=""
               onClick={rowClick(fold)}
             >
-              <div className={cx(b.pinned, s.laneCell)}>{laneLabel}</div>
+              {laneLabel !== undefined && (
+                <div className={cx(b.pinned, s.laneCell)}>{laneLabel}</div>
+              )}
               <div className={s.lane}>{lane}</div>
             </div>
           )}
@@ -86,6 +94,7 @@ export function SectionHeader({
     );
   return (
     <div
+      {...rest}
       className={cx(s.row, fold && s.foldable, className)}
       style={vars}
       data-section-header="row"

@@ -1,12 +1,16 @@
 import { useMemo, type CSSProperties, type ReactNode, type Ref } from "react";
 import { rowSprintsFor, rowsOfCadences } from "../../../core/board/sprintRows.ts";
-import { buildTimeScale, precisionOf } from "../../../core/board/timeScale.ts";
+import { buildTimeScale, precisionOf, type TimeScale } from "../../../core/board/timeScale.ts";
 import type { Cadence } from "../../../core/planner/cadences.ts";
 import type { Day } from "../../../core/planner/dates.ts";
 import { LABEL_W } from "../../../core/planner/geometry.ts";
 import type { LaneBox } from "../../../core/planner/layout.ts";
 import { AXIS_DATE_H, BoardAxis, laneHeight, type AxisRange } from "../BoardAxis/BoardAxis.tsx";
 import { NowLine } from "../BoardAxis/NowLine.tsx";
+import { teamColour } from "../../../core/cards/teamInitials.ts";
+import { useTeamEntry } from "../../teamPalette.tsx";
+import type { Fold } from "../Board/fold.tsx";
+import { SectionHeader } from "../Board/SectionHeader.tsx";
 import { BoardGrid } from "../BoardGrid/BoardGrid.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import s from "./PlannerBoard.module.css";
@@ -39,11 +43,15 @@ export interface PlannerBoardAxisProps {
   drop?: AxisDrop | readonly AxisDrop[];
 }
 
-/** A lane of the board: its box from the layout and its label (the backdrop shows its team's sprints). */
+/** A lane of the board: its box from the layout and what its section header says (the backdrop shows its team's sprints). */
 export interface BoardLane {
   box: LaneBox;
-  /** The `LaneLabel` (sticks at the left). */
-  label: ReactNode;
+  /** The team's name; by default the lane's. */
+  title?: string;
+  /** The lane folds: the shell draws the chevron and the keys. Left out: it cannot fold. */
+  fold?: Fold;
+  /** Under the name: the lane's sub-title, stats and progress. */
+  meta?: ReactNode;
   /** Centred in the days area of the lane: "no sprints", "not read". */
   note?: ReactNode;
 }
@@ -65,6 +73,54 @@ export const axisHeight = (cadenceCount: number, pxPerWeek: number): number =>
 /** Width of the board: the labels and every day of the release; the axis, the lanes and the backdrop end together. */
 export const boardWidth = (releaseStart: number, releaseEnd: number, pxPerWeek: number): number =>
   LABEL_W + ((releaseEnd + 1 - releaseStart) * pxPerWeek) / 7;
+
+/** One lane: a section header in its column, its first row a thin strip, the sprint backdrop under the cards. */
+function Lane({
+  lane: { box, title, fold, meta, note },
+  scale,
+  rows,
+  colours,
+}: {
+  lane: BoardLane;
+  scale: TimeScale;
+  rows: ReturnType<typeof rowsOfCadences>;
+  colours: PlannerBoardAxisProps["colours"];
+}) {
+  const name = title ?? box.name;
+  const entry = useTeamEntry(box.name);
+  const index = entry?.colour ?? colours?.[box.name] ?? teamColour(box.name);
+  const colour = entry?.override ?? `var(--team-${String(index)})`;
+  return (
+    <SectionHeader
+      placement="column"
+      title={name}
+      colour={colour}
+      lead={
+        <TeamBadge
+          name={box.name}
+          {...(colours?.[box.name] !== undefined ? { colour: colours[box.name] } : {})}
+        />
+      }
+      {...(fold ? { fold } : {})}
+      {...(meta ? { meta } : {})}
+      lane={null}
+      style={{ top: box.y, height: box.h }}
+      className={s.lane}
+      data-lane={box.name}
+      data-flip={`lane|${box.key}`}
+      data-flip-size=""
+    >
+      <div className={s.days}>
+        <BoardGrid
+          scale={scale}
+          currentSprint
+          rowsBands={[{ top: 0, height: box.h, sprints: rowSprintsFor(rows, box.name) }]}
+        />
+        {note && <div className={s.note}>{note}</div>}
+      </div>
+    </SectionHeader>
+  );
+}
 
 /**
  * The frame of the Release planner's board (032 T018): the sticky axis, then the lanes, each with its sprint
@@ -114,7 +170,9 @@ export function PlannerBoard({
       : [];
   });
   const vars = {
-    "--label-width": `${String(LABEL_W)}px`,
+    // The section's cell is the whole pinned column (`LABEL_W`); there is no row-label column.
+    "--section-col": `${String(LABEL_W)}px`,
+    "--label-width": "0px",
     "--axis-height": `${String(axisHeight(cadences.length, pxPerWeek))}px`,
     width: boardWidth(releaseStart, releaseEnd, pxPerWeek),
   } as CSSProperties;
@@ -148,34 +206,17 @@ export function PlannerBoard({
         />
       </div>
       <div className={s.body} style={{ height }}>
-        {lanes.map(({ box, label, note }) => (
-          <div
-            key={box.key}
-            className={s.lane}
-            style={{ top: box.y, height: box.h }}
-            data-lane={box.name}
-            data-flip={`lane|${box.key}`}
-            data-flip-size=""
-          >
-            <div className={s.labels}>{label}</div>
-            <div className={s.days}>
-              <BoardGrid
-                scale={scale}
-                currentSprint
-                rowsBands={[{ top: 0, height: box.h, sprints: rowSprintsFor(rows, box.name) }]}
-              />
-              {note && <div className={s.note}>{note}</div>}
-            </div>
-          </div>
+        {lanes.map((lane) => (
+          <Lane key={lane.box.key} lane={lane} scale={scale} rows={rows} colours={colours} />
         ))}
         {children}
-        {/* One line down all the lanes and the gaps between them: the days area starts after the lane's 1 px border and the label. */}
+        {/* One line down all the lanes and the gaps between them: the days start after the section column. */}
         {nowAt !== undefined && (
           <div
             className={s.today}
             style={{ height: Math.max(0, ...lanes.map(({ box }) => box.y + box.h)) }}
           >
-            <NowLine x={1 + LABEL_W + scale.x(nowAt)} overCards />
+            <NowLine x={LABEL_W + scale.x(nowAt)} overCards />
           </div>
         )}
       </div>

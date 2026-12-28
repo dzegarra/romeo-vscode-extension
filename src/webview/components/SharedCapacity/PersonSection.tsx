@@ -1,8 +1,10 @@
-import { memo, useContext, useRef, useState, type ReactNode } from "react";
+import { memo, useContext, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { type Day } from "../../../core/planner/dates.ts";
 import { AnimatePresence, motion } from "motion/react-sync";
 import { CHILD_GROUP } from "../../motion.tsx";
+import { hueOf } from "../Avatar/Avatar.tsx";
 import { PersonAvatar } from "../Avatar/PersonAvatar.tsx";
+import { SectionHeader } from "../Board/SectionHeader.tsx";
 import { Button } from "../Button/Button.tsx";
 import { DaysOffCalendar } from "../DaysOffCalendar/DaysOffCalendar.tsx";
 import { DaysOffPopover } from "../DaysOffCalendar/DaysOffPopover.tsx";
@@ -152,175 +154,169 @@ export const PersonSection = memo(
     const editing = band === undefined || anyDrag ? undefined : bandOf(band);
     return (
       <RenderCount id="Cap.Section">
-        <div className={cx(s.person, isOpen && s.opened)}>
-          <div className={s.row}>
-            <RenderCount id="Cap.Person">
-              <div className={s.lb}>
-                <button /* style-ok: whole-card button */
-                  type="button"
-                  className={s.who}
-                  aria-expanded={isOpen}
-                  aria-label={`${person.name}: ${isOpen ? "hide" : "show"} teams`}
-                  onClick={() => h.toggle(person.id)}
+        <SectionHeader
+          placement="column"
+          className={cx(s.person, isOpen && s.opened)}
+          title={person.name}
+          fold={{ open: isOpen, onToggle: () => h.toggle(person.id) }}
+          colour={`hsl(${String(hueOf(person.name))} 55% 45%)`}
+          lead={<PersonAvatar person={person.id} name={person.name} size="md" />}
+          meta={
+            <span className={s.meta}>
+              {person.teams.map((t) => (
+                <TeamBadge key={t} name={t} size="sm" />
+              ))}
+              {person.over > 0 && (
+                <small
+                  className={s.so}
+                  title={`${String(person.over)} days over ${hText(target)} ${u}`}
+                >{`▲ ${String(person.over)}`}</small>
+              )}
+              {person.under > 0 && (
+                <small
+                  className={s.su}
+                  title={`${String(person.under)} days under ${hText(target)} ${u}`}
+                >{`▽ ${String(person.under)}`}</small>
+              )}
+            </span>
+          }
+          // The day bars are 60 px tall: the section's first row.
+          style={
+            { "--section-lane-h": "calc(var(--space-6) * 2 + var(--space-3))" } as CSSProperties
+          }
+          laneLabel={
+            <span className={s.dayLabel}>
+              {`${hText(target)} ${u} a day`}
+              {/* Locked: no Days off… (051/FR-013) */}
+              {readOnly ? null : (
+                <DaysOffPopover
+                  open={calendarOpen}
+                  onClose={() => h.setCalendar(undefined)}
+                  content={
+                    <DaysOffCalendar
+                      person={person.name}
+                      span={`${rangeText(Math.max(model.from, model.today), model.to)}, all teams`}
+                      months={calendarMonths({
+                        from: model.from,
+                        to: model.to,
+                        today: model.today,
+                        bands: person.off,
+                      })}
+                      {...(initialToggled ? { initialToggled } : {})}
+                      onSave={(days) => {
+                        h.toggleDaysOff(person.id, days);
+                        h.setCalendar(undefined);
+                      }}
+                      onCancel={() => h.setCalendar(undefined)}
+                    />
+                  }
                 >
-                  <PersonAvatar person={person.id} name={person.name} size="md" />
-                  <span className={s.name}>
-                    <span className={s.nameText}>{person.name}</span>
-                    <span className={s.meta}>
-                      {person.teams.map((t) => (
-                        <TeamBadge key={t} name={t} size="sm" />
-                      ))}
-                      {person.over > 0 && (
-                        <small
-                          className={s.so}
-                          title={`${String(person.over)} days over ${hText(target)} ${u}`}
-                        >{`▲ ${String(person.over)}`}</small>
-                      )}
-                      {person.under > 0 && (
-                        <small
-                          className={s.su}
-                          title={`${String(person.under)} days under ${hText(target)} ${u}`}
-                        >{`▽ ${String(person.under)}`}</small>
-                      )}
-                    </span>
-                  </span>
-                </button>
-                <span className={s.teams}>
-                  {/* Locked: no Days off… (051/FR-013) */}
-                  {readOnly ? null : (
-                    <DaysOffPopover
-                      open={calendarOpen}
-                      onClose={() => h.setCalendar(undefined)}
-                      content={
-                        <DaysOffCalendar
-                          person={person.name}
-                          span={`${rangeText(Math.max(model.from, model.today), model.to)}, all teams`}
-                          months={calendarMonths({
-                            from: model.from,
-                            to: model.to,
-                            today: model.today,
-                            bands: person.off,
-                          })}
-                          {...(initialToggled ? { initialToggled } : {})}
-                          onSave={(days) => {
-                            h.toggleDaysOff(person.id, days);
-                            h.setCalendar(undefined);
-                          }}
-                          onCancel={() => h.setCalendar(undefined)}
-                        />
-                      }
-                    >
-                      <Button
-                        variant="icon"
-                        compact
-                        label="Days off…"
-                        expanded={calendarOpen}
-                        onClick={() => h.setCalendar(calendarOpen ? undefined : person.id)}
-                      >
-                        <span className={s.beach} aria-hidden="true">
-                          🏖️
-                        </span>
-                      </Button>
-                    </DaysOffPopover>
-                  )}
                   <Button
                     variant="icon"
                     compact
-                    icon={isOpen ? "chevron-down" : "chevron-right"}
-                    label={isOpen ? "Hide teams" : "Show teams"}
-                    folds={isOpen ? "open" : "closed"}
-                    onClick={() => h.toggle(person.id)}
+                    label="Days off…"
+                    expanded={calendarOpen}
+                    onClick={() => h.setCalendar(calendarOpen ? undefined : person.id)}
+                  >
+                    <span className={s.beach} aria-hidden="true">
+                      🏖️
+                    </span>
+                  </Button>
+                </DaysOffPopover>
+              )}
+            </span>
+          }
+          lane={
+            <RenderCount id="Cap.Person">
+              <div
+                ref={strip}
+                className={s.dy}
+                role="group"
+                tabIndex={0}
+                data-dy
+                aria-label={`${person.name}: ${time.long} per day, against ${hText(target)} ${u}`}
+                onPointerMove={(e) => h.move(e, person)}
+                onPointerLeave={h.leaveStrip}
+                onPointerUp={() => h.release(person)}
+                onPointerCancel={h.cancelDrag}
+                onKeyDown={(e) => h.keys(e, person)}
+                onBlur={h.clearHover}
+              >
+                <HeaderGrid grid={grid} team={person.teams[0]} />
+                <i className={s.target} aria-hidden>
+                  <em>{`${hText(target)} ${u}`}</em>
+                </i>
+                <PersonDays
+                  person={person}
+                  target={target}
+                  activities={model.activities}
+                  x={x}
+                  hoverDay={hovered?.day}
+                />
+                {person.off.map((o) => (
+                  <OffBandView
+                    key={`${String(o.start)}${o.status ?? ""}`}
+                    band={o}
+                    personId={person.id}
+                    locked={readOnly}
+                    {...(writeStates?.[`${person.id}|daysOff`] &&
+                    o === (person.off.find((b) => b.warning || b.status) ?? person.off[0])
+                      ? { write: writeStates[`${person.id}|daysOff`] as WriteState }
+                      : {})}
+                    onRetry={retry}
+                    x={x}
+                    selected={band !== undefined && band === o.index}
+                    dragging={anyDrag}
+                    onSelect={h.selectBand}
+                    onEdge={h.pressEdge}
                   />
-                </span>
+                ))}
+                {drag && (
+                  <span
+                    className={s.selb}
+                    style={{ left: x(drag.first), width: x(drag.last + 1) - x(drag.first) }}
+                  >
+                    <span className={s.dragLabel}>{h.daysText(drag.first, drag.last)}</span>
+                  </span>
+                )}
+                <AnimatePresence>
+                  {editing && band !== undefined && (
+                    <OffEditor
+                      key={`${String(band)}${editing.from ?? ""}`}
+                      person={person}
+                      band={editing}
+                      left={x(editing.start)}
+                      span={x(editing.end) - x(editing.start)}
+                      locked={readOnly}
+                      onCopy={(range) => {
+                        h.copyDaysOff(person.id, range);
+                        h.clearBand();
+                      }}
+                      onCancel={h.clearBand}
+                      onSave={(range) => {
+                        h.changeDaysOff(person.id, band, range);
+                        h.clearBand();
+                      }}
+                      onRemove={() => {
+                        h.removeDaysOff(person.id, band);
+                        h.clearBand();
+                      }}
+                    />
+                  )}
+                </AnimatePresence>
               </div>
-            </RenderCount>
-            <div
-              ref={strip}
-              className={s.dy}
-              role="group"
-              tabIndex={0}
-              data-dy
-              aria-label={`${person.name}: ${time.long} per day, against ${hText(target)} ${u}`}
-              onPointerMove={(e) => h.move(e, person)}
-              onPointerLeave={h.leaveStrip}
-              onPointerUp={() => h.release(person)}
-              onPointerCancel={h.cancelDrag}
-              onKeyDown={(e) => h.keys(e, person)}
-              onBlur={h.clearHover}
-            >
-              <HeaderGrid grid={grid} team={person.teams[0]} />
-              <i className={s.target} aria-hidden>
-                <em>{`${hText(target)} ${u}`}</em>
-              </i>
-              <PersonDays
-                person={person}
+              <DayCard
+                bar={hovered}
                 target={target}
                 activities={model.activities}
-                x={x}
-                hoverDay={hovered?.day}
+                strip={strip}
+                left={hovered ? x(hovered.day) : 0}
+                width={hovered ? x(hovered.day + 1) - x(hovered.day) : 0}
+                onClose={h.clearHover}
               />
-              {person.off.map((o) => (
-                <OffBandView
-                  key={`${String(o.start)}${o.status ?? ""}`}
-                  band={o}
-                  personId={person.id}
-                  locked={readOnly}
-                  {...(writeStates?.[`${person.id}|daysOff`] &&
-                  o === (person.off.find((b) => b.warning || b.status) ?? person.off[0])
-                    ? { write: writeStates[`${person.id}|daysOff`] as WriteState }
-                    : {})}
-                  onRetry={retry}
-                  x={x}
-                  selected={band !== undefined && band === o.index}
-                  dragging={anyDrag}
-                  onSelect={h.selectBand}
-                  onEdge={h.pressEdge}
-                />
-              ))}
-              {drag && (
-                <span
-                  className={s.selb}
-                  style={{ left: x(drag.first), width: x(drag.last + 1) - x(drag.first) }}
-                >
-                  <span className={s.dragLabel}>{h.daysText(drag.first, drag.last)}</span>
-                </span>
-              )}
-              <AnimatePresence>
-                {editing && band !== undefined && (
-                  <OffEditor
-                    key={`${String(band)}${editing.from ?? ""}`}
-                    person={person}
-                    band={editing}
-                    left={x(editing.start)}
-                    span={x(editing.end) - x(editing.start)}
-                    locked={readOnly}
-                    onCopy={(range) => {
-                      h.copyDaysOff(person.id, range);
-                      h.clearBand();
-                    }}
-                    onCancel={h.clearBand}
-                    onSave={(range) => {
-                      h.changeDaysOff(person.id, band, range);
-                      h.clearBand();
-                    }}
-                    onRemove={() => {
-                      h.removeDaysOff(person.id, band);
-                      h.clearBand();
-                    }}
-                  />
-                )}
-              </AnimatePresence>
-            </div>
-            <DayCard
-              bar={hovered}
-              target={target}
-              activities={model.activities}
-              strip={strip}
-              left={hovered ? x(hovered.day) : 0}
-              width={hovered ? x(hovered.day + 1) - x(hovered.day) : 0}
-              onClose={h.clearHover}
-            />
-          </div>
+            </RenderCount>
+          }
+        >
           <AnimatePresence initial={false}>
             {isOpen && (
               <LaneFold key="lanes" reduce={reduceMotion}>
@@ -350,7 +346,7 @@ export const PersonSection = memo(
               </LaneFold>
             )}
           </AnimatePresence>
-        </div>
+        </SectionHeader>
       </RenderCount>
     );
   },

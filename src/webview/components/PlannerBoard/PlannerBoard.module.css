@@ -4,7 +4,7 @@
   box-sizing: border-box;
   background: var(--page, var(--bg));
 }
-/* Sticks to the top of the scroller; above the lane labels (5) and the cards */
+/* Sticks to the top of the scroller; above the section headers (7) and the cards */
 .axis {
   position: sticky;
   top: 0;
@@ -13,29 +13,11 @@
 .body {
   position: relative;
 }
+/* A lane: the section's band, placed from the layout. Its first row is a board row (`SIZES.laneHead`); the cards start under it. */
 .lane {
   position: absolute;
   left: 0;
-  display: flex;
-  box-sizing: border-box;
   width: 100%;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
-  background: color-mix(in oklab, var(--bg), var(--fg) 3%);
-}
-/* The strip behind every label: see-through and blurred so nothing passes under it sharp. No overflow on the lane: the label sticks to the scroller. */
-.labels {
-  position: sticky;
-  left: 0;
-  z-index: 5;
-  flex: none;
-  box-sizing: border-box;
-  width: var(--label-width);
-  border-right: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
-  background: color-mix(in oklab, var(--bg) 82%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
 }
 /* Today's line down the lanes, ending with the last one. No z-index: the line stacks with the cards and labels. */
 .today {
@@ -45,11 +27,12 @@
   right: 0;
   pointer-events: none;
 }
+/* The days of the lane, behind its cards: its team's sprints. */
 .days {
-  position: relative;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  flex: 1;
-  min-width: 0;
+  background: color-mix(in oklab, var(--bg), var(--fg) 3%);
 }
 .note {
   position: absolute;
@@ -65,7 +48,7 @@
 }
 /* The message sits on the page colour, above today's line and the sprint cells, so it stays legible. */
 .note > * {
-  padding: 2px var(--space-2);
+  padding: var(--space-0\.5) var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--page, var(--bg));
 }

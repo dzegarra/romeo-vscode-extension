@@ -12,8 +12,14 @@
 .rowFlipped {
   --row-h: 48px; /* room for the flipped tag under the span */
 }
-.row:hover .label,
+/* The label is opaque (the board's pinned column): the row's tint is its `--row-bg`. */
+.row:hover {
+  --row-bg: color-mix(in oklab, var(--page, var(--bg)), var(--fg) 8%);
+}
 .row:hover .lane {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.lane {
   background: color-mix(in srgb, var(--fg) 8%, transparent);
 }
 /* Pinned on the left of the scrolling lane, over the page's frosted strip. */

@@ -1,12 +1,13 @@
 import { AnimatePresence, motion } from "motion/react-sync";
-import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { TimeScale } from "../../../core/board/timeScale.ts";
 import { spanDays } from "../../../core/timeline/boardRows.ts";
 import type { DayOffSpan, PersonSection as PersonModel } from "../../../core/timeline/types.ts";
-import { FOLD, TRANSITION } from "../../motion.tsx";
+import { FOLD } from "../../motion.tsx";
 import { Avatar, hueOf } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
-import { Glyph } from "../icons.tsx";
+import { RowLabel } from "../Board/RowLabel.tsx";
+import { SectionHeader } from "../Board/SectionHeader.tsx";
 import { NowLine } from "../BoardAxis/NowLine.tsx";
 import { BoardGrid } from "../BoardGrid/BoardGrid.tsx";
 import { daySpan } from "../dayGrid.ts";
@@ -44,14 +45,9 @@ export function isYourMove(part: string): boolean {
   );
 }
 
-/** The colour of a person's rail: their avatar's, the accent for the user. */
-export function railColour(person: Pick<PersonModel, "name" | "you">): CSSProperties {
-  return person.you
-    ? ({ ["--pc" as string]: "var(--accent)" } as CSSProperties)
-    : ({
-        ["--h" as string]: hueOf(person.name),
-        ["--pc" as string]: "hsl(var(--h) 55% 45%)",
-      } as CSSProperties);
+/** A person's colour: their avatar's, the accent for the user. */
+export function personColour(person: Pick<PersonModel, "name" | "you">): string {
+  return person.you ? "var(--accent)" : `hsl(${String(hueOf(person.name))} 55% 45%)`;
 }
 
 function Skeleton() {
@@ -74,9 +70,9 @@ function Skeleton() {
 }
 
 /**
- * One person's section of the Whole team timeline (015 US2): a header band (chevron, avatar,
- * name, what they have; the summary in the lane), and their rows indented under a rail in their
- * avatar colour. The user's is "You". The header folds the section.
+ * One person's section of the Whole team timeline (015 US2): the board's section header in a
+ * column (avatar, name, what they have; the teams and the summary in its first row) and their
+ * rows beside it. The user's is "You". The header folds the section.
  */
 export function PersonSection({
   person,
@@ -91,70 +87,51 @@ export function PersonSection({
 }: PersonSectionProps) {
   const { id, name, personKey, you, folded, summary, loading, teams } = person;
   const open = !folded;
-  const toggle = () => onFold?.(id);
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget) return;
-    if (e.key === "Enter" || e.key === " ") toggle();
-    else if (e.key === "ArrowRight" && folded) toggle();
-    else if (e.key === "ArrowLeft" && open) toggle();
-    else return;
-    e.preventDefault();
-  };
   const parts = summary === "" ? [] : summary.split(" · ");
   const teamNames = teams && teams.length > 0 ? teams.join(", ") : "";
   return (
-    <section className={s.root} style={railColour(person)} aria-label={name} data-person={id}>
-      <div
-        className={cx(s.head, off.length > 0 && s.hasOff)}
-        role="button"
-        tabIndex={0}
-        aria-expanded={open}
-        onClick={toggle}
-        onKeyDown={onKey}
-      >
-        <div className={s.lab}>
-          <motion.span
-            className={s.chev}
-            aria-hidden="true"
-            initial={false}
-            animate={{ rotate: open ? 90 : 0 }}
-            transition={TRANSITION}
-          >
-            <Glyph name="chevron-right" size={14} />
-          </motion.span>
-          <Avatar name={you ? "You" : name} person={you ? undefined : personKey} size="md" />
-          <span className={s.name} title={name}>
-            {name}
-          </span>
-          {loading || !count ? null : <span className={s.count}>{count}</span>}
-        </div>
-        <div className={s.lane}>
-          {bandRuns.map(([from, to]) => (
-            <span
-              key={`band${String(from)}`}
-              className={s.dayBand}
-              style={daySpan(from, to)}
-              aria-hidden="true"
-              data-day-band=""
-            />
-          ))}
-          {nowX === undefined ? null : <NowLine x={nowX} />}
-          {off.map((sp) => (
-            <span key={sp.from} className={s.off} style={daySpan(sp.from, sp.to)}>
-              <span className={s.offMark} title={sp.title} aria-label={sp.title}>
-                OFF
-              </span>
+    <section aria-label={name} data-person={id}>
+      <SectionHeader
+        placement="column"
+        title={name}
+        colour={personColour(person)}
+        fold={{ open, onToggle: () => onFold?.(id) }}
+        lead={<Avatar name={you ? "You" : name} person={you ? undefined : personKey} size="md" />}
+        meta={loading || !count ? undefined : count}
+        laneLabel={
+          teamNames !== "" ? (
+            <span className={s.teams} title={teamNames} data-teams="">
+              {teamNames}
             </span>
-          ))}
-          {loading ? (
-            <span className={s.text} aria-hidden="true">
-              <span className={s.sum}>
-                <span className={s.skSum} />
+          ) : null
+        }
+        lane={
+          <div className={s.lane}>
+            {bandRuns.map(([from, to]) => (
+              <span
+                key={`band${String(from)}`}
+                className={s.dayBand}
+                style={daySpan(from, to)}
+                aria-hidden="true"
+                data-day-band=""
+              />
+            ))}
+            {nowX === undefined ? null : <NowLine x={nowX} />}
+            {off.map((sp) => (
+              <span key={sp.from} className={s.off} style={daySpan(sp.from, sp.to)}>
+                <span className={s.offMark} title={sp.title} aria-label={sp.title}>
+                  OFF
+                </span>
               </span>
-            </span>
-          ) : parts.length > 0 || teamNames !== "" ? (
-            <span className={s.text}>
-              {parts.length > 0 ? (
+            ))}
+            {loading ? (
+              <span className={s.text} aria-hidden="true">
+                <span className={s.sum}>
+                  <span className={s.skSum} />
+                </span>
+              </span>
+            ) : parts.length > 0 ? (
+              <span className={s.text}>
                 <span className={s.sum} title={summary}>
                   {parts.map((p, i) => (
                     <span key={p} className={cx(s.part, isYourMove(p) && s.move)}>
@@ -163,51 +140,38 @@ export function PersonSection({
                     </span>
                   ))}
                 </span>
-              ) : null}
-              {teamNames !== "" ? (
-                <span className={s.teams} title={teamNames} data-teams="">
-                  {teamNames}
-                </span>
-              ) : null}
-            </span>
-          ) : null}
-        </div>
-      </div>
-      <AnimatePresence presenceAffectsLayout={false} initial={false}>
-        {open ? (
-          <motion.div
-            key="rows"
-            className={s.rows}
-            {...FOLD}
-            // clip, not hidden: a scroll container would break the sticky labels.
-            style={{ overflow: "clip", overflowClipMargin: 4 }}
-          >
-            <div className={s.railTrack} aria-hidden="true">
-              <div className={s.rail} />
-            </div>
-            {loading || !scale || off.length === 0 ? null : (
-              <div className={s.offGrid} data-days-off-layer="">
-                <BoardGrid
-                  scale={scale}
-                  personDaysOff={off.map((sp) => ({
-                    top: 0,
-                    ...spanDays(scale, sp.from, sp.to),
-                    title: sp.title,
-                  }))}
-                />
-              </div>
-            )}
-            {loading ? <Skeleton /> : null}
-            {empty && !loading ? (
-              <div className={s.empty}>
-                <div className={s.emptyLabel}>No work item in these iterations</div>
-                <div className={s.emptyLane} />
-              </div>
+              </span>
             ) : null}
-            {children}
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+          </div>
+        }
+      >
+        <AnimatePresence presenceAffectsLayout={false} initial={false}>
+          {open ? (
+            <motion.div key="rows" className={s.rows} {...FOLD}>
+              {loading || !scale || off.length === 0 ? null : (
+                <div className={s.offGrid} data-days-off-layer="">
+                  <BoardGrid
+                    scale={scale}
+                    personDaysOff={off.map((sp) => ({
+                      top: 0,
+                      ...spanDays(scale, sp.from, sp.to),
+                      title: sp.title,
+                    }))}
+                  />
+                </div>
+              )}
+              {loading ? <Skeleton /> : null}
+              {empty && !loading ? (
+                <div className={s.empty}>
+                  <RowLabel density="compact" title="No work item in these iterations" />
+                  <div className={s.emptyLane} />
+                </div>
+              ) : null}
+              {children}
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </SectionHeader>
     </section>
   );
 }

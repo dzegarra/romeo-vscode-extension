@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import { AvatarFace, type AvatarFaceProps } from "./Avatar/AvatarFace.tsx";
 import { Badge, type BadgeTone } from "./Badge/Badge.tsx";
 import { Banner } from "./Banner/Banner.tsx";
@@ -12,6 +12,10 @@ import {
   TODAY as BOARD_TODAY,
 } from "./BoardAxis/boardFixture.ts";
 import { BoardGrid } from "./BoardGrid/BoardGrid.tsx";
+import { GroupHeader } from "./Board/GroupHeader.tsx";
+import { RowLabel } from "./Board/RowLabel.tsx";
+import { SectionHeader } from "./Board/SectionHeader.tsx";
+import { Avatar } from "./Avatar/Avatar.tsx";
 import { rowSprintsFor } from "../../core/board/sprintRows.ts";
 import { nowPosition } from "../../core/board/timeScale.ts";
 import { Button } from "./Button/Button.tsx";
@@ -844,8 +848,80 @@ function BoardDemo() {
   );
 }
 
+/** The board's parts (058 role 3): a section open and folded, its group headers and row labels. */
+function BoardPartsDemo() {
+  const [open, setOpen] = useState(true);
+  const [group, setGroup] = useState(true);
+  const noop = () => undefined;
+  return (
+    <div
+      className="overflow-x-auto rounded-xs border border-hairline bg-page"
+      style={{ "--label-width": "180px", "--section-col": "120px" } as CSSProperties}
+    >
+      <div style={{ width: 1000 }}>
+        <SectionHeader
+          placement="column"
+          title="Team Alpha"
+          colour="var(--team-2)"
+          fold={{ open, onToggle: () => setOpen((o) => !o) }}
+          lead={<TeamBadge name="Team Alpha" />}
+          meta="3 people"
+          laneLabel="Team sprints"
+          lane={<span className="px-2 text-caption text-fg-muted">Sprint 41 · Nov 2–13</span>}
+        >
+          {open && (
+            <>
+              <GroupHeader
+                title="Development"
+                count="2"
+                fold={{ open: group, onToggle: () => setGroup((o) => !o) }}
+              />
+              {group &&
+                ["User 2", "User 3"].map((n) => (
+                  <div key={n} className="flex border-t border-hairline">
+                    <RowLabel
+                      strong
+                      lead={<Avatar name={n} size="sm" card={false} />}
+                      title={n}
+                      lines={["Frontend"]}
+                    />
+                  </div>
+                ))}
+              <GroupHeader title="No activity" count="1" tone="warning" />
+              <div className="flex border-t border-hairline">
+                <RowLabel density="compact" title="Throttle requests" lines={["5 h"]} foldSpace />
+              </div>
+            </>
+          )}
+        </SectionHeader>
+        <SectionHeader
+          placement="column"
+          title="Iris Mendel"
+          colour="hsl(210 55% 45%)"
+          fold={{ open: false, onToggle: noop }}
+          lead={<Avatar name="Iris Mendel" size="md" card={false} />}
+          meta="3 open · 1 done"
+          laneLabel="Frontend"
+          lane={<span className="px-2 text-meta text-fg-muted">1 needs you</span>}
+        />
+      </div>
+    </div>
+  );
+}
+
 export const Board: Story = {
-  render: () => <Family wide={<BoardDemo />} narrow={<BoardDemo />} />,
+  render: () => (
+    <Family
+      wide={
+        <>
+          <BoardDemo />
+          <Cap>Section, group headers and row labels</Cap>
+          <BoardPartsDemo />
+        </>
+      }
+      narrow={<BoardDemo />}
+    />
+  ),
 };
 
 // ---------------------------------------------------------------- Forms

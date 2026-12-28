@@ -20,26 +20,28 @@
 }
 .child {
   --bar-h: 16px;
+  --row-bg: color-mix(in oklab, var(--page, var(--bg)), var(--fg) 3%);
   background: color-mix(in srgb, var(--fg) 3%, transparent);
   border-bottom-color: color-mix(in srgb, var(--fg) 6%, var(--bg));
 }
 .compact.child {
   --bar-h: 12px;
 }
-/* The tint goes on the label (above the frosted pinned strip) and on the lane, not on the row. */
-.row:hover .label,
+/* The label is opaque (the board's pinned column): its tint is the row's `--row-bg`, the lane's is drawn on it. */
+.row:hover {
+  --row-bg: color-mix(in oklab, var(--page, var(--bg)), var(--fg) 8%);
+}
 .row:hover .lane {
   background: color-mix(in srgb, var(--fg) 8%, transparent);
 }
-/* Flash (022 FR-009, OLD row-flash-long): the tint on the row and on its label (above the frosted strip), the
+/* Flash (022 FR-009, OLD row-flash-long): the tint on the row and on its label (opaque, over the scrolled bars), the
    bar once, at the row's left edge, drawn by the label (pinned, so it stays in view); blinks, then fades out over
    10 s; always plays, also with reduced motion. */
-.flashed,
-.flashed .label {
+.flashed {
   animation: flash 10s linear 1;
 }
-.flashed .label {
-  animation-name: flash-label;
+.flashed [data-row-label] {
+  animation: flash-label 10s linear 1;
 }
 @keyframes flash {
   0%,
@@ -61,70 +63,20 @@
   10%,
   20%,
   25% {
-    background: color-mix(in srgb, var(--accent) 32%, transparent);
-    box-shadow: inset 5px 0 0 var(--accent);
+    background: color-mix(in oklab, var(--page, var(--bg)), var(--accent) 32%);
+    box-shadow: inset var(--space-1) 0 0 var(--accent);
   }
   5%,
   15% {
-    background: transparent;
+    background: var(--row-bg, var(--page, var(--bg)));
     box-shadow: none;
   }
   100% {
-    background: transparent;
+    background: var(--row-bg, var(--page, var(--bg)));
     box-shadow: none;
   }
 }
-/* Label: sticky on the left of the scrolling lanes. */
-.label {
-  position: sticky;
-  left: 0;
-  z-index: 9;
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--space-0\.5);
-  min-width: 0;
-  box-sizing: border-box;
-  padding: 0 var(--space-3) 0 calc(var(--gutter, 0px) + var(--space-1));
-  /* Pinned while the track scrolls; the frost is the pinned strip behind it (page.css). */
-}
-.compact .label {
-  flex-direction: row;
-  align-items: center;
-}
-.l1 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1\.5);
-  min-width: 0;
-  white-space: nowrap;
-}
-.compact .l1 {
-  flex: 1;
-}
-.title {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin-left: var(--space-0\.5);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font: 400 13px/18px var(--font-sans);
-  letter-spacing: -0.005em;
-}
-.strong {
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-/* Normal density, 022: line 1 says who the item is and where it stands; line 2 is the title. */
-.normal .label {
-  gap: 3px;
-}
-.normal .l1 {
-  color: var(--fg-muted);
-  font: 400 12px/16px var(--font-sans);
-}
+/* Line 1 of a normal row: what links the item to the sprint (the label's `lines`). */
 .badges {
   display: inline-flex;
   flex: none;
@@ -134,24 +86,6 @@
 .sep {
   flex: none;
   color: var(--fg-subtle);
-}
-/* Line 2 of a child task row (not 022). */
-.l2 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  padding-left: 20px;
-  white-space: nowrap;
-  color: var(--fg-muted);
-  font: 400 12px/16px var(--font-sans);
-}
-/* Line 2: the title, 20 px in (the chevron slot and its gap), under the first badge. */
-.line2 {
-  flex: none;
-  padding-left: 20px;
-  margin-left: 0;
-  color: var(--fg);
 }
 .state {
   display: inline-flex;
@@ -395,33 +329,15 @@
   min-width: 14px;
   padding: 0 var(--space-0\.5);
 }
-.child .label {
-  padding-left: calc(var(--gutter, 0px) + 40px);
-}
-.label:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
-}
-
-/* Disclosure: the whole label opens and closes the children (design 014). */
-.toggle {
-  cursor: pointer;
-}
-.chev {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 14px;
-  color: var(--tree, var(--fg-muted));
-}
-.expanded .label {
+/* The tree line down from an expanded item, from the chevron's centre (the label is the board's RowLabel). */
+.expanded [data-row-label] {
   --tree: color-mix(in srgb, var(--t, var(--fg-muted)) 70%, var(--hairline-strong));
 }
 .trunk {
   transform-origin: 50% 0;
   position: absolute;
-  left: calc(var(--gutter, 0px) + 10px);
-  top: calc(50% + 1px);
+  left: calc(var(--space-3) + var(--space-2));
+  top: calc(50% + var(--space-1));
   bottom: -1px;
   border-left: 1.5px solid var(--tree);
   pointer-events: none;
@@ -433,16 +349,6 @@
 }
 .compact.reviewRow {
   --bar-h: 12px;
-}
-.reviewRow .label {
-  padding-left: calc(var(--gutter, 0px) + 24px);
-}
-.reviewRow .title {
-  flex: none;
-  margin-left: 0;
-}
-.compact.reviewRow .title {
-  flex: 1 1 auto;
 }
 .meta {
   min-width: 0;

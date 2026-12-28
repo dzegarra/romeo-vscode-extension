@@ -1,4 +1,13 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import {
   IterationPicker,
   OptionsPanel,
@@ -68,6 +77,7 @@ import { useHostMessages, vsCodeApi } from "../vscode.ts";
 import { createPageStore, RenderCount, type PageStore } from "../pageStore.ts";
 import {
   DEFAULT_LABEL_WIDTH,
+  MIN_LABEL_WIDTH,
   clampLabelWidth,
   sanitizeLabelWidth,
 } from "../../core/timeline/labelWidth";
@@ -128,8 +138,8 @@ const personHas = (p: TimelineModel["personSections"][number], id: string): bool
 /** Heights taken for rows and people until they are measured (037 FR-006). */
 const ROW_ESTIMATE = { normal: 56, compact: 36 } as const;
 const PERSON_ESTIMATE = 260;
-/** A person's section has `--space-3` above it, `--space-1` when it is the first child (PersonSection.module.css): the wrapper of a virtual item holds the difference. */
-const PERSON_GAP = 8;
+/** The width of the person cells in Whole team (the board's `--section-col`). */
+const SECTION_COL = 140;
 const rowsHaveOne = (r: Row, id: string): boolean => hasRow(r, id);
 
 /** The right padding of `.tl-grid` (page.css). */
@@ -318,6 +328,10 @@ function AppBody({
   // A narrow panel clamps what is drawn; the stored width is kept.
   const labelWidth = clampLabelWidth(storedWidth, panelWidth);
   const model = page.usePage((m) => m);
+  // Whole team: a column of person cells before the row labels; `labelWidth` is the row labels' (what the handle moves).
+  const columns = model?.scope === "team" && model.personSections.length > 0;
+  const sectionCol = columns ? SECTION_COL : 0;
+  const pinnedWidth = labelWidth + sectionCol;
   /** The reader's own changes (folds, opened rows) show at once; the host's next model replaces them. */
   const setModel = useCallback(
     (
@@ -621,7 +635,7 @@ function AppBody({
   const iterations = model?.iterations ?? [];
   const axis = model?.axis;
   const days = axis?.days.length ?? 12;
-  const laneWidth = Math.max(0, scrollWidth - labelWidth - GRID_PAD);
+  const laneWidth = Math.max(0, scrollWidth - pinnedWidth - GRID_PAD);
   // A day is 64 px at 100 %; the days do not stretch to fill the panel (058).
   const dayWidth = dayMinWidth(view.zoom);
   const scale = useMemo(
@@ -718,8 +732,8 @@ function AppBody({
 
   // Zoom: it applies at once and is sent; the host saves it a moment later. The day under `cursorX`
   // (from the left edge of the scroll area) stays where it is.
-  const live = useRef({ view, dayWidth, labelWidth, laneWidth });
-  live.current = { view, dayWidth, labelWidth, laneWidth };
+  const live = useRef({ view, dayWidth, pinnedWidth, laneWidth });
+  live.current = { view, dayWidth, pinnedWidth, laneWidth };
   const applyZoom = useCallback(
     (next: number, cursorX?: number) => {
       const cur = live.current;
@@ -729,8 +743,8 @@ function AppBody({
       if (scrollEl && nextWidth !== cur.dayWidth) {
         pendingScroll.current = scrollAfterZoom(
           scrollEl.scrollLeft,
-          cursorX ?? cur.labelWidth + cur.laneWidth / 2,
-          cur.labelWidth,
+          cursorX ?? cur.pinnedWidth + cur.laneWidth / 2,
+          cur.pinnedWidth,
           nextWidth / cur.dayWidth,
         );
       }
@@ -743,7 +757,7 @@ function AppBody({
   // Today button and the first draw share this.
   const nowLeft = useCallback((): number | undefined => {
     if (!scrollEl || nowX === undefined) return undefined;
-    return scrollForNow(nowX, live.current.labelWidth, scrollEl.clientWidth);
+    return scrollForNow(nowX, live.current.pinnedWidth, scrollEl.clientWidth);
   }, [scrollEl, nowX]);
   const scrollToToday = useCallback(() => {
     const left = nowLeft();
@@ -896,7 +910,12 @@ function AppBody({
       <div
         ref={screenRef}
         className="tl-screen"
-        style={{ ["--label-width" as string]: `${String(labelWidth)}px` }}
+        style={
+          {
+            "--label-width": `${String(labelWidth)}px`,
+            ...(columns ? { "--section-col": `${String(SECTION_COL)}px` } : {}),
+          } as CSSProperties
+        }
         role={loading ? "status" : undefined}
         aria-busy={loading || undefined}
         aria-label={loading ? "Loading the sprint timeline" : undefined}
@@ -988,7 +1007,7 @@ function AppBody({
                     <BoardAxis
                       scale={scale}
                       rows={sprintRows}
-                      labelWidth={labelWidth}
+                      labelWidth={pinnedWidth}
                       {...(todayDay === undefined ? {} : { today: todayDay })}
                       {...(nowX === undefined || nowDay === undefined ? {} : { now: nowDay })}
                       ranges={ranges}
@@ -1010,9 +1029,6 @@ function AppBody({
                   </div>
                 )}
                 <div className="tl-body">
-                  <div className="tl-pinned-track" aria-hidden="true">
-                    <div className="tl-pinned" />
-                  </div>
                   {scale && (
                     <div className="tl-lines">
                       <BoardGrid
@@ -1035,7 +1051,6 @@ function AppBody({
                         scroller={scrollEl}
                         estimate={PERSON_ESTIMATE}
                         contains={personHas}
-                        gapAbove={(i) => (i > 0 ? PERSON_GAP : 0)}
                         render={(p) => (
                           <PersonSection
                             person={p}
@@ -1078,10 +1093,12 @@ function AppBody({
             </div>
             {/* Over the scroll area, not in it: the pinned column's edge never moves on screen. */}
             <LabelResizer
-              width={labelWidth}
+              width={pinnedWidth}
+              defaultWidth={DEFAULT_LABEL_WIDTH + sectionCol}
+              minWidth={MIN_LABEL_WIDTH + sectionCol}
               panelWidth={panelWidth}
-              onResize={setStoredWidth}
-              onCommit={(width) => send({ type: "setLabelWidth", width })}
+              onResize={(width) => setStoredWidth(width - sectionCol)}
+              onCommit={(width) => send({ type: "setLabelWidth", width: width - sectionCol })}
             />
           </div>
         )}

@@ -36,7 +36,8 @@ const meta = {
       <div
         style={{
           ...gridVars(DEFAULT_DAY_WIDTH, days),
-          ["--label-width" as string]: "300px",
+          ["--label-width" as string]: "260px",
+          ["--section-col" as string]: "140px",
           ["--page-gutter" as string]: "20px",
           ["--gutter" as string]: "20px",
           padding: "var(--space-3) 0",

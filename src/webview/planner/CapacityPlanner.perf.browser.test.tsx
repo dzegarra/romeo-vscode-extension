@@ -239,12 +239,12 @@ async function mount(view: View): Promise<Result> {
   };
 }
 
+// The fold buttons of the board's headers (a person in Members capacity, a team's group or a person elsewhere).
+// By team, a team's own fold is left out: the steps measure one of its activity groups.
 const headers = (view: View): HTMLElement[] =>
-  view === "members"
-    ? [...host!.querySelectorAll<HTMLElement>("button[aria-expanded]")].filter((b) =>
-        /: (hide|show) teams$/.test(b.getAttribute("aria-label") ?? ""),
-      )
-    : [...host!.querySelectorAll<HTMLElement>("button[data-fold][aria-expanded]")];
+  [...host!.querySelectorAll<HTMLElement>("button[data-fold][aria-expanded]")].filter(
+    (b) => view !== "team" || b.closest("[data-group-header]") !== null,
+  );
 
 const click = (el: HTMLElement | undefined): void => {
   el?.click();
@@ -281,18 +281,18 @@ async function runView(view: View): Promise<void> {
   if (view !== "members") {
     await frames(30);
     const lane = [...host!.querySelectorAll<HTMLElement>("[data-lane]:not([data-open])")].find(
-      (l) => [...l.querySelectorAll("button")].some((b) => b.textContent === "▾ Show more"),
+      (l) => [...l.querySelectorAll("button")].some((b) => b.textContent === "Show more"),
     );
     const key = lane?.getAttribute("data-lane");
     const act1 = (label: string): HTMLElement | undefined =>
       [...host!.querySelectorAll<HTMLElement>(`[data-lane="${key}"] button`)].find(
         (b) => b.textContent === label || b.getAttribute("aria-label") === label,
       );
-    const more = key ? act1("▾ Show more") : undefined;
+    const more = key ? act1("Show more") : undefined;
     if (more) {
       results.set(keyOf(view, "show more"), await measure(() => click(more)));
       await frames(15);
-      const less = act1("▴ Show less");
+      const less = act1("Show less");
       if (less) results.set(keyOf(view, "show less"), await measure(() => click(less)));
     }
   }

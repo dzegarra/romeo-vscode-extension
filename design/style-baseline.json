@@ -15,11 +15,6 @@
     "css-length": 10,
     "css-radius": 1
   },
-  "src/webview/components/LaneLabel/LaneLabel.module.css": {
-    "css-font": 2,
-    "css-length": 6,
-    "css-radius": 2
-  },
   "src/webview/components/MiniTrack/MiniTrack.module.css": {
     "css-length": 2
   },
@@ -27,19 +22,14 @@
     "css-font": 2
   },
   "src/webview/components/PeopleBoard/PeopleBoard.module.css": {
-    "css-font": 4,
-    "css-length": 9
+    "css-font": 1,
+    "css-length": 6
   },
   "src/webview/components/PeopleBoard/SprintPeople.module.css": {
     "css-length": 1
   },
   "src/webview/components/PersonSection/PersonSection.module.css": {
-    "css-font": 2,
-    "css-length": 17,
-    "css-radius": 1
-  },
-  "src/webview/components/PersonSection/PersonSection.tsx": {
-    "style-literal": 1
+    "css-length": 10
   },
   "src/webview/components/PhaseTimeline/PhaseTimeline.module.css": {
     "css-font": 2,
@@ -50,9 +40,6 @@
     "css-font": 8,
     "css-length": 35,
     "css-radius": 2
-  },
-  "src/webview/components/PlannerBoard/PlannerBoard.module.css": {
-    "css-length": 3
   },
   "src/webview/components/ReleaseStrip/ReleaseStrip.module.css": {
     "css-length": 15
@@ -65,8 +52,8 @@
     "css-length": 3
   },
   "src/webview/components/TimelineChildRows/TimelineChildRows.module.css": {
-    "css-font": 4,
-    "css-length": 48,
+    "css-font": 3,
+    "css-length": 44,
     "css-radius": 2
   },
   "src/webview/components/TimelineChildRows/TimelineChildRows.tsx": {
@@ -77,16 +64,9 @@
   },
   "src/webview/components/TimelineRow/TimelineRow.module.css": {
     "css-color": 1,
-    "css-font": 9,
-    "css-length": 48,
+    "css-font": 6,
+    "css-length": 38,
     "css-radius": 1
-  },
-  "src/webview/components/TimelineSection/TimelineSection.module.css": {
-    "css-font": 3,
-    "css-length": 7
-  },
-  "src/webview/components/TimelineSection/TimelineSection.tsx": {
-    "style-literal": 1
   },
   "src/webview/components/TrackBars/TrackBars.module.css": {
     "css-font": 1,

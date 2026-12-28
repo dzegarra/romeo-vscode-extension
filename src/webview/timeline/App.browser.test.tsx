@@ -391,7 +391,7 @@ describe("timeline page (014 T021)", () => {
   it("expanding sends expand with the full set; Fold one level sends none; Unfold one level opens them again", async () => {
     const h = installHarness();
     await mount(h, READY);
-    const label = () => host!.querySelector<HTMLElement>('[role="button"][aria-expanded]')!;
+    const label = () => host!.querySelector<HTMLElement>("[data-row-label] button[aria-expanded]")!;
     expect(label().getAttribute("aria-expanded")).toBe("false");
     await userEvent.click(label());
     expect(h.posted).toContainEqual({ type: "expand", ids: ["i124"] });
@@ -510,7 +510,9 @@ describe("timeline page (014 T021)", () => {
     expect(
       h.posted.some((m) => (m as { type: string; folded?: boolean }).type === "foldPersonSection"),
     ).toBe(true);
-    const heads = host!.querySelectorAll("section[data-person] > [role='button']");
+    const heads = [...host!.querySelectorAll("section[data-person]")].map((s) =>
+      s.querySelector("[data-section-header] button[aria-expanded]")!,
+    );
     expect(heads.length).toBeGreaterThan(1);
     for (const b of heads) expect(b.getAttribute("aria-expanded")).toBe("false");
     expect(host!.querySelectorAll("section[data-person] section").length).toBe(0);
@@ -885,7 +887,7 @@ describe("timeline page (014 T021)", () => {
       const scroller = host!.querySelector<HTMLElement>(".tl-scroll")!;
       const view = host!.querySelector<HTMLElement>(".tl-view")!;
       const edge = () =>
-        host!.querySelector<HTMLElement>(".tl-pinned")!.getBoundingClientRect().right;
+        host!.querySelector<HTMLElement>("[data-row-label]")!.getBoundingClientRect().right;
       const centre = () => {
         const r = handle().getBoundingClientRect();
         return r.left + r.width / 2;
@@ -906,7 +908,7 @@ describe("timeline page (014 T021)", () => {
       const h = installHarness();
       await mount(h, EXPANDED);
       host!.style.width = "700px";
-      host!.style.height = "300px";
+      host!.style.height = "240px";
       const scroller = host!.querySelector<HTMLElement>(".tl-scroll")!;
       await act(async () => scroller.scrollTo(300, 300));
       return { h, scroller };
@@ -1249,10 +1251,14 @@ describe("Whole team: scope and people (015 US1)", () => {
 });
 
 describe("Whole team: one section per person (015 US2)", () => {
-  const head = (name: string) =>
-    [...(host?.querySelectorAll<HTMLElement>("section[data-person] > [role='button']") ?? [])].find(
-      (h) => h.textContent?.includes(name),
-    )!;
+  /** The person's section header (its cell and its first row). */
+  const band = (name: string) =>
+    [
+      ...(host?.querySelectorAll<HTMLElement>("section[data-person] > [data-section-header]") ??
+        []),
+    ].find((h) => h.children[0]?.textContent?.includes(name))!;
+  /** Its fold button. */
+  const head = (name: string) => band(name).querySelector<HTMLElement>("button[aria-expanded]")!;
   const sectionOf = (id: string) =>
     host!.querySelector<HTMLElement>(`section[data-person="${id}"]`)!;
   const footer = () => host!.querySelector("footer")!;
@@ -1277,10 +1283,10 @@ describe("Whole team: one section per person (015 US2)", () => {
       (s) => s.dataset["person"],
     );
     expect(ids).toEqual(["me", "iris", "tom", "maya"]);
-    expect(head("You").textContent).toContain("3 open");
+    expect(band("You").textContent).toContain("3 open");
     expect(head("Iris Mendel").getAttribute("aria-expanded")).toBe("true");
-    expect(head("Iris Mendel").textContent).toContain("your #124 waits on Iris");
-    expect(head("Iris Mendel").textContent).toContain("3 open · 1 done");
+    expect(band("Iris Mendel").textContent).toContain("your #124 waits on Iris");
+    expect(band("Iris Mendel").textContent).toContain("3 open · 1 done");
     // Folded: the header only.
     expect(head("Tom Reyes").getAttribute("aria-expanded")).toBe("false");
     expect(sectionOf("tom").querySelector("[data-row-id]")).toBeNull();
@@ -1471,7 +1477,7 @@ describe("Whole team: one section per person (015 US2)", () => {
     const h = installHarness();
     await mount(h, WHOLE_TEAM_READY);
     const label = sectionOf("iris").querySelector<HTMLElement>(
-      "[data-row-id='iris/141'] [role='button']",
+      "[data-row-id='iris/141'] [data-row-label] button[aria-expanded]",
     )!;
     await userEvent.click(label);
     expect(posted(h, "expand").at(-1)).toEqual({ type: "expand", ids: [] });
@@ -1546,9 +1552,14 @@ describe("Whole team: one section per person (015 US2)", () => {
     const axisLabelEl = host!.querySelector('.tl-axis-row [role="toolbar"]')!.parentElement!;
     const axisLane = axisLabelEl.nextElementSibling!.getBoundingClientRect().left;
     const axisLabel = axisLabelEl.getBoundingClientRect();
-    const bar = head("Iris Mendel");
-    expect(bar.children[1]!.getBoundingClientRect().left).toBeCloseTo(axisLane, 0);
-    expect(bar.children[0]!.getBoundingClientRect().width).toBeCloseTo(axisLabel.width, 0);
+    // The person's cell and the first row's label share the axis' label column.
+    const bar = band("Iris Mendel");
+    const first = bar.children[1]!.children[0]!;
+    expect(first.children[1]!.getBoundingClientRect().left).toBeCloseTo(axisLane, 0);
+    expect(
+      bar.children[0]!.getBoundingClientRect().width +
+        first.children[0]!.getBoundingClientRect().width,
+    ).toBeCloseTo(axisLabel.width, 0);
     const row = sectionOf("iris").querySelector("[data-row-id='iris/143']")!;
     expect(row.children[1]!.getBoundingClientRect().left).toBeCloseTo(axisLane, 0);
   });

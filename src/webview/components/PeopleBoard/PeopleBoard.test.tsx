@@ -141,7 +141,7 @@ describe("PeopleBoard", () => {
     expect(resizable).toContain("--label-width:600px");
   });
 
-  it("keeps the caret of a person's header row at the right of the label", () => {
+  it("draws a person's section as a cell with its fold button, no text caret", () => {
     const person = {
       key: "p|1",
       section: true,
@@ -152,6 +152,9 @@ describe("PeopleBoard", () => {
     const out = renderToStaticMarkup(
       <PeopleBoard columns={[{ key: "a", label: "S" }]} labels={labels} groups={[person]} />,
     );
-    expect(out.indexOf("A very long name")).toBeLessThan(out.indexOf("▾"));
+    expect(out).toContain('data-section-header="column"');
+    expect(out).toContain('aria-expanded="true"');
+    expect(out).toContain("A very long name");
+    expect(out).not.toContain("▾");
   });
 });

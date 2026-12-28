@@ -59,18 +59,17 @@ describe("PersonSection band", () => {
     expect(h.querySelector("[title='Iris Mendel · off Th 5']")).not.toBeNull();
   });
 
-  it("draws no band without runs, and the header stays opaque", async () => {
+  it("draws no band without runs, and the header's first row stays opaque and sticky", async () => {
     const h = await draw();
     expect(h.querySelector("[data-day-band]")).toBeNull();
-    const head = h.querySelector<HTMLElement>("[role=button]")!;
-    expect(getComputedStyle(head).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
-    expect(getComputedStyle(head).position).toBe("sticky");
-    expect(getComputedStyle(head).zIndex).toBe("11");
+    const first = h.querySelector<HTMLElement>("[data-section-lane]")!;
+    expect(getComputedStyle(first).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(first).position).toBe("sticky");
   });
 });
 
 describe("PersonSection teams", () => {
-  it("shows the team names comma-joined after the summary, with the full list as title", async () => {
+  it("shows the team names comma-joined in the first row's label, before the summary, with the full list as title", async () => {
     const h = await draw(undefined, ["Platform", "Growth"]);
     const el = h.querySelector<HTMLElement>("[data-teams]")!;
     expect(el.textContent).toBe("Platform, Growth");
@@ -78,7 +77,7 @@ describe("PersonSection teams", () => {
     expect(getComputedStyle(el).whiteSpace).toBe("nowrap");
     expect(getComputedStyle(el).textOverflow).toBe("ellipsis");
     const sum = h.querySelector<HTMLElement>("[title='1 open']")!;
-    expect(sum.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(sum.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
   it("draws nothing without teams", async () => {
     const h = await draw();

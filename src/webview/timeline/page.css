@@ -19,11 +19,7 @@ body {
 
 .tl-screen {
   --label-width: 300px; /* style-ok: the boards' pinned label column */
-  /* The pinned first column, frosted (ported from the old Planner: 72% of the page colour, blur 5px, a faint right edge). */
   --gutter: 20px; /* style-ok: the boards' lane-label padding */
-  --frost-bg: color-mix(in srgb, var(--page) 72%, transparent);
-  --frost-filter: blur(var(--space-1));
-  --frost-edge: color-mix(in srgb, var(--fg) 14%, transparent);
   position: relative;
   box-sizing: border-box;
   display: flex;
@@ -82,35 +78,11 @@ body.tl-panning * {
   /* The first section's margin stays inside, so the grid starts at the axis. */
   display: flow-root;
 }
-.tl-pinned-track {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  /* As wide as the grid, so the strip can stick at the left as well as the top. Above the NOW line (7), below the label text (9, later in the DOM). */
-  z-index: 8;
-  pointer-events: none;
-}
-/* Rule PLANNER-34: one frosted strip behind every label, gaps and hairlines included; only as tall as the viewport,
-   because a backdrop filter over the whole height would slow every scroll step. */
-.tl-pinned {
-  position: sticky;
-  top: 0;
-  left: 0;
-  box-sizing: border-box;
-  width: var(--label-width);
-  height: min(100%, 100vh);
-  border-right: 1px solid var(--frost-edge);
-  background: var(--frost-bg);
-  -webkit-backdrop-filter: var(--frost-filter);
-  backdrop-filter: var(--frost-filter);
-}
 .tl-lines {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: var(--label-width);
+  left: calc(var(--section-col, 0px) + var(--label-width));
   pointer-events: none;
 }
 .tl-rows {

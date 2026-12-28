@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { BranchLaneView } from "../../../core/branches/branchLane.ts";
+import { RowLabel } from "../Board/RowLabel.tsx";
 import { cx } from "../cx.ts";
 import { dayX, daySpan } from "../dayGrid.ts";
 import s from "./BranchLane.module.css";
@@ -33,11 +34,7 @@ export function BranchLane({ lane, dayCount }: BranchLaneProps) {
       style={{ ["--days" as string]: dayCount }}
       data-row-id={`lane:${lane.id}`}
     >
-      <div className={s.label}>
-        <span className={s.title} title={lane.label}>
-          {lane.label}
-        </span>
-      </div>
+      <RowLabel density="normal" title={<span title={lane.label}>{lane.label}</span>} />
       <div className={s.lane} ref={laneRef}>
         {lane.spans.map((span) => (
           <span

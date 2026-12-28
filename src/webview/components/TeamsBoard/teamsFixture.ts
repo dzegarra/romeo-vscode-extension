@@ -283,6 +283,7 @@ export function fixture(options: FixtureOptions) {
     items,
     density: "compact",
     labels,
+    onToggleLane: () => undefined,
   };
   return { cadences, layout, sprintsOf, props };
 }

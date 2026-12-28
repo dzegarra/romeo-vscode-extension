@@ -1,83 +1,19 @@
-/* One person's section (015 US2). The grid is the page's: `--label-width`, `--day-width`, `--days`. */
-.root {
-  --band: color-mix(in srgb, var(--fg) 5%, var(--bg));
-  position: relative;
-  margin-top: var(--space-3);
-}
-.root:first-child {
-  margin-top: var(--space-1);
-}
-.head {
-  display: grid;
-  grid-template-columns: var(--label-width, 300px) calc(var(--days, 12) * var(--day-width, 56px));
-  width: max-content;
-  height: 40px;
-  box-sizing: border-box;
-  /* Square and opaque edge to edge: stuck under the axis, no row shows through at the corners. */
-  background: var(--band);
-  cursor: pointer;
-  /* Sticks under the pinned axis while the person's rows scroll; the next person's header pushes it
-     out (the section is its containing block). One stacking context (sticky): above the NOW line (7),
-     the pinned strip (8), the rows' labels (9) and the rail (10), so the NOW line is drawn again in
-     the lane (`.now`), under the label cell; under the pinned axis (12). */
-  position: sticky;
-  top: var(--axis-height, 0px);
-  z-index: 11;
-}
-.head:focus-visible {
-  outline: var(--ring-width) solid var(--ring);
-  outline-offset: var(--space-0\.5);
-}
-/* Pinned at the left like the rows' labels, over the same frosted strip. */
-.lab {
-  position: sticky;
-  left: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: var(--space-1\.5);
-  min-width: 0;
-  box-sizing: border-box;
-  padding: 0 var(--space-3) 0 var(--gutter, 0px);
-  background: var(--band);
-}
-.chev {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  color: var(--pc);
-}
-.name {
+/* One person's section (015 US2) on the board's section header; its first row is a board row (`--row`). The grid is the page's: `--label-width`, `--section-col`, `--day-width`, `--days`. */
+/* The teams the person belongs to, in the first row's pinned label: one line, an ellipsis when cut (title: the full list). */
+.teams {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--fg);
-  font: 600 var(--text-body-size) / var(--text-body-line) var(--font-sans);
-  letter-spacing: -0.01em;
 }
-.count {
-  flex: none;
-  color: var(--fg-muted);
-  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
-  white-space: nowrap;
-}
+
+/* The first row's days: as wide as the grid, the day bands, the days off and the summary over it. */
 .lane {
   position: relative;
+  align-self: stretch;
+  width: calc(var(--days, 12) * var(--day-width, 56px));
 }
-/* The OFF tab hangs 7 px below the header, outside the label cell: this strip under the whole cell hides it when
-   scrolled under the label column; the rail (2 px at 27 px, as `.rail::before`) is painted in it. Only with days off. */
-.hasOff .lab::after {
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  height: 7px;
-  background: linear-gradient(var(--pc), var(--pc)) 27px 0 / 2px 100% no-repeat var(--bg);
-}
-/* Weekends and whole-team days off: the axis' band (`--day-band`), over the opaque header
-   background and under the stripes, OFF and the summary (they come later in the lane). */
+/* Weekends and whole-team days off: the axis' band (`--day-band`), over the row's tint and under the stripes, OFF and the summary (they come later in the lane). */
 .dayBand {
   composes: dayBand from "../dayBand.module.css";
   position: absolute;
@@ -85,8 +21,7 @@
   bottom: 0;
   background: var(--day-band);
 }
-/* The days off, in the header: the stripes the full height of the band, behind the summary, and "OFF"
-   as a small tab on the band's bottom edge, so it never takes a line of the band. */
+/* The days off, in the first row: the stripes its full height, behind the summary, and "OFF" as a small tab on its bottom edge. */
 .off {
   position: absolute;
   top: 0;
@@ -103,12 +38,10 @@
 }
 .offMark {
   position: absolute;
-  bottom: -7px;
-  /* On the bars' layer: the pinned label cell (2) hides it when scrolled under. */
-  z-index: 1;
+  bottom: 0;
   padding: 0 var(--space-1);
-  border-radius: var(--radius-xs);
-  background: var(--band);
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  background: color-mix(in oklab, var(--page, var(--bg)), var(--fg) 8%);
   color: var(--fg-muted);
   font: 600 var(--text-badge-sm-size) / var(--text-badge-sm-line) var(--font-mono);
   letter-spacing: 0.08em;
@@ -129,18 +62,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--fg-muted);
-  font: 400 12px/40px var(--font-sans);
-}
-/* The teams the person belongs to, after the summary: one line, an ellipsis when cut (title: the full list). */
-.teams {
-  flex: 0 100 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--fg-muted);
-  font: 400 12px/40px var(--font-sans);
-  opacity: 0.8;
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }
 .part {
   white-space: pre;
@@ -157,49 +79,21 @@
   background: var(--track);
 }
 
-/* The rows, under the rail: indented by 24 px (the labels, the section headings and the tree
-   lines read `--gutter`, which is the page's 20 px plus the indent). */
+/* The rows, beside the section's cell. clip, not hidden: a scroll container would break the sticky labels. */
 .rows {
-  --gutter: calc(var(--page-gutter, 20px) + var(--space-6));
-  /* The days off stripes end where the rail does. */
-  --off-bottom: var(--space-1\.5);
   position: relative;
-  padding-bottom: var(--space-1\.5);
+  overflow: clip;
+  overflow-clip-margin: var(--space-1);
 }
-/* The stripes over the person's rows (the board grid, days off only): after the label column, down to where the rail ends. */
+/* The stripes over the person's rows (the board grid, days off only): after the label column. */
 .offGrid {
   position: absolute;
   top: 0;
-  bottom: var(--off-bottom, 0px);
+  bottom: 0;
   left: var(--label-width, 0px);
   /* Drawn before the rows in the DOM, so bars and labels paint over it at full contrast. */
   z-index: 0;
   pointer-events: none;
-}
-.railTrack {
-  position: absolute;
-  top: 0;
-  bottom: var(--space-1\.5);
-  left: 0;
-  right: 0;
-  z-index: 10;
-  pointer-events: none;
-}
-.rail {
-  position: sticky;
-  left: 0;
-  width: 32px;
-  height: 100%;
-}
-.rail::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 27px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--pc);
 }
 
 .empty,
@@ -213,22 +107,8 @@
   height: 36px;
   align-items: center;
 }
-.emptyLabel {
-  position: sticky;
-  left: 0;
-  z-index: 9;
-  padding: 0 var(--space-3) 0 calc(var(--gutter, 0px) + var(--space-1));
-  color: var(--fg-muted);
-  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
-}
 .emptyLane {
   align-self: stretch;
-  border-bottom: 1px solid var(--hairline);
-}
-.empty .emptyLabel {
-  align-self: stretch;
-  display: flex;
-  align-items: center;
   border-bottom: 1px solid var(--hairline);
 }
 
@@ -244,7 +124,7 @@
   flex-direction: column;
   justify-content: center;
   gap: var(--space-1);
-  padding: 0 var(--space-3) 0 calc(var(--gutter, 0px) + var(--space-1));
+  padding: 0 var(--space-3);
   border-bottom: 1px solid var(--hairline);
 }
 .skPills {

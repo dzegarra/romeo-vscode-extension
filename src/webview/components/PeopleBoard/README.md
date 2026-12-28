@@ -4,7 +4,7 @@ The lanes of the Capacity planner's People layout (035), ported from the old `Pe
 
 ## Props
 
-`columns` (the sprints), `colW?`, `groups` (`name`, `sub?`, `section?` (a team header: it stays on top while the groups after it scroll), `warn?`, `action?` such as "Set activities…", `lanes`), `labels` (every sentence, so the level and unit names come from the process), `loading?`, `note?` (`empty` release or no mode: a message, no lanes), `onToggleRow`, `onFoldAll`, `onOpen`, `onSelect`, `overlay?`, `labelWidth?` (px, default `LABEL_W`), `onLabelWidth?`. A lane has a `label` (`LaneLabel` props), `pool?`, `open` and `cells` (`col`, `meter?`, `items`). A cell with no `meter` draws none (capacity Off).
+`columns` (the sprints), `colW?`, `groups` (`name`, `sub?`, `section?` (a team header: it stays on top while the groups after it scroll), `warn?`, `action?` such as "Set activities…", `lanes`), `labels` (every sentence, so the level and unit names come from the process), `loading?`, `note?` (`empty` release or no mode: a message, no lanes), `onToggleRow`, `onFoldAll`, `onOpen`, `onSelect`, `overlay?`, `labelWidth?` (px, default `LABEL_W`), `onLabelWidth?`. A lane has a `label` (`PeopleLaneLabel`: drawn in the Board family's `RowLabel`), `pool?`, `open` and `cells` (`col`, `meter?`, `items`). A cell with no `meter` draws none (capacity Off).
 
 ## Rules
 

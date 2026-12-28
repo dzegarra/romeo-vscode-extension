@@ -2,11 +2,11 @@ import { useCallback, useLayoutEffect, useRef, useMemo, useState } from "react";
 import { type Day } from "../../../core/planner/dates.ts";
 import type { JoinEdit, LeaveEdit } from "../../../core/planner/people/participation.ts";
 import { type Hours } from "../../../core/planner/people/memberEdits.ts";
-import { dayX, PINNED_MIN_W } from "../../../core/planner/geometry.ts";
+import { dayX, PINNED_MIN_W, TEAM_COL_W } from "../../../core/planner/geometry.ts";
 import { useReducedMotion } from "motion/react-sync";
 import { LabelResizer } from "../../LabelResizer.tsx";
 import { BOARD_ZOOM } from "../../../core/board/timeScale.ts";
-import { BoardAxis, type AxisRange } from "../BoardAxis/BoardAxis.tsx";
+import { BoardAxis, boardAxisHeight, type AxisRange } from "../BoardAxis/BoardAxis.tsx";
 import { NowLine } from "../BoardAxis/NowLine.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import { ViewState } from "../ViewState/ViewState.tsx";
@@ -202,7 +202,10 @@ function SharedCapacityBoard({
 
   const target = model.dailyTarget;
   const rootStyle = {
-    ["--label-width" as string]: `${String(labelPx)}px`,
+    // The pinned width is the person's cell and the row labels: the resize moves the labels' part.
+    ["--label-width" as string]: `${String(labelPx - TEAM_COL_W)}px`,
+    ["--section-col" as string]: `${String(TEAM_COL_W)}px`,
+    ["--axis-height" as string]: `${String(scale ? boardAxisHeight(axisRows, scale.precision) : 0)}px`,
     ["--days-width" as string]: `${String(daysW)}px`,
     ["--day-w" as string]: `${String(pxPerDay)}px`,
     ["--hs" as string]: `${String(H_CAP / (target * 1.5))}px`,

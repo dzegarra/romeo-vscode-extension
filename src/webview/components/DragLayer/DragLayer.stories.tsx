@@ -5,7 +5,6 @@ import type { Day } from "../../../core/planner/dates.ts";
 import { cadenceSlots } from "../../../core/planner/slots.ts";
 import { featureDropTarget } from "../../../core/planner/drop.ts";
 import type { TeamSprint } from "../../../core/planner/release.ts";
-import { LaneLabel } from "../LaneLabel/LaneLabel.tsx";
 import { PlannerBoard } from "../PlannerBoard/PlannerBoard.tsx";
 import { fixture, TODAY, START, END } from "../TeamsBoard/teamsFixture.ts";
 import {
@@ -52,10 +51,7 @@ function Board({
         summary="3 teams"
         height={layout.height}
         drop={dropAxis(view)}
-        lanes={layout.lanes.map((box) => ({
-          box,
-          label: <LaneLabel name={box.name} sub="Lane label" />,
-        }))}
+        lanes={layout.lanes.map((box) => ({ box, meta: "Lane meta" }))}
       >
         {dropLanes(view).map((v, i) => {
           const box = layout.lanes.find((l) => l.name === v.lane) ?? lane;

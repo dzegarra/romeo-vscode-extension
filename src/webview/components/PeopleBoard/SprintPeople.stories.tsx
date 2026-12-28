@@ -10,8 +10,8 @@ import readme from "./README.md?raw";
 const labels: PeopleBoardLabels = {
   more: (count) => `+${String(count)} more`,
   moreTip: "",
-  showMore: "▾ Show more",
-  showLess: "▴ Show less",
+  showMore: "Show more",
+  showLess: "Show less",
   foldAll: "Fold all",
   loading: "Loading the people",
 };

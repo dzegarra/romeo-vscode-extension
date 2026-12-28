@@ -77,7 +77,7 @@ describe("disclosure (014 T028)", () => {
       />,
     );
   it("is a button with aria-expanded when the row can open", () => {
-    expect(open(false)).toContain('role="button"');
+    expect(open(false)).toContain("<button");
     expect(open(false)).toContain('aria-expanded="false"');
     expect(open(true)).toContain('aria-expanded="true"');
   });

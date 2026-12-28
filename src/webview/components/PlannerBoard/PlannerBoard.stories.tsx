@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
-import { LaneLabel } from "../LaneLabel/LaneLabel.tsx";
 import { fixture, TODAY, START, END } from "../TeamsBoard/teamsFixture.ts";
 import { PlannerBoard } from "./PlannerBoard.tsx";
 
@@ -37,7 +36,8 @@ export const Frame: Story = {
     height: layout.height,
     lanes: layout.lanes.map((box) => ({
       box,
-      label: <LaneLabel name={box.name} sub="Lane label" />,
+      meta: "Lane meta",
+      fold: { open: !box.folded, onToggle: () => undefined },
     })),
   },
 };

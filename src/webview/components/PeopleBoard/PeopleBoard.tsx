@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type MouseEvent,
   type ReactNode,
 } from "react";
 import { rowsOfCadences, rowSprintsFor } from "../../../core/board/sprintRows.ts";
@@ -24,7 +23,11 @@ import { cx } from "../cx.ts";
 import { EASE } from "../../motion.tsx";
 import { useTeamEntry } from "../../teamPalette.tsx";
 import { RenderCount } from "../../pageStore.ts";
-import { LaneLabel, type LaneLabelProps } from "../LaneLabel/LaneLabel.tsx";
+import { hueOf } from "../Avatar/Avatar.tsx";
+import { GroupHeader } from "../Board/GroupHeader.tsx";
+import { RowLabel } from "../Board/RowLabel.tsx";
+import { SectionHeader } from "../Board/SectionHeader.tsx";
+import type { Fold } from "../Board/fold.tsx";
 import { BARE_METER_WIDTH, LoadMeter, type LoadMeterModel } from "../LoadMeter/LoadMeter.tsx";
 import type { PlanCardCallbacks, PlanItemModel } from "../PlanCard/planCardTypes.ts";
 import { BoardAxis, boardAxisHeight } from "../BoardAxis/BoardAxis.tsx";
@@ -45,20 +48,27 @@ export const CLOSED_ITEMS = 2;
 const AXIS_H = 28;
 /** The board's days by default: the Capacity planner's zoom, a 14-day sprint is 180 px. */
 export const PEOPLE_PX_PER_DAY = BOARD_ZOOM.capacityPlanner.default;
-/** Every header row (a team, an activity group, a person): one height, its content centred. */
+/** A group header row (an activity): `GroupHeader`'s height. */
 const GROUP_H = 32;
-/** A section's header row (a team By team, a person By person): taller, on a tint. */
-const SECTION_H = 40;
-/** The "Team sprints" line of a team cell (the section's row with a team column, 051/FR-006). */
-const SPRINTS_H = 24;
-/** A team shorter than this shows its badge and count on one line, no name (the badge's tooltip has it). */
-const SHORT_TEAM_H = 96;
+/** A section's first row (the sprints of a team, the meters of a person): `--row`, set on the section as `--section-lane-h`. */
+const SECTION_LANE_H = 28;
+/** A section is at least as tall as its cell (chevron, name, count): a folded one fills it. */
+const SECTION_MIN_H = 96;
 const PAD = 8;
 const METER_H = 16;
 const ITEM_H = 46;
 const GAP = 4;
 const MORE_H = 18;
 const MIN_LANE_H = 72;
+/**
+ * A `RowLabel` (normal density) in px: its padding, the name line (as high as its avatar, `--avatar-md`), a line under
+ * it (gap + `--text-meta-line`, or a `sm` team badge), the button row, and the lane's hairlines.
+ */
+const LABEL_PAD = 8;
+const LABEL_HEAD_H = 22;
+const LABEL_HAIRLINES = 2;
+const LABEL_LINE_H = 20;
+const LABEL_ACTIONS_H = 28;
 /** Lanes are rows of one table (the design): a hairline between them, no gap. */
 const GAP_LANES = 0;
 
@@ -73,12 +83,33 @@ export interface PeopleCellModel {
   items: readonly PlanItemModel[];
 }
 
+/** What a lane's row label says (058 role 3: drawn in the Board family's `RowLabel`). */
+export interface PeopleLaneLabel {
+  name: string;
+  /** Left of the name: an avatar or a team badge. */
+  lead?: ReactNode;
+  /** A line under the name, quiet. */
+  sub?: string;
+  /** The teams of a person, under the sub-title. */
+  teams?: readonly string[];
+  stats?: {
+    /** A count and what it counts: "317" and the plural name (the names come from the process). */
+    counts: readonly { value: string; label: string; alert?: boolean }[];
+    /** Working days. */
+    days: string;
+    tip: string;
+  };
+  /** The share of the days Done. */
+  progress?: { pct: number; tip: string };
+  lines?: readonly { text: string; alert?: boolean }[];
+}
+
 export interface PeopleLaneModel {
   key: string;
   /** The team of the lane: the grid draws the sprints of its cadence behind it. */
   team?: string;
   /** What the label says; `action` is added by the board ("Show more", "Show less"). */
-  label: Omit<LaneLabelProps, "action" | "onToggle" | "folded">;
+  label: PeopleLaneLabel;
   /** A pool of unassigned items: a quiet frame. */
   pool?: boolean;
   /** The row shows all its cards, when the board is given no `openRows` (stories); with them, they say. */
@@ -108,9 +139,10 @@ export interface PeopleGroupModel {
   reveal?: { show: string; hide: string; onClick: () => void };
   /**
    * Folding (051/FR-001): the key of the group in the board's `folds` makes the header row a toggle (a click anywhere
-   * in it, Enter or Space on its label) with LaneLabel's caret; while the key is in `folds` the caret shows ▸ and the
-   * board draws none of the group's lanes (the model carries them whatever the folds, so a fold never rebuilds it).
-   * `null`: nothing to fold, the caret's room stays so the name keeps its place.
+   * in it, Enter or Space on its label) with the fold chevron; while the key is in `folds` the chevron points right and the
+   * board draws none of the group's lanes (the model carries them whatever the folds, so a fold never rebuilds it); a folded
+   * `section` also hides the groups after it, up to the next section.
+   * `null`: nothing to fold, the chevron's room stays so the name keeps its place.
    */
   fold?: string | null;
   /** Left of the name: an avatar or a team badge. */
@@ -276,6 +308,8 @@ interface Band {
   top: number;
   bandH: number;
   placed: PlacedLane[];
+  /** The room a short section lacks under its last band (its cell is taller than its rows). */
+  after: number;
 }
 
 interface PlacedLane {
@@ -302,7 +336,11 @@ function withFolds(
   folds: Folds,
   revealed: Folds,
 ): PeopleGroupModel[] {
-  return groups.map((group) => {
+  // A folded section (a team) hides the groups after it, up to the next section.
+  let hiding = false;
+  return groups.flatMap((group) => {
+    if (group.section) hiding = false;
+    else if (hiding) return [];
     const { reveal } = group;
     if (reveal) {
       let pair = revealOf.get(group);
@@ -314,16 +352,17 @@ function withFolds(
         ];
         revealOf.set(group, pair);
       }
-      return group.key in revealed ? pair[1] : pair[0];
+      return [group.key in revealed ? pair[1] : pair[0]];
     }
-    if (typeof group.fold !== "string" || !(group.fold in folds)) return group;
+    if (typeof group.fold !== "string" || !(group.fold in folds)) return [group];
+    if (group.section) hiding = true;
     let folded = foldedOf.get(group);
     if (!folded) {
       folded = { ...group, lanes: [] };
       foldedOf.set(group, folded);
       foldedGroups.add(folded);
     }
-    return folded;
+    return [folded];
   });
 }
 
@@ -344,8 +383,7 @@ function openIn(groups: readonly PeopleGroupModel[], open: Folds): Folds {
   return rec;
 }
 
-const bandHOf = (group: PeopleGroupModel, teamColumn: boolean): number =>
-  group.section ? (teamColumn ? SPRINTS_H : SECTION_H) : GROUP_H;
+const bandHOf = (group: PeopleGroupModel): number => (group.section ? SECTION_LANE_H : GROUP_H);
 
 /** The lanes of a group placed from `y`: pure. */
 function placeLanes(lanes: readonly PeopleLaneModel[], y0: number, open: Folds): PlacedLane[] {
@@ -360,18 +398,31 @@ function placeLanes(lanes: readonly PeopleLaneModel[], y0: number, open: Folds):
 /** The bands of the layout, each lane placed: pure, from the groups. */
 function layoutBands(
   groups: readonly PeopleGroupModel[],
-  teamColumn: boolean,
   open: Folds,
 ): { bands: Band[]; height: number } {
   let y = 0;
-  const bands = groups.map((group): Band => {
+  let sectionTop: number | undefined;
+  const bands: Band[] = [];
+  // A section is at least as tall as its cell: what it lacks goes under its last band.
+  const close = (): void => {
+    const last = bands[bands.length - 1];
+    if (sectionTop === undefined || !last) return;
+    last.after = Math.max(0, sectionTop + SECTION_MIN_H - y);
+    y += last.after;
+  };
+  for (const group of groups) {
+    if (group.section) {
+      close();
+      sectionTop = y;
+    }
     const top = y;
-    const bandH = bandHOf(group, teamColumn);
+    const bandH = bandHOf(group);
     y += bandH;
     const placed = placeLanes(group.lanes, y, open);
     for (const p of placed) y = p.y + p.h + GAP_LANES;
-    return { group, top, bandH, placed };
-  });
+    bands.push({ group, top, bandH, placed, after: 0 });
+  }
+  close();
   return { bands, height: y };
 }
 
@@ -385,8 +436,8 @@ interface BoardCtx {
   width: number;
   /** The height of the axis: where the headers stick. */
   axisH: number;
+  /** The sections are cells of a column left of the labels (`--section-col`). */
   teamColumn: boolean;
-  resizable: boolean;
   reduceMotion: boolean;
   railNowX: number | undefined;
   /** The scale of the days (the shared axis and grid) and the sprints of a team's row: the grid behind each lane. */
@@ -420,45 +471,6 @@ function sameWindow(
   );
 }
 
-/** A team's cell with its rows (051/FR-006): its cell in the team colour (--t), badge, name, people count. */
-function TeamBand({
-  group,
-  stickyTop,
-  short,
-  width,
-  children,
-}: {
-  group: PeopleGroupModel;
-  stickyTop: number;
-  short: boolean;
-  width: number;
-  children: ReactNode;
-}) {
-  const entry = useTeamEntry(group.name);
-  const index = entry?.colour ?? teamColour(group.name);
-  const colour = entry?.override ?? `var(--team-${String(index)})`;
-  return (
-    <RenderCount id="Cap.Group">
-      <div
-        className={cx(s.band, s.teamBand)}
-        style={{ "--t": colour } as CSSProperties}
-        data-team={group.name}
-      >
-        <div className={s.teamCell}>
-          <div className={cx(s.teamInner, short && s.teamShort)} style={{ top: stickyTop }}>
-            <TeamBadge name={group.name} size="md" />
-            {!short && <span className={s.teamName}>{group.name}</span>}
-            {group.sub && <span className={s.teamCount}>{group.sub}</span>}
-          </div>
-        </div>
-        <div className={s.teamRows} style={{ width }}>
-          {children}
-        </div>
-      </div>
-    </RenderCount>
-  );
-}
-
 /** The room of a lane: the tallest cell (meter, cards, "+N more"); one result per lane, whatever its place. */
 interface LaneSize {
   h: number;
@@ -466,6 +478,22 @@ interface LaneSize {
   more: Map<number, number>;
 }
 const sizes = new WeakMap<PeopleLaneModel, [closed?: LaneSize, open?: LaneSize]>();
+/** The height of a lane's label: a lane is at least as tall (the label is not cut at the row's edge). */
+function labelHeight(label: PeopleLaneModel["label"], toggles: boolean): number {
+  const lines =
+    (label.sub ? 1 : 0) +
+    (label.teams?.length ? 1 : 0) +
+    (label.stats ? 1 : 0) +
+    (label.progress ? 1 : 0) +
+    (label.lines?.length ?? 0);
+  return (
+    2 * LABEL_PAD +
+    LABEL_HEAD_H +
+    lines * LABEL_LINE_H +
+    (toggles ? LABEL_ACTIONS_H : 0) +
+    LABEL_HAIRLINES
+  );
+}
 function sizeOf(lane: PeopleLaneModel, open: boolean): LaneSize {
   const pair = sizes.get(lane) ?? [];
   const known = pair[open ? 1 : 0];
@@ -482,7 +510,9 @@ function sizeOf(lane: PeopleLaneModel, open: boolean): LaneSize {
     const cards = visible.length * (ITEM_H + GAP);
     tallest = Math.max(tallest, meter + cards + (hidden > 0 ? MORE_H : 0));
   }
-  const size = { h: Math.max(MIN_LANE_H, PAD * 2 + tallest), shown, more };
+  const toggles = open || [...more.values()].some((count) => count > 0);
+  const h = Math.max(MIN_LANE_H, PAD * 2 + tallest, labelHeight(lane.label, toggles));
+  const size = { h, shown, more };
   pair[open ? 1 : 0] = size;
   sizes.set(lane, pair);
   return size;
@@ -593,6 +623,52 @@ const LaneView = memo(function LaneView({
   );
 });
 
+/** What a lane's label says under its name, as the lines of a `RowLabel`. */
+function labelLines(label: PeopleLaneModel["label"]): ReactNode[] {
+  const { sub, teams = [], stats, progress, lines = [] } = label;
+  const out: ReactNode[] = [];
+  if (sub) out.push(sub);
+  if (teams.length > 0) {
+    out.push(
+      <span className={s.labelTeams}>
+        {teams.map((team) => (
+          <TeamBadge key={team} name={team} size="sm" />
+        ))}
+      </span>,
+    );
+  }
+  if (stats) {
+    out.push(
+      <span className={s.labelStats} title={stats.tip}>
+        {stats.counts.map((count) => (
+          <span key={count.label}>
+            <b className={cx(count.alert && s.alertCount)}>{count.value}</b> {count.label}
+          </span>
+        ))}
+        <span>
+          <b>{stats.days}</b>d
+        </span>
+      </span>,
+    );
+  }
+  if (progress) {
+    out.push(
+      <span className={s.labelStats} title={progress.tip}>
+        <span className={s.progressBar}>
+          <span className={s.progressFill} style={{ width: `${String(progress.pct)}%` }} />
+        </span>
+        <span>
+          <b>{progress.pct}%</b> done
+        </span>
+      </span>,
+    );
+  }
+  for (const line of lines) {
+    out.push(line.alert ? <span className={s.alertCount}>{line.text}</span> : line.text);
+  }
+  return out;
+}
+
 /** A lane's label and cells; drawn again only when its model, open state or drop state changes. */
 const LaneBody = memo(function LaneBody({
   lane,
@@ -630,19 +706,22 @@ const LaneBody = memo(function LaneBody({
             />
           </div>
         )}
-        <div className={s.labels}>
-          <LaneLabel
-            {...lane.label}
-            {...(toggles && onToggleRow
-              ? {
-                  action: {
-                    text: open ? labels.showLess : labels.showMore,
-                    onClick: () => onToggleRow(lane.key),
-                  },
-                }
-              : {})}
-          />
-        </div>
+        <RowLabel
+          className={s.laneLabel}
+          strong
+          lead={lane.label.lead}
+          title={lane.label.name}
+          lines={labelLines(lane.label)}
+          {...(toggles && onToggleRow
+            ? {
+                actions: (
+                  <Button compact onClick={() => onToggleRow(lane.key)}>
+                    {open ? labels.showLess : labels.showMore}
+                  </Button>
+                ),
+              }
+            : {})}
+        />
         {lane.cells.map((cell) => {
           const x = lw + (cell.x ?? cell.col * colW);
           const cardW = (cell.w ?? colW) - 2 * GAP;
@@ -717,97 +796,19 @@ const LaneBody = memo(function LaneBody({
   );
 });
 
-/** A group's header row, sticky under the axis (and under its section's header). */
-const GroupRail = memo(function GroupRail({
-  group,
-  folded,
-  stickyTop,
-  ctx,
-}: {
-  group: PeopleGroupModel;
-  folded: boolean;
-  stickyTop: number;
-  ctx: BoardCtx;
-}) {
-  const { lw, width, labels, teamColumn, resizable, railNowX, onToggleFold } = ctx;
-  const bandH = bandHOf(group, teamColumn);
-  const { fold } = group;
-  const sprintsLine = teamColumn && group.section;
-  // By person: the caret closes the label, at its right (the name is cropped before it).
-  const caretEnd = !!group.section && !teamColumn;
-  const caret =
-    typeof fold === "string" ? (
-      <span className={cx(s.caret, caretEnd && s.caretEnd)} aria-hidden="true">
-        {folded ? "▸" : "▾"}
-      </span>
-    ) : (
-      fold === null && <span className={cx(s.caret, caretEnd && s.caretEnd)} aria-hidden="true" />
-    );
-  const text = sprintsLine ? (
-    <span className={s.sprintsLabel}>{labels.teamSprints ?? "Team sprints"}</span>
-  ) : (
-    <>
-      {!caretEnd && caret}
-      {group.lead}
-      <span className={cx(s.groupName, group.warn && s.warn)}>{group.name}</span>
-      {group.sub && <span className={s.groupSub}>{group.sub}</span>}
-      {caretEnd && caret}
-    </>
-  );
+/** What a header row shows over the days: Now, the sprints of a team, the thick meters of a band. */
+function RailLane({ group, ctx }: { group: PeopleGroupModel; ctx: BoardCtx }) {
+  const { lw, width, railNowX } = ctx;
   return (
-    <div
-      className={cx(
-        s.rail,
-        group.section && s.sectionRow,
-        sprintsLine && s.sprintsRow,
-        typeof fold === "string" && s.foldable,
-      )}
-      style={{ top: stickyTop, height: bandH, width }}
-      {...(typeof fold === "string"
-        ? {
-            // A click anywhere in the row, the load meters included (they only show a hover card), except real buttons and links.
-            onClick: (e: MouseEvent<HTMLDivElement>) => {
-              if (e.target instanceof Element && e.target.closest("button:not([data-fold]), a"))
-                return;
-              onToggleFold?.(fold);
-            },
-          }
-        : {})}
-    >
-      {railNowX !== undefined && <NowLine x={railNowX} />}
-      <RenderCount id="Cap.Person">
-        <div
-          className={cx(s.group, resizable && !teamColumn && group.section && s.fixedLabel)}
-          style={{ height: bandH - 1 }}
-        >
-          {typeof fold === "string" ? (
-            <Button
-              variant="raw"
-              inline
-              data-fold=""
-              folds={folded ? "closed" : "open"}
-              title="Click to fold or unfold the group"
-            >
-              <span className={s.groupButton}>{text}</span>
-            </Button>
-          ) : (
-            text
-          )}
-          {group.action && (
-            <span className={s.setActivities}>
-              <Button compact onClick={group.action.onClick}>
-                {group.action.text}
-              </Button>
-            </span>
-          )}
-        </div>
-      </RenderCount>
+    // The days start where the label cell ends: the same x as a lane's.
+    <div className={s.railLane} style={{ width: width - lw }}>
+      {railNowX !== undefined && <NowLine x={railNowX - lw} />}
       {group.starts?.map((st) => (
         <span
           key={st.key}
           className={cx(s.start, st.w !== undefined && s.startBox)}
           style={{
-            left: lw + st.x + (st.w === undefined ? GAP : 0),
+            left: st.x + (st.w === undefined ? GAP : 0),
             ...(st.w === undefined ? {} : { width: st.w }),
           }}
         >
@@ -825,15 +826,107 @@ const GroupRail = memo(function GroupRail({
         </span>
       ))}
       {group.meters?.map((m) => (
-        <div key={m.key} className={s.bar} style={{ left: lw + m.x + GAP, width: m.w - 2 * GAP }}>
+        <div key={m.key} className={s.bar} style={{ left: m.x + GAP, width: m.w - 2 * GAP }}>
           <RailMeter meter={m.meter} bare={m.w - 2 * GAP < BARE_METER_WIDTH} />
         </div>
       ))}
     </div>
   );
-});
+}
 
-/** One group: its header row, then its lanes. */
+/** A group's fold: its key in the board's `folds`, the page's toggle. */
+function foldOf(group: PeopleGroupModel, folded: boolean, ctx: BoardCtx): Fold | undefined {
+  const { fold } = group;
+  return typeof fold === "string"
+    ? { open: !folded, onToggle: () => ctx.onToggleFold?.(fold) }
+    : undefined;
+}
+
+/** The button of a header row's action ("Set activities…", "Show"). */
+function railAction(group: PeopleGroupModel): ReactNode {
+  const { action } = group;
+  return (
+    action && (
+      <Button compact onClick={action.onClick}>
+        {action.text}
+      </Button>
+    )
+  );
+}
+
+/** A section's colour: its team's, or its person's avatar colour. */
+function sectionColour(group: PeopleGroupModel, team: string | undefined): string | undefined {
+  if (team !== undefined) return team;
+  return group.key.startsWith("person|") ? `hsl(${String(hueOf(group.name))} 55% 45%)` : undefined;
+}
+
+/** A group's lanes under its header, folded away with it; the lanes' places come from the layout. */
+const GroupLanes = memo(
+  function GroupLanes({
+    group,
+    open,
+    dragging,
+    inView,
+    ctx,
+  }: {
+    group: PeopleGroupModel;
+    open: Folds;
+    dragging: Dragging;
+    inView: ReadonlySet<string> | undefined;
+    ctx: BoardCtx;
+  }) {
+    const { reduceMotion } = ctx;
+    const placed = useMemo(() => placeLanes(group.lanes, 0, open), [group, open]);
+    const lanesH = placed.reduce((n, p) => n + p.h + GAP_LANES, 0);
+    const mounted = (key: string): boolean => inView === undefined || inView.has(key);
+    return (
+      <AnimatePresence initial={false} presenceAffectsLayout={false}>
+        {placed.length > 0 && (
+          <motion.div
+            key="lanes"
+            className={s.lanes}
+            initial={{ height: 0 }}
+            animate={{ height: lanesH }}
+            exit={{ height: 0 }}
+            transition={{ duration: reduceMotion ? 0.1 : 0.2, ease: EASE }}
+            // clip, not hidden: the sticky label column must keep its horizontal scroll parent
+            style={{ overflow: "clip" }}
+          >
+            {placed.map(({ lane, open: laneOpen, y, h, shown, more }) => {
+              if (!mounted(lane.key)) return null;
+              const here = dragging?.drop?.lane === lane.key;
+              const holds =
+                dragging !== undefined &&
+                [...shown.values()].some((cards) => cards.some((c) => c.id === dragging.id));
+              return (
+                <LaneView
+                  key={lane.key}
+                  lane={lane}
+                  open={laneOpen}
+                  top={y}
+                  h={h}
+                  shown={shown}
+                  more={more}
+                  drop={here ? dragging?.drop : undefined}
+                  dragId={holds ? dragging?.id : undefined}
+                  ctx={ctx}
+                />
+              );
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    );
+  },
+  (a, b) =>
+    a.group === b.group &&
+    a.open === b.open &&
+    a.dragging === b.dragging &&
+    a.ctx === b.ctx &&
+    sameWindow(a.inView, b.inView, [a.group]),
+);
+
+/** One group of lanes with its header row (an activity; a section is a `SectionHeader`, see `SectionView`). */
 const GroupView = memo(
   function GroupView({
     group,
@@ -852,49 +945,21 @@ const GroupView = memo(
     inView: ReadonlySet<string> | undefined;
     ctx: BoardCtx;
   }) {
-    const { reduceMotion } = ctx;
-    const placed = useMemo(() => placeLanes(group.lanes, 0, open), [group, open]);
-    const lanesH = placed.reduce((n, p) => n + p.h + GAP_LANES, 0);
-    const mounted = (key: string): boolean => inView === undefined || inView.has(key);
+    const fold = foldOf(group, folded, ctx);
     return (
       <>
-        <GroupRail group={group} folded={folded} stickyTop={stickyTop} ctx={ctx} />
-        <AnimatePresence initial={false} presenceAffectsLayout={false}>
-          {placed.length > 0 && (
-            <motion.div
-              key="lanes"
-              className={s.lanes}
-              initial={{ height: 0 }}
-              animate={{ height: lanesH }}
-              exit={{ height: 0 }}
-              transition={{ duration: reduceMotion ? 0.1 : 0.2, ease: EASE }}
-              // clip, not hidden: the sticky label column must keep its horizontal scroll parent
-              style={{ overflow: "clip" }}
-            >
-              {placed.map(({ lane, open: laneOpen, y, h, shown, more }) => {
-                if (!mounted(lane.key)) return null;
-                const here = dragging?.drop?.lane === lane.key;
-                const holds =
-                  dragging !== undefined &&
-                  [...shown.values()].some((cards) => cards.some((c) => c.id === dragging.id));
-                return (
-                  <LaneView
-                    key={lane.key}
-                    lane={lane}
-                    open={laneOpen}
-                    top={y}
-                    h={h}
-                    shown={shown}
-                    more={more}
-                    drop={here ? dragging?.drop : undefined}
-                    dragId={holds ? dragging?.id : undefined}
-                    ctx={ctx}
-                  />
-                );
-              })}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <RenderCount id="Cap.Person">
+          <GroupHeader
+            title={group.name}
+            {...(fold ? { fold } : {})}
+            {...(group.sub ? { count: group.sub } : {})}
+            {...(group.warn ? { tone: "warning" as const } : {})}
+            actions={railAction(group)}
+            lane={<RailLane group={group} ctx={ctx} />}
+            style={{ top: stickyTop }}
+          />
+        </RenderCount>
+        <GroupLanes group={group} open={open} dragging={dragging} inView={inView} ctx={ctx} />
       </>
     );
   },
@@ -908,7 +973,66 @@ const GroupView = memo(
     sameWindow(a.inView, b.inView, [a.group]),
 );
 
-/** A section (a team, By team) holds the groups after it, so its header stays on top while they scroll. */
+/** A section (a team, a person): its cell at the left of its lanes and groups, its first row over the days. */
+function SectionView({
+  group,
+  folded,
+  open,
+  dragging,
+  inView,
+  ctx,
+  children,
+}: {
+  group: PeopleGroupModel;
+  folded: boolean;
+  open: Folds;
+  dragging: Dragging;
+  inView: ReadonlySet<string> | undefined;
+  ctx: BoardCtx;
+  children: ReactNode;
+}) {
+  const entry = useTeamEntry(group.name);
+  const { teamColumn, labels } = ctx;
+  const team = teamColumn
+    ? (entry?.override ?? `var(--team-${String(entry?.colour ?? teamColour(group.name))})`)
+    : undefined;
+  const colour = sectionColour(group, team);
+  const fold = foldOf(group, folded, ctx);
+  const action = railAction(group);
+  const sprints = group.starts ? (labels.teamSprints ?? "Team sprints") : undefined;
+  return (
+    <RenderCount id="Cap.Group">
+      <SectionHeader
+        placement="column"
+        title={group.name}
+        {...(fold ? { fold } : {})}
+        {...(colour ? { colour } : {})}
+        {...(group.lead ? { lead: group.lead } : {})}
+        {...(group.sub ? { meta: group.sub } : {})}
+        laneLabel={
+          sprints || action ? (
+            <>
+              {sprints}
+              {action}
+            </>
+          ) : undefined
+        }
+        lane={
+          <RenderCount id="Cap.Person">
+            <RailLane group={group} ctx={ctx} />
+          </RenderCount>
+        }
+        // The row's height is the layout's (SECTION_LANE_H).
+        style={{ "--section-lane-h": `${String(SECTION_LANE_H)}px` } as CSSProperties}
+      >
+        <GroupLanes group={group} open={open} dragging={dragging} inView={inView} ctx={ctx} />
+        {children}
+      </SectionHeader>
+    </RenderCount>
+  );
+}
+
+/** A section holds the groups after it, so its cell stays on top while they scroll. */
 const TreeNode = memo(
   function TreeNode({
     group,
@@ -925,51 +1049,58 @@ const TreeNode = memo(
     inView: ReadonlySet<string> | undefined;
     ctx: BoardCtx;
   }) {
-    const { teamColumn, axisH, width } = ctx;
+    const { axisH } = ctx;
     const bandHeight = (g: PeopleGroupModel): number =>
-      bandHOf(g, teamColumn) +
-      g.lanes.reduce((n, lane) => n + sizeOf(lane, lane.key in open).h + GAP_LANES, 0);
+      bandHOf(g) + g.lanes.reduce((n, lane) => n + sizeOf(lane, lane.key in open).h + GAP_LANES, 0);
     const bandMounted = (g: PeopleGroupModel): boolean =>
       g.lanes.length === 0 || g.lanes.some((lane) => inView === undefined || inView.has(lane.key));
-    const total = [group, ...kids].reduce((n, g) => n + bandHeight(g), 0);
+    const sum = [group, ...kids].reduce((n, g) => n + bandHeight(g), 0);
+    const total = group.section ? Math.max(sum, SECTION_MIN_H) : sum;
     if (!(bandMounted(group) || kids.some(bandMounted))) return <div style={{ height: total }} />;
-    const rows = (
-      <>
-        <GroupView
-          group={group}
-          folded={foldedGroups.has(group)}
-          stickyTop={axisH}
-          open={open}
-          dragging={dragging}
-          inView={inView}
-          ctx={ctx}
-        />
-        {kids.map((child) =>
-          bandMounted(child) ? (
-            <div key={child.key} className={s.band}>
-              <GroupView
-                group={child}
-                folded={foldedGroups.has(child)}
-                stickyTop={axisH + bandHOf(group, teamColumn)}
-                open={open}
-                dragging={dragging}
-                inView={inView}
-                ctx={ctx}
-              />
-            </div>
-          ) : (
-            <div key={child.key} style={{ height: bandHeight(child) }} />
-          ),
-        )}
-      </>
+    // Under a section's first row; a group with no section sticks under the axis.
+    const kidTop = axisH + (group.section ? bandHOf(group) : 0);
+    const groups = kids.map((child) =>
+      bandMounted(child) ? (
+        <div key={child.key} className={s.band}>
+          <GroupView
+            group={child}
+            folded={foldedGroups.has(child)}
+            stickyTop={kidTop}
+            open={open}
+            dragging={dragging}
+            inView={inView}
+            ctx={ctx}
+          />
+        </div>
+      ) : (
+        <div key={child.key} style={{ height: bandHeight(child) }} />
+      ),
     );
-    return teamColumn && group.section ? (
-      <TeamBand group={group} stickyTop={axisH} short={total < SHORT_TEAM_H} width={width}>
-        {rows}
-      </TeamBand>
+    return group.section ? (
+      <SectionView
+        group={group}
+        folded={foldedGroups.has(group)}
+        open={open}
+        dragging={dragging}
+        inView={inView}
+        ctx={ctx}
+      >
+        {groups}
+      </SectionView>
     ) : (
       <div className={s.band}>
-        <RenderCount id="Cap.Group">{rows}</RenderCount>
+        <RenderCount id="Cap.Group">
+          <GroupView
+            group={group}
+            folded={foldedGroups.has(group)}
+            stickyTop={axisH}
+            open={open}
+            dragging={dragging}
+            inView={inView}
+            ctx={ctx}
+          />
+          {groups}
+        </RenderCount>
       </div>
     );
   },
@@ -1023,7 +1154,8 @@ export function PeopleBoard({
 }: PeopleBoardProps) {
   const root = useRef<HTMLDivElement>(null);
   const resizable = onLabelWidth !== undefined;
-  const off = teamColumn ? TEAM_COL_W : 0;
+  // The sections are cells of a column left of the labels (By team and By person).
+  const off = teamColumn || groups.some((g) => g.section) ? TEAM_COL_W : 0;
   const [panelWidth, setPanelWidth] = useState(() =>
     typeof window === "undefined" ? 1000 : window.innerWidth,
   );
@@ -1065,20 +1197,18 @@ export function PeopleBoard({
     for (const g of groups) for (const lane of g.lanes) if (lane.open) rec[lane.key] = true;
     return rec;
   }, [openRows, groups]);
-  const { bands, height } = useMemo(
-    () => layoutBands(shownGroups, teamColumn, open),
-    [shownGroups, teamColumn, open],
-  );
+  const { bands, height } = useMemo(() => layoutBands(shownGroups, open), [shownGroups, open]);
   // One virtual item per lane; the header row of its band is counted in the band's first lane.
   const flat = useMemo(() => {
     let carry = 0;
     const out: { key: string; size: number }[] = [];
-    for (const { bandH, placed } of bands) {
+    for (const { bandH, placed, after } of bands) {
       carry += bandH;
       for (const p of placed) {
         out.push({ key: p.lane.key, size: p.h + GAP_LANES + carry });
         carry = 0;
       }
+      carry += after;
     }
     return out;
   }, [bands]);
@@ -1157,7 +1287,6 @@ export function PeopleBoard({
       width,
       axisH,
       teamColumn,
-      resizable,
       reduceMotion,
       railNowX,
       scale,
@@ -1179,7 +1308,6 @@ export function PeopleBoard({
       width,
       axisH,
       teamColumn,
-      resizable,
       reduceMotion,
       railNowX,
       scale,
@@ -1234,8 +1362,8 @@ export function PeopleBoard({
   }
   const vars = {
     "--label-width": `${String(lw)}px`,
-    "--axis-height": `${String(AXIS_H)}px`,
-    "--team-col": `${String(off)}px`,
+    "--section-col": `${String(off)}px`,
+    "--axis-height": `${String(axisH)}px`,
     width: width + off,
   } as CSSProperties;
   const foldButton =

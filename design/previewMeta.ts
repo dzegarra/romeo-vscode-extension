@@ -6,7 +6,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   PlanBadge: { group: "Markers", height: 70 },
   PlanCard: { group: "Cards", height: 1000, width: 300 },
   PlanCardItem: { group: "Cards", height: 1000, width: 300 },
-  LaneLabel: { group: "Layout", height: 900, width: 300 },
+  Board: { group: "Layout", height: 900, width: 700 },
   BoardAxis: { group: "Layout", height: 700, width: 700 },
   BoardGrid: { group: "Layout", height: 330, width: 700 },
   PlannerBoard: { group: "Layout", height: 520, width: 1200 },

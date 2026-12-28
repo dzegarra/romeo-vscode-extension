@@ -4,9 +4,9 @@ import type { Day } from "../../../core/planner/dates.ts";
 import { inWindow, isEagle, type RenderWindow } from "../../../core/planner/geometry.ts";
 import type { NoSprintBox, TeamsLayout } from "../../../core/planner/layout.ts";
 import { cx } from "../cx.ts";
+import { Progress } from "../Progress/Progress.tsx";
 import { Button } from "../Button/Button.tsx";
 import { DragLayer, dropAxis, dropLanes, type DropView } from "../DragLayer/DragLayer.tsx";
-import { LaneLabel, type LaneLabelProps } from "../LaneLabel/LaneLabel.tsx";
 import { PlanCard } from "../PlanCard/PlanCard.tsx";
 import type { PlanCardItemProps } from "../PlanCardItem/PlanCardItem.tsx";
 import type {
@@ -24,9 +24,26 @@ import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import s from "./TeamsBoard.module.css";
 import { useMoveMotion } from "./useMoveMotion.ts";
 
+/** What a team's section header says under its name. */
+export interface TeamLabelModel {
+  name: string;
+  /** A line under the name, quiet. */
+  sub?: string;
+  stats?: {
+    /** A count and what it counts: "317" and the plural name (the names come from the process). */
+    counts: readonly { value: string; label: string; alert?: boolean }[];
+    /** Working days. */
+    days: string;
+    tip: string;
+  };
+  /** The share of the days Done. */
+  progress?: { pct: number; tip: string };
+  lines?: readonly { text: string; alert?: boolean }[];
+}
+
 /** A lane: what its label says, its team's sprints (the backdrop) and, when it cannot show cards, why. */
 export interface TeamLaneModel {
-  label: Omit<LaneLabelProps, "onToggle" | "folded">;
+  label: TeamLabelModel;
   /** The team's own sprints; none for a team with no sprints. */
   sprints: readonly CadenceSprint[];
   /** The team's hue (already adapted to the theme): the pills of its folded lane. */
@@ -94,17 +111,53 @@ export interface TeamsBoardProps extends Omit<PlannerBoardAxisProps, "drop"> {
   overlay?: ReactNode;
 }
 
-/** The room a label needs (px), for `LayoutLane.minH`: padding, name, sub-title (it wraps at 200 px), stats, progress, lines, action. A folded lane shows name and sub-title only. */
+/** The room a label needs (px), for `LayoutLane.minH`: padding, the badge line, name (it wraps), sub-title (it wraps at 200 px), stats, progress, lines. A folded lane shows name and sub-title only. */
 export function laneLabelHeight(model: TeamLaneModel, folded = false): number {
   const { label } = model;
   const SUB_CHARS = 30;
-  let rows = 18 + (label.sub ? Math.ceil(label.sub.length / SUB_CHARS) * 15 + 3 : 0);
+  let rows = 38 + (label.sub ? Math.ceil(label.sub.length / SUB_CHARS) * 15 + 3 : 0);
   if (!folded) {
     rows += (label.stats ? 17 : 0) + (label.progress ? 17 : 0);
-    rows += (label.teams?.length ? 23 : 0) + (label.lines?.length ?? 0) * 17;
-    rows += label.action ? 26 : 0;
+    rows += (label.lines?.length ?? 0) * 17;
   }
   return rows + 24;
+}
+
+/** Under a team's name: its sub-title, its counts and days, its progress and its notes. */
+function TeamMeta({ label }: { label: TeamLabelModel }) {
+  const { sub, stats, progress, lines = [] } = label;
+  return (
+    <span className={s.meta}>
+      {sub && <span>{sub}</span>}
+      {stats && (
+        <span className={s.stats} title={stats.tip}>
+          {stats.counts.map((count) => (
+            <span key={count.label}>
+              <b className={cx(count.alert && s.alertCount)}>{count.value}</b> {count.label}
+            </span>
+          ))}
+          <span>
+            <b>{stats.days}</b>d
+          </span>
+        </span>
+      )}
+      {progress && (
+        <span className={s.stats} title={progress.tip}>
+          <span className={s.progress}>
+            <Progress done={progress.pct} inProgress={0} total={100} />
+          </span>
+          <span>
+            <b>{progress.pct}%</b> done
+          </span>
+        </span>
+      )}
+      {lines.map((line) => (
+        <span key={line.text} className={line.alert ? s.alertCount : undefined}>
+          {line.text}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 const place = (box: { x: number; y: number }): CSSProperties => ({ left: box.x, top: box.y });
@@ -234,19 +287,26 @@ export function TeamsBoard({
     const state = model?.state;
     return {
       box,
-      label: (
-        <LaneLabel
-          {...(box.folded
-            ? {
-                name: model?.label.name ?? box.name,
-                ...(model?.label.sub ? { sub: model.label.sub } : {}),
-              }
-            : (model?.label ?? { name: box.name }))}
-          {...(state || !onToggleLane
-            ? {}
-            : { onToggle: () => onToggleLane(box.name), folded: box.folded })}
-        />
-      ),
+      ...(model
+        ? {
+            title: model.label.name,
+            meta: (
+              <TeamMeta
+                label={
+                  box.folded
+                    ? {
+                        name: model.label.name,
+                        ...(model.label.sub ? { sub: model.label.sub } : {}),
+                      }
+                    : model.label
+                }
+              />
+            ),
+          }
+        : {}),
+      ...(state || !onToggleLane
+        ? {}
+        : { fold: { open: !box.folded, onToggle: () => onToggleLane(box.name) } }),
       ...(state
         ? {
             note: (

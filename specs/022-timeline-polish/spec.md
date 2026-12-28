@@ -103,7 +103,7 @@ FR-018–FR-022.
 
 ### Functional Requirements
 
-- **FR-001**: In normal mode, a row's first column has line 1: work item RefBadge with type abbreviation (021/FR-005), PR RefBadge with abbreviation on PR rows, SprintChip, state; line 2: title. Compact mode unchanged.
+- **FR-001**: In normal mode, a row's first column (the Board family's row label, 058) has line 1: work item RefBadge with type abbreviation (021/FR-005), PR RefBadge with abbreviation on PR rows, and the title; line 2: SprintChip, state. Compact mode unchanged.
 - **FR-002**: The group of non-finished work items is labelled "Planned".
 - **FR-003**: PRs to review are drawn with the old review rows (own look and events), in "Waiting for review" (009's queue) and "Reviewed by you" (PRs the user voted on in the chosen iterations' dates), ported from the old project.
 - **FR-004**: Review rows have no Checkout button; they show the time left, overdue (old review-clock rules) or the merged/abandoned day.

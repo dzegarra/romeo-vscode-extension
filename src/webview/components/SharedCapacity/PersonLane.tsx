@@ -1,5 +1,6 @@
 import { type Day } from "../../../core/planner/dates.ts";
 import { AnimatePresence } from "motion/react-sync";
+import { RowLabel } from "../Board/RowLabel.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import { RenderCount } from "../../pageStore.ts";
 import { BoardGrid } from "../BoardGrid/BoardGrid.tsx";
@@ -67,10 +68,23 @@ export function PersonLane({
   return (
     <RenderCount id="Cap.Lane">
       <div className={cx(s.row, s.lane)}>
-        <div className={cx(s.lb, s.subLb)} title={lane.part?.teamOff}>
-          <TeamBadge name={lane.team} />
-          {lane.part?.teamOff && <span className={s.teamOff}>{lane.part.teamOff}</span>}
-        </div>
+        <RowLabel
+          density="compact"
+          title={
+            <span title={lane.part?.teamOff}>
+              <TeamBadge name={lane.team} />
+            </span>
+          }
+          lines={
+            lane.part?.teamOff
+              ? [
+                  <span title={lane.part.teamOff}>
+                    <span className={s.teamOff}>{lane.part.teamOff}</span>
+                  </span>,
+                ]
+              : []
+          }
+        />
         <div className={s.dy}>
           <BoardGrid
             scale={grid.scale}

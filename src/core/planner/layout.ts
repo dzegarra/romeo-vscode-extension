@@ -27,6 +27,8 @@ export const SIZES = {
   rowGap: 16,
   item: 46,
   noSprint: 22,
+  /** The first row of a lane, under which its cards start: a row of the board, 28 px */
+  laneHead: 28,
   lanePad: 12,
   laneGap: 12,
   laneMin: 148,
@@ -490,7 +492,7 @@ export function layoutTeams(input: TeamsLayoutInput): TeamsLayout {
       y += SIZES.laneGap;
       continue;
     }
-    y += SIZES.lanePad;
+    y += SIZES.laneHead + SIZES.lanePad;
     const hiddenDone: { card: LayoutCard; group: LayoutGroup }[] = [];
     for (const group of lane.groups) {
       const cards = group.cards.filter((card) => {

@@ -43,10 +43,6 @@
   background: var(--page, var(--bg));
 }
 
-.setActivities {
-  pointer-events: auto;
-}
-
 .body {
   position: relative;
 }
@@ -62,131 +58,6 @@
   position: relative;
 }
 
-/* A header row (a team, an activity group, a person): opaque, it stays under the axis (inline top) while its lanes
-   scroll under it */
-.rail {
-  position: sticky;
-  z-index: 6;
-  box-sizing: border-box;
-  border-top: 1px solid var(--hairline);
-  --row-bg: var(--page, var(--bg));
-  background: var(--row-bg);
-  pointer-events: none;
-}
-
-/* A section's header (a team, a person): a subtle tint and a stronger line above, as the design's person rows */
-.sectionRow {
-  --row-bg: color-mix(in oklab, var(--page, var(--bg)), var(--fg) 4%);
-  border-top-color: var(--hairline-strong);
-}
-
-/* Fixed at the left, as the labels are, and above the bars and sprint names that scroll under it */
-.group {
-  position: sticky;
-  left: var(--team-col, 0px);
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  box-sizing: border-box;
-  width: max-content;
-  min-width: var(--label-width);
-  height: 22px;
-  padding: 0 var(--space-2) 0 var(--space-3);
-  background: var(--row-bg, var(--page, var(--bg)));
-}
-
-/* A foldable header row: the pointer is the row's (its bars keep their own), the label takes the hover colour */
-.foldable {
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-/* An activity group: a hair lighter than its lanes and than a section's tint (4%): team > group > lanes */
-.foldable:not(.sectionRow, .sprintsRow) {
-  --row-bg: color-mix(in oklab, var(--page, var(--bg)), var(--fg) 2%);
-}
-
-/* The hover is the whole row's, the part over the timeline too (the rail and its label share --row-bg) */
-.foldable:hover {
-  --row-bg: var(--raised-hover);
-}
-
-/* The label is the button (051): the caret, the name and the count; the focus ring is inside the row */
-.group > button {
-  min-width: 0;
-  justify-content: flex-start;
-}
-
-.groupButton {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  align-self: stretch;
-  gap: var(--space-2);
-}
-
-/* A resizable column (By person): the row's label is as wide as the column; the name is cropped, the caret stays */
-.fixedLabel {
-  width: var(--label-width);
-}
-
-.fixedLabel .groupButton {
-  flex: 1;
-  min-width: 0;
-}
-
-.fixedLabel .groupName {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.fixedLabel .groupSub {
-  flex: none;
-}
-
-.caretEnd {
-  margin-right: var(--space-2);
-  margin-left: auto;
-  text-align: right;
-}
-
-/* LaneLabel's caret, in a header row */
-.caret {
-  flex: none;
-  width: 10px;
-  color: var(--fg-muted);
-  font-size: 10px;
-}
-
-/* A group's name (an activity): in capitals, as the design's */
-.groupName {
-  color: var(--fg-muted);
-  font: 600 var(--text-caption-size) / var(--text-meta-line) var(--font-display);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-/* A section's name (a team, a person): larger, in the text colour, as typed */
-.sectionRow .groupName {
-  color: var(--fg);
-  font: 600 var(--text-group-size) / 18px var(--font-display);
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.warn {
-  color: var(--warning-fg);
-}
-
-.groupSub {
-  color: var(--fg-subtle);
-  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
-  white-space: nowrap;
-}
-
 /* A row of the table (the design): the page's colour, a hairline above, edge to edge */
 .lane {
   --lane-bg: var(--page, var(--bg));
@@ -195,22 +66,6 @@
   box-sizing: border-box;
   width: 100%;
   border-top: 1px solid var(--hairline);
-  background: var(--lane-bg);
-}
-
-/* The label column: opaque, in the row's colour, so the cards and bars scroll under it */
-.labels {
-  position: sticky;
-  left: var(--team-col, 0px);
-  z-index: 5;
-  box-sizing: border-box;
-  width: var(--label-width);
-  /* Up over the lane's top border too, so today's line does not show through it */
-  height: calc(100% + 1px);
-  margin-top: -1px;
-  border-top: 1px solid;
-  border-top-color: inherit;
-  border-right: 1px solid var(--hairline-strong);
   background: var(--lane-bg);
 }
 
@@ -223,6 +78,61 @@
 
 .over {
   color: var(--danger);
+}
+
+/* A lane's label (RowLabel): up over the lane's top border too, so today's line does not show through it */
+.laneLabel {
+  height: calc(100% + 1px);
+  margin-top: -1px;
+  border-top: 1px solid var(--hairline);
+}
+
+.labelTeams,
+.labelStats {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  gap: var(--space-0\.5) var(--space-1);
+}
+
+.labelStats > span {
+  white-space: nowrap;
+}
+
+.labelStats b {
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.alertCount,
+.labelStats .alertCount {
+  color: var(--danger);
+}
+
+.progressBar {
+  position: relative;
+  width: calc(var(--space-6) * 2 + var(--space-4));
+  height: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--track);
+}
+
+.progressFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--radius-xs);
+  background: var(--fg);
+}
+
+/* What a header row shows over the days: positioned from the end of the label cell, as a lane's cells are */
+.railLane {
+  position: relative;
+  flex: none;
+  align-self: stretch;
 }
 
 /* Drawn over the cards; the pointer goes through, the layer's own tags take it back */
@@ -384,75 +294,6 @@
   border-color: color-mix(in oklab, var(--page, var(--bg)), var(--danger) 45%);
   background: color-mix(in oklab, var(--page, var(--bg)), var(--danger) 16%);
   color: var(--danger);
-}
-
-/* The team column (051/FR-006): a team is a flex row, its cell, then its rows; the cell takes the team's colour (--t) */
-.teamBand {
-  display: flex;
-}
-
-.teamRows {
-  position: relative;
-  flex: none;
-}
-
-/* Sticky left over the sprints that scroll under it; the content sticks under the axis while the team scrolls */
-.teamCell {
-  position: sticky;
-  left: 0;
-  z-index: 7;
-  box-sizing: border-box;
-  flex: none;
-  width: var(--team-col);
-  border-top: 1px solid var(--hairline-strong);
-  border-right: 1px solid var(--hairline);
-  background: color-mix(in oklab, var(--page, var(--bg)), var(--t) 8%);
-  box-shadow: inset 4px 0 0 var(--t);
-}
-
-.teamInner {
-  position: sticky;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  align-items: flex-start;
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-}
-
-/* A short team: the badge and the count on one line */
-.teamShort {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1\.5);
-}
-
-.teamName {
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--fg);
-  font: 600 var(--text-group-size) / 17px var(--font-display);
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.teamCount {
-  color: var(--fg-muted);
-  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
-  white-space: nowrap;
-}
-
-/* The "Team sprints" line: the team's tint, quieter than the cell's */
-.sprintsRow {
-  --row-bg: color-mix(in oklab, var(--page, var(--bg)), var(--t) 4%);
-  border-top-color: var(--hairline-strong);
-}
-
-.sprintsLabel {
-  color: var(--fg-muted);
-  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
-  white-space: nowrap;
 }
 
 /* The days of a lane (BoardGrid): behind the cells, from the end of the label column */

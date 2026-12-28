@@ -133,3 +133,30 @@
 .notRead {
   color: var(--danger);
 }
+/* Under a team's name, in its section cell */
+.meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0\.5);
+}
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-0\.5) var(--space-2);
+}
+.stats > span {
+  white-space: nowrap;
+}
+.stats b {
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+.stats .alertCount,
+.alertCount {
+  color: var(--danger);
+}
+.progress {
+  width: calc(var(--space-6) * 3);
+}
