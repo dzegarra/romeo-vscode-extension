@@ -1,5 +1,5 @@
 .row {
-  --row-h: 44px;
+  --row-h: calc(var(--space-6) * 2); /* room for a flipped tag under the span */
   display: grid;
   grid-template-columns: var(--label-width, 300px) calc(var(--days) * var(--day-width, 56px));
   align-items: center;
@@ -8,9 +8,6 @@
   width: max-content;
   border-bottom: 1px solid var(--hairline);
   background: transparent;
-}
-.rowFlipped {
-  --row-h: 48px; /* room for the flipped tag under the span */
 }
 /* The label is opaque (the board's pinned column): the row's tint is its `--row-bg`. */
 .row:hover {
@@ -22,26 +19,6 @@
 .lane {
   background: color-mix(in srgb, var(--fg) 8%, transparent);
 }
-/* Pinned on the left of the scrolling lane, over the page's frosted strip. */
-.label {
-  position: sticky;
-  left: 0;
-  z-index: 9;
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  box-sizing: border-box;
-  padding: 0 var(--space-3) 0 calc(var(--gutter, 0px) + var(--space-1));
-}
-.title {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--fg-muted);
-  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
-}
 .lane {
   position: relative;
   height: var(--row-h);
@@ -51,6 +28,7 @@
   top: calc(var(--space-4) + var(--space-1)); /* OLD: 20 px in a 44 px row */
   height: var(--space-3);
   box-sizing: border-box;
+  border-radius: var(--radius-2xs);
 }
 .green {
   background: color-mix(in srgb, var(--success) 45%, var(--bg));
@@ -93,7 +71,9 @@
   white-space: nowrap;
 }
 .tagFlipped {
-  top: 34px; /* 2 px under the span (ends at 32) and 2 px above the 48 px row's hairline */
+  top: calc(
+    var(--space-6) + var(--space-2) + var(--space-0\.5)
+  ); /* 2 px under the span (ends at 32) and 2 px above the 48 px row's hairline */
   padding-left: 0;
   padding-right: var(--space-1);
   font: 600 var(--text-badge-size) / var(--text-badge-line) var(--font-mono);

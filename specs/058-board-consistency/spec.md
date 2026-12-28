@@ -137,7 +137,14 @@ The catalogue has a Table family: baby-ui's Table, compact, borderless, with hea
    - **Pinned left column**: no blur. The By team look on every board: an opaque column with a strong hairline on its right; a section's colour is a team's colour or a person's avatar colour. The Sprint timeline's frosted strip and the Release planner's blurred labels go.
    - **Architecture**: the three parts are shells with slots (`SectionHeader`, `GroupHeader`, `RowLabel`) in a Board family, with one `FoldChevron`, one stacking order and one pinned-column look; a new board fills the slots. Each board keeps its own layout, folds and virtualisation (FR-003); a shared board body is a later spec.
    - **Preview**: the owner approved the shells in "Board / Preview" (2026-12-23) before any board moves onto them.
-4. Bars: pending.
+4. **Bars** (owner, 2026-12-28): the bars show different data, so they share sizes, corners, label and marks (`Board/bar.module.css`, taken with `composes`), not one component. Colours keep their meaning on each board.
+   - **Bar heights**: normal, 20 px for items and sprint hours, 16 px for pull requests, reviews and tasks; compact, 16 px for items, 12 px for reviews and tasks, 6 px for pull requests. Branch runs stay 12 px (corners 2 px) and the Release planner's folded-lane count 18 px.
+   - **Row heights**: 48 px normal, 28 px compact; Members capacity's team rows 28 px.
+   - **Label**: caption (11/14, 500, sans) on every bar, Members capacity's hours included. Corners `--radius-xs`.
+   - **Marks**: 16 px in both densities; avatars 24 px (20 compact), the push mark as it was; a comment is an 8 px dot, several a 12 px dot with no number (the tooltip says how many). The note starts 8 px after the bar.
+   - **Overdue reviews** keep their red stripes, 4 px wide (022/FR-021).
+   - **Focus**: a 2 px ring (`--ring`) on sprint hours, marks and days-off bands.
+   - **Days-off band and release strip** keep their own look; the strip moves to tokens (bar 8 px, window 16 px).
 5. Card on the board: pending.
 6. Drag, link and arrow layers: pending.
 7. Board chrome: pending (in scope?).

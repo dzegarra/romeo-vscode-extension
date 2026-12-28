@@ -6,7 +6,8 @@
   flex-direction: column;
   justify-content: center;
   gap: var(--space-1);
-  padding: var(--space-2) var(--space-3) var(--space-2)
+  /* A row with a fixed height sets a smaller `--row-label-pad`, so that two lines fit. */
+  padding: var(--row-label-pad, var(--space-2)) var(--space-3) var(--row-label-pad, var(--space-2))
     calc(var(--space-3) + var(--row-indent, 0px));
 }
 

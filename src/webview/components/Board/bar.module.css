@@ -1,0 +1,32 @@
+/* The shared look of the bars on every board (058 role 4), taken with `composes`: a bar in a virtualised row gets no
+   extra element. Heights: 20 px for items and sprint hours, 16 for pull requests, reviews and tasks; compact 16 for items,
+   12 for reviews and tasks, 6 for pull requests. The colours are each board's. */
+.label {
+  overflow: hidden;
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar {
+  composes: label;
+  box-sizing: border-box;
+  border-radius: var(--radius-xs);
+}
+
+/* A point in time over or on a bar: 16 px in both densities. */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: var(--space-4);
+  min-width: var(--space-4);
+  font: 600 var(--text-caption-size) / var(--text-caption-line) var(--font-mono);
+}
+
+/* What takes the keyboard focus on a bar or a mark. */
+.focus:focus-visible {
+  outline: var(--space-0\.5) solid var(--ring);
+  outline-offset: 1px;
+}

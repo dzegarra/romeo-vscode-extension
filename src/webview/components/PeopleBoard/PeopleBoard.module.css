@@ -83,7 +83,7 @@
 /* A lane's label (RowLabel): up over the lane's top border too, so today's line does not show through it */
 .laneLabel {
   height: calc(100% + 1px);
-  margin-top: -1px;
+  margin-top: calc(-1 * 1px);
   border-top: 1px solid var(--hairline);
 }
 
@@ -202,7 +202,7 @@
   display: flex;
   align-items: center;
   color: var(--fg-muted);
-  font: 600 var(--text-caption-size) / 22px var(--font-display);
+  font: 600 var(--text-caption-size) / var(--text-caption-line) var(--font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -218,7 +218,7 @@
 
 .startName {
   flex: 0 1 auto;
-  min-width: 60px;
+  min-width: calc(var(--space-6) * 2 + var(--space-3));
   overflow: hidden;
   font: inherit;
   text-overflow: ellipsis;
@@ -275,10 +275,10 @@
 .dropLabel {
   position: absolute;
   /* Under the meter (16 px and its gap on the 8 px padding), not over it; as wide as its words, past the column */
-  top: 28px;
+  top: var(--row);
   left: var(--space-1);
   width: max-content;
-  max-width: 320px;
+  max-width: calc(var(--space-6) * 13 + var(--space-2));
   overflow: hidden;
   padding: 0 var(--space-1\.5);
   border: 1px solid var(--accent-line);

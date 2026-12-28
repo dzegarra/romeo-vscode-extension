@@ -7,9 +7,6 @@
   "src/webview/components/ArrowLayer/ArrowLayerStories.module.css": {
     "css-length": 1
   },
-  "src/webview/components/BranchLane/BranchLane.module.css": {
-    "css-length": 3
-  },
   "src/webview/components/DragLayer/DragLayer.module.css": {
     "css-font": 1,
     "css-length": 10,
@@ -22,14 +19,7 @@
     "css-font": 2
   },
   "src/webview/components/PeopleBoard/PeopleBoard.module.css": {
-    "css-font": 1,
-    "css-length": 6
-  },
-  "src/webview/components/PeopleBoard/SprintPeople.module.css": {
-    "css-length": 1
-  },
-  "src/webview/components/PersonSection/PersonSection.module.css": {
-    "css-length": 10
+    "css-length": 2
   },
   "src/webview/components/PhaseTimeline/PhaseTimeline.module.css": {
     "css-font": 2,
@@ -41,32 +31,8 @@
     "css-length": 35,
     "css-radius": 2
   },
-  "src/webview/components/ReleaseStrip/ReleaseStrip.module.css": {
-    "css-length": 15
-  },
   "src/webview/components/StateBar/StateBar.module.css": {
     "css-font": 1
-  },
-  "src/webview/components/TeamsBoard/TeamsBoard.module.css": {
-    "css-font": 2,
-    "css-length": 3
-  },
-  "src/webview/components/TimelineChildRows/TimelineChildRows.module.css": {
-    "css-font": 3,
-    "css-length": 44,
-    "css-radius": 2
-  },
-  "src/webview/components/TimelineChildRows/TimelineChildRows.tsx": {
-    "style-literal": 1
-  },
-  "src/webview/components/TimelineCorner/TimelineCornerFrame.module.css": {
-    "css-length": 1
-  },
-  "src/webview/components/TimelineRow/TimelineRow.module.css": {
-    "css-color": 1,
-    "css-font": 6,
-    "css-length": 38,
-    "css-radius": 1
   },
   "src/webview/components/TrackBars/TrackBars.module.css": {
     "css-font": 1,

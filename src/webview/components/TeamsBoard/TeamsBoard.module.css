@@ -60,15 +60,12 @@
 }
 /* A folded lane: the cards running in a span */
 .pill {
+  composes: bar from "../Board/bar.module.css";
   position: absolute;
   z-index: 2;
-  box-sizing: border-box;
-  overflow: hidden;
-  border-radius: var(--radius-sm);
   border: 1px solid color-mix(in oklab, var(--hue) 60%, transparent);
   background: color-mix(in oklab, var(--bg), var(--hue) 22%);
   color: var(--fg);
-  font: 400 var(--text-caption-size) / 16px var(--font-mono);
   text-align: center;
 }
 .noSprint,
@@ -77,7 +74,7 @@
   z-index: 2;
   box-sizing: border-box;
   overflow: hidden;
-  font: 400 var(--text-caption-size) / 20px var(--font-sans);
+  font: 400 var(--text-caption-size) / calc(var(--space-4) + var(--space-1)) var(--font-sans);
   white-space: nowrap;
 }
 .noSprint {
@@ -94,7 +91,7 @@
   position: absolute;
   display: flex;
   box-sizing: border-box;
-  height: 20px;
+  height: calc(var(--space-4) + var(--space-1));
   min-width: 0;
   align-items: center;
   gap: var(--space-1\.5);
@@ -103,8 +100,8 @@
 /* Picked with Shift + click, like a picked card. */
 .picked {
   border-radius: var(--radius-sm);
-  outline: 2px solid var(--link);
-  outline-offset: -1px;
+  outline: var(--space-0\.5) solid var(--link);
+  outline-offset: calc(-1 * 1px);
 }
 /* The place of a chip in the hand of a drag stays, faded. */
 .dragSource {

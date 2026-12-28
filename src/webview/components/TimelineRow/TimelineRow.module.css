@@ -1,6 +1,7 @@
 .row {
-  --row-h: 48px;
-  --bar-h: 20px;
+  --row-h: calc(var(--space-6) * 2);
+  --bar-h: calc(var(--space-4) + var(--space-1));
+  --row-label-pad: var(--space-1);
   display: grid;
   grid-template-columns: var(--label-width, 300px) calc(var(--days) * var(--day-width, 56px));
   align-items: center;
@@ -12,20 +13,20 @@
   background: transparent;
 }
 .normal.pr {
-  --row-h: 54px;
+  --bar-h: var(--space-4);
 }
 .compact {
-  --row-h: 28px;
-  --bar-h: 14px;
+  --row-h: var(--row);
+  --bar-h: var(--space-4);
 }
 .child {
-  --bar-h: 16px;
+  --bar-h: var(--space-4);
   --row-bg: color-mix(in oklab, var(--page, var(--bg)), var(--fg) 3%);
   background: color-mix(in srgb, var(--fg) 3%, transparent);
   border-bottom-color: color-mix(in srgb, var(--fg) 6%, var(--bg));
 }
 .compact.child {
-  --bar-h: 12px;
+  --bar-h: var(--space-3);
 }
 /* The label is opaque (the board's pinned column): its tint is the row's `--row-bg`, the lane's is drawn on it. */
 .row:hover {
@@ -98,15 +99,15 @@
   display: inline-flex;
   flex: 0 1 auto;
   min-width: 0;
-  margin-left: 2px;
+  margin-left: var(--space-0\.5);
   align-items: center;
   gap: var(--space-1);
   color: var(--link);
-  font: 500 11px/14px var(--font-mono);
+  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-mono);
 }
 .dot {
-  width: 6px;
-  height: 6px;
+  width: var(--space-1\.5);
+  height: var(--space-1\.5);
   flex: none;
   border-radius: var(--radius-full);
   background: var(--link);
@@ -114,7 +115,7 @@
 .next {
   flex: 0 8 auto;
   min-width: 0;
-  margin-left: 2px;
+  margin-left: var(--space-0\.5);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -135,30 +136,25 @@
   height: var(--row-h);
 }
 .bar {
+  composes: bar from "../Board/bar.module.css";
   position: absolute;
   top: calc((var(--row-h) - var(--bar-h)) / 2);
   height: var(--bar-h);
-  box-sizing: border-box;
-  overflow: hidden;
   padding: 0 var(--space-2);
-  border-radius: var(--radius-xs);
-  font: 500 11px/var(--bar-h) var(--font-sans);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: var(--bar-h);
   --c: var(--fg-muted);
 }
 .pr.normal .bar {
-  top: 28px;
+  top: calc(var(--space-6) + var(--space-1));
 }
 .pr.compact {
-  --row-h: 28px;
-  --bar-h: 6px;
+  --bar-h: var(--space-1\.5);
 }
 .pr.compact .bar {
-  top: 18px;
+  top: calc(var(--space-4) + var(--space-0\.5));
   padding: 0;
   color: transparent;
-  border-radius: 2px;
+  border-radius: var(--radius-2xs);
 }
 /*
  * Fills over --bg (T052). Label colour: black or white by the fill, via relative color syntax
@@ -211,12 +207,10 @@
 .phaseReview {
   background: var(--link);
   color: var(--bg);
-  font-weight: 600;
 }
 .phaseReady {
   background: var(--success);
   color: var(--bg);
-  font-weight: 600;
 }
 .dashed {
   border: 1px dashed var(--c);
@@ -227,37 +221,19 @@
   color: var(--fg-muted);
 }
 .approx {
-  padding-left: 26px;
-  mask-image: linear-gradient(to right, transparent, #000 24px);
+  padding-left: var(--space-6);
+  mask-image: linear-gradient(to right, transparent, black var(--space-6));
 }
 .zz {
   color: var(--warning-fg);
   font-weight: 600;
 }
 
-.finish,
-.mark {
-  position: absolute;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  transform: translateX(-50%);
-  font: 600 11px/14px var(--font-mono);
-}
 .finish {
-  top: calc((var(--row-h) - 18px) / 2);
-  height: 18px;
-  min-width: 18px;
-  width: 18px;
+  composes: mark from "../Board/bar.module.css";
+  top: calc((var(--row-h) - var(--space-4)) / 2);
+  width: var(--space-4);
   border-radius: var(--radius-full);
-}
-.compact .finish {
-  top: calc((var(--row-h) - 14px) / 2);
-  height: 14px;
-  min-width: 14px;
-  width: 14px;
 }
 .done {
   background: var(--success);
@@ -268,11 +244,16 @@
   color: var(--bg);
 }
 .mark {
-  top: 4px;
-  height: 16px;
-  min-width: 16px;
-  padding: 0 3px;
+  composes: mark from "../Board/bar.module.css";
+  top: var(--space-1);
+  padding: 0 var(--space-0\.5);
   border-radius: var(--radius-xs);
+}
+.finish,
+.mark {
+  position: absolute;
+  z-index: 3;
+  transform: translateX(-50%);
 }
 .markWarn {
   background: var(--warning-soft);
@@ -289,9 +270,9 @@
   height: var(--row-h);
   display: flex;
   align-items: center;
-  padding-left: 10px;
+  padding-left: var(--space-2);
   color: var(--fg-muted);
-  font: 400 11px/14px var(--font-sans);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
   gap: var(--space-2);
 }
@@ -314,20 +295,17 @@
 }
 .loading {
   position: absolute;
-  bottom: 3px;
-  left: 8px;
+  bottom: var(--space-1);
+  left: var(--space-2);
   z-index: 3;
   padding: 0 var(--space-1\.5);
   border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--bg) 80%, transparent);
   color: var(--fg-muted);
-  font: 400 11px/14px var(--font-sans);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
 }
 .pr.compact .mark {
-  top: 1px;
-  height: 14px;
-  min-width: 14px;
-  padding: 0 var(--space-0\.5);
+  top: 0;
 }
 /* The tree line down from an expanded item, from the chevron's centre (the label is the board's RowLabel). */
 .expanded [data-row-label] {
@@ -338,17 +316,17 @@
   position: absolute;
   left: calc(var(--space-3) + var(--space-2));
   top: calc(50% + var(--space-1));
-  bottom: -1px;
-  border-left: 1.5px solid var(--tree);
+  bottom: calc(-1 * 1px);
+  border-left: var(--ring-width) solid var(--tree);
   pointer-events: none;
 }
 
 /* Review row (US3): a PR waiting for the user's vote; no chevron, one bar, the Checkout button. */
 .reviewRow {
-  --bar-h: 16px;
+  --bar-h: var(--space-4);
 }
 .compact.reviewRow {
-  --bar-h: 12px;
+  --bar-h: var(--space-3);
 }
 .meta {
   min-width: 0;
@@ -356,7 +334,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--fg-muted);
-  font: 400 12px/16px var(--font-sans);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
 }
 .metaYou {
   color: var(--link);
@@ -378,8 +356,8 @@
 .waitOver {
   background: repeating-linear-gradient(
     135deg,
-    var(--danger) 0 5px,
-    color-mix(in srgb, var(--danger) 70%, var(--bg)) 5px 10px
+    var(--danger) 0 var(--space-1),
+    color-mix(in srgb, var(--danger) 70%, var(--bg)) var(--space-1) var(--space-2)
   );
   color: var(--bg);
 }

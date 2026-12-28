@@ -72,8 +72,8 @@
 }
 .skSum {
   display: inline-block;
-  width: 160px;
-  height: 10px;
+  width: calc(var(--space-6) * 6 + var(--space-4));
+  height: var(--space-3);
   vertical-align: middle;
   border-radius: var(--radius-full);
   background: var(--track);
@@ -104,7 +104,7 @@
   box-sizing: border-box;
 }
 .empty {
-  height: 36px;
+  height: calc(var(--space-6) + var(--space-3));
   align-items: center;
 }
 .emptyLane {
@@ -114,7 +114,7 @@
 
 /* While their work loads: one grey row where theirs will be. */
 .skRow {
-  height: 54px;
+  height: calc(var(--space-6) * 2);
   align-items: center;
 }
 .skLabel {
@@ -133,17 +133,17 @@
 }
 .skPill {
   display: block;
-  width: 44px;
-  height: 14px;
+  width: calc(var(--space-6) * 2);
+  height: var(--space-3);
   border-radius: var(--radius-full);
   background: var(--track);
 }
 .skShort {
-  width: 28px;
+  width: calc(var(--space-6) + var(--space-1));
 }
 .skLine {
   display: block;
-  height: 12px;
+  height: var(--space-3);
   border-radius: var(--radius-full);
   background: var(--track);
 }
@@ -154,8 +154,8 @@
 }
 .skBar {
   position: absolute;
-  top: 17px;
-  height: 20px;
+  top: calc((calc(var(--space-6) * 2) - calc(var(--space-4) + var(--space-1))) / 2);
+  height: calc(var(--space-4) + var(--space-1));
   border-radius: var(--radius-xs);
   background: var(--track);
 }

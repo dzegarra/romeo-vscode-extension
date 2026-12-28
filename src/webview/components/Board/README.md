@@ -7,6 +7,7 @@ The parts every board is made of (058 role 3): shells with slots. The shell fixe
 - `SectionHeader`: one person's or one team's block. `placement="column"` (every board): a cell in the left column that spans `children` (the chevron and `lead`, then `title` on its own line, then `meta`), in `colour` at 8 % with a 4 px bar; beside it the section's first row, in `colour` at 4 %, with `laneLabel` pinned and `lane` over the days. Its height is `--section-lane-h` (default `--row`); folded, the cell and the first row stay. `placement="row"`: one header row (`lead`, `title`, `meta`, `actions` pinned; `lane` over the days).
 - `GroupHeader`: a group of rows inside a section: `title` in capitals, `count`, `tone`, `actions` (first over the days), `lane`; 32 px.
 - `RowLabel`: the left cell of one row: `lead`, `title`, `lines`, `actions`, `density` (`normal` stacks the lines, `compact` puts them after the name), `strong`, `foldSpace` (keeps the chevron's room when rows of its kind fold). One element, so a virtualised row takes it in place of its own cell.
+- `bar.module.css`: the shared look of every bar (`bar`, `label`, `mark`, `focus`), taken with `composes`; the heights are in its header.
 - `fold.tsx`: `Fold` (`{ open, onToggle }`), `FoldChevron`, `FoldButton` (a real button: Enter, Space, ←, →, `aria-expanded`), `rowClick` (a click on a header row folds it, except on its own buttons and links).
 
 ## Rules

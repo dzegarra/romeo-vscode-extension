@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import { composeStories, type Meta, type StoryObj } from "@storybook/react-vite";
 import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import { AvatarFace, type AvatarFaceProps } from "./Avatar/AvatarFace.tsx";
 import { Badge, type BadgeTone } from "./Badge/Badge.tsx";
@@ -12,6 +12,20 @@ import {
   TODAY as BOARD_TODAY,
 } from "./BoardAxis/boardFixture.ts";
 import { BoardGrid } from "./BoardGrid/BoardGrid.tsx";
+import * as branchStories from "./BranchLane/BranchLane.stories.tsx";
+import { BranchLane, type BranchLaneProps } from "./BranchLane/BranchLane.tsx";
+import { DEFAULT_DAY_WIDTH, gridVars } from "./dayGrid.ts";
+import * as stripStories from "./ReleaseStrip/ReleaseStrip.stories.tsx";
+import { ReleaseStrip, type ReleaseStripProps } from "./ReleaseStrip/ReleaseStrip.tsx";
+import * as sharedStories from "./SharedCapacity/SharedCapacity.stories.tsx";
+import { SharedCapacity, type SharedCapacityProps } from "./SharedCapacity/SharedCapacity.tsx";
+import * as childStories from "./TimelineChildRows/TimelineChildRows.stories.tsx";
+import {
+  TimelineChildRows,
+  type TimelineChildRowsProps,
+} from "./TimelineChildRows/TimelineChildRows.tsx";
+import * as rowStories from "./TimelineRow/TimelineRow.stories.tsx";
+import { TimelineRow, type TimelineRowProps } from "./TimelineRow/TimelineRow.tsx";
 import { GroupHeader } from "./Board/GroupHeader.tsx";
 import { RowLabel } from "./Board/RowLabel.tsx";
 import { SectionHeader } from "./Board/SectionHeader.tsx";
@@ -909,6 +923,58 @@ function BoardPartsDemo() {
   );
 }
 
+const barRows = composeStories(rowStories);
+const barChildren = composeStories(childStories);
+const barLanes = composeStories(branchStories);
+const barShared = composeStories(sharedStories);
+const barStrip = composeStories(stripStories);
+
+/** The bars of every board (`Board/bar.module.css`): the real rows, with the arguments of their own stories. */
+function BoardBarsDemo() {
+  const { model, ...shared } = barShared.PastLocked.args as SharedCapacityProps;
+  const rows = [
+    barRows.Normal,
+    barRows.Completed,
+    barRows.PullRequest,
+    barRows.WaitingBarsOverdue,
+    barRows.CompletedCompact,
+    barRows.PullRequestCompact,
+  ];
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <Cap>Items, pull requests, reviews, tasks, branch runs</Cap>
+        <div
+          className="overflow-x-auto rounded-xs border border-hairline"
+          style={{ ...gridVars(DEFAULT_DAY_WIDTH, 12), ["--label-width" as string]: "180px" }}
+        >
+          {rows.map((story, i) => (
+            <TimelineRow key={i} {...(story.args as TimelineRowProps)} />
+          ))}
+          <TimelineChildRows {...(barChildren.Default.args as TimelineChildRowsProps)} />
+          <TimelineChildRows {...(barChildren.Compact.args as TimelineChildRowsProps)} />
+          <BranchLane {...(barLanes.RedSpanWithMerge.args as BranchLaneProps)} />
+        </div>
+      </div>
+      <div>
+        <Cap>Sprint hours and days off</Cap>
+        <div className="overflow-x-auto rounded-xs border border-hairline">
+          <SharedCapacity
+            {...({
+              ...shared,
+              model: model && { ...model, people: model.people.filter((p) => p.id === "u2") },
+            } as SharedCapacityProps)}
+          />
+        </div>
+      </div>
+      <div>
+        <Cap>Release strip</Cap>
+        <ReleaseStrip {...(barStrip.WithMarks.args as ReleaseStripProps)} />
+      </div>
+    </div>
+  );
+}
+
 export const Board: Story = {
   render: () => (
     <Family
@@ -917,6 +983,7 @@ export const Board: Story = {
           <BoardDemo />
           <Cap>Section, group headers and row labels</Cap>
           <BoardPartsDemo />
+          <BoardBarsDemo />
         </>
       }
       narrow={<BoardDemo />}

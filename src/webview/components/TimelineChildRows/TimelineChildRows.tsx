@@ -56,7 +56,12 @@ const EVENT_NAME: Record<Mark["kind"], string> = {
 };
 
 function Event({ mark, rest, compact }: { mark: Mark; rest: boolean; compact: boolean }) {
-  const text = mark.tooltip.length ? mark.tooltip : [EVENT_NAME[mark.kind]];
+  const lines = mark.tooltip.length ? mark.tooltip : [EVENT_NAME[mark.kind]];
+  // Several comments are one bigger dot: how many is said here, over who wrote each.
+  const text =
+    mark.kind === "comment" && lines.length > 1
+      ? [`${String(mark.count)} comments`, ...lines]
+      : lines;
   const bubble = (
     <>
       {text.map((line, i) => (
@@ -96,7 +101,7 @@ function Event({ mark, rest, compact }: { mark: Mark; rest: boolean; compact: bo
           : mark.kind === "autoComplete"
             ? s.auto
             : mark.kind === "comment"
-              ? s.comment
+              ? cx(s.comment, mark.count > 1 && s.comments)
               : s.push;
     body = (
       <span className={cx(s.mk, kind)} tabIndex={0} role="img" aria-label={label}>
@@ -107,7 +112,7 @@ function Event({ mark, rest, compact }: { mark: Mark; rest: boolean; compact: bo
         ) : mark.kind === "autoComplete" ? (
           <Glyph name="git-pr" size={11} />
         ) : null}
-        {mark.count > 1 && mark.kind !== "push" ? mark.count : null}
+        {mark.count > 1 && mark.kind !== "push" && mark.kind !== "comment" ? mark.count : null}
       </span>
     );
   }
@@ -347,12 +352,7 @@ export function TimelineChildRows({ rows, colour, ...rest }: TimelineChildRowsPr
       animate="open"
       exit="exit"
       custom={reduce}
-      // clip, not hidden: a scroll container would break the sticky labels.
-      style={{
-        overflow: "clip",
-        overflowClipMargin: 4,
-        ...(colour ? { ["--t" as string]: colour } : null),
-      }}
+      style={colour ? { ["--t" as string]: colour } : undefined}
     >
       {rows.map((row, i) => (
         <ChildRow

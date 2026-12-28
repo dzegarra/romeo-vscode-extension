@@ -10,7 +10,7 @@ import type { ActivityInfo, OffBand, PersonRow } from "./model.ts";
 
 /** The header's height scale: 1.5 x the daily target is this many pixels (FR-002); the row is 60 px. */
 export const H_CAP = 42;
-/** The width of one character of a segment's label (10.5 px mono) and the segment's padding. */
+/** The width of one character of a segment's label (caption, 11 px sans) and the segment's padding. */
 export const CHAR_W = 6.3;
 export const PAD_W = 6;
 /** A boundary handle needs this much of a segment on each side. */

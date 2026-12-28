@@ -30,7 +30,7 @@ export function BranchLane({ lane, dayCount }: BranchLaneProps) {
   }, [tagAt, dayCount, lane.tag?.text]);
   return (
     <div
-      className={cx(s.row, flipped && s.rowFlipped)}
+      className={s.row}
       style={{ ["--days" as string]: dayCount }}
       data-row-id={`lane:${lane.id}`}
     >

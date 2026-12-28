@@ -47,6 +47,23 @@ describe("TimelineChildRows", () => {
     expect(out.match(/onHover/g)).toHaveLength(1);
     expect(html([pr()], { eventsAlwaysVisible: true })).toContain("always");
   });
+  it("draws several comments as one bigger dot, the number only in its tooltip", () => {
+    const comments = (n: number) =>
+      html([
+        pr({
+          marks: Array.from({ length: n }, (_, i) => ({
+            at: 2,
+            kind: "comment" as const,
+            count: 1,
+            tooltip: [`User ${String(i + 1)} commented`],
+          })),
+        }),
+      ]);
+    expect(comments(3)).toContain('aria-label="3 comments. User 1 commented. User 2');
+    expect(comments(3)).toMatch(/class="[^"]*comments[^"]*"[^>]*><\/span>/);
+    expect(comments(1)).toContain('aria-label="User 1 commented"');
+    expect(comments(1)).not.toMatch(/class="[^"]*comments/);
+  });
   it("says it reads, and that it failed", () => {
     expect(html([pr({ busy: true })])).toContain("reading history");
     expect(html([pr({ error: "x" })])).toContain("History could not be read");
