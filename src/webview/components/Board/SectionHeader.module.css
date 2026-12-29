@@ -197,7 +197,9 @@
   padding-left: var(--space-1);
 }
 
+/* It fills the cell and never sizes it: its width would go to the second column and cut the name. */
 .foldedLine {
+  contain: inline-size;
   grid-column: 1 / -1;
   min-width: 0;
 }

@@ -196,6 +196,27 @@ describe("folded people", () => {
   });
 });
 
+describe("a folded person's name", () => {
+  it("takes the free room of its line, however wide the team badges under it are", () => {
+    host = document.createElement("div");
+    host.style.width = "920px";
+    document.body.append(host);
+    root = createRoot(host);
+    const people = model.people.map((p) => ({
+      ...p,
+      name: "Krzysztof Kaczmarek",
+      teams: ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta"],
+    }));
+    act(() => root!.render(<SharedCapacity model={{ ...model, people }} />));
+    const cell = host.querySelector<HTMLElement>("[data-section-cell]")!;
+    const name = cell.querySelector<HTMLElement>("[data-fold] > :last-child")!;
+    expect(name.textContent).toBe("Krzysztof Kaczmarek");
+    expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+    // The daily target is the project's, not the person's: the dashed line shows it.
+    expect(cell.textContent).not.toContain("a day");
+  });
+});
+
 describe("the header follows the hours typed on a bar (056/FR-005)", () => {
   it("only that person's day bars change, before anything is written", () => {
     render();

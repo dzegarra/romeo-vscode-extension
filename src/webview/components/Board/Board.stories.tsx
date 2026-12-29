@@ -98,7 +98,6 @@ export const SectionFoldedTwoLines: Story = {
       colour="hsl(210 55% 45%)"
       fold={{ open: false, onToggle: noop }}
       lead={<Avatar name="Iris Mendel" size="md" card={false} />}
-      foldedMeta="8 h a day"
       foldedLine={
         <span className="flex gap-1 pl-6">
           <TeamBadge name="Team Alpha" size="sm" />
@@ -106,7 +105,7 @@ export const SectionFoldedTwoLines: Story = {
           <span className="text-caption text-fg-muted">▲ 2 ▽ 5</span>
         </span>
       }
-      laneLabel="8 h a day"
+      laneLabel="▲ 2 ▽ 5"
       lane={sprint}
       style={{ "--section-lane-h": "calc(var(--space-6) * 2 + var(--space-3))" } as CSSProperties}
     />

@@ -184,12 +184,11 @@ export const PersonSection = memo(
           fold={{ open: isOpen, onToggle: () => h.toggle(person.id) }}
           colour={avatarColour(person.name)}
           lead={<PersonAvatar person={person.id} name={person.name} size="md" />}
-          // Folded, the cell has two lines (compact: the name and ▲/▽ alone); open, the target, ▲/▽ and the
+          // Folded, the cell has two lines (compact: the name and ▲/▽ alone); open, ▲/▽ and the
           // button are the first row's label.
           {...(density === "compact"
             ? { foldedMeta: counts }
             : {
-                foldedMeta: `${hText(target)} ${u} a day`,
                 foldedLine: (
                   <span className={s.foldedLine}>
                     <span className={s.teams}>
@@ -206,7 +205,6 @@ export const PersonSection = memo(
           style={{ "--section-lane-h": PERSON_ROW_H[density] } as CSSProperties}
           laneLabel={
             <span className={s.dayLabel}>
-              <span>{`${hText(target)} ${u} a day`}</span>
               {counts}
               {daysOff}
             </span>

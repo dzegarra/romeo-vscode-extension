@@ -170,7 +170,7 @@
   white-space: nowrap;
   font: 400 var(--text-badge-size) / var(--text-badge-line) var(--font-sans);
 }
-/* The first row's pinned label: the daily target, ▲/▽, and the days-off button at its right */
+/* The first row's pinned label: ▲/▽, and the days-off button at its right */
 .dayLabel {
   display: flex;
   flex: 1;
