@@ -17,6 +17,8 @@ export interface TeamSprint {
   start: Day;
   end: Day;
   projected?: true;
+  /** The release iteration as the one sprint of a release-long team (060/FR-001); set by `sprintsInRelease`. */
+  wholeRelease?: true;
 }
 
 /** A node of the iteration tree (API-TEAM-20), `path` in the work item format; dates only when set. */
@@ -72,13 +74,24 @@ function findNode(nodes: readonly IterationNode[], path: string): IterationNode 
   return undefined;
 }
 
-/** The sprints that are in the release: under the node at any depth, or overlapping the range. */
+const isBelow = (path: string, node: string): boolean =>
+  pathIsUnder(path, node, true) && !samePath(path, node);
+
+/**
+ * The sprints that are in the release: under the node at any depth, or overlapping the range. For a node, a
+ * team with none below it gets its own sprint on the node, marked `wholeRelease` (060/FR-001): decided team by
+ * team. An undated node is no team sprint, so such a team has none.
+ */
 export function sprintsInRelease(release: Release, sprints: readonly TeamSprint[]): TeamSprint[] {
-  return release.kind === "node"
-    ? sprints.filter(
-        (s) => pathIsUnder(s.path, release.path, true) && !samePath(s.path, release.path),
-      )
-    : sprints.filter((s) => s.start <= release.end && s.end >= release.start);
+  if (release.kind === "range")
+    return sprints.filter((s) => s.start <= release.end && s.end >= release.start);
+  const split = new Set(sprints.filter((s) => isBelow(s.path, release.path)).map((s) => s.team));
+  return sprints.flatMap((s): TeamSprint[] => {
+    if (isBelow(s.path, release.path)) return [s];
+    return samePath(s.path, release.path) && !split.has(s.team)
+      ? [{ ...s, wholeRelease: true }]
+      : [];
+  });
 }
 
 /**
@@ -100,7 +113,14 @@ export function releaseRange(
   return { start: Math.min(...starts), end: Math.max(...ends) };
 }
 
-/** The release menu: nodes of the tree that hold sprints of the planner teams (at any depth), in tree order. */
+/** A dated sprint of a planner team with iterations below it in the tree (060/FR-004). */
+const isSplitSprint = (node: IterationNode, sprints: readonly TeamSprint[]): boolean =>
+  node.children.length > 0 && sprints.some((s) => samePath(s.path, node.path));
+
+/**
+ * The release menu, in tree order: nodes of the tree that hold sprints of the planner teams (at any depth),
+ * and the sprints of theirs that have iterations below them.
+ */
 export function releaseNodes(
   tree: readonly IterationNode[],
   sprints: readonly TeamSprint[],
@@ -108,7 +128,7 @@ export function releaseNodes(
   const out: ReleaseNode[] = [];
   const walk = (nodes: readonly IterationNode[], depth: number): void => {
     for (const n of nodes) {
-      if (sprints.some((s) => pathIsUnder(s.path, n.path, true) && !samePath(s.path, n.path))) {
+      if (sprints.some((s) => isBelow(s.path, n.path)) || isSplitSprint(n, sprints)) {
         out.push({ path: n.path, name: n.name, depth });
       }
       walk(n.children, depth + 1);
@@ -121,6 +141,8 @@ export function releaseNodes(
 /**
  * The release opened first: the `planner.release` setting when it is a node of the menu, else the node
  * holding the current sprint of the first planner team, else the one holding its last sprint (PLANNER-29).
+ * A current sprint with iterations below it is the release itself when the team has no other current one
+ * (060/FR-004).
  */
 export function defaultRelease(input: {
   setting?: string;
@@ -134,12 +156,18 @@ export function defaultRelease(input: {
   const named = configured ? nodes.find((n) => samePath(n.path, configured)) : undefined;
   if (named) return { kind: "node", path: named.path };
   const own = input.sprints.filter((s) => s.team === input.firstTeam);
-  const sprint =
-    own.find((s) => s.start <= input.today && input.today <= s.end) ??
-    [...own].sort((a, b) => b.end - a.end)[0];
+  const current = own.filter((s) => s.start <= input.today && input.today <= s.end);
+  const isSplit = (s: TeamSprint): boolean => {
+    const node = findNode(input.tree, s.path);
+    return node !== undefined && isSplitSprint(node, own);
+  };
+  const leaf = current.find((s) => !isSplit(s));
+  const whole = current[0];
+  if (!leaf && whole) return { kind: "node", path: whole.path };
+  const sprint = leaf ?? [...own].sort((a, b) => b.end - a.end)[0];
   if (!sprint) return undefined;
   const holder = nodes
-    .filter((n) => pathIsUnder(sprint.path, n.path, true) && !samePath(sprint.path, n.path))
+    .filter((n) => isBelow(sprint.path, n.path))
     .sort((a, b) => b.depth - a.depth)[0];
   return holder ? { kind: "node", path: holder.path } : undefined;
 }

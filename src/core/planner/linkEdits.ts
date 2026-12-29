@@ -39,7 +39,7 @@ export type LinkItem = Pick<
   PlannerItem,
   "id" | "level" | "open" | "predecessorIds" | "successorIds" | "from" | "to"
 > &
-  Partial<Pick<PlannerItem, "relatedIds" | "duplicateIds" | "title">>;
+  Partial<Pick<PlannerItem, "relatedIds" | "duplicateIds" | "title" | "wholeRelease">>;
 
 export type LinkCheck = { ok: true } | { ok: false; reason: string };
 

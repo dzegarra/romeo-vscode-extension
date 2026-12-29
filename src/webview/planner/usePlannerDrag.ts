@@ -101,7 +101,8 @@ const teamSprints = (lane: string, sprints: readonly CadenceSprint[]): TeamSprin
 
 export interface DropQuery {
   /** The item, from the plan. */
-  item: Pick<PlanItem, "lane" | "iterationPath"> & Partial<Pick<PlanItem, "id" | "parentId">>;
+  item: Pick<PlanItem, "lane" | "iterationPath"> &
+    Partial<Pick<PlanItem, "id" | "parentId" | "wholeRelease">>;
   /** The title of a Feature card, for the label "Parent: #id title". */
   titleOf?: (id: number) => string | undefined;
   /** A Feature card is in the hand: the day it was grabbed at (the item's lane is the card's lane). */
@@ -165,7 +166,8 @@ export function parentView(
     text,
     parent,
   });
-  if (teamChange) {
+  // An item in the release iteration keeps it (060/FR-013).
+  if (teamChange && !item.wholeRelease) {
     const current = query
       .sprintsOf(item.lane ?? "")
       .find((x) => x.label === lastName(item.iterationPath));

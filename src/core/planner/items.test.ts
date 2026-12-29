@@ -259,3 +259,36 @@ describe("toPlannerItem on the four processes", () => {
     ).toBeUndefined();
   });
 });
+
+describe("placementOf on the release iteration of a release-long team (060 FR-002)", () => {
+  const release = { kind: "node", path: "P\\R" } as const;
+  const sprint = (name: string, path: string, start: string, end: string): TeamSprint => ({
+    team: name,
+    path,
+    name: path,
+    start: d(start),
+    end: d(end),
+  });
+  const sprints = [
+    // An old sprint of another release that overlaps does not shorten it.
+    sprint("K", "P\\Old", "2025-12-01", "2026-01-09"),
+    sprint("K", "P\\R", "2026-01-05", "2026-03-27"),
+    sprint("A", "P\\R", "2026-01-05", "2026-03-27"),
+    sprint("A", "P\\R\\S1", "2026-01-05", "2026-01-16"),
+  ];
+  const ctx = { release, tree: [], sprints };
+
+  it("places the owner's items on the untrimmed dates, marked", () => {
+    expect(placementOf("p\\r", "K", ctx)).toEqual({
+      from: d("2026-01-05"),
+      to: d("2026-03-28"),
+      own: true,
+      wholeRelease: true,
+    });
+  });
+
+  it("another team's items and unowned items stay in No sprint", () => {
+    expect(placementOf("P\\R", "A", ctx)).toBeUndefined();
+    expect(placementOf("P\\R", undefined, ctx)).toBeUndefined();
+  });
+});

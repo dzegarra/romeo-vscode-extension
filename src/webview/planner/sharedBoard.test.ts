@@ -5,6 +5,7 @@ import {
   changeDaysOff,
   buildSharedModel,
   checkDaysOff,
+  openWork,
   removeDaysOff,
   toggleDaysOff,
   withMembership,
@@ -13,6 +14,7 @@ import {
   SHARED_ACTIVITIES,
   SHARED_BUSY,
   SHARED_DATA,
+  SHARED_KANBAN,
   SHARED_NAMES,
   SHARED_RELEASE_END,
   SHARED_TODAY,
@@ -404,5 +406,128 @@ describe("toggleDaysOff", () => {
     expect(
       toggleDaysOff(list, ["2027-01-11", "2027-01-12", "2027-01-13", "2027-01-14", "2027-01-15"]),
     ).toEqual([]);
+  });
+});
+
+const build = (
+  data: Parameters<typeof buildSharedModel>[0]["data"],
+  work?: { personId: string; team: string }[],
+) =>
+  buildSharedModel({
+    data,
+    today: SHARED_TODAY,
+    releaseEnd: SHARED_RELEASE_END,
+    names: SHARED_NAMES,
+    activities: SHARED_ACTIVITIES,
+    ...(work ? { work } : {}),
+  });
+
+describe("release-long teams (060/FR-006)", () => {
+  const long = SHARED_KANBAN.sprints.filter((s) => s.wholeRelease);
+  const rest = SHARED_DATA.sprints;
+
+  it("starts at the other teams' current sprint and cuts the earlier bar there", () => {
+    const m = build(SHARED_KANBAN);
+    expect(m.from).toBe(d("2026-12-07"));
+    const bar = person(m, "u6").lanes[0]?.bars[0];
+    // The bar keeps its own days; only where it is drawn from moves.
+    expect(bar).toMatchObject({
+      start: d("2026-10-05"),
+      end: d("2027-01-30"),
+      drawnFrom: d("2026-12-07"),
+    });
+    expect(person(m, "u2").lanes[0]?.bars[0]?.drawnFrom).toBeUndefined();
+    expect(person(m, "u6").days[0]?.day).toBe(d("2026-12-07"));
+  });
+
+  it("cuts an empty bar too", () => {
+    const bar = person(build(SHARED_KANBAN), "u7").lanes[0]?.bars[0];
+    expect(bar).toMatchObject({ empty: true, drawnFrom: d("2026-12-07") });
+  });
+
+  it("starts today when only release-long sprints are current", () => {
+    const m = build({ ...SHARED_KANBAN, sprints: long });
+    expect(m.from).toBe(SHARED_TODAY);
+    const later = build({
+      ...SHARED_KANBAN,
+      sprints: [...long, ...rest.filter((s) => s.start > SHARED_TODAY)],
+    });
+    expect(later.from).toBe(SHARED_TODAY);
+  });
+
+  it("with no release-long team, starts at the first upcoming sprint as before", () => {
+    const m = build({ ...SHARED_DATA, sprints: rest.filter((s) => s.start > SHARED_TODAY) });
+    expect(m.from).toBe(d("2026-12-21"));
+    expect(person(m, "u2").lanes[0]?.bars[0]?.drawnFrom).toBeUndefined();
+  });
+});
+
+describe("assignees (060/FR-007–FR-010)", () => {
+  const laneTeams = (m: ReturnType<typeof model>, id: string) =>
+    person(m, id).lanes.map((l) => [l.teamId, l.part?.notMember ?? false]);
+
+  it("lists an assignee who is no member and has no hours, with Set capacity…", () => {
+    const m = build(SHARED_DATA, [{ personId: "u9", team: "Team A" }]);
+    expect(laneTeams(m, "u9")).toEqual([["a", true]]);
+    const bars = person(m, "u9").lanes[0]?.bars ?? [];
+    expect(bars.length).toBeGreaterThan(0);
+    expect(bars.every((b) => b.empty)).toBe(true);
+  });
+
+  it("marks only the lane of the team the person is no member of", () => {
+    const data = { ...SHARED_DATA, members: { a: ["m"], b: [] } };
+    const m = build(data, [{ personId: "m", team: "Team B" }]);
+    expect(laneTeams(m, "m")).toEqual([
+      ["a", false],
+      ["b", true],
+    ]);
+  });
+
+  it("says nothing of membership when the team's members were not read", () => {
+    const data = { ...SHARED_DATA, members: { b: [] } };
+    const m = build(data, [{ personId: "u9", team: "Team A" }]);
+    expect(laneTeams(m, "u9")).toEqual([["a", false]]);
+  });
+
+  it("keeps a person with hours listed without work, still marked", () => {
+    const data = withHours(SHARED_DATA, "u9", "a", "44", { Development: 4 });
+    expect(laneTeams(build(data), "u9")).toEqual([["a", true]]);
+  });
+
+  it("gives no lane for a team with no current or future sprint in the release", () => {
+    const after = SHARED_DATA.sprints.map((s) =>
+      s.teamId === "b" ? { ...s, afterRelease: true as const } : s,
+    );
+    const m = build({ ...SHARED_DATA, sprints: after }, [
+      { personId: "u9", team: "Team B" },
+      { personId: "u8", team: "Nobody" },
+    ]);
+    expect(m.people.map((p) => p.id)).not.toContain("u9");
+    expect(m.people.map((p) => p.id)).not.toContain("u8");
+    expect(person(m, "u2").lanes.map((l) => l.teamId)).toEqual(["a"]);
+  });
+});
+
+describe("openWork", () => {
+  const item = (over: object) => ({
+    level: "requirement" as const,
+    category: "InProgress" as const,
+    lane: "Team A",
+    assignee: { key: "u9", name: "User 9" },
+    ...over,
+  });
+
+  it("takes the assignees of the open PBIs and Bugs of planner teams, once each", () => {
+    expect(
+      openWork([
+        item({}),
+        item({ level: "bug", category: "Proposed" }),
+        item({ level: "card", assignee: { key: "f", name: "F" } }),
+        item({ category: "Completed", assignee: { key: "d", name: "D" } }),
+        item({ outside: true, assignee: { key: "o", name: "O" } }),
+        item({ lane: undefined, assignee: { key: "n", name: "N" } }),
+        item({ assignee: undefined }),
+      ]),
+    ).toEqual({ work: [{ personId: "u9", team: "Team A" }], names: { u9: "User 9" } });
   });
 });

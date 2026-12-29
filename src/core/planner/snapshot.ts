@@ -86,6 +86,8 @@ export function toPlanSnapshot(input: {
       ...(i.from === undefined || i.to === undefined
         ? {}
         : { span: [i.from, i.to - 1] as [number, number] }),
+      ...(i.wholeRelease ? { wholeRelease: true as const } : {}),
+      ...(i.outside ? { outside: true as const } : {}),
       iterationPath: i.iterationPath,
       tone: i.tone,
       ...(i.effort === undefined ? {} : { effort: i.effort }),

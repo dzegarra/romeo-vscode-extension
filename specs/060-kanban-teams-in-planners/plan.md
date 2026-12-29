@@ -14,7 +14,7 @@
 
 **Storage**: none new; the capacity pages and the members keep their 1 hour caches.
 
-**Performance Goals**: at most 3 requests more per release-long team, only while the Capacity planner is shown (FR-011).
+**Performance Goals**: at most 3 requests more per release-long team, only while a planner shows capacity (FR-011).
 
 **Constraints**: the mark is computed in the host and travels with the data; the page never works out which team is release-long.
 

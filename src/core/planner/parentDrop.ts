@@ -126,10 +126,11 @@ export function parentDrop(input: ParentDropInput): ParentDrop {
       drop.teamValue = { old: item.teamValue ?? "", new: value };
     }
     // The sprint of the target team that holds the start day of the item's current sprint; no sprint: it stays.
+    // So does one in the release iteration, which says nothing about when (060/FR-013).
     const current =
       input.sprints.find((s) => s.team === item.team && samePath(s.path, item.iterationPath)) ??
       input.sprints.find((s) => samePath(s.path, item.iterationPath));
-    if (current) {
+    if (current && !current.wholeRelease) {
       oldSprint = current;
       const to = sprintAtDay(
         input.sprints.filter((s) => s.team === lane),

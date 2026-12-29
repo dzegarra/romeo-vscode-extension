@@ -152,3 +152,13 @@ describe("dependency arrows by the days of the sprints (032 FR-009)", () => {
     expect(buildLinks(items).related).toEqual([{ a: 1, b: 3 }]);
   });
 });
+
+describe("lines of an item on the release iteration (060 FR-013)", () => {
+  it("look as for an item with no sprint", () => {
+    const whole = { open: true, from: 0, to: 100, wholeRelease: true as const };
+    const sprint = { open: true, from: 10, to: 20 };
+    expect(arrowKind(whole, sprint)).toBe("unplanned");
+    expect(arrowKind(sprint, whole)).toBe("toUnplanned");
+    expect(arrowKind({ ...whole, open: false }, sprint)).toBe("earlier");
+  });
+});

@@ -10,6 +10,7 @@ import { buildSharedModel } from "../../planner/sharedBoard.ts";
 import {
   SHARED_ACTIVITIES,
   SHARED_DATA,
+  SHARED_KANBAN,
   SHARED_NAMES,
   SHARED_RELEASE_END,
   SHARED_TODAY,
@@ -342,7 +343,7 @@ describe("fit at the default width", () => {
 
   it("a lane's note stays on the badge's line, so the lane keeps its height", () => {
     draw(920, ["u2"]);
-    const notes = [...host!.querySelectorAll<HTMLElement>("[class*=teamOff]")];
+    const notes = [...host!.querySelectorAll<HTMLElement>("[class*=laneNote]")];
     expect(notes.length).toBeGreaterThan(0);
     const mid = (el: Element): number => {
       const r = el.getBoundingClientRect();
@@ -350,7 +351,22 @@ describe("fit at the default width", () => {
     };
     for (const note of notes) {
       expect(Math.abs(mid(note) - mid(note.parentElement!))).toBeLessThan(2);
-      expect(note.parentElement!.title).toBe(note.textContent);
+      expect(note.title).toBe(note.textContent);
+    }
+  });
+
+  it("a lane's note too long for the column is cut with an ellipsis (060/FR-008)", () => {
+    draw(700, ["u2"]);
+    const notes = [...host!.querySelectorAll<HTMLElement>("[class*=laneNote]")];
+    expect(notes.length).toBeGreaterThan(0);
+    for (const note of notes) {
+      // The note itself overflows, not what holds it: only then is the ellipsis drawn.
+      expect(note.scrollWidth).toBeGreaterThan(note.clientWidth);
+      expect(getComputedStyle(note).textOverflow).toBe("ellipsis");
+      const line = note.parentElement!;
+      expect(note.getBoundingClientRect().right).toBeLessThanOrEqual(
+        line.getBoundingClientRect().right + 0.5,
+      );
     }
   });
 
@@ -929,5 +945,90 @@ describe("the people column's resize", () => {
     await send("pointerup", 360);
     expect(parseFloat(rootW())).toBe(parseFloat(settled) + 40);
     expect(strip.getBoundingClientRect().left).toBe(during);
+  });
+});
+
+describe("a bar that began before the view, and someone who is no member (060)", () => {
+  const kanban = buildSharedModel({
+    data: SHARED_KANBAN,
+    today: SHARED_TODAY as Day,
+    releaseEnd: SHARED_RELEASE_END as Day,
+    names: SHARED_NAMES,
+    activities: SHARED_ACTIVITIES,
+    work: [{ personId: "u9", team: "Team A" }],
+  });
+  const PX = 90 / 7;
+
+  function mount() {
+    host = document.createElement("div");
+    host.style.cssText = "width:600px;overflow:auto";
+    document.body.append(host);
+    root = createRoot(host);
+    const bars: BarEdits = { step: vi.fn(), remove: vi.fn(), drag: vi.fn(() => 0), set: vi.fn() };
+    act(() =>
+      root!.render(<SharedCapacity model={kanban} bars={bars} initialOpen={["u6", "u7", "u9"]} />),
+    );
+    return bars;
+  }
+  const barOf = (person: string): HTMLElement =>
+    host!.querySelector<HTMLElement>(`[data-bar][data-person="${person}"]`)!;
+  /** The right edge of the pinned people column, on screen. */
+  const columnEdge = (person: string): number =>
+    barOf(person).parentElement!.previousElementSibling!.getBoundingClientRect().right;
+
+  it("is drawn from the view's first day to its end", () => {
+    mount();
+    const bar = barOf("u6");
+    const days = (Date.UTC(2027, 0, 30) - Date.UTC(2026, 11, 7)) / 86_400_000;
+    expect(parseFloat(bar.style.left)).toBeCloseTo(2, 1);
+    expect(parseFloat(bar.style.width)).toBeCloseTo(days * PX - 4, 1);
+  });
+
+  it.each([
+    ["u6", "[data-activity] span"],
+    ["u7", "[role=button]"],
+  ])("keeps the label of %s beside the people column while scrolling", async (who, sel) => {
+    mount();
+    const label = (): DOMRect => barOf(who).querySelector(sel)!.getBoundingClientRect();
+    const atStart = label();
+    expect(atStart.left - columnEdge(who)).toBeGreaterThanOrEqual(0);
+    expect(atStart.left - columnEdge(who)).toBeLessThan(24);
+    await act(async () => {
+      host!.scrollLeft = 200;
+    });
+    expect(label().left - columnEdge(who)).toBeGreaterThanOrEqual(0);
+    expect(label().left - columnEdge(who)).toBeLessThan(24);
+  });
+
+  it("opens the exact hours over the drawn bar", () => {
+    mount();
+    act(() => barOf("u6").click());
+    const anchor = barOf("u6").parentElement!.querySelector<HTMLElement>("[class*=anchor]")!;
+    expect(parseFloat(anchor.style.left)).toBeCloseTo(0, 1);
+  });
+
+  it("keeps the exact-hours card's width: the days of a long sprint scroll inside it", async () => {
+    mount();
+    act(() => barOf("u6").click());
+    const card = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    const chart = card.querySelector<HTMLElement>("[class*=dz]")!;
+    expect(card.offsetWidth).toBe(400);
+    expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
+    expect(chart.scrollWidth).toBeGreaterThan(chart.clientWidth);
+    expect(chart.scrollHeight).toBeLessThanOrEqual(chart.clientHeight);
+    const last = [...chart.querySelectorAll<HTMLElement>("[data-day]")].at(-1)!;
+    chart.scrollLeft = chart.scrollWidth;
+    expect(last.getBoundingClientRect().right).toBeLessThanOrEqual(
+      chart.getBoundingClientRect().right,
+    );
+  });
+
+  it("says who is not a member on the team's lane", () => {
+    mount();
+    const label = barOf("u9").parentElement!.previousElementSibling!;
+    expect(label.textContent).toContain("not a member");
+    expect(barOf("u7").parentElement!.previousElementSibling!.textContent).not.toContain(
+      "not a member",
+    );
   });
 });

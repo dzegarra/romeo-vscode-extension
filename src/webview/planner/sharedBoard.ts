@@ -4,6 +4,7 @@
 // totals are `memberEdits.totalsOf`). Positions are days, an end is exclusive.
 import type { Cadence, CadenceSprint } from "../../core/planner/cadences.ts";
 import { dayToIso, parseDay, weekdayOf, type Day } from "../../core/planner/dates.ts";
+import { isOpenCategory } from "../../core/planner/items.ts";
 import { mergedLabel } from "../../core/timeline/sprintMerge.ts";
 import {
   participantsWithEdits,
@@ -43,7 +44,7 @@ import type {
   TeamPart,
 } from "../components/SharedCapacity/model.ts";
 import { unitsOf } from "../../core/planner/people/units.ts";
-import type { SharedData } from "../plannerProtocol.ts";
+import type { PlanItem, SharedData } from "../plannerProtocol.ts";
 
 export interface SharedBoardInput {
   data: SharedData;
@@ -58,6 +59,33 @@ export interface SharedBoardInput {
   daysOff?: Readonly<Record<string, readonly DayRange[]>>;
   /** The typed hours (person → "team/sprint" → activity → h/day), in place of the ones read. */
   hoursEdits?: HoursEdits["hours"];
+  /** The plan's open assignees (`openWork`), by team name (060/FR-007). */
+  work?: readonly Work[];
+}
+
+/** A person with open work of a planner team. */
+export interface Work {
+  personId: string;
+  team: string;
+}
+
+/**
+ * Who has open work in the plan, and their names (060/FR-007): the assignees of the planner teams' PBIs and Bugs that
+ * are not done; not of Features or Epics, nor of items loaded only as parents or link ends.
+ */
+export function openWork(
+  items: readonly Pick<PlanItem, "level" | "category" | "lane" | "assignee" | "outside">[],
+): { work: Work[]; names: Record<string, string> } {
+  const work = new Map<string, Work>();
+  const names: Record<string, string> = {};
+  for (const { level, category, lane, assignee, outside } of items) {
+    if (level !== "requirement" && level !== "bug") continue;
+    if (!isOpenCategory(category)) continue;
+    if (outside || lane === undefined || !assignee) continue;
+    work.set(`${assignee.key}/${lane}`, { personId: assignee.key, team: lane });
+    names[assignee.key] = assignee.name;
+  }
+  return { work: [...work.values()], names };
 }
 
 const round1 = (v: number): number => Math.round(v * 10) / 10;
@@ -121,12 +149,14 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
   const sprints = data.sprints;
   const current = sprints.filter((s) => s.start <= today && today <= s.end);
   const upcoming = sprints.filter((s) => s.end >= today);
+  // A release iteration may have begun months ago: it does not say where the view starts (060/FR-006).
+  const own = current.filter((s) => !s.wholeRelease);
   const from =
-    current.length > 0
-      ? Math.min(...current.map((s) => s.start))
-      : upcoming.length > 0
-        ? Math.min(...upcoming.map((s) => s.start))
-        : today;
+    own.length > 0
+      ? Math.min(...own.map((s) => s.start))
+      : sprints.some((s) => s.wholeRelease) || upcoming.length === 0
+        ? today
+        : Math.min(...upcoming.map((s) => s.start));
   const visible = sprints.filter((s) => s.end >= from);
   const to = visible.length > 0 ? Math.max(...visible.map((s) => s.end)) : from;
   const until = Math.min(Math.max(input.releaseEnd, from), to);
@@ -160,25 +190,29 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
   });
   const caps = editSprints.filter((c) => c.end >= from);
 
+  // Only a team with a current or future sprint in the release has lanes (060/FR-008).
+  const laneTeams = teamOrder.filter((t) =>
+    sprints.some((s) => s.teamId === t && !s.afterRelease && s.end >= today),
+  );
+  const work = input.work ?? [];
+  const working = new Set(work.map((w) => `${w.personId}/${w.team}`));
+  const workIds = work
+    .filter((w) => laneTeams.some((t) => teamName(t) === w.team))
+    .map((w) => w.personId);
   const personIds = [
     ...new Set([
       ...data.capacities.flatMap((c) => Object.keys(c.people)),
       ...Object.values(data.members ?? {}).flat(),
+      ...workIds,
     ]),
   ];
-  const teamsOfPerson = (id: string): { taking: string[]; member: string[]; all: string[] } => {
-    const taking = teamOrder.filter((t) =>
-      data.capacities.some((c) => c.teamId === t && takesPartIn(c.people, id)),
+  const teamsOfPerson = (id: string): string[] =>
+    laneTeams.filter(
+      (t) =>
+        data.capacities.some((c) => c.teamId === t && takesPartIn(c.people, id)) ||
+        data.members?.[t]?.includes(id) === true ||
+        working.has(`${id}/${teamName(t)}`),
     );
-    const member = Object.entries(data.members ?? {})
-      .filter(([, people]) => people.includes(id))
-      .map(([team]) => team);
-    return {
-      taking,
-      member,
-      all: teamOrder.filter((t) => taking.includes(t) || member.includes(t)),
-    };
-  };
   const edited = withEditedHours(caps, input.hoursEdits);
   const totals = totalsOf({
     capacities: edited,
@@ -228,7 +262,7 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
     input.hoursEdits?.[personId]?.[sprintKey(c)] !== undefined;
 
   const people: PersonRow[] = personIds.map((id): PersonRow => {
-    const { all } = teamsOfPerson(id);
+    const all = teamsOfPerson(id);
     const typedOff = input.daysOff?.[id];
     const offList: readonly DayRange[] = typedOff ?? mergedDaysOff(caps, id);
 
@@ -441,13 +475,17 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
         );
       });
       const teamOff = teamOffText.get(team);
+      // A team whose members were not read is absent: nothing is said of it (060/FR-010).
+      const members = data.members?.[team];
       const part: TeamPart = {
+        ...(members && !members.includes(id) ? { notMember: true as const } : {}),
         teamId: team,
         team: teamName(team),
         ...(teamOff ? { teamOff } : {}),
         taking: mine.filter((_, i) => inIt[i]).map((s) => ({ sprintId: s.sprintId, name: s.name })),
       };
-      return { teamId: team, team: teamName(team), bars, part };
+      const cut = bars.map((b) => (b.start < from ? { ...b, drawnFrom: from } : b));
+      return { teamId: team, team: teamName(team), bars: cut, part };
     });
 
     return {
@@ -464,11 +502,13 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
       lanes,
     };
   });
-  people.sort((a, b) => a.name.localeCompare(b.name));
+  // Someone with no lane has no link to the plan that can be drawn.
+  const shown = people.filter((p) => p.lanes.length > 0);
+  shown.sort((a, b) => a.name.localeCompare(b.name));
   return {
     ...empty,
     cadences: cadencesOf(visible),
-    people,
+    people: shown,
     repeatModifier: data.repeatModifier,
     activities,
     ...(workingDays ? { workingDays } : {}),

@@ -308,6 +308,8 @@
 }
 /* The editors' content, on baby-ui's popover surface (border-free, its own background, radius and shadow); portalled: it sets its own text style */
 .pop {
+  /* Portalled outside .root: the days chart mixes its colours with it */
+  --page-bg: var(--page, var(--bg));
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -339,14 +341,15 @@
   color: var(--fg-muted);
 }
 
-/* "not in Iteration 14–15" after the team badge, on the same line, cut first; the full text is the row's title (045/FR-018). */
-.teamOff {
-  flex: 1 1 0;
+/* "not a member" (060/FR-008) and the team's days off, after the team badge on the same line; cut with an ellipsis, the title has it whole. */
+.laneNote {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   color: var(--fg-muted);
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The days area of a row; the header (60 px) draws bars from the bottom, the lanes a bar per team sprint */
@@ -355,6 +358,8 @@
   flex: none;
   align-self: stretch;
   width: var(--days-width);
+  /* What began before the view (060/FR-006) is cut here; clip, not hidden: the labels stick to the board's scroller */
+  overflow-x: clip;
   touch-action: none;
   user-select: none;
 }
@@ -637,6 +642,29 @@
   background: var(--c);
   color: var(--activity-fg);
 }
+/* A label stays in view beside the people column while its bar scrolls under it (060/FR-006), as a sprint's name
+   on the axis does. What holds it is clipped, not hidden: a scroll container would stop the sticking. */
+.sb .part {
+  overflow: clip;
+}
+.stick,
+.add {
+  position: sticky;
+  left: calc(var(--live-label-width, var(--label-width)) + var(--section-col) + var(--space-1));
+}
+.stick {
+  min-width: 0;
+  overflow: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A bar cut at the view's start: its labels are at the start of their pieces, not in the middle of months. */
+.fromStart .part {
+  justify-content: flex-start;
+}
+.fromStart .stick {
+  margin: 0 var(--space-1);
+}
 .cell:first-of-type .part {
   border-radius: var(--radius-xs) 0 0 var(--radius-xs);
 }
@@ -797,14 +825,20 @@
 .fgv {
   color: var(--fg);
 }
-/* The days chart: the caption, a dark box only as wide as the sprint's days, the weeks' totals */
+/* The days chart: the caption, a dark box only as wide as the sprint's days; past the card's width it scrolls sideways */
 .dw {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-1\.5);
 }
 .dz {
   align-self: flex-start;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
   padding: var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--sunken);
@@ -821,13 +855,19 @@
   bottom: calc(var(--bb) + var(--target) * var(--hs));
   left: 0;
   z-index: 2;
+  height: 0;
   border-top: 1px dashed color-mix(in oklab, var(--page-bg), var(--fg) 35%);
 }
+/* Sticky: the label stays in view while a long sprint's days scroll under it */
 .l8::after {
   content: attr(data-label);
-  position: absolute;
+  position: sticky;
   right: var(--space-0\.5);
-  bottom: 1px;
+  display: block;
+  width: max-content;
+  margin: 0 var(--space-0\.5) 0 auto;
+  transform: translateY(calc(-100% - 1px));
+  background: var(--sunken);
   font: 500 var(--text-badge-sm-size) / var(--text-badge-sm-line) var(--font-sans);
   color: var(--fg-subtle);
 }

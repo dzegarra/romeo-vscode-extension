@@ -7,6 +7,7 @@ import type { DiskEntry, DiskMetadata, DiskStore } from "../azdo/diskCache";
 import { DiskCache } from "../azdo/diskCache";
 import type { WorkItem } from "../core/myWork/model";
 import { dayOfDate } from "../core/planner/dates";
+import { resetRegistry } from "./data/dataLayer";
 import { ProcessStore } from "./processStore";
 import { TeamStore } from "./teamStore";
 import {
@@ -64,6 +65,10 @@ function setup(
     wiql?: () => number[];
     capacity?: unknown;
     projectFields?: PlannerDeps["projectFields"];
+    /** Iterations answered for a team (by slug) instead of the fixture's. */
+    iterations?: Record<string, unknown>;
+    /** Fields laid over a fixture item, by id. */
+    fields?: Record<number, Record<string, unknown>>;
   } = {},
 ) {
   const capacity = { raw: over.capacity };
@@ -200,8 +205,9 @@ function setup(
       return {
         body: {
           value: body.ids.flatMap((id) => {
-            const w = items.find((i) => i.id === id);
-            if (!w) return [];
+            const found = items.find((i) => i.id === id);
+            if (!found) return [];
+            const w = { ...found, fields: { ...found.fields, ...over.fields?.[id] } };
             const fields = Object.fromEntries(
               body.fields.flatMap((f) => (f in w.fields ? [[f, w.fields[f]]] : [])),
             );
@@ -234,7 +240,8 @@ function setup(
           : path.endsWith("/iterations")
             ? "iterations"
             : "teamsettings";
-      return { body: loadFixture(`${FX}/teams/${team.slug}/${file}.json`) };
+      const replaced = file === "iterations" ? over.iterations?.[team.slug] : undefined;
+      return { body: replaced ?? loadFixture(`${FX}/teams/${team.slug}/${file}.json`) };
     }
     throw new Error(`unexpected ${path}`);
   });
@@ -792,6 +799,58 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     t.store.rebuildCapacity();
     await new Promise((r) => setTimeout(r, 20));
     expect(t.wiqls).toHaveLength(reads);
+  });
+
+  it("a release-long team costs 2 capacity reads and 1 of members, and none before the capacity is asked for (060)", async () => {
+    const path = `${p.name}\\Release 1`;
+    const own = { assignee: "u9", "System.IterationPath": path };
+    resetRegistry(); // the items other tests read are held by id
+    const item = (state: string) => ({
+      "System.IterationPath": own["System.IterationPath"],
+      "System.AssignedTo": {
+        id: own.assignee,
+        uniqueName: "u9@x.test",
+        displayName: "User Nine",
+      },
+      "System.State": state,
+    });
+    const t = setup({
+      capacity: { [KEY]: { mode: "pbiEstimates" } },
+      iterations: {
+        "team-b": {
+          count: 1,
+          value: [
+            {
+              id: "long",
+              name: "Release 1",
+              path,
+              attributes: {
+                startDate: "2026-11-09T00:00:00Z",
+                finishDate: "2027-01-29T00:00:00Z",
+              },
+            },
+          ],
+        },
+      },
+      fields: { 46: item("Done"), 47: item("New") },
+    });
+    const teamB = plannerTeams.find((x) => x.name === "Team B")!.id;
+    const ofTeamB = (end: RegExp) =>
+      t.calls.filter((c) => c.url.pathname.includes(teamB) && end.test(c.url.pathname)).length;
+    t.store.setVisible(true);
+    await t.store.load();
+    expect(ofTeamB(/\/(capacities|teamdaysoff|members)$/)).toBe(0);
+    expect(t.store.state.plan?.model.items.find((i) => i.id === 47)?.wholeRelease).toBe(true);
+    t.store.setCapacityNeeded(true);
+    await vi.waitFor(() => expect(t.store.capacity?.mode).toBe("pbiEstimates"));
+    expect(ofTeamB(/\/(capacities|teamdaysoff)$/)).toBe(2);
+    expect(ofTeamB(/\/members$/)).toBe(1);
+    // Finished work in the release iteration may be months old: only the open item counts as outside.
+    expect(Object.keys(t.store.capacity?.outside ?? {})).toEqual(["47"]);
+    const mine = t.store.sharedBase()?.sprints.filter((s) => s.teamId === teamB);
+    expect(mine).toMatchObject([{ sprintId: "long", wholeRelease: true }]);
+    // An assignee with no entry and no membership has a name for the Changes list (060/FR-008).
+    expect(t.store.sharedBase()?.personName("u9")).toBe("User Nine");
   });
 
   describe("estimate fields (048)", () => {

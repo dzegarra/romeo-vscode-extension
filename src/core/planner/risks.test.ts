@@ -62,3 +62,12 @@ describe("badge order", () => {
     expect(badgeLevel("late")).toBe("error");
   });
 });
+
+describe("an item on the release iteration (060 FR-013)", () => {
+  it("never gives or gets late or same", () => {
+    const whole = { from: 0, to: 100, wholeRelease: true as const };
+    expect(dependencyBadge(whole, { from: 10, to: 20 })).toBeUndefined();
+    expect(dependencyBadge({ from: 10, to: 20 }, whole)).toBeUndefined();
+    expect(dependencyBadge({ from: 200, to: 210 }, whole)).toBeUndefined();
+  });
+});

@@ -90,6 +90,7 @@ export const plannerItem = (i: PlanItem): PlannerItem => ({
   ...(i.parentId === undefined ? {} : { parentId: i.parentId }),
   iterationPath: i.iterationPath,
   ...(i.span ? { from: i.span[0], to: i.span[1] + 1 } : {}),
+  ...(i.wholeRelease ? { wholeRelease: true as const } : {}),
   outside: false,
   predecessorIds: i.predecessorIds ?? [],
   successorIds: i.successorIds ?? [],

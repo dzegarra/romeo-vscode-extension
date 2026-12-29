@@ -314,3 +314,65 @@ export const LINKED: PlannerHostMessage[] = withLinks(TWO_CADENCES, [
   [103, 105],
   [106, 306],
 ]);
+
+/** The release iteration, from the first day of the two-week sprints to the last (060): the one sprint of Team K. */
+const wholeRelease: Cadence = {
+  key: "release",
+  teams: ["Team K"],
+  sprints: [
+    {
+      name: "Release 3",
+      start: at(twoWeeks, 0)[0],
+      end: at(twoWeeks, 5)[1],
+      teamPaths: { "Team K": "Project\\Release 3" },
+    },
+  ],
+};
+const onRelease = (
+  id: number,
+  title: string,
+  parentId: number,
+  extra: Partial<PlanItem> = {},
+): PlanItem =>
+  pbi(id, title, parentId, "Team K", wholeRelease, 0, { wholeRelease: true, ...extra });
+
+/**
+ * A team without sprints (Team K, 060) beside teams with them: its header row is the release iteration and its cards
+ * span it. 802 before 104 and 105 before 803: dependencies with a sprint team, with no `late` or `same` badge. 208 is
+ * an item of a sprint team directly in the release iteration: it stays in "No sprint".
+ */
+export const RELEASE_LONG: PlannerHostMessage[] = withLinks(
+  [
+    { type: "loading", loading: false },
+    planMessage(
+      plan(
+        [twoWeeks, wholeRelease],
+        [
+          ...laneItems("Team A", twoWeeks, 100, "Checkout revamp"),
+          ...laneItems("Team B", twoWeeks, 200, "Notifications"),
+          item(208, "Shorten the message wording", T.Pbi, "requirement", {
+            lane: "Team B",
+            parentId: 201,
+            effort: 2,
+          }),
+          item(800, "Support requests", T.Epic, "group", { lane: "Team K" }),
+          item(801, "Faster replies", T.Feature, "card", { lane: "Team K", parentId: 800 }),
+          onRelease(802, "Reply templates", 801),
+          onRelease(803, "Tag incoming requests", 801, { tone: "new", category: "Proposed" }),
+          onRelease(804, "Close stale requests", 801, { tone: "done", category: "Completed" }),
+          item(805, "Attachments are lost on forward", T.Bug, "bug", {
+            lane: "Team K",
+            parentId: 801,
+            span: at(wholeRelease, 0),
+            wholeRelease: true,
+          }),
+        ],
+      ),
+      "Release 3 · 19 items · Team A, Team B, Team K",
+    ),
+  ],
+  [
+    [802, 104],
+    [105, 803],
+  ],
+);

@@ -45,6 +45,7 @@ export type TeamSprint = {
   start: Day;
   end: Day;
   projected?: true;
+  wholeRelease?: true;
 };
 
 export type CadenceSprint = {
@@ -87,6 +88,10 @@ export type PlanItem = {
   level: "group" | "card" | "requirement" | "bug";
   lane?: string;
   span?: [Day, Day];
+  /** On the release iteration of a release-long team: no order or dates come from it (060/FR-013). */
+  wholeRelease?: true;
+  /** Loaded only as a parent or a link end: not part of the planned scope. */
+  outside?: true;
   iterationPath: string;
   tone: PlanTone;
   effort?: number;
@@ -265,6 +270,10 @@ export type SharedSprint = {
   end: Day;
   workingDays: string[];
   leftOut?: "noDates" | "projected" | "noSprint";
+  /** The release iteration as the sprint of a release-long team (060/FR-001). */
+  wholeRelease?: true;
+  /** The team's first sprint after the release (045): shown, but not a sprint of the release (060/FR-008). */
+  afterRelease?: true;
 };
 
 /** What the Shared capacity screen draws (045 plan, Messages). */

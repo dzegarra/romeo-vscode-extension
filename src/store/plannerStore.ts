@@ -39,6 +39,7 @@ import {
   type ActivityRuleSource,
 } from "../core/planner/people/settings";
 import { classify } from "../core/process/stateCategory";
+import { isOpenCategory } from "../core/planner/items";
 import type { Sprint } from "../core/sprints/model";
 import type { CapacityData, CapacityLoad } from "../webview/plannerProtocol";
 import { CapacityStore, type CapacityRequest } from "./capacityStore";
@@ -335,6 +336,7 @@ export interface SharedBase {
     end: Day;
     workingDays: string[];
     leftOut?: "projected" | "noSprint";
+    wholeRelease?: true;
   }[];
   /** The first sprint after the release, per team: the view runs one sprint past the release end. */
   after?: SharedBase["sprints"];
@@ -343,12 +345,13 @@ export interface SharedBase {
   units: CapacityUnits;
 }
 
-/** The team's first sprint that starts after the release's last one (the Members capacity view shows it). */
+/** The team's first sprint that starts after the release's last one (the Members capacity view shows it); none for a release-long team (060/FR-001). */
 export function nextSprintAfterRelease(
   release: Release,
   sprints: readonly TeamSprint[],
 ): TeamSprint | undefined {
   const inside = sprintsInRelease(release, sprints);
+  if (inside.some((s) => s.wholeRelease)) return undefined;
   const end = release.kind === "range" ? release.end : Math.max(...inside.map((s) => s.end), -1);
   if (end < 0) return undefined;
   return [...sprints].filter((s) => s.start > end).sort((a, b) => a.start - b.start)[0];
@@ -449,6 +452,7 @@ export class PlannerStore {
         start: s.start,
         end: s.end,
         workingDays: info.workingDays,
+        ...(s.wholeRelease ? { wholeRelease: true as const } : {}),
       });
       for (const s of sprintsInRelease(b.release, t.sprints)) {
         const id = idOf(s.path);
@@ -459,7 +463,13 @@ export class PlannerStore {
       const next = nextSprintAfterRelease(b.release, t.sprints);
       if (next) after.push(row(next, idOf(next.path) ?? ""));
     }
-    const names = new Map((this.capacityData?.people ?? []).map((p) => [p.key, p.name]));
+    // The plan's assignees too: one with no entry and no membership can be given hours (060/FR-008).
+    const names = new Map([
+      ...(this.current.plan?.model.items ?? []).flatMap((i) =>
+        i.assignee ? [[i.assignee.key, i.assignee.name] as const] : [],
+      ),
+      ...(this.capacityData?.people ?? []).map((p) => [p.key, p.name] as const),
+    ]);
     const cfg = readCapacitySettings(this.deps.capacity?.(), `${c.org}/${c.project}`);
     return {
       request: { org: c.org, project: c.project, projectId: c.projectId },
@@ -1325,7 +1335,9 @@ export class PlannerStore {
               .filter(
                 (l) => l.team === team.name && l.sprint.toLowerCase() === s.path.toLowerCase(),
               )
-              .map((l) => l.item),
+              .map((l) => l.item)
+              // Work finished in the release iteration may be months old: not "outside" (060/FR-005).
+              .filter((i) => !s.wholeRelease || isOpenCategory(i.category)),
             people,
             ...(memberKeys ? { members: memberKeys } : {}),
             team: team.name,

@@ -8,6 +8,7 @@ import {
   type PointerEvent,
 } from "react";
 import { type Day } from "../../../core/planner/dates.ts";
+import { LABEL_EDGE } from "../../useLiveLabelWidth.ts";
 import { Glyph } from "../icons.tsx";
 import { type CapacityUnits } from "../../../core/planner/people/units.ts";
 import { RenderCount } from "../../pageStore.ts";
@@ -70,6 +71,30 @@ function withTyped(
   };
 }
 
+/** The quiet link of a sprint with no capacity; it stays in view beside the people column (060/FR-006). */
+function AddCapacity({ onAdd }: { onAdd: () => void }) {
+  return (
+    <span
+      {...LABEL_EDGE}
+      className={s.add}
+      role="button"
+      tabIndex={0}
+      onClick={(e) => {
+        e.stopPropagation();
+        onAdd();
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        e.stopPropagation();
+        onAdd();
+      }}
+    >
+      Set capacity…
+    </span>
+  );
+}
+
 /** A team sprint's bar in its lane: activities in proportion, a state, and an address for each piece (T031). */
 export const SprintBarView = memo(function SprintBarView({
   bar: written,
@@ -114,7 +139,9 @@ export const SprintBarView = memo(function SprintBarView({
     () => (typed ? withTyped(written, typed, activities, time) : written),
     [written, typed, activities, time],
   );
-  const width = x(bar.end) - x(bar.start) - 4;
+  // A bar that began before the view is drawn from the view's first day (060/FR-006); its dates stay.
+  const first = bar.drawnFrom ?? bar.start;
+  const width = x(bar.end) - x(first) - 4;
   const address = { "data-person": personId, "data-team": bar.teamId, "data-sprint": bar.sprintId };
   const id = { personId, teamId: bar.teamId, sprintId: bar.sprintId };
   const writable = edit !== undefined && !bar.past && !bar.empty && !locked;
@@ -123,7 +150,7 @@ export const SprintBarView = memo(function SprintBarView({
   const pxPerHour = bar.total > 0 ? (width - bar.segments.length + 1) / bar.total : 0;
   const drag = useRef<{ x: number; applied: number; day: Day } | undefined>(undefined);
   /** The last day the pointer was over on this bar: where the keys repeat. */
-  const lastDay = useRef<Day>(bar.start);
+  const lastDay = useRef<Day>(first);
   /** Where the press on the bar started: a click that moved 3 px or more is a drag and opens nothing (051/FR-018). */
   const down = useRef<{ x: number; y: number } | undefined>(undefined);
   const onBarKey = (e: KeyboardEvent<HTMLElement>): void => {
@@ -154,8 +181,14 @@ export const SprintBarView = memo(function SprintBarView({
   return (
     <RenderCount id="Cap.Bar">
       <span
-        className={cx(s.sb, bar.edited && s.edt, bar.past && s.pastBar, bar.empty && s.noHours)}
-        style={{ left: x(bar.start) + 2, width }}
+        className={cx(
+          s.sb,
+          bar.edited && s.edt,
+          bar.past && s.pastBar,
+          bar.empty && s.noHours,
+          bar.drawnFrom !== undefined && s.fromStart,
+        )}
+        style={{ left: x(first) + 2, width }}
         title={mark?.kind === "skipped" ? `Skipped: ${skipText(mark.reason)}` : bar.title}
         data-bar=""
         data-writable={writable ? "" : undefined}
@@ -193,25 +226,7 @@ export const SprintBarView = memo(function SprintBarView({
           ? edit?.set &&
             !bar.past &&
             // Locked: no Add (051/FR-013), the empty slot stays.
-            (locked ? null : (
-              <span
-                className={s.add}
-                role="button"
-                tabIndex={0}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onExact(id);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key !== "Enter" && e.key !== " ") return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onExact(id);
-                }}
-              >
-                Set capacity…
-              </span>
-            ))
+            (locked ? null : <AddCapacity onAdd={() => onExact(id)} />)
           : bar.segments.map((g, i) => {
               const info = infoOf(activities, g.key);
               const segW = ((width - bar.segments.length + 1) * g.hours) / bar.total;
@@ -237,7 +252,9 @@ export const SprintBarView = memo(function SprintBarView({
                     data-picked={writable && current?.key === g.key ? "" : undefined}
                     {...address}
                   >
-                    {segmentLabel(info.label, g.hours, segW)}
+                    <span className={s.stick} {...LABEL_EDGE}>
+                      {segmentLabel(info.label, g.hours, segW)}
+                    </span>
                   </i>
                   {next && writable && segW >= HANDLE_MIN && nextW >= HANDLE_MIN && (
                     <b
@@ -258,7 +275,7 @@ export const SprintBarView = memo(function SprintBarView({
                           e.currentTarget.setPointerCapture(e.pointerId);
                           const lane = e.currentTarget.closest("[data-bar]")?.parentElement;
                           // The repeat's day is where the drag starts.
-                          const day = lane ? dayAt(lane, e.clientX) : bar.start;
+                          const day = lane ? dayAt(lane, e.clientX) : first;
                           drag.current = { x: e.clientX, applied: 0, day };
                           aim({ bar: id, activities: [g.key, next.key], day, frozen: true });
                         },

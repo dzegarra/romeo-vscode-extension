@@ -10,7 +10,13 @@ The planner is locked at first. Select **Edit plan** to change anything. While y
 
 The plan locks when you select **Done**, when the planner is hidden (another tab covers it, or you close it), and after `romeo-azdo.planner.lockAfterMinutes` minutes (5 by default) without a change. A move or sync dialog that waits for your answer closes and writes nothing; a write already started finishes. The Capacity planner has the same mode, with its own lock.
 
-Other settings: `romeo-azdo.planner.release` picks the release it opens (default: the release of the current sprint of the first team). `romeo-azdo.planner.hideTitlePrefixes` hides prefixes such as `[Platform UI]` on cards; hover cards keep the whole title. `romeo-azdo.planner.refreshOnReturn` checks for changes when you come back to the planner. Select the label of an Epic to choose its colour, kept in `romeo-azdo.planner.epicColours`. All are listed in [Settings](settings.md#release-planner).
+Other settings: `romeo-azdo.planner.release` picks the release it opens (default: the release of the current sprint of the first team, or that team's current iteration when it is a release itself). `romeo-azdo.planner.hideTitlePrefixes` hides prefixes such as `[Platform UI]` on cards; hover cards keep the whole title. `romeo-azdo.planner.refreshOnReturn` checks for changes when you come back to the planner. Select the label of an Epic to choose its colour, kept in `romeo-azdo.planner.epicColours`. All are listed in [Settings](settings.md#release-planner).
+
+## Teams without sprints
+
+A team that works without sprints (Kanban, for example) can be planned beside the others. In its Azure DevOps settings, select the release iteration for the team, give that iteration dates, and select no dated sprint below it. The team then gets its own sprint header with the release's name and dates, and its PBIs and Bugs in that iteration span it. For every other team, items directly in the release iteration stay in "No sprint".
+
+An iteration that long doesn't say when an item is done, so these cards get no `late` or `same` badge and don't change the Start and Target of their Feature or Epic.
 
 ## Move a PBI or Bug
 

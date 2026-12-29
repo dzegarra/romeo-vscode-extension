@@ -2209,22 +2209,17 @@ export function activate(context: vscode.ExtensionContext): void {
     // The written pages are held: the capacity is rebuilt from them, no reload (051/FR-016).
     afterWrite: () => plannerStore.rebuildCapacity(),
     // The members of the planner teams, for the people with no capacity entry yet (045/FR-004).
-    members: async (k, ids) => {
-      const members: Record<string, string[]> = {};
+    members: async (k, id) => {
       const names: Record<string, string> = {};
       const photos: Record<string, string> = {};
-      await Promise.all(
-        ids.map(async (id) => {
-          const list = await teams.teamMembers(k, { id, name: id });
-          members[id] = list.flatMap(({ identity }) => {
-            const key = personKey(identity);
-            if (key && identity.displayName) names[key] = identity.displayName;
-            const photo = descriptorOf(identity);
-            if (key && photo) photos[key] = photo;
-            return key ? [key] : [];
-          });
-        }),
-      );
+      const list = await teams.teamMembers(k, { id, name: id });
+      const members = list.flatMap(({ identity }) => {
+        const key = personKey(identity);
+        if (key && identity.displayName) names[key] = identity.displayName;
+        const photo = descriptorOf(identity);
+        if (key && photo) photos[key] = photo;
+        return key ? [key] : [];
+      });
       return { members, names, photos };
     },
   });

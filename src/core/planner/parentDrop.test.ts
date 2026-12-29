@@ -197,6 +197,33 @@ describe("parentDrop (FR-007, FR-008)", () => {
   });
 });
 
+describe("parentDrop from the release iteration (060/FR-013)", () => {
+  const whole = sprint("C", 9, 100, { path: "P\\R", name: "R", end: 200, wholeRelease: true });
+  const drop = (team: string, lane: string, iterationPath: string) => {
+    const base = make();
+    return parentDrop({
+      ...base,
+      item: { ...base.item, team, iterationPath },
+      lane,
+      sprints: [...sprints.filter((s) => s.team !== "C"), whole],
+    });
+  };
+
+  it("keeps the iteration of a release-long team's item in another lane", () => {
+    const result = drop("C", "B", "P\\R");
+    expect(result.refused).toBeUndefined();
+    expect(result.to).toBeUndefined();
+  });
+  it("keeps the iteration of another team's item with no sprint", () => {
+    const result = drop("A", "B", "P\\R");
+    expect(result.refused).toBeUndefined();
+    expect(result.to).toBeUndefined();
+  });
+  it("takes a sprint item to the release iteration in the release-long lane", () => {
+    expect(drop("A", "C", "P\\A\\S2").to?.path).toBe("P\\R");
+  });
+});
+
 describe("parentDrop on the four recorded processes", () => {
   const ROOT = {
     basic: "My basic project",

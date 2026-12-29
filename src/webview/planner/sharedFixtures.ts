@@ -21,6 +21,9 @@ export const SHARED_NAMES: Record<string, string> = {
   u3: "User 3",
   u4: "User 4",
   u5: "User 5",
+  u6: "User 6",
+  u7: "User 7",
+  u9: "User 9",
 };
 const WEEK = ["monday", "tuesday", "wednesday", "thursday", "friday"];
 
@@ -158,3 +161,35 @@ export const SHARED_BUSY: SharedData = withHours(
   "45",
   { Development: 14, Testing: 4 },
 );
+
+/**
+ * With a release-long Team C (060): its one sprint is the release iteration, begun two months before the others'
+ * current sprint. User 6 has hours there; User 7 is a member with none.
+ */
+export const SHARED_KANBAN: SharedData = {
+  ...SHARED_DATA,
+  sprints: [
+    ...SPRINTS,
+    {
+      teamId: "c",
+      teamName: "Team C",
+      sprintId: "r3",
+      name: "Release 3",
+      start: d("2026-10-05"),
+      end: d("2027-01-29"),
+      workingDays: WEEK,
+      wholeRelease: true,
+    },
+  ],
+  capacities: [
+    ...SHARED_DATA.capacities,
+    {
+      teamId: "c",
+      sprintId: "r3",
+      start: d("2026-10-05"),
+      end: d("2027-01-29"),
+      people: { u6: { activities: { Development: 5, Testing: 1 }, daysOff: [] } },
+    },
+  ],
+  members: { ...SHARED_DATA.members, c: ["u6", "u7"] },
+};

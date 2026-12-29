@@ -10,12 +10,14 @@ import {
   ONE_CADENCE,
   planModelMessage,
   planModelOf,
+  RELEASE_LONG,
   THREE_CADENCES,
   TODAY,
   TWO_CADENCES,
 } from "./fixtures.ts";
 import {
   CAPACITY_BY_PERSON,
+  CAPACITY_BY_TEAM_RELEASE_LONG,
   CAPACITY_BY_TEAM_ESTIMATES,
   CAPACITY_BY_TEAM_TASK_HOURS,
   CAPACITY_OFF,
@@ -35,6 +37,8 @@ interface ScreenProps {
   /** Unfolds the first group and card; with `hold`, also holds the card 104 over the lane of Team A (a drag not yet dropped). */
   unfold?: boolean;
   hold?: boolean;
+  /** Ids of the groups and cards the page opens with. */
+  opened?: number[];
   /** The page of the bundle; "capacity" is the Capacity planner (035). */
   view?: "release" | "capacity";
   /** The Capacity planner opens on the Members capacity view (045). */
@@ -47,11 +51,16 @@ interface ScreenProps {
   stay?: boolean;
 }
 
-function installApi(members = false, compact = false): void {
+function installApi(members = false, compact = false, opened: number[] = []): void {
   const g = globalThis as { acquireVsCodeApi?: () => unknown; __vscodeApi?: unknown };
   g.acquireVsCodeApi = () => ({
     postMessage: () => undefined,
-    getState: () => ({ members, ...(compact ? { density: "compact" } : {}) }),
+    getState: () => ({
+      members,
+      open: opened,
+      groupsOpen: opened,
+      ...(compact ? { density: "compact" } : {}),
+    }),
     setState: <T,>(s: T): T => s,
   });
   delete g.__vscodeApi;
@@ -63,13 +72,14 @@ function Screen({
   height = 640,
   unfold,
   hold,
+  opened,
   view,
   members,
   compact,
   lockedDrag,
   stay,
 }: ScreenProps) {
-  useState(() => installApi(members, compact));
+  useState(() => installApi(members, compact, opened));
   useEffect(() => {
     for (const data of messages) window.dispatchEvent(new MessageEvent("message", { data }));
   }, [messages]);
@@ -177,6 +187,16 @@ export const TwoCadences: Story = {
 /** Two, three and four week teams: three header rows. */
 export const ThreeCadences: Story = { args: { messages: THREE_CADENCES, width: 1100 } };
 
+/** A team without sprints beside teams with them (060): its own header row, cards across the release, links to Team A. */
+const releaseLong = {
+  messages: RELEASE_LONG,
+  width: 700,
+  height: 900,
+  opened: [100, 101, 200, 201, 800, 801],
+};
+export const ReleaseLongTeam: Story = { args: releaseLong };
+export const ReleaseLongTeamLight: Story = { args: releaseLong, globals: { theme: "light" } };
+
 /** Basic: no group level above the cards. */
 export const Basic: Story = { args: { messages: BASIC, width: 1100 } };
 
@@ -249,6 +269,19 @@ export const CapacityByTeamEstimates: Story = {
 /** By person: one section per person with the bar over all their teams, then Unassigned at the bottom. */
 export const CapacityByPerson: Story = {
   args: { messages: CAPACITY_BY_PERSON, width: 740, height: 816, view: "capacity" },
+};
+
+/** By team with a team without sprints (060): its one sprint is the release iteration, with a meter per person. */
+const capacityReleaseLong = {
+  messages: CAPACITY_BY_TEAM_RELEASE_LONG,
+  width: 700,
+  height: 1000,
+  view: "capacity" as const,
+};
+export const CapacityByTeamReleaseLong: Story = { args: capacityReleaseLong };
+export const CapacityByTeamReleaseLongLight: Story = {
+  args: capacityReleaseLong,
+  globals: { theme: "light" },
 };
 
 /** Compact rows: 24 px cards with the title alone, one-line row labels. */

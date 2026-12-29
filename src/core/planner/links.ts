@@ -56,12 +56,15 @@ const WORST_FIRST: readonly ArrowKind[] = ["late", "same", "unplanned", "toUnpla
  */
 export type ArrowKind = "earlier" | "same" | "late" | "unplanned" | "toUnplanned";
 
-type Placed = Pick<PlannerItem, "open" | "from" | "to">;
+type Placed = Pick<PlannerItem, "open" | "from" | "to" | "wholeRelease">;
 
 export function arrowKind(predecessor: Placed, successor: Placed): ArrowKind {
   if (!predecessor.open) return "earlier";
-  if (predecessor.from === undefined || predecessor.to === undefined) return "unplanned";
-  if (successor.from === undefined || successor.to === undefined) return "toUnplanned";
+  // The release iteration says nothing about when (060/FR-013): as with no sprint.
+  if (predecessor.wholeRelease || predecessor.from === undefined || predecessor.to === undefined)
+    return "unplanned";
+  if (successor.wholeRelease || successor.from === undefined || successor.to === undefined)
+    return "toUnplanned";
   if (predecessor.to <= successor.from) return "earlier";
   return predecessor.from < successor.to ? "same" : "late";
 }
@@ -87,7 +90,7 @@ export interface LinkResult {
   related: RelatedLink[];
 }
 
-type Dependent = Linked & Pick<PlannerItem, "open" | "from" | "to" | "parentId">;
+type Dependent = Linked & Placed & Pick<PlannerItem, "parentId">;
 
 /**
  * Every predecessor link between two drawn cards (requirements and bugs, outside ones as link ends too), each pair

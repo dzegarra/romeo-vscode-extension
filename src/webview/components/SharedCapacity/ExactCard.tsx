@@ -19,9 +19,10 @@ import s from "./SharedCapacity.module.css";
 import { EditorPopover } from "./EditorPopover.tsx";
 import { TimeUnit, hText, infoOf } from "./shared.ts";
 
-/** The exact-hours card's usual width, the step between days in its chart, the room kept for the chart's
+/** The exact-hours card's usual width, the most it widens to (a four-week sprint fits), the step between days in its chart, the room kept for the chart's
  * "8 h" label and what the card adds around the chart (its padding and border, the chart box's padding). */
 const EXACT_W = 340;
+const EXACT_MAX_W = 400;
 const DAY_STEP = 14;
 const LABEL_ROOM = 26;
 const EXACT_CHROME = 2 * 12 + 2 + 2 * 8;
@@ -119,11 +120,11 @@ export function ExactCard({
     weekOf.push(week);
   });
   /** The chart is as wide as the sprint's days (a step each, a small gap between weeks) plus the target label;
-   * a long sprint widens the card past its usual 340 px. */
+   * a long sprint widens the card past its usual width up to its maximum, then the chart scrolls sideways. */
   const chartW =
     Math.round((shown.length + 0.4 * Math.max(0, weekOf[weekOf.length - 1] ?? 0)) * DAY_STEP) +
     LABEL_ROOM;
-  const cardW = Math.max(EXACT_W, chartW + EXACT_CHROME);
+  const cardW = Math.min(EXACT_MAX_W, Math.max(EXACT_W, chartW + EXACT_CHROME));
   return (
     <EditorPopover
       left={left}

@@ -41,13 +41,18 @@ function buildItems(
       type: i.type,
       level: i.level,
       ...(i.parentId === undefined ? {} : { parentId: i.parentId }),
-      ...(i.from === undefined || i.to === undefined ? {} : { from: i.from, to: i.to }),
+      // The release iteration gives no place in the dates (060/FR-013).
+      ...(i.wholeRelease || i.from === undefined || i.to === undefined
+        ? {}
+        : { from: i.from, to: i.to }),
     });
   }
   const release = loaded.release;
   // A child read for the dates only: its sprint when the release has it; one elsewhere counts as outside the
   // release (the item is then left alone), one on no sprint of the release node is simply not planned.
   const placeOf = (path: string): { from: number; to: number } | undefined => {
+    // Before the sprint list: a release-long team's sprint is the release node itself.
+    if (release?.kind === "node" && samePath(path, release.path)) return undefined;
     const sprint = sprints.find((s) => !s.projected && samePath(s.path, path));
     if (sprint) return { from: sprint.start, to: sprint.end + 1 };
     if (!path || (release?.kind === "node" && pathIsUnder(path, release.path, true)))

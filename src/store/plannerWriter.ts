@@ -27,6 +27,7 @@ import {
 import {
   HIERARCHY_REVERSE,
   ITERATION_FIELD,
+  placeOfSprint,
   planFeatureShift,
   planMove,
   planParentDrop,
@@ -327,7 +328,7 @@ export class PlannerWriter {
         target: {
           path: sprint.path,
           name: sprint.name,
-          days: { from: sprint.start, to: sprint.end + 1 },
+          days: placeOfSprint(sprint),
         },
         ...(dates ? { dates } : {}),
         ...(loaded.levels.task?.name ? { childName: loaded.levels.task.name } : {}),
@@ -750,7 +751,7 @@ export class PlannerWriter {
           target: {
             path: sprint.path,
             name: sprint.name,
-            days: { from: sprint.start, to: sprint.end + 1 },
+            days: placeOfSprint(sprint),
           },
           ...(loaded.levels.task?.name ? { childName: loaded.levels.task.name } : {}),
         };

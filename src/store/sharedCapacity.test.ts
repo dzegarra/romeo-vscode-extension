@@ -19,6 +19,8 @@ function setup(
     names?: Record<string, string>;
     photos?: Record<string, string>;
     noPlan?: boolean;
+    /** A second team in the release, after Team A. */
+    teamB?: boolean;
   } = {},
 ) {
   const state: Record<string, { name: string; capacityPerDay: number }[]> = {
@@ -72,6 +74,8 @@ function setup(
     personName: (k) => k,
     units: unitsOf(undefined),
   };
+  if (extra.teamB)
+    base.sprints.push({ ...base.sprints[0]!, teamId: "B", teamName: "Team B", wholeRelease: true });
   const shared = new SharedCapacity({
     base: () => (extra.noPlan ? undefined : base),
     store,
@@ -88,12 +92,16 @@ function setup(
     afterWrite: () => written.push("rebuilt"),
     ...(extra.members
       ? {
-          members: () =>
-            Promise.resolve({
-              members: extra.members!,
-              names: extra.names ?? {},
-              ...(extra.photos ? { photos: extra.photos } : {}),
-            }),
+          members: (_request: SharedBase["request"], teamId: string) => {
+            const list = extra.members?.[teamId];
+            return list
+              ? Promise.resolve({
+                  members: list,
+                  names: extra.names ?? {},
+                  ...(extra.photos ? { photos: extra.photos } : {}),
+                })
+              : Promise.reject(new Error("forbidden"));
+          },
         }
       : {}),
   });
@@ -145,6 +153,14 @@ describe("SharedCapacity (045)", () => {
     });
   });
 
+  it("a team whose members cannot be read is absent, not empty; the other keeps its own (060 FR-010)", async () => {
+    const t = setup({ teamB: true, members: { A: ["ana"] } });
+    await t.shared.data();
+    const m = t.posted[0];
+    expect(m?.type === "sharedData" && m.members).toEqual({ A: ["ana"] });
+    expect(m?.type === "sharedData" && m.sprints[1]?.wholeRelease).toBe(true);
+  });
+
   it("sharedData carries the members and the sprint after the release", async () => {
     const t = setup({
       members: { A: ["ana", "bo"] },
@@ -172,6 +188,11 @@ describe("SharedCapacity (045)", () => {
     expect(m?.type === "sharedData" && m.sprints.map((s) => s.name)).toEqual([
       "Sprint 1",
       "Sprint 2",
+    ]);
+    // The sprint after the release is told apart (060/FR-008).
+    expect(m?.type === "sharedData" && m.sprints.map((s) => s.afterRelease ?? false)).toEqual([
+      false,
+      true,
     ]);
   });
 

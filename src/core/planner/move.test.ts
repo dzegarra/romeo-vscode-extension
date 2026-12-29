@@ -565,3 +565,50 @@ describe("planParentDropSeveral (FR-010)", () => {
     expect(plan).toMatchObject({ steps: [], refusal: "#2: It is under #30 already." });
   });
 });
+
+describe("a drop on the release iteration (060 FR-013)", () => {
+  const d = (iso: string): number => parseDay(iso) as number;
+  const dates: MoveDates = {
+    setting: { start: "Custom.Start", target: "Custom.Target" },
+    typeFields: new Map([
+      [
+        "Feat",
+        new Map([
+          ["Custom.Start", "dateTime"],
+          ["Custom.Target", "dateTime"],
+        ]),
+      ],
+    ]),
+    range: { start: d("2026-01-01"), end: d("2026-03-31") },
+    items: new Map<number, DerivedItem>([
+      [1, { id: 1, type: "Req", level: "requirement", parentId: 10, from: 0, to: 1 }],
+      [
+        2,
+        {
+          id: 2,
+          type: "Req",
+          level: "requirement",
+          parentId: 10,
+          from: d("2026-02-02"),
+          to: d("2026-02-14"),
+        },
+      ],
+      [10, { id: 10, type: "Feat", level: "card", childIds: [1, 2] }],
+    ]),
+    parents: [{ id: 10, rev: 3, type: "Feat", title: "Feature A" }],
+  };
+
+  it("leaves the item out of the derived dates", () => {
+    const plan = planMove({
+      process,
+      item,
+      tasks: [],
+      target: { path: "P\\R", name: "R", days: null },
+      dates,
+    });
+    expect(plan.steps[1]?.lines?.map((l) => l.new)).toEqual([
+      "2026-02-02T00:00:00Z",
+      "2026-02-13T00:00:00Z",
+    ]);
+  });
+});

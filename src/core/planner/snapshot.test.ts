@@ -66,3 +66,17 @@ describe("toPlanSnapshot (032 T011)", () => {
     expect(withLinks).toMatchObject({ predecessorIds: [7], successorIds: [8], relatedIds: [9] });
   });
 });
+
+describe("toPlanSnapshot mark (060)", () => {
+  it("sends wholeRelease with the item", () => {
+    const input = plannerFixture("scrum", { kind: "node", path: "My Scrum project\\Release 1" });
+    const model = buildPlannerModel(input);
+    const [first, second] = model.items;
+    const snap = toPlanSnapshot({
+      levels: input.levels,
+      cadences: [],
+      model: { items: [{ ...first!, wholeRelease: true }, second!] },
+    });
+    expect(snap.items.map((i) => i.wholeRelease)).toEqual([true, undefined]);
+  });
+});

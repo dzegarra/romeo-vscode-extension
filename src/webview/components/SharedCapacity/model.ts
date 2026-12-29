@@ -52,6 +52,8 @@ export interface SprintBar {
   start: Day;
   /** Exclusive. */
   end: Day;
+  /** The view's first day, when the bar began earlier: it is drawn from there; `start` stays (060/FR-006). */
+  drawnFrom?: Day;
   segments: Segment[];
   total: number;
   /** Typed on this screen, not applied. */
@@ -124,6 +126,8 @@ export interface TeamPart {
   team: string;
   /** "Team days off: Dec 24 – 26, Jan 1", or "Team days off: None" when the team has none shown. */
   teamOff?: string;
+  /** The team's members were read and the person is not one (060/FR-008). */
+  notMember?: true;
   /** The sprints they take part in, in date order: Leave "from a sprint on" offers them. */
   taking: { sprintId: string; name: string }[];
 }

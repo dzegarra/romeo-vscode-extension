@@ -173,7 +173,11 @@ export function buildCadences(
     return {
       key,
       teams,
-      sprints: last ? [...created, ...project(last, created.at(-2), releaseEnd)] : created,
+      // Nothing is projected after the release iteration (060/FR-003).
+      sprints:
+        last && !last.members.some((m) => m.wholeRelease)
+          ? [...created, ...project(last, created.at(-2), releaseEnd)]
+          : created,
     };
   });
 }

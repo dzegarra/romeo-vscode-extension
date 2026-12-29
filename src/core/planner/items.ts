@@ -11,7 +11,7 @@ import { pathIsUnder, samePath } from "../sprints/paths";
 import type { Tone } from "./colours";
 import type { Day } from "./dates";
 import { plannerLevelOfType, type PlannerLevels } from "./levels";
-import type { IterationNode, Release, TeamSprint } from "./release";
+import { sprintsInRelease, type IterationNode, type Release, type TeamSprint } from "./release";
 import { teamSprintsInOrder } from "./cadences";
 import { personKey } from "./people/reads";
 
@@ -52,6 +52,8 @@ export interface PlannerItem {
   /** Its iteration's days `[from, to)`; none in the release node itself, an undated or an unknown iteration ("No sprint"). */
   from?: Day;
   to?: Day;
+  /** In the release iteration of a release-long team: its days say nothing about when it is done (060/FR-013). */
+  wholeRelease?: true;
   /** Dated iteration that is a sprint of no planner team: the `sprint` badge. */
   foreignSprint?: true;
   /** Loaded only as a parent or a link end: not part of the planned scope. */
@@ -131,14 +133,23 @@ function findNode(nodes: readonly IterationNode[], path: string): IterationNode 
 /**
  * The days of an iteration: the owner team's own sprint when it has it (its start moved off an earlier overlapping
  * sprint, API-TEAM-12), else the dates of the node in the iteration tree (another team's sprint places it too).
- * None for the release node itself, an undated or an unknown iteration.
+ * None for an undated or an unknown iteration, and none for the release node itself unless the owner is a
+ * release-long team: then the sprint's own days, untrimmed, marked (060/FR-002).
  */
 export function placementOf(
   iterationPath: string,
   owner: string | undefined,
   ctx: Pick<ItemContext, "release" | "tree" | "sprints">,
-): { from: Day; to: Day; own: boolean } | undefined {
-  if (ctx.release.kind === "node" && samePath(ctx.release.path, iterationPath)) return undefined;
+): { from: Day; to: Day; own: boolean; wholeRelease?: true } | undefined {
+  if (ctx.release.kind === "node" && samePath(ctx.release.path, iterationPath)) {
+    const whole = sprintsInRelease(
+      ctx.release,
+      ctx.sprints.filter((s) => s.team === owner),
+    ).find((s) => s.wholeRelease);
+    return whole
+      ? { from: whole.start, to: whole.end + 1, own: true, wholeRelease: true }
+      : undefined;
+  }
   const mine = owner
     ? teamSprintsInOrder(ctx.sprints.filter((s) => s.team === owner)).find((s) =>
         samePath(s.path, iterationPath),
@@ -231,6 +242,7 @@ export function toPlannerItem(w: WorkItem, ctx: ItemContext): PlannerItem | unde
     ...(areaPath ? { areaPath } : {}),
     ...(tags.length > 0 ? { tags } : {}),
     ...(place ? { from: place.from, to: place.to } : {}),
+    ...(place?.wholeRelease ? { wholeRelease: true as const } : {}),
     ...(place && !place.own && owner !== undefined && open && !isTeamSprint(iterationPath, ctx)
       ? { foreignSprint: true as const }
       : {}),

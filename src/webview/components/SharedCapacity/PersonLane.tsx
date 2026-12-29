@@ -65,6 +65,10 @@ export function PersonLane({
     exact?.teamId === lane.teamId
       ? lane.bars.find((b) => b.sprintId === exact.sprintId)
       : undefined;
+  // "not a member" (060/FR-008) goes first: it is the last to be cut.
+  const note = [lane.part?.notMember ? "not a member" : "", lane.part?.teamOff ?? ""]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <RenderCount id="Cap.Lane">
       <div className={cx(s.row, s.lane)}>
@@ -77,10 +81,10 @@ export function PersonLane({
             </span>
           }
           lines={
-            lane.part?.teamOff
+            note
               ? [
-                  <span title={lane.part.teamOff}>
-                    <span className={s.teamOff}>{lane.part.teamOff}</span>
+                  <span className={s.laneNote} title={note}>
+                    {note}
                   </span>,
                 ]
               : []
@@ -146,8 +150,8 @@ export function PersonLane({
                 activities={model.activities}
                 workingDays={model.workingDays}
                 target={target}
-                left={x(exactBar.start)}
-                span={x(exactBar.end) - x(exactBar.start)}
+                left={x(exactBar.drawnFrom ?? exactBar.start)}
+                span={x(exactBar.end) - x(exactBar.drawnFrom ?? exactBar.start)}
                 onCancel={() => h.setExact(undefined)}
                 {...(canLeave && !exactBar.joins
                   ? {

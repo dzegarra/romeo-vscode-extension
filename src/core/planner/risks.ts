@@ -19,14 +19,17 @@ export const hasError = (badges: readonly BadgeKind[]): boolean =>
 export const sortBadges = (badges: Iterable<BadgeKind>): BadgeKind[] =>
   [...new Set(badges)].sort((a, b) => BADGE_ORDER.indexOf(a) - BADGE_ORDER.indexOf(b));
 
-type Dated = Pick<PlannerItem, "from" | "to">;
+type Dated = Pick<PlannerItem, "from" | "to" | "wholeRelease">;
 
 /**
  * PLANNER-14 by dates: `late` when the predecessor's sprint ends after the item's sprint starts and they do not
- * overlap (it comes after); `same` when the two sprints share a day.
+ * overlap (it comes after); `same` when the two sprints share a day. An item on the release iteration counts
+ * as one with no days (060/FR-013).
  */
 export function dependencyBadge(predecessor: Dated, item: Dated): BadgeKind | undefined {
   if (
+    predecessor.wholeRelease ||
+    item.wholeRelease ||
     predecessor.from === undefined ||
     predecessor.to === undefined ||
     item.from === undefined ||

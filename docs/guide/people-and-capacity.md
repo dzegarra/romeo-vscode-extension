@@ -6,6 +6,12 @@ This guide covers the Capacity planner, which shows how much each person can do 
 
 Azure DevOps keeps capacity per team and sprint, so a person in several teams has one Capacity tab per team and sprint. **Members capacity**, the third value of the view switch (By team, By person, Members capacity), lets you set it for all of a person's teams in one place and writes the result to each team's sprints.
 
+### Who is listed
+
+**Members capacity** lists the people with hours in your teams' sprints, the people with open PBIs or Bugs in the plan, and the members of your teams. A person has a lane for each of those teams that has a current or future sprint. The lane says "not a member" when they are not in the team. Where they have no hours yet, select **Set capacity…** to give them some.
+
+The view starts at the earliest current sprint. A team without sprints has one bar for the whole release (see [Teams without sprints](release-planner.md#teams-without-sprints)): a change there sets the hours per day for the whole iteration.
+
 ### Type hours per activity
 
 Each person has a header and, when you open them (click the name), one lane per team with a bar per team sprint. A bar is split into the activities of your process (Development, Documentation and so on), each in its own colour. You type the hours of each activity in that team sprint, per day:

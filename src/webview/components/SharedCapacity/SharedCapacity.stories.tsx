@@ -17,6 +17,7 @@ import {
   SHARED_ACTIVITIES,
   SHARED_BUSY,
   SHARED_DATA,
+  SHARED_KANBAN,
   SHARED_NAMES,
   SHARED_RELEASE_END,
   SHARED_TODAY,
@@ -34,6 +35,7 @@ const build = (
   data: SharedData = SHARED_DATA,
   hoursEdits?: SharedEdits["hours"],
   today: Day = SHARED_TODAY,
+  work?: { personId: string; team: string }[],
 ) =>
   buildSharedModel({
     data,
@@ -44,6 +46,7 @@ const build = (
     activities: SHARED_ACTIVITIES,
     daysOff,
     ...(hoursEdits ? { hoursEdits } : {}),
+    ...(work ? { work } : {}),
   });
 
 /** User 2's Team B lane names the team's days off. */
@@ -568,6 +571,16 @@ export const ExactHoursCard: Story = {
   render: (args) => <EditableBars {...args} />,
 };
 
+/** The card of a release-long team: it keeps its maximum width and the days scroll sideways, the target's label staying in view. */
+export const ExactHoursCardLongSprint: Story = {
+  args: {
+    initialOpen: ["u6"],
+    initialExact: { personId: "u6", teamId: "c", sprintId: "r3" },
+  },
+  parameters: ExactHoursCard.parameters,
+  render: (args) => <EditableBars {...args} data={SHARED_KANBAN} />,
+};
+
 /** The card after typing: the first activity without hours added (accent, "was none"), the hours a day and the days across teams follow. */
 export const ExactHoursCardEdited: Story = {
   args: ExactHoursCard.args,
@@ -738,4 +751,48 @@ export const CardFromClick: Story = {
     '[data-bar][data-person="u2"][data-team="a"][data-sprint="44"] [data-activity]',
     (el) => el.click(),
   ),
+};
+
+/**
+ * A release-long team (060/FR-006): its bar began before the view, so it is cut at the view's start, with its labels
+ * there and beside the people column while the board scrolls. "Set capacity…" of a member with no hours does the same.
+ */
+export const BarCutAtStart: Story = {
+  args: { model: build({}, SHARED_KANBAN), initialOpen: ["u6", "u7"], bars: ADD_BARS },
+  parameters: { frame: 700 },
+};
+
+/** Open work of a team by someone who is no member of it and has no hours (060/FR-008): "not a member", "Set capacity…". */
+export const AssigneeNotAMember: Story = {
+  args: {
+    model: build({}, SHARED_DATA, undefined, SHARED_TODAY, [{ personId: "u9", team: "Team A" }]),
+    initialOpen: ["u9"],
+    bars: ADD_BARS,
+  },
+  parameters: { frame: 700 },
+};
+
+/** The same with days off of the team: the line is cut with an ellipsis after "not a member"; the title has it whole. */
+export const AssigneeNotAMemberDaysOff: Story = {
+  args: {
+    ...AssigneeNotAMember.args,
+    model: build(
+      {},
+      {
+        ...SHARED_DATA,
+        teamDaysOff: [
+          ...SHARED_DATA.teamDaysOff,
+          {
+            teamId: "a",
+            sprintId: "43",
+            days: [{ start: "2026-12-24", end: "2026-12-26" }],
+          },
+        ],
+      },
+      undefined,
+      SHARED_TODAY,
+      [{ personId: "u9", team: "Team A" }],
+    ),
+  },
+  parameters: { frame: 700 },
 };

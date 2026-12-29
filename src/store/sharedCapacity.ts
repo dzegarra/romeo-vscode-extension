@@ -34,15 +34,14 @@ export interface SharedCapacityDeps {
   settings: () => SharedSettings;
   /** After a write or an Undo (the fresh pages are held): the planner's capacity is rebuilt from them, no request. */
   afterWrite?: () => void;
-  /** The planner teams' members: team id → person keys (the people with no entry yet, FR-004, FR-020), and their names. */
-  members?: (
-    request: SharedBase["request"],
-    teamIds: string[],
-  ) => Promise<{
-    members: Record<string, string[]>;
-    names: Record<string, string>;
-    photos?: Record<string, string>;
-  }>;
+  /** One planner team's members: person keys (the people with no entry yet, FR-004, FR-020), and their names. */
+  members?: (request: SharedBase["request"], teamId: string) => Promise<TeamMembers>;
+}
+
+export interface TeamMembers {
+  members: string[];
+  names: Record<string, string>;
+  photos?: Record<string, string>;
 }
 
 /** The group's title (051/FR-014): the person, team and sprint of the write; fewer parts when it spans several. */
@@ -106,17 +105,33 @@ export class SharedCapacity {
       const read = await this.deps.store.read({ ...base.request, teams });
       const data: SharedData = {
         capacities: [],
-        sprints: [...base.sprints, ...(base.after ?? [])].map(({ path: _path, ...s }) => s),
+        sprints: [
+          ...base.sprints,
+          ...(base.after ?? []).map((s) => ({ ...s, afterRelease: true as const })),
+        ].map(({ path: _path, ...s }) => s),
         teamDaysOff: [],
         units: base.units,
         dailyTarget: base.units.dailyTarget,
         ...this.deps.settings(),
       };
-      const members = await this.deps.members?.(base.request, teamIds).catch(() => undefined);
-      if (members) data.members = members.members;
       // Names for the people the planner has none for: the members with no entry show their name, not their id.
-      const names: Record<string, string> = { ...members?.names };
-      const photos: Record<string, string> = { ...members?.photos };
+      const names: Record<string, string> = {};
+      const photos: Record<string, string> = {};
+      const membersOf = this.deps.members;
+      if (membersOf) {
+        // Team by team (060/FR-010): a team whose read fails is absent, not empty.
+        const members: Record<string, string[]> = {};
+        await Promise.all(
+          teamIds.map(async (id) => {
+            const team = await membersOf(base.request, id).catch(() => undefined);
+            if (!team) return;
+            members[id] = team.members;
+            Object.assign(names, team.names);
+            Object.assign(photos, team.photos);
+          }),
+        );
+        data.members = members;
+      }
       for (const s of base.sprints) {
         if (s.leftOut) continue;
         const page = read.pages.get(`${s.teamId}/${s.sprintId}`);

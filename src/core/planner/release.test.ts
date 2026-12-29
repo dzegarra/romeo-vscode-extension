@@ -145,3 +145,50 @@ describe("defaultRelease", () => {
     expect(defaultRelease({ tree: [], sprints: [], today: 0 })).toBeUndefined();
   });
 });
+
+describe("release-long teams (060 FR-001, FR-004)", () => {
+  const release = { kind: "node", path: "P\\R1" } as const;
+  const own = sp("K", "P\\R1", "2026-01-05", "2026-03-27");
+  const scrum = sp("A", "P\\R1\\S1", "2026-01-05", "2026-01-16");
+
+  it("a team with no sprint below the node gets its own sprint on it, marked, team by team", () => {
+    const also = sp("A", "p\\r1", "2026-01-05", "2026-03-27");
+    expect(sprintsInRelease(release, [own, also, scrum])).toEqual([
+      { ...own, wholeRelease: true },
+      scrum,
+    ]);
+  });
+
+  it("no dates on the node: the team has no sprint; a date range does not change", () => {
+    const [dateless] = [toTeamSprints("K", [{ id: "1", name: "R1", path: "P\\R1" } as never])];
+    expect(sprintsInRelease(release, dateless)).toEqual([]);
+    const range = { kind: "range", start: d("2026-01-05"), end: d("2026-01-16") } as const;
+    expect(sprintsInRelease(range, [own, scrum])).toEqual([own, scrum]);
+  });
+
+  const long = [
+    node("P", [
+      node("P\\R1", [node("P\\R1\\Sub")], ["2026-01-05", "2026-03-27"]),
+      node("P\\Leaf", [], ["2026-01-05", "2026-03-27"]),
+    ]),
+  ];
+
+  it("offers a dated sprint with iterations below it, and not a leaf", () => {
+    const leaf = sp("K", "P\\Leaf", "2026-01-05", "2026-03-27");
+    expect(releaseNodes(long, [own, leaf]).map((n) => n.path)).toEqual(["P", "P\\R1"]);
+  });
+
+  it("is the default when it is the first team's current sprint, not its parent; the setting wins", () => {
+    const input = { tree: long, sprints: [own], firstTeam: "K", today: d("2026-02-02") };
+    expect(defaultRelease(input)).toEqual(release);
+    expect(defaultRelease({ ...input, setting: "P" })).toEqual({ kind: "node", path: "P" });
+  });
+
+  it("a team with a current sprint below it keeps that sprint's parent", () => {
+    const sub = sp("A", "P\\R1\\Sub\\S", "2026-01-05", "2026-01-16");
+    const all = sp("A", "P\\R1", "2026-01-05", "2026-03-27");
+    expect(
+      defaultRelease({ tree: long, sprints: [all, sub], firstTeam: "A", today: d("2026-01-07") }),
+    ).toEqual({ kind: "node", path: "P\\R1\\Sub" });
+  });
+});

@@ -7,6 +7,7 @@ import {
   closesCycle,
   convertEdit,
   describeEdit,
+  isLate,
   linkChoices,
   linkEditOps,
   linkMenuContext,
@@ -374,5 +375,20 @@ describe("the relations after an edit (034, model in place)", () => {
     expect(relationsAfter(rels([REL, 5]), 99, addEdit(dep(10, 11)), itemUrl)).toEqual(
       rels([REL, 5]),
     );
+  });
+});
+
+describe("isLate with an item on the release iteration (060 FR-013)", () => {
+  it("is never late", () => {
+    const base = {
+      level: "requirement" as const,
+      open: true,
+      predecessorIds: [],
+      successorIds: [],
+    };
+    const sprint = { ...base, id: 1, from: 200, to: 210 };
+    const whole = { ...base, id: 2, from: 0, to: 100, wholeRelease: true as const };
+    expect(isLate(sprint, whole)).toBe(false);
+    expect(isLate(whole, { ...sprint, from: 10, to: 20 })).toBe(false);
   });
 });

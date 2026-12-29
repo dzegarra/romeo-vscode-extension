@@ -245,3 +245,12 @@ describe("teamOverlaps", () => {
     expect(teamOverlaps("A", [x, y])).toEqual([]);
   });
 });
+
+describe("release-long sprint (060 FR-003)", () => {
+  it("no projected sprint follows it", () => {
+    const long = { ...sp("K", "R 1", "2026-01-05", "2026-01-16"), wholeRelease: true as const };
+    const [cadence] = buildCadences([long], ["K"], d("2026-03-27"));
+    expect(cadence?.sprints).toHaveLength(1);
+    expect(cadence?.sprints[0]?.members[0]?.wholeRelease).toBe(true);
+  });
+});

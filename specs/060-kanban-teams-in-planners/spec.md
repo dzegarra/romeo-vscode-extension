@@ -70,7 +70,7 @@ The lead sees a person in By person and switches to Members capacity to give the
 - **FR-005**: **Capacity**: the team's Capacity entries and days off for the release iteration are read, counted and edited as those of a sprint. An edit changes the hours per day of the whole iteration, since Azure DevOps keeps one value per iteration; the exact-hours card shows the iteration's name and dates. Finished items in the release iteration do not count as "assigned outside" (045/FR-019): they may be months old.
 - **FR-006**: **Start of Members capacity** (changes 045/FR-001): the view starts at the earliest current sprint that is not the release iteration; with none, today. A bar that began earlier is cut at the view's start, with its label visible.
 
-- **FR-013**: **Order and dates**: the release iteration says nothing about when an item is done inside it. An item placed on it by FR-002 never gives or gets `late` or `same` (032/FR-009), its dependency lines look as they do today for an item in "No sprint", and it does not count in the Start and Target of its Feature or Epic (033/FR-002).
+- **FR-013**: **Order and dates**: the release iteration says nothing about when an item is done inside it. An item placed on it by FR-002 never gives or gets `late` or `same` (032/FR-009), its dependency lines look as they do today for an item in "No sprint", and it does not count in the Start and Target of its Feature or Epic (033/FR-002). An item in the release iteration dropped on a Feature in another lane (033/FR-008) keeps its iteration.
 
 ### People in Members capacity
 
@@ -81,7 +81,7 @@ The lead sees a person in By person and switches to Members capacity to give the
 
 ### Request cost
 
-- **FR-011**: Per release-long team, only while the Capacity planner is shown: its capacity and days off for one iteration (2 requests, kept 1 hour) and its members (1, kept 1 hour). Story 2 costs none: the assignees come with the plan. The Release planner makes no new request.
+- **FR-011**: Per release-long team, only while a planner shows capacity (the Capacity planner, and the Release planner for its "assigned outside" marks, 045/FR-019) and the capacity mode is not Off: its capacity and days off for one iteration (2 requests, kept 1 hour) and its members (1, kept 1 hour). In Task hours, the Tasks query a team already makes (035/FR-023) covers the iteration. Story 2 costs none: the assignees come with the plan.
 
 ### UI
 

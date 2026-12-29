@@ -39,6 +39,7 @@ import type { SharedBase } from "../../core/planner/people/sharedWrite.ts";
 import {
   toggleDaysOff,
   buildSharedModel,
+  openWork,
   changeDaysOff,
   checkDaysOff,
   withMembership,
@@ -283,13 +284,16 @@ export function useSharedCapacity(input: {
   const release = releaseOf(plan);
   const releaseEnd = release?.end;
   const releaseName = release?.name;
-  // The planner's names first; the host's (team members, capacity reads) for the people it has none for.
+  // Assignees come with the plan, so the list follows every change of it with no request (060/FR-009).
+  const assigned = useMemo(() => openWork(plan?.items ?? []), [plan?.items]);
+  // The planner's names first; then the host's (team members, capacity reads) and the plan's assignees.
   const names = useMemo(
     () => ({
+      ...assigned.names,
       ...data?.names,
       ...Object.fromEntries((capacity?.people ?? []).map((p) => [p.key, p.name])),
     }),
-    [capacity?.people, data?.names],
+    [assigned.names, capacity?.people, data?.names],
   );
   const shown = useMemo(
     () => (data ? withMembership(data, membership) : undefined),
@@ -308,11 +312,23 @@ export function useSharedCapacity(input: {
       activities: capacity?.activities ?? [],
       daysOff,
       hoursEdits: hours,
+      work: assigned.work,
     });
     // A person whose row did not change keeps their object (056/D5): a bar left redraws that person only.
     lastModel.current = keepShared(lastModel.current, built);
     return lastModel.current;
-  }, [active, shown, today, releaseEnd, releaseName, names, capacity?.activities, daysOff, hours]);
+  }, [
+    active,
+    shown,
+    today,
+    releaseEnd,
+    releaseName,
+    names,
+    capacity?.activities,
+    daysOff,
+    hours,
+    assigned.work,
+  ]);
 
   const sprints = data?.sprints;
   const putHours = useCallback((next: SharedEdits["hours"]): void => {

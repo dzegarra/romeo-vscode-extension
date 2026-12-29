@@ -9,6 +9,7 @@ import { dayStamp, nearestDay, type Day } from "./dates";
 import type { FeatureShift } from "./featureShift";
 import type { ParentDrop } from "./parentDrop";
 import { dateFieldsOf, type DateFields, type TypeFieldTypes } from "./dateFields";
+import type { TeamSprint } from "./release";
 import { derivedDates, type DerivedItem, type LeftAlone } from "./derivedDates";
 import {
   pathName,
@@ -41,8 +42,11 @@ export interface MoveTarget {
   /** The sprint's iteration path. */
   path: string;
   name?: string;
-  /** The sprint's days `[from, to)`: the item's new place for the derived dates. */
-  days?: { from: Day; to: Day };
+  /**
+   * The sprint's days `[from, to)`: the item's new place for the derived dates. `null`: the release
+   * iteration, which has no place in them (060/FR-013).
+   */
+  days?: { from: Day; to: Day } | null;
 }
 
 /** A Feature or Epic whose dates the move may change: as read just before it. */
@@ -121,10 +125,16 @@ const LEFT_ALONE: Record<Exclude<LeftAlone, "noField">, string> = {
   nothingPlanned: "nothing is planned in it",
 };
 
+type Place = { from: Day; to: Day } | null;
+
+/** A sprint's place in the derived dates; `null` for the release iteration (060/FR-013). */
+export const placeOfSprint = (s: TeamSprint): Place =>
+  s.wholeRelease ? null : { from: s.start, to: s.end + 1 };
+
 /** The date lines and steps of the Features and Epics: old → new, unchanged, or left alone with the reason. */
 function dateParts(
   dates: MoveDates | undefined,
-  placed: ReadonlyMap<number, { from: Day; to: Day }>,
+  placed: ReadonlyMap<number, Place>,
   title: string,
   always = false,
 ): { lines: MoveLine[]; steps: WriteStep[] } | undefined {
@@ -252,7 +262,7 @@ export function planMove(input: MoveInput, forceDialog = false): MovePlan {
   }
   const dateWork = dateParts(
     input.dates,
-    target.days ? new Map([[item.id, target.days]]) : new Map(),
+    target.days === undefined ? new Map() : new Map([[item.id, target.days]]),
     `Move #${String(item.id)} to ${name}`,
   );
   if (dateWork) {
@@ -324,7 +334,7 @@ export function planFeatureShift(input: ShiftPlanInput): ShiftPlan {
   if (shift.refused) return { title, steps: [], ids: [], refusal: shift.refused };
   const steps: WriteStep[] = [];
   const lines: MoveLine[] = [];
-  const placed = new Map<number, { from: Day; to: Day }>();
+  const placed = new Map<number, Place>();
   for (const m of shift.moves) {
     const old = read.get(m.id);
     if (!old) {
@@ -347,7 +357,7 @@ export function planFeatureShift(input: ShiftPlanInput): ShiftPlan {
       text: `${pathName(old.iterationPath)} \u2192 ${m.to.name}`,
       tone: "plain",
     });
-    if (!m.task) placed.set(m.id, { from: m.to.start, to: m.to.end + 1 });
+    if (!m.task) placed.set(m.id, placeOfSprint(m.to));
   }
   if (steps.length === 0) return { title, steps: [], ids: [], refusal: "Nothing to write." };
   if (shift.staying.length > 0) {
@@ -520,10 +530,9 @@ export function planParentDrop(drop: ParentDrop, read: ParentDropRead): ShiftPla
       tone: "plain",
     });
   }
-  const place = drop.to ? { from: drop.to.start, to: drop.to.end + 1 } : undefined;
   const dateWork = dateParts(
     read.dates,
-    place ? new Map([[item.id, place]]) : new Map(),
+    drop.to ? new Map([[item.id, placeOfSprint(drop.to)]]) : new Map(),
     title,
     true,
   );
@@ -566,7 +575,7 @@ export function planSeveral(input: SeveralInput): ShiftPlan {
   const steps: WriteStep[] = [];
   const lines: MoveLine[] = [];
   const staying = [...input.stays];
-  const placed = new Map<number, { from: Day; to: Day }>();
+  const placed = new Map<number, Place>();
   let first: number | undefined;
   for (const move of input.moves) {
     const { dates: _dates, ...bare } = move;
@@ -583,7 +592,7 @@ export function planSeveral(input: SeveralInput): ShiftPlan {
     first ??= bare.item.id;
     steps.push(...part.steps);
     lines.push(...prefixed(bare.item.id, part.dialog?.lines ?? []));
-    if (bare.target.days) placed.set(bare.item.id, bare.target.days);
+    if (bare.target.days !== undefined) placed.set(bare.item.id, bare.target.days);
   }
   if (steps.length === 0 || first === undefined)
     return none("They are all in that sprint already.");
@@ -622,7 +631,7 @@ export function planParentDropSeveral(
   if (entries.length === 0 || target === undefined) return none("Nothing to write.");
   const steps: WriteStep[] = [];
   const lines: MoveLine[] = [];
-  const placed = new Map<number, { from: Day; to: Day }>();
+  const placed = new Map<number, Place>();
   for (const { drop, read } of entries) {
     const { dates: _dates, ...bare } = read;
     const part = planParentDrop(drop, bare);
@@ -633,7 +642,7 @@ export function planParentDropSeveral(
     }
     steps.push(...part.steps);
     lines.push(...prefixed(drop.id, part.dialog?.lines ?? []));
-    if (drop.to) placed.set(drop.id, { from: drop.to.start, to: drop.to.end + 1 });
+    if (drop.to) placed.set(drop.id, placeOfSprint(drop.to));
   }
   if (staying.length > 0) {
     lines.push({

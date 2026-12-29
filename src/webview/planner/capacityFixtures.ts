@@ -253,3 +253,71 @@ export const CAPACITY_BY_TEAM_ESTIMATES = screen(estimates);
 export const CAPACITY_BY_TEAM_TASK_HOURS = screen(taskHours);
 export const CAPACITY_BY_PERSON = screen(estimates, { grouping: "person" });
 export const CAPACITY_OFF = screen(off);
+
+// A team without sprints (060): the release iteration is its one sprint, beside the teams above.
+const RELEASE_PATH = "Project\\Release 3";
+const releaseLong: Cadence = {
+  key: "release",
+  teams: ["Team K"],
+  sprints: [
+    {
+      name: "Release 3",
+      start: d("2026-11-30"),
+      end: d("2027-01-29"),
+      teamPaths: { "Team K": RELEASE_PATH },
+    },
+  ],
+};
+const onRelease = (id: number, title: string, extra: Partial<PlanItem> = {}): PlanItem =>
+  story(id, title, "Team K", "Release 3", {
+    span: [d("2026-11-30"), d("2027-01-29")],
+    wholeRelease: true,
+    assignee: { key: "u6", name: "User 6" },
+    ...extra,
+  });
+
+const releaseLongItems: PlanItem[] = [
+  onRelease(1802, "Reply templates", { effort: 5 }),
+  onRelease(1803, "Tag incoming requests", { category: "Proposed", tone: "new" }),
+  onRelease(1804, "Attachments are lost on forward", { level: "bug", type: T.Bug.name }),
+];
+
+const releaseLongData: CapacityData = {
+  ...taskHours,
+  people: [...PEOPLE, { key: "u6", name: "User 6" }],
+  availability: [...AVAILABILITY, avail("u6", "Team K", "Release 3", { Development: 270 })],
+  loads: [
+    ...taskHours.loads,
+    ...releaseLongItems.map((i, n): CapacityLoad => ({
+      team: "Team K",
+      sprint: RELEASE_PATH,
+      item: {
+        id: 9100 + n,
+        assignee: "u6",
+        activity: "Development",
+        amount: [60, 40, 16][n] ?? 0,
+        category: n === 1 ? "Proposed" : "InProgress",
+      },
+    })),
+  ],
+};
+
+/** By team, Task hours: Team K works without sprints; User 6 has a meter over the release iteration. */
+export const CAPACITY_BY_TEAM_RELEASE_LONG: PlannerHostMessage[] = [
+  { type: "loading", loading: false },
+  {
+    type: "model",
+    seq: 0,
+    model: {
+      plan: {
+        ...snapshot,
+        cadences: [...CAPACITY_CADENCES, releaseLong],
+        items: [...ITEMS, ...releaseLongItems],
+      },
+      footer: "Release 3 · 11 items · Team A, Team B, Team K",
+      releaseLabel: "Release 3",
+      options: CAPACITY_OPTIONS,
+    } satisfies PlannerModel,
+  },
+  capacityMessage(releaseLongData),
+];

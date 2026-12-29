@@ -29,6 +29,11 @@ describe("parentView", () => {
   it("names the team of another lane", () => {
     expect(parentView(query(1), 5, "B", 100)?.text).toBe("Parent: #5 Checkout · to B");
   });
+  it("does not look for a sprint for an item on the release iteration (060/FR-013)", () => {
+    const q = query(1);
+    const v = parentView({ ...q, item: { ...q.item, wholeRelease: true } }, 5, "C", 100);
+    expect(v?.refused).toBe(false);
+  });
   it("refuses a lane with no sprint on the day", () => {
     const v = parentView(query(1), 5, "C", 100);
     expect(v).toMatchObject({ refused: true });
