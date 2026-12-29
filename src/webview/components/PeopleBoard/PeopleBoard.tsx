@@ -439,7 +439,6 @@ interface BoardCtx {
   /** The sections are cells of a column left of the labels (`--section-col`). */
   teamColumn: boolean;
   reduceMotion: boolean;
-  railNowX: number | undefined;
   /** The scale of the days (the shared axis and grid) and the sprints of a team's row: the grid behind each lane. */
   scale: TimeScale | undefined;
   sprintsOf: (team: string | undefined) => readonly SprintCellSprint[];
@@ -796,13 +795,12 @@ const LaneBody = memo(function LaneBody({
   );
 });
 
-/** What a header row shows over the days: Now, the sprints of a team, the thick meters of a band. */
+/** What a header row shows over the days: the sprints of a team, the thick meters of a band. */
 function RailLane({ group, ctx }: { group: PeopleGroupModel; ctx: BoardCtx }) {
-  const { lw, width, railNowX } = ctx;
+  const { lw, width } = ctx;
   return (
     // The days start where the label cell ends: the same x as a lane's.
     <div className={s.railLane} style={{ width: width - lw }}>
-      {railNowX !== undefined && <NowLine x={railNowX - lw} />}
       {group.starts?.map((st) => (
         <span
           key={st.key}
@@ -1015,7 +1013,8 @@ function SectionView({
               {sprints}
               {action}
             </>
-          ) : undefined
+          ) : // Empty, but there: the lane starts after the label column.
+          null
         }
         lane={
           <RenderCount id="Cap.Person">
@@ -1267,10 +1266,8 @@ export function PeopleBoard({
   const reduceMotion = useReducedMotion() ?? false;
   const axisH = axisTotal;
   const nowAt = now ?? (dates?.today ?? 0) + 0.5;
-  const railNowX =
-    dates?.today !== undefined && dates.today >= dates.start && dates.today <= dates.end
-      ? lw + (scale?.x(nowAt) ?? (nowAt - dates.start) * pxPerDay)
-      : undefined;
+  const showNow =
+    dates?.today !== undefined && dates.today >= dates.start && dates.today <= dates.end;
   const widest = Math.max(
     columns.length * colW,
     scale?.width ?? 0,
@@ -1288,7 +1285,6 @@ export function PeopleBoard({
       axisH,
       teamColumn,
       reduceMotion,
-      railNowX,
       scale,
       sprintsOf,
       labels,
@@ -1309,7 +1305,6 @@ export function PeopleBoard({
       axisH,
       teamColumn,
       reduceMotion,
-      railNowX,
       scale,
       sprintsOf,
       labels,
@@ -1416,7 +1411,7 @@ export function PeopleBoard({
             rows={axisRows}
             labelWidth={lw + off}
             {...(dates.today === undefined ? {} : { today: dates.today })}
-            {...(railNowX === undefined || dates.today === undefined ? {} : { now: nowAt })}
+            {...(!showNow ? {} : { now: nowAt })}
             rowSlot={(row) =>
               row.teams.map((team) => <TeamBadge key={team} name={team} size="sm" />)
             }
@@ -1441,10 +1436,10 @@ export function PeopleBoard({
             ctx={ctx}
           />
         ))}
-        {dates?.today !== undefined && dates.today >= dates.start && dates.today <= dates.end && (
-          // Ends at the last lane: the body has PAD below it. The header rows draw their own piece (GroupView).
+        {showNow && (
+          // Ends at the last lane: the body has PAD below it. One line, over the header rows too.
           <div style={{ position: "absolute", top: 0, left: 0, width: 0, height }}>
-            <NowLine x={off + lw + (scale?.x(nowAt) ?? 0)} overCards />
+            <NowLine x={off + lw + (scale?.x(nowAt) ?? 0)} lanes />
           </div>
         )}
         {overlay && (

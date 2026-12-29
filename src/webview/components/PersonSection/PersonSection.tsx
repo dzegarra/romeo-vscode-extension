@@ -8,7 +8,6 @@ import { Avatar, hueOf } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { RowLabel } from "../Board/RowLabel.tsx";
 import { SectionHeader } from "../Board/SectionHeader.tsx";
-import { NowLine } from "../BoardAxis/NowLine.tsx";
 import { BoardGrid } from "../BoardGrid/BoardGrid.tsx";
 import { daySpan } from "../dayGrid.ts";
 import s from "./PersonSection.module.css";
@@ -32,8 +31,6 @@ export interface PersonSectionProps {
   bandRuns?: readonly (readonly [number, number])[];
   /** The board's scale (its days are the axis days, index for index): the stripes over their rows are drawn on it. */
   scale?: TimeScale;
-  /** Where now is, in px from the left of the days (`scale.x(now)`): the header lane draws its own line (the sprint-wide one is under the header). */
-  nowX?: number;
   /** The person's sections and rows; they sit under the rail. */
   children?: ReactNode;
 }
@@ -82,7 +79,6 @@ export function PersonSection({
   off = [],
   bandRuns = [],
   scale,
-  nowX,
   children,
 }: PersonSectionProps) {
   const { id, name, personKey, you, folded, summary, loading, teams } = person;
@@ -116,7 +112,6 @@ export function PersonSection({
                 data-day-band=""
               />
             ))}
-            {nowX === undefined ? null : <NowLine x={nowX} />}
             {off.map((sp) => (
               <span key={sp.from} className={s.off} style={daySpan(sp.from, sp.to)}>
                 <span className={s.offMark} title={sp.title} aria-label={sp.title}>

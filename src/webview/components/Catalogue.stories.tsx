@@ -4,6 +4,7 @@ import { AvatarFace, type AvatarFaceProps } from "./Avatar/AvatarFace.tsx";
 import { Badge, type BadgeTone } from "./Badge/Badge.tsx";
 import { Banner } from "./Banner/Banner.tsx";
 import { BoardAxis } from "./BoardAxis/BoardAxis.tsx";
+import { NowLine as BoardNowLine } from "./BoardAxis/NowLine.tsx";
 import {
   day as boardDay,
   LABEL_W as BOARD_LABEL_W,
@@ -854,7 +855,6 @@ function BoardDemo() {
                 scale={scale}
                 currentSprint
                 today={BOARD_TODAY}
-                now={now}
                 rowsBands={["Team A", "Team C"].map((team, i) => ({
                   top: i * lane,
                   height: lane,
@@ -864,6 +864,7 @@ function BoardDemo() {
                   ? { bands: [{ from: boardDay("2026-11-28"), to: boardDay("2026-11-30") }] }
                   : {})}
               />
+              <BoardNowLine x={scale.x(now)} />
             </div>
           </div>
         </div>

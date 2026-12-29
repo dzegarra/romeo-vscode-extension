@@ -4,7 +4,7 @@ One person's section of the Whole team timeline (015 US2): a header band and, un
 
 ## Props
 
-`person`: `id`, `name`, `you`, `folded`, `summary`, `loading` (the `PersonSection` of `core/timeline/types.ts`); `count?` ("3 open · 2 done", the label column's line); `empty?` (nothing to draw: "No work item in these iterations"); `onFold(id)`; `off?` (`DayOffSpan[]`: the days they are off, 015 US4); `scale?` (the board's `TimeScale`, the axis days index for index: the hatch over their rows is drawn on it); `nowX?` (px of now: the header's own line); `children`: the person's sections and rows.
+`person`: `id`, `name`, `you`, `folded`, `summary`, `loading` (the `PersonSection` of `core/timeline/types.ts`); `count?` ("3 open · 2 done", the label column's line); `empty?` (nothing to draw: "No work item in these iterations"); `onFold(id)`; `off?` (`DayOffSpan[]`: the days they are off, 015 US4); `scale?` (the board's `TimeScale`, the axis days index for index: the hatch over their rows is drawn on it); `children`: the person's sections and rows.
 
 ## Rules
 

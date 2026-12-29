@@ -3,7 +3,6 @@ import type { SprintCellSprint } from "../../../core/board/sprintRows.ts";
 import type { TimeScale } from "../../../core/board/timeScale.ts";
 import type { Day } from "../../../core/planner/dates.ts";
 import { GAP_TEXT_MIN } from "../BoardAxis/cellText.ts";
-import { NowLine } from "../BoardAxis/NowLine.tsx";
 import s from "./BoardGrid.module.css";
 
 /** A row of the board: where it is and its own sprints (its team's). */
@@ -43,10 +42,6 @@ export interface BoardGridProps {
   personDaysOff?: readonly GridDaysOff[];
   /** The user's local day: its column is tinted at day precision. */
   today?: Day;
-  /** Where now is (`nowPosition`): the line continues down the lanes. */
-  now?: number;
-  /** The line is above the cards, not behind them. */
-  nowOverCards?: boolean;
   /** Draw only what is inside these px of the days (the planner's render window). */
   window?: readonly [number, number];
 }
@@ -76,8 +71,6 @@ export function BoardGrid({
   bands = [],
   personDaysOff = [],
   today,
-  now,
-  nowOverCards = false,
   window,
 }: BoardGridProps) {
   const { precision } = scale;
@@ -166,11 +159,6 @@ export function BoardGrid({
             data-days-off=""
           />
         ))}
-      {now !== undefined &&
-        first !== undefined &&
-        last !== undefined &&
-        now >= first &&
-        now < last + 1 && <NowLine x={x(now)} overCards={nowOverCards} />}
     </div>
   );
 }

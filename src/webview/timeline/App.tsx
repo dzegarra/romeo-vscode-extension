@@ -20,6 +20,7 @@ import {
   type ViewOptionName,
   BoardAxis,
   BoardGrid,
+  BoardNowLine,
   TeamBadge,
   TimelineCorner,
   TimelineFooter,
@@ -1037,8 +1038,8 @@ function AppBody({
                         bands={gridBands}
                         personDaysOff={mineDaysOff}
                         {...(todayDay === undefined ? {} : { today: todayDay })}
-                        {...(nowX === undefined || nowDay === undefined ? {} : { now: nowDay })}
                       />
+                      {nowX !== undefined && <BoardNowLine x={nowX} lanes />}
                     </div>
                   )}
                   <div className="tl-rows">
@@ -1062,7 +1063,6 @@ function AppBody({
                             off={model.daysOff.byPerson[p.id] ?? []}
                             bandRuns={axis ? dayOffRuns(axis.days) : []}
                             {...(scale ? { scale } : {})}
-                            {...(nowX === undefined ? {} : { nowX })}
                           >
                             {drawSections(
                               p.sections,

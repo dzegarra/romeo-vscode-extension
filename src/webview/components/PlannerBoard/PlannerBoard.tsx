@@ -216,7 +216,7 @@ export function PlannerBoard({
             className={s.today}
             style={{ height: Math.max(0, ...lanes.map(({ box }) => box.y + box.h)) }}
           >
-            <NowLine x={LABEL_W + scale.x(nowAt)} overCards />
+            <NowLine x={LABEL_W + scale.x(nowAt)} lanes />
           </div>
         )}
       </div>

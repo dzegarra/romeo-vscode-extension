@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties } from "react";
 import { rowSprintsFor } from "../../../core/board/sprintRows.ts";
-import { nowPosition } from "../../../core/board/timeScale.ts";
 import readme from "./README.md?raw";
 import { day, FROM, NO_WEEKENDS, rowsOf, scaleOf, TODAY } from "../BoardAxis/boardFixture.ts";
 import { componentDocs } from "../storyFrames.tsx";
@@ -59,7 +58,6 @@ export const MonthPrecision: Story = {
 export const DayPrecision: Story = {
   args: {
     scale: scaleOf(48, day("2026-11-23"), day("2026-12-20")),
-    now: nowPosition(new Date(2026, 11, 2, 10, 30)),
     bands: [
       { from: day("2026-11-28"), to: day("2026-11-30") },
       { from: day("2026-12-05"), to: day("2026-12-07") },

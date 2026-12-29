@@ -16,5 +16,5 @@ The parts every board is made of (058 role 3): shells with slots. The shell fixe
 
 - The board sets `--label-width` (the row labels), `--section-col` (the section cells), `--axis-height` (where headers stick) and `--pinned-left` comes from the section column.
 - The pinned column is opaque with a strong hairline on its right (`board.module.css`), never blurred.
-- The stacking order is in `board.module.css`: grid 0, bars and cards 1–4, row labels 5, group headers and first rows 6, section headers 7, now line 8, axis 12.
+- The stacking order is in `board.module.css`: grid 0, bars and cards 1–4, row labels 5, group headers and first rows 6, section headers 7, now line 8 (one per board, `NowLine lanes`; it disappears where the pinned columns start), axis 12, column resizer 13.
 - A section's colour is its team's (`--team-N` or the user's override) or the person's avatar colour.

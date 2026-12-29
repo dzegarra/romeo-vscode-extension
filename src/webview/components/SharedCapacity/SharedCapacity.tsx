@@ -285,9 +285,7 @@ function SharedCapacityBoard({
           <div className={s.rows}>
             <div className={s.over} aria-hidden>
               {/* Only when today is on the board: with no sprint running, the board starts later. */}
-              {model.today >= model.from && model.today <= model.to && (
-                <NowLine x={todayX} overCards />
-              )}
+              {model.today >= model.from && model.today <= model.to && <NowLine x={todayX} lanes />}
             </div>
             {model.people.map((person) => {
               const id = person.id;

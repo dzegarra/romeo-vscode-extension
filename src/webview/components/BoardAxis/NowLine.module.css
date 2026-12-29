@@ -9,7 +9,17 @@
   background: var(--warning);
   pointer-events: none;
 }
-/* Down the lanes: above the cards (2), below the notes (4) and the sticky lane labels (5) */
-.overCards {
-  z-index: 3;
+/* Down the lanes: over the header rows (6, 7), under the axis (12). It is above the pinned columns too, so it
+   disappears as it scrolls under their edge: they cannot cover it, some are inside a header's own stacking context.
+   No scroller between the line and the board's: an `overflow: hidden` parent would take over `view()`. */
+.lanes {
+  z-index: 8;
+  animation: under-pinned linear both;
+  animation-timeline: view(inline calc(var(--section-col, 0px) + var(--label-width, 0px)) 0px);
+  animation-range: exit 0% exit 100%;
+}
+@keyframes under-pinned {
+  to {
+    opacity: 0;
+  }
 }
