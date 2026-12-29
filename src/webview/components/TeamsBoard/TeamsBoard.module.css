@@ -59,11 +59,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A folded lane: the cards running in a span */
+/* A folded lane: the cards running in a span. Over the lane's first row (6), under its pinned cell (7) */
 .pill {
   composes: bar from "../Board/bar.module.css";
   position: absolute;
-  z-index: 2;
+  z-index: 6;
   border: 1px solid color-mix(in oklab, var(--hue) 60%, transparent);
   background: color-mix(in oklab, var(--bg), var(--hue) 22%);
   color: var(--fg);
@@ -136,6 +136,22 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-0\.5);
+}
+/* A folded lane's count, shown only when it fits whole: else it wraps out of the one line. It asks
+   for no width of its own, so the name comes first. */
+.foldedCount {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  width: 0;
+  min-width: 100%;
+  height: var(--text-caption-line);
+  overflow: hidden;
+}
+/* Holds the first line, so a count too wide moves to the second. */
+.foldedCount::before {
+  content: "";
+  height: var(--text-caption-line);
 }
 .stats {
   display: flex;

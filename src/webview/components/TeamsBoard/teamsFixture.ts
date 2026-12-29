@@ -203,6 +203,8 @@ const laneModel = (name: string, sub: string): TeamLaneModel => ({
   label: {
     name,
     sub,
+    // The cards of the sub-title, as the page writes it.
+    count: sub.split(" · ").at(-1) ?? sub,
     stats: {
       counts: [
         { value: "14", label: "PBIs" },

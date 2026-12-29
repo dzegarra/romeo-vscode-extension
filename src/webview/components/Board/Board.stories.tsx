@@ -70,7 +70,7 @@ export const SectionOpen: Story = {
   ),
 };
 
-/** Folded: the cell and its first row. */
+/** Folded: one line over both pinned columns, as tall as the first row; the label is not drawn. */
 export const SectionFolded: Story = {
   render: () => (
     <SectionHeader
@@ -83,6 +83,71 @@ export const SectionFolded: Story = {
       laneLabel="Frontend"
       lane={<span className="px-2 text-meta text-fg-muted">1 needs you</span>}
     />
+  ),
+};
+
+const sprint = <span className="px-2 text-caption text-fg-muted">Sprint 41 · Nov 2–13</span>;
+
+/** Folded with a second line (Members capacity): the first row is 60 px. */
+export const SectionFoldedTwoLines: Story = {
+  render: () => (
+    <SectionHeader
+      placement="column"
+      title="Iris Mendel"
+      colour="hsl(210 55% 45%)"
+      fold={{ open: false, onToggle: noop }}
+      lead={<Avatar name="Iris Mendel" size="md" card={false} />}
+      foldedMeta="8 h a day"
+      foldedLine={
+        <span className="flex gap-1 pl-6">
+          <TeamBadge name="Team Alpha" size="sm" />
+          <TeamBadge name="Team Beta" size="sm" />
+          <span className="text-caption text-fg-muted">▲ 2 ▽ 5</span>
+        </span>
+      }
+      laneLabel="8 h a day"
+      lane={sprint}
+      style={{ "--section-lane-h": "calc(var(--space-6) * 2 + var(--space-3))" } as CSSProperties}
+    />
+  ),
+};
+
+/** Folded with a long name: one line, an ellipsis; the count stays whole. */
+export const SectionFoldedLongName: Story = {
+  render: () => (
+    <SectionHeader
+      placement="column"
+      title="Platform Reliability and Developer Experience Enablement"
+      colour="var(--team-4)"
+      fold={{ open: false, onToggle: noop }}
+      lead={<TeamBadge name="Platform Reliability" />}
+      meta="12 people"
+      laneLabel="Team sprints"
+      lane={sprint}
+    />
+  ),
+};
+
+/** Folded and open sections on one board: the days start at the same x. */
+export const SectionsFoldedAndOpen: Story = {
+  render: () => (
+    <>
+      {["Team Alpha", "Team Beta", "Team Gamma"].map((name, i) => (
+        <SectionHeader
+          key={name}
+          placement="column"
+          title={name}
+          colour={`var(--team-${String(i + 1)})`}
+          fold={{ open: i === 1, onToggle: noop }}
+          lead={<TeamBadge name={name} />}
+          meta="3 people"
+          laneLabel="Team sprints"
+          lane={sprint}
+        >
+          {i === 1 ? rows : null}
+        </SectionHeader>
+      ))}
+    </>
   ),
 };
 

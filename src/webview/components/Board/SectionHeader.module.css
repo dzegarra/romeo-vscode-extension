@@ -79,6 +79,11 @@
 /* A column: the cell spans its rows; its content sticks under the axis while the rows scroll. */
 .band {
   display: flex;
+  /* The groove under every section, 4 px: a step darker than the page in both themes. A board that sets the
+     section's height sets it without the groove, and counts the groove in its layout. */
+  box-sizing: content-box;
+  border-bottom: var(--space-1) solid;
+  border-bottom-color: oklch(from var(--page, var(--bg)) calc(l - 0.07) c h);
 }
 
 .column {
@@ -148,17 +153,64 @@
   background: var(--row-bg);
 }
 
-/* Folded: the first row is the only one and grows to the cell's height. */
-.laneRow:last-child {
+/* Folded: one line (two with `foldedLine`), as tall as the first row, over the first row's label too. */
+.foldedInner {
+  position: sticky;
+  top: var(--axis-height, 0px);
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(max-content, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  row-gap: var(--space-1);
+  box-sizing: border-box;
+  height: calc(var(--section-lane-h, var(--row)) - 1px);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-right: 1px solid var(--hairline-strong);
+  background: color-mix(in oklab, var(--page, var(--bg)), var(--sc) 8%);
+  box-shadow: inset var(--space-1) 0 0 var(--sc);
+}
+
+.spanLabel {
+  width: calc(var(--section-col, var(--label-width)) + var(--label-width));
+}
+
+.foldedInner > button,
+.foldedInner > span:first-child {
+  grid-column: 1;
+  max-width: 100%;
+}
+
+.foldedInner .columnMeta {
+  grid-column: 2;
+  min-width: 0;
+  padding-left: var(--space-2);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.foldedInner .actions {
+  grid-column: 3;
+  padding-left: var(--space-1);
+}
+
+.foldedLine {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* An open section with no rows: its first row fills the cell's height. */
+.band:not(.folded) .laneRow:last-child {
   flex: 1 0 auto;
 }
 
-.laneRow.foldable:hover {
+.laneRow.foldable:hover,
+.folded:has(.foldedInner:hover) .laneRow {
   --row-bg: color-mix(in oklab, var(--page, var(--bg)), var(--sc) 8%);
 }
 
 .laneCell {
-  z-index: 2;
+  /* Over what the board draws on the days (bars, marks, a drag's range: 1 to 5). */
+  z-index: 6;
   display: flex;
   align-items: center;
   gap: var(--space-1);

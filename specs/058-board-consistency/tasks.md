@@ -28,6 +28,7 @@
 - [x] T013 [US1] Ask the owner whether (7) board chrome and (8) sidebar tracks are in scope (FR-001). If so, compare and apply each as above (add tasks here); if not, record it in "Decisions per role" and leave their baseline entries for a later spec (then T016 keeps the baseline file for them). (Owner, 2026-12-28: 7 out, 8 in.)
 - [x] T013a [US1] Compare (8) sidebar tracks: `StateBar` (700 px), `TrackBars` with `TrackCaption`, `MiniTrack` with `PrTracks`, `PhaseTimeline` (300 px), today vs snapped. Owner decides.
 - [x] T013b [US2] Apply (8).
+- [x] T013c [US2] [UI:variant] Folded sections as tall as their first row, on every board (spec "Decisions per role" 3, Section headers; design approved 2026-12-29): `SectionHeader`'s folded layout, then `PeopleBoard`, `SharedCapacity`, `TeamsBoard` with `core/planner/layout.ts`, `PersonSection`; their stories and READMEs. Self-check: ui-check
 
 **Checkpoint**: every in-scope board file has zero findings; drag, link, scroll and label-column resize behave as before.
 

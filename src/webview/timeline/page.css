@@ -38,9 +38,10 @@ body {
 .tl-head > header {
   padding: 0;
 }
-/* The scroll area and the resize handle over it. */
+/* The scroll area and the resize handle over it: in a narrow panel the pinned columns, and so the handle, can end past it. */
 .tl-view {
   position: relative;
+  overflow-x: clip;
   flex: 1;
   min-height: 0;
   display: flex;

@@ -52,8 +52,10 @@ export const PEOPLE_PX_PER_DAY = BOARD_ZOOM.capacityPlanner.default;
 const GROUP_H = 32;
 /** A section's first row (the sprints of a team, the meters of a person): `--row`, set on the section as `--section-lane-h`. */
 const SECTION_LANE_H = 28;
-/** A section is at least as tall as its cell (chevron, name, count): a folded one fills it. */
+/** An open section is at least as tall as its cell (chevron, name, count); a folded one is its first row. */
 const SECTION_MIN_H = 96;
+/** The groove under a section (`SectionHeader`'s bottom border, `--space-1`), over its own height. */
+const SECTION_GROOVE = 4;
 const PAD = 8;
 const METER_H = 16;
 const ITEM_H = 48;
@@ -403,17 +405,19 @@ function layoutBands(
   let y = 0;
   let sectionTop: number | undefined;
   const bands: Band[] = [];
-  // A section is at least as tall as its cell: what it lacks goes under its last band.
+  // An open section is at least as tall as its cell: what it lacks goes under its last band, then the groove.
+  let folded = false;
   const close = (): void => {
     const last = bands[bands.length - 1];
     if (sectionTop === undefined || !last) return;
-    last.after = Math.max(0, sectionTop + SECTION_MIN_H - y);
+    last.after = (folded ? 0 : Math.max(0, sectionTop + SECTION_MIN_H - y)) + SECTION_GROOVE;
     y += last.after;
   };
   for (const group of groups) {
     if (group.section) {
       close();
       sectionTop = y;
+      folded = foldedGroups.has(group);
     }
     const top = y;
     const bandH = bandHOf(group);
@@ -1007,6 +1011,8 @@ function SectionView({
         {...(colour ? { colour } : {})}
         {...(group.lead ? { lead: group.lead } : {})}
         {...(group.sub ? { meta: group.sub } : {})}
+        // Folded, the first row's label is not drawn: its button moves to the cell.
+        {...(folded && action ? { actions: action } : {})}
         laneLabel={
           sprints || action ? (
             <>
@@ -1021,8 +1027,13 @@ function SectionView({
             <RailLane group={group} ctx={ctx} />
           </RenderCount>
         }
-        // The row's height is the layout's (SECTION_LANE_H).
-        style={{ "--section-lane-h": `${String(SECTION_LANE_H)}px` } as CSSProperties}
+        // The heights are the layout's (SECTION_LANE_H, SECTION_MIN_H).
+        style={
+          {
+            "--section-lane-h": `${String(SECTION_LANE_H)}px`,
+            ...(folded ? {} : { minHeight: SECTION_MIN_H }),
+          } as CSSProperties
+        }
       >
         <GroupLanes group={group} open={open} dragging={dragging} inView={inView} ctx={ctx} />
         {children}
@@ -1054,7 +1065,9 @@ const TreeNode = memo(
     const bandMounted = (g: PeopleGroupModel): boolean =>
       g.lanes.length === 0 || g.lanes.some((lane) => inView === undefined || inView.has(lane.key));
     const sum = [group, ...kids].reduce((n, g) => n + bandHeight(g), 0);
-    const total = group.section ? Math.max(sum, SECTION_MIN_H) : sum;
+    const total = group.section
+      ? (foldedGroups.has(group) ? sum : Math.max(sum, SECTION_MIN_H)) + SECTION_GROOVE
+      : sum;
     if (!(bandMounted(group) || kids.some(bandMounted))) return <div style={{ height: total }} />;
     // Under a section's first row; a group with no section sticks under the axis.
     const kidTop = axisH + (group.section ? bandHOf(group) : 0);
@@ -1382,7 +1395,7 @@ export function PeopleBoard({
     <div ref={root} className={s.board} style={vars}>
       {resizable && (
         // The column's edge, over the whole board's height and pinned at the left, as Members capacity's.
-        <div className={s.edge} style={{ ["--label-width" as string]: `${String(pinned)}px` }}>
+        <div className={s.edge}>
           <div className={s.edgeSpan} style={{ height: axisH + height + PAD }}>
             <LabelResizer
               width={pinned}

@@ -49,7 +49,12 @@ export function RowLabel({
   return (
     <div
       {...rest}
-      className={cx(b.pinned, s.label, density === "compact" && s.compact, className)}
+      className={cx(
+        b.pinned,
+        s.label,
+        density === "compact" ? s.compact : (fold || foldSpace) && s.indented,
+        className,
+      )}
       style={style}
       data-row-label=""
     >

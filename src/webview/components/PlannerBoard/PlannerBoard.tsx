@@ -90,6 +90,13 @@ function Lane({
   const entry = useTeamEntry(box.name);
   const index = entry?.colour ?? colours?.[box.name] ?? teamColour(box.name);
   const colour = entry?.override ?? `var(--team-${String(index)})`;
+  const grid = (
+    <BoardGrid
+      scale={scale}
+      currentSprint
+      rowsBands={[{ top: 0, height: box.h, sprints: rowSprintsFor(rows, box.name) }]}
+    />
+  );
   return (
     <SectionHeader
       placement="column"
@@ -103,7 +110,8 @@ function Lane({
       }
       {...(fold ? { fold } : {})}
       {...(meta ? { meta } : {})}
-      lane={null}
+      // Folded, the first row is the whole lane, so it carries the sprints.
+      lane={box.folded ? grid : null}
       style={{ top: box.y, height: box.h }}
       className={s.lane}
       data-lane={box.name}
@@ -111,11 +119,7 @@ function Lane({
       data-flip-size=""
     >
       <div className={s.days}>
-        <BoardGrid
-          scale={scale}
-          currentSprint
-          rowsBands={[{ top: 0, height: box.h, sprints: rowSprintsFor(rows, box.name) }]}
-        />
+        {box.folded ? null : grid}
         {note && <div className={s.note}>{note}</div>}
       </div>
     </SectionHeader>
@@ -210,7 +214,7 @@ export function PlannerBoard({
           <Lane key={lane.box.key} lane={lane} scale={scale} rows={rows} colours={colours} />
         ))}
         {children}
-        {/* One line down all the lanes and the gaps between them: the days start after the section column. */}
+        {/* One line down all the lanes and the grooves between them: the days start after the section column. */}
         {nowAt !== undefined && (
           <div
             className={s.today}

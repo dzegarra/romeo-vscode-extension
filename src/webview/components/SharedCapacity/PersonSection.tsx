@@ -5,21 +5,11 @@ import { CHILD_GROUP } from "../../motion.tsx";
 import { hueOf } from "../Avatar/Avatar.tsx";
 import { PersonAvatar } from "../Avatar/PersonAvatar.tsx";
 import { SectionHeader } from "../Board/SectionHeader.tsx";
-import { Button } from "../Button/Button.tsx";
-import { DaysOffCalendar } from "../DaysOffCalendar/DaysOffCalendar.tsx";
-import { DaysOffPopover } from "../DaysOffCalendar/DaysOffPopover.tsx";
-import { rangeText } from "../../../core/board/dateText.ts";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import { RenderCount } from "../../pageStore.ts";
 import { useCapacityUi } from "../../planner/capacityUiStore.ts";
 import { cx } from "../cx.ts";
-import {
-  calendarMonths,
-  orderedDays,
-  type OffBand,
-  type PersonRow,
-  type SharedModel,
-} from "./model.ts";
+import { orderedDays, type OffBand, type PersonRow, type SharedModel } from "./model.ts";
 import { type RepeatKey } from "./barGesture.ts";
 import s from "./SharedCapacity.module.css";
 import { PersonLane } from "./PersonLane.tsx";
@@ -39,6 +29,7 @@ import type { SharedCapacityProps } from "./SharedCapacity.tsx";
 import { PersonDays, HeaderGrid } from "./PersonDays.tsx";
 import { OffBandView, OffEditor } from "./DaysOffBand.tsx";
 import { DayCard } from "./DayCard.tsx";
+import { DaysOffButton } from "./DaysOffButton.tsx";
 
 /** A person's team rows fold open and shut (only the height animates). Clipped while moving, never at rest: the exact-hours card hangs out of its row. */
 function LaneFold({ reduce, children }: { reduce: boolean; children: ReactNode }) {
@@ -152,6 +143,33 @@ export const PersonSection = memo(
       person.off.find((o) => o.index === index);
     const drag = bandDrag && orderedDays(bandDrag.fixed, bandDrag.day);
     const editing = band === undefined || anyDrag ? undefined : bandOf(band);
+    const counts = (
+      <span className={s.counts}>
+        {person.over > 0 && (
+          <small
+            className={s.so}
+            title={`${String(person.over)} days over ${hText(target)} ${u}`}
+          >{`▲ ${String(person.over)}`}</small>
+        )}
+        {person.under > 0 && (
+          <small
+            className={s.su}
+            title={`${String(person.under)} days under ${hText(target)} ${u}`}
+          >{`▽ ${String(person.under)}`}</small>
+        )}
+      </span>
+    );
+    // Locked: no Days off… (051/FR-013)
+    const daysOff = readOnly ? null : (
+      <DaysOffButton
+        person={person}
+        model={model}
+        open={calendarOpen}
+        setCalendar={h.setCalendar}
+        onSave={h.toggleDaysOff}
+        {...(initialToggled ? { initialToggled } : {})}
+      />
+    );
     return (
       <RenderCount id="Cap.Section">
         <SectionHeader
@@ -161,23 +179,17 @@ export const PersonSection = memo(
           fold={{ open: isOpen, onToggle: () => h.toggle(person.id) }}
           colour={`hsl(${String(hueOf(person.name))} 55% 45%)`}
           lead={<PersonAvatar person={person.id} name={person.name} size="md" />}
-          meta={
-            <span className={s.meta}>
-              {person.teams.map((t) => (
-                <TeamBadge key={t} name={t} size="sm" />
-              ))}
-              {person.over > 0 && (
-                <small
-                  className={s.so}
-                  title={`${String(person.over)} days over ${hText(target)} ${u}`}
-                >{`▲ ${String(person.over)}`}</small>
-              )}
-              {person.under > 0 && (
-                <small
-                  className={s.su}
-                  title={`${String(person.under)} days under ${hText(target)} ${u}`}
-                >{`▽ ${String(person.under)}`}</small>
-              )}
+          // Folded, the cell has two lines; open, the target, ▲/▽ and the button are the first row's label.
+          foldedMeta={`${hText(target)} ${u} a day`}
+          foldedLine={
+            <span className={s.foldedLine}>
+              <span className={s.teams}>
+                {person.teams.map((t) => (
+                  <TeamBadge key={t} name={t} size="sm" />
+                ))}
+              </span>
+              {counts}
+              {daysOff}
             </span>
           }
           // The day bars are 60 px tall: the section's first row.
@@ -186,44 +198,9 @@ export const PersonSection = memo(
           }
           laneLabel={
             <span className={s.dayLabel}>
-              {`${hText(target)} ${u} a day`}
-              {/* Locked: no Days off… (051/FR-013) */}
-              {readOnly ? null : (
-                <DaysOffPopover
-                  open={calendarOpen}
-                  onClose={() => h.setCalendar(undefined)}
-                  content={
-                    <DaysOffCalendar
-                      person={person.name}
-                      span={`${rangeText(Math.max(model.from, model.today), model.to)}, all teams`}
-                      months={calendarMonths({
-                        from: model.from,
-                        to: model.to,
-                        today: model.today,
-                        bands: person.off,
-                      })}
-                      {...(initialToggled ? { initialToggled } : {})}
-                      onSave={(days) => {
-                        h.toggleDaysOff(person.id, days);
-                        h.setCalendar(undefined);
-                      }}
-                      onCancel={() => h.setCalendar(undefined)}
-                    />
-                  }
-                >
-                  <Button
-                    variant="icon"
-                    compact
-                    label="Days off…"
-                    expanded={calendarOpen}
-                    onClick={() => h.setCalendar(calendarOpen ? undefined : person.id)}
-                  >
-                    <span className={s.beach} aria-hidden="true">
-                      🏖️
-                    </span>
-                  </Button>
-                </DaysOffPopover>
-              )}
+              <span>{`${hText(target)} ${u} a day`}</span>
+              {counts}
+              {daysOff}
             </span>
           }
           lane={

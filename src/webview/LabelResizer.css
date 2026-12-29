@@ -1,10 +1,9 @@
 /* The resize handle of a pinned label column, shared by the Sprint timeline (014 T040) and the Members capacity view
-   (045 T025). The parent is positioned and sets --label-width; the 8 px hit area spans its height. */
+   (045 T025). The parent is positioned; `left` comes from the width prop; the 8 px hit area spans its height. */
 .tl-resize {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(var(--label-width) - 4px); /* style-ok: resizer handle geometry */
   z-index: 13;
   box-sizing: border-box;
   width: 8px; /* style-ok: resizer handle geometry */

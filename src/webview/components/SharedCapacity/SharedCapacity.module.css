@@ -140,36 +140,55 @@
 }
 /* Rows */
 .person {
-  border-bottom: 1px solid var(--hairline);
   contain: layout style;
 }
-/* Under the person's name (SectionHeader): their teams, then the days over and under */
-.meta {
+/* A folded person's second line, under the name: their teams (clipped when many), ▲/▽, the button */
+.foldedLine {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-0\.5) var(--space-1);
+  gap: var(--space-1);
   min-width: 0;
+  padding-left: calc(var(--space-4) + var(--space-2));
 }
-.meta small {
+.teams {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--space-0\.5);
+  min-width: 0;
+  overflow: hidden;
+}
+.teams > * {
+  flex: none;
+}
+/* Days over and under the daily target */
+.counts {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+}
+.counts small {
   white-space: nowrap;
   font: 400 var(--text-badge-size) / var(--text-badge-line) var(--font-sans);
 }
-/* The first row's pinned label: the daily target, and the days-off button at its right */
+/* The first row's pinned label: the daily target, ▲/▽, and the days-off button at its right */
 .dayLabel {
   display: flex;
   flex: 1;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-1);
   min-width: 0;
   color: var(--fg-muted);
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
 }
-.dayLabel > button {
+.offButton {
+  display: flex;
   flex: none;
+  margin-left: auto;
+}
+.offButton button {
   color: var(--fg-muted);
 }
+/* Folded, a person is the 60 px first row alone: the next header's top line separates them. */
 .opened {
   background: color-mix(in oklab, var(--page-bg), var(--fg) 2%);
 }
@@ -883,7 +902,7 @@
 }
 
 /* The days-off button: its edge shows on hover (open, the Button's own pressed edge wins) */
-.dayLabel > button:hover {
+.offButton button:hover {
   border-color: var(--hairline-strong);
 }
 /* The days-off button: the beach of the apply dialog's "Days off" */

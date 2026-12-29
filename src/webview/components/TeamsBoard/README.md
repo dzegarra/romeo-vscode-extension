@@ -8,7 +8,7 @@ All of `PlannerBoardAxisProps` (`PlannerBoard`), plus `layout` (`TeamsLayout`), 
 
 ## Rules
 
-- Lanes: the team's cell (its chevron button folds the lane), then groups (the group level) folded or unfolded over their days; unfolded, the cards sit in packed rows inside (`packing.ts`). An opened card is a dashed box with its requirements and bugs at their sprints' days, and a dashed amber "No sprint" line for those with no sprint. A folded lane shows pills with the count running per span.
+- Lanes: the team's cell (its chevron button folds the lane), then groups (the group level) folded or unfolded over their days; unfolded, the cards sit in packed rows inside (`packing.ts`). An opened card is a dashed box with its requirements and bugs at their sprints' days, and a dashed amber "No sprint" line for those with no sprint. A folded lane is 28 px: the badge, the name and, only when it fits whole, a short count ("2 Features") on one line, and pills with the count running per span centred in the row.
 - A team with no sprints, or a lane that was not read, has no cards: the lane says why in its days area (the second in red).
 - The layout gives the days; x comes from `geometry.ts` (`dayX`, `spanBox`). Nothing here names a level or a process type: the page passes the names.
 - Virtualization: a box is drawn only inside the render window, the visible days +- 14 rounded to 7-day buckets, and 240 px row buckets (`inWindow`).

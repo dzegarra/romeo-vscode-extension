@@ -14,8 +14,11 @@ import {
 
 const SAVE_DELAY = 300;
 const RESIZING = "tl-resizing";
+/** The hit area's width, centred on the column's edge (`.tl-resize`). */
+const HIT_WIDTH = 8;
 
 interface Props {
+  /** The whole pinned width (a section's column too): the handle sits at its right edge. */
   width: number;
   /** What a double-click and Enter reset to (default: the timeline's 300 px). */
   defaultWidth?: number;
@@ -71,6 +74,7 @@ export function LabelResizer({
       aria-valuemax={maxLabelWidth(panelWidth, minWidth)}
       tabIndex={0}
       title="Drag to resize · double-click to reset"
+      style={{ left: width - HIT_WIDTH / 2 }}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         e.preventDefault();

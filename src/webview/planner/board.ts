@@ -236,6 +236,7 @@ export function buildBoard(input: BoardInput): Board | undefined {
         ...(notRead || noSprints
           ? {}
           : {
+              count: `${String(s.cardsOpen)} ${many(cardName, s.cardsOpen)}`,
               stats: {
                 counts: [
                   {
@@ -339,9 +340,7 @@ export function buildBoard(input: BoardInput): Board | undefined {
   const layout = layoutTeams({
     lanes: toLayoutLanes({ lanes }).map((lane) => {
       const model = laneModels[lane.team];
-      return model
-        ? { ...lane, minH: laneLabelHeight(model, view.foldedLanes.has(lane.team)) }
-        : lane;
+      return model ? { ...lane, minH: laneLabelHeight(model) } : lane;
     }),
     releaseStart: days.start,
     releaseEnd: days.end + 1,

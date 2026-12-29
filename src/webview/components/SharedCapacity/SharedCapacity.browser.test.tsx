@@ -176,6 +176,25 @@ describe("edits on a bar", () => {
   });
 });
 
+describe("folded people", () => {
+  it("are 60 px tall and a 4 px groove, the two lines of the cell inside", () => {
+    render();
+    const folded = [
+      ...host!.querySelectorAll<HTMLElement>('[data-section-header="column"]'),
+    ].filter((el) => el.querySelector("[data-fold]")!.getAttribute("aria-expanded") === "false");
+    expect(folded.length).toBeGreaterThan(0);
+    for (const el of folded) {
+      expect(el.getBoundingClientRect().height).toBe(64);
+      const cell = el.querySelector<HTMLElement>("[data-section-cell]")!;
+      expect(cell.scrollHeight).toBeLessThanOrEqual(cell.clientHeight);
+      const off = cell.querySelector<HTMLElement>('[aria-label="Days off…"]')!;
+      expect(off.getBoundingClientRect().right).toBeLessThanOrEqual(
+        cell.getBoundingClientRect().right,
+      );
+    }
+  });
+});
+
 describe("the header follows the hours typed on a bar (056/FR-005)", () => {
   it("only that person's day bars change, before anything is written", () => {
     render();
@@ -777,5 +796,14 @@ describe("the cards enter and leave with the popover's transition", () => {
     );
     expect(await fades()).toBe(true);
     await expect.poll(popup).toBeNull();
+  });
+});
+
+describe("the pinned column's resize handle", () => {
+  it("sits on the right edge of the section and label columns", () => {
+    render();
+    const handle = host!.querySelector('[role="separator"]')!.getBoundingClientRect();
+    const label = host!.querySelector("[data-row-label]")!.getBoundingClientRect();
+    expect(Math.abs(handle.left + handle.width / 2 - label.right)).toBeLessThanOrEqual(1);
   });
 });

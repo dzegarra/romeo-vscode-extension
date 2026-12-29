@@ -66,6 +66,8 @@ export function FoldButton({
 export function rowClick(fold: Fold | undefined) {
   if (!fold) return undefined;
   return (e: MouseEvent<HTMLElement>) => {
+    // A popover drawn elsewhere in the page still sends its clicks here: they are not the row's.
+    if (e.target instanceof Node && !e.currentTarget.contains(e.target)) return;
     if (e.target instanceof Element && e.target.closest("button, a, [role=button]")) return;
     fold.onToggle();
   };

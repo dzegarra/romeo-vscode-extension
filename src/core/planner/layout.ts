@@ -30,9 +30,11 @@ export const SIZES = {
   /** The first row of a lane, under which its cards start: a row of the board, 28 px */
   laneHead: 28,
   lanePad: 12,
-  laneGap: 12,
+  /** Between lanes: the groove that `SectionHeader` draws under each one, 4 px */
+  laneGap: 4,
   laneMin: 148,
-  laneFolded: 88,
+  /** A folded lane: a row of the board, its pills centred in it */
+  laneFolded: 28,
   foot: 22,
 } as const;
 
@@ -477,7 +479,7 @@ export function layoutTeams(input: TeamsLayoutInput): TeamsLayout {
           to: pill.to,
           count: pill.count,
           ...box,
-          y: top + 34,
+          y: top + 5,
           h: 18,
         });
       }

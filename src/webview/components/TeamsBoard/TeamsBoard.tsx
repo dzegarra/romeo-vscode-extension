@@ -29,6 +29,8 @@ export interface TeamLabelModel {
   name: string;
   /** A line under the name, quiet. */
   sub?: string;
+  /** Folded, at the right of the name: one short count of its cards, with the level name of the process. */
+  count?: string;
   stats?: {
     /** A count and what it counts: "317" and the plural name (the names come from the process). */
     counts: readonly { value: string; label: string; alert?: boolean }[];
@@ -111,15 +113,13 @@ export interface TeamsBoardProps extends Omit<PlannerBoardAxisProps, "drop"> {
   overlay?: ReactNode;
 }
 
-/** The room a label needs (px), for `LayoutLane.minH`: padding, the badge line, name (it wraps), sub-title (it wraps at 200 px), stats, progress, lines. A folded lane shows name and sub-title only. */
-export function laneLabelHeight(model: TeamLaneModel, folded = false): number {
+/** The room a label needs (px), for `LayoutLane.minH`: padding, the badge line, name (it wraps), sub-title (it wraps at 200 px), stats, progress, lines. Only for open lanes: a folded one is a row high. */
+export function laneLabelHeight(model: TeamLaneModel): number {
   const { label } = model;
   const SUB_CHARS = 30;
   let rows = 38 + (label.sub ? Math.ceil(label.sub.length / SUB_CHARS) * 15 + 3 : 0);
-  if (!folded) {
-    rows += (label.stats ? 17 : 0) + (label.progress ? 17 : 0);
-    rows += (label.lines?.length ?? 0) * 17;
-  }
+  rows += (label.stats ? 17 : 0) + (label.progress ? 17 : 0);
+  rows += (label.lines?.length ?? 0) * 17;
   return rows + 24;
 }
 
@@ -290,18 +290,18 @@ export function TeamsBoard({
       ...(model
         ? {
             title: model.label.name,
-            meta: (
-              <TeamMeta
-                label={
-                  box.folded
-                    ? {
-                        name: model.label.name,
-                        ...(model.label.sub ? { sub: model.label.sub } : {}),
-                      }
-                    : model.label
-                }
-              />
-            ),
+            // Folded: one line, so only a short count, and only when it fits whole.
+            ...(!box.folded
+              ? { meta: <TeamMeta label={model.label} /> }
+              : model.label.count
+                ? {
+                    meta: (
+                      <span className={s.foldedCount} title={model.label.sub}>
+                        <span>{model.label.count}</span>
+                      </span>
+                    ),
+                  }
+                : {}),
           }
         : {}),
       ...(state || !onToggleLane

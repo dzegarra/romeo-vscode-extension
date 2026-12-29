@@ -24,8 +24,15 @@ export interface SectionHeaderProps extends Omit<
    * cell in a row; in a column, the section's first row, beside the cell, with `laneLabel` pinned (no label: no pinned cell).
    */
   lane?: ReactNode;
-  /** `column` only: the pinned label of the section's first row ("Team sprints", "3 open · 1 done"). */
+  /**
+   * `column` only: the pinned label of the section's first row ("Team sprints", "3 open · 1 done").
+   * Folded, it is not drawn: the cell takes its place.
+   */
   laneLabel?: ReactNode;
+  /** `column` only, folded: at the right of the name, in place of `meta`. */
+  foldedMeta?: ReactNode;
+  /** `column` only, folded: a second line under the name. */
+  foldedLine?: ReactNode;
   /** The section's colour (a team's, a person's avatar colour): the row's tint, the cell's tint and bar, the chevron. */
   colour?: string;
   /** `row` (default): a header row above the section's rows. `column`: a cell at the left of its rows (`children`). */
@@ -49,6 +56,8 @@ export function SectionHeader({
   actions,
   lane,
   laneLabel,
+  foldedMeta,
+  foldedLine,
   colour,
   placement = "row",
   children,
@@ -65,14 +74,31 @@ export function SectionHeader({
       </span>
     </FoldButton>
   );
-  if (placement === "column")
+  if (placement === "column") {
+    // Folded: the cell covers both pinned columns and the section is as tall as its first row.
+    const folded = fold !== undefined && !fold.open;
+    const cellMeta = folded ? (foldedMeta ?? meta) : meta;
     return (
-      <div {...rest} className={cx(s.band, className)} style={vars} data-section-header="column">
+      <div
+        {...rest}
+        className={cx(s.band, folded && s.folded, className)}
+        style={vars}
+        data-section-header="column"
+      >
         <div className={cx(b.pinned, s.column)}>
-          <div className={s.columnInner}>
+          <div
+            className={
+              folded
+                ? cx(s.foldedInner, s.foldable, laneLabel !== undefined && s.spanLabel)
+                : s.columnInner
+            }
+            data-section-cell=""
+            onClick={folded ? rowClick(fold) : undefined}
+          >
             {name}
-            {meta && <span className={s.columnMeta}>{meta}</span>}
+            {cellMeta && <span className={s.columnMeta}>{cellMeta}</span>}
             {actions && <span className={s.actions}>{actions}</span>}
+            {folded && foldedLine && <div className={s.foldedLine}>{foldedLine}</div>}
           </div>
         </div>
         <div className={s.columnRows}>
@@ -83,7 +109,7 @@ export function SectionHeader({
               onClick={rowClick(fold)}
             >
               {laneLabel !== undefined && (
-                <div className={cx(b.pinned, s.laneCell)}>{laneLabel}</div>
+                <div className={cx(b.pinned, s.laneCell)}>{folded ? null : laneLabel}</div>
               )}
               <div className={s.lane}>{lane}</div>
             </div>
@@ -92,6 +118,7 @@ export function SectionHeader({
         </div>
       </div>
     );
+  }
   return (
     <div
       {...rest}

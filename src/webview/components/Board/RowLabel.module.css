@@ -29,6 +29,12 @@
   flex: 1 1 auto;
 }
 
+/* The lines start under the lead or the name, not under the chevron (its width and the gap after it). */
+.indented > .line,
+.indented > .actions {
+  margin-left: calc(var(--space-4) + var(--space-2));
+}
+
 .foldSpace {
   flex: none;
   width: var(--space-4);
