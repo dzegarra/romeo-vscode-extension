@@ -1,5 +1,5 @@
 import type { ActivityBreakdown } from "../../../core/planner/people/breakdown.ts";
-import { Avatar } from "../Avatar/Avatar.tsx";
+import { PersonAvatar } from "../Avatar/PersonAvatar.tsx";
 import { activityColor } from "../SharedCapacity/activityColor.ts";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import s from "./CapacityBreakdownCard.module.css";
@@ -54,10 +54,10 @@ export function ActivityCard({
         }
       >
         {k.people.map((p) => (
-          <p key={p.person} className={s.row}>
+          <p key={p.personId ?? p.person} className={s.row}>
             <i />
             <span>
-              <Avatar name={p.person} size="sm" card={false} />
+              <PersonAvatar person={p.personId ?? p.person} name={p.person} />
               {p.person}
             </span>
             <b className={cxBright(counted === "activity")}>{hours(p.activityHours, labels)}</b>

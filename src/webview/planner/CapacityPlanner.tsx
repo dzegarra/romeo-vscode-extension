@@ -44,11 +44,12 @@ import {
 import { DragGhost } from "../components/DragLayer/DragLayer.tsx";
 import type { PlannerHostMessage, PlannerMessage, PlannerModel } from "../plannerProtocol.ts";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
+import { PhotoKeysProvider } from "../avatars.tsx";
 import { TeamPaletteProvider } from "../teamPalette.tsx";
 import { createPageStore } from "../pageStore.ts";
 import { renderCapacityCard } from "./capacityCard.tsx";
 import { buildCapacityBoard, PEOPLE_LABELS, type CapacityBoardModel } from "./capacityBoard.ts";
-import { keepBoard } from "./stableModel.ts";
+import { keepBoard, keepEqual } from "./stableModel.ts";
 import { CapacitySettingsPopover } from "./CapacitySettingsPopover.tsx";
 import { useCapacityDrag } from "./useCapacityDrag.ts";
 import { attachPan } from "./usePlannerScroll.ts";
@@ -181,6 +182,16 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     error,
     locked: write.locked,
   });
+  // The page names people by identity id; their photos are kept by graph descriptor (016). Kept while equal: a new plan
+  // with the same people draws no avatar.
+  const lastPhotoKeys = useRef<Readonly<Record<string, string>>>({});
+  const photoKeys = useMemo(() => {
+    const keys: Record<string, string> = { ...shared.photos };
+    for (const { assignee } of plan?.items ?? [])
+      if (assignee?.photo) keys[assignee.key] = assignee.photo;
+    for (const p of capacity?.people ?? []) if (p.photo) keys[p.key] = p.photo;
+    return (lastPhotoKeys.current = keepEqual(lastPhotoKeys.current, keys));
+  }, [shared.photos, plan?.items, capacity?.people]);
   const onShared = shared.onHost;
   const { membership } = shared;
   // The hook makes a new `join` at every draw: the board's model must not follow it (056/D2).
@@ -646,237 +657,239 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
 
   return (
     <TeamPaletteProvider palette={teamPalette}>
-      <div className="pl-screen" ref={screenRef}>
-        <div className="pl-head">
-          <CapacityHeader
-            grouping={members ? "members" : grouping}
-            off={!board?.modeLabel}
-            {...(board?.summary ? { summary: board.summary } : {})}
-            onGuide={() => send({ type: "openGuide", anchor: "how-capacity-is-counted" })}
-            changes={write.groups.length}
-            logOpen={panel === "log"}
-            logRef={logRef}
-            onLog={() => setPanel((p) => (p === "log" ? undefined : "log"))}
-            loading={loading || capacityBusy}
-            onRefresh={() => {
-              unfoldOverlap();
-              send({ type: "refresh" });
-            }}
-            onGrouping={setGrouping}
-            density={density}
-            onDensity={(next) => {
-              setDensity(next);
-              setSaved({ density: next });
-            }}
-            zoom={
-              <BoardZoom
-                percent={zoom.percent}
-                atMin={zoom.atMin}
-                atMax={zoom.atMax}
-                keyName={ZOOM_KEY}
-                loading={loading && !plan}
-                onZoomOut={() => zoom.zoomBy("out")}
-                onZoomIn={() => zoom.zoomBy("in")}
-                onReset={zoom.reset}
-              />
-            }
-            onSettings={() => {
-              if (panel !== "settings") setSettingsRun((n) => n + 1);
-              setPanel(panel === "settings" ? undefined : "settings");
-            }}
-            settingsOpen={panel === "settings"}
-            onLegend={() => setPanel((p) => (p === "legend" ? undefined : "legend"))}
-            legendOpen={panel === "legend"}
-            legendRef={legendRef}
-            settingsRef={settingsRef}
-            lock={{ locked: write.locked }}
-            onLock={(locked) => {
-              // An edit that waits is written before the lock closes (Edge Cases).
-              if (locked) shared.flush();
-              write.setLocked(locked);
-            }}
-          />
-          {plan?.overlaps?.length ? (
-            <div className="pl-notice">
-              <SprintOverlapNotice
-                overlaps={plan.overlaps}
-                folded={overlapFolded}
-                onToggle={toggleOverlap}
-              />
-            </div>
-          ) : null}
-          <PopoverPanel
-            open={panel === "legend" && members && !!shared.model}
-            onOpenChange={() => setPanel(undefined)}
-            anchor={legendRef}
-            label="Legend"
-            size="legend"
-            align="end"
-          >
-            {shared.model && <SharedCapacityLegend model={shared.model} />}
-          </PopoverPanel>
-          {settingsRun > 0 && (
-            <CapacitySettingsPopover
-              key={settingsRun}
-              open={panel === "settings"}
-              anchor={settingsRef}
-              capacity={capacity}
-              {...(plan?.levels.requirement.name
-                ? { requirementPlural: plan.levels.requirement.name }
-                : {})}
-              onClose={() => setPanel(undefined)}
-            />
-          )}
-        </div>
-        <div
-          ref={areaRef}
-          className="pl-capacity-board"
-          tabIndex={0}
-          aria-label="Capacity planner board"
-        >
-          {members && shared.state === "reading" ? (
-            // The same skeleton as By team and By person while the capacities are read.
-            <PeopleBoard columns={[]} groups={[]} labels={PEOPLE_LABELS} loading />
-          ) : members ? (
-            <SharedCapacity
-              state={shared.state}
-              {...(shared.model ? { model: shared.model } : {})}
-              {...(error ? { error } : {})}
-              corner={membersCorner}
+      <PhotoKeysProvider keys={photoKeys}>
+        <div className="pl-screen" ref={screenRef}>
+          <div className="pl-head">
+            <CapacityHeader
+              grouping={members ? "members" : grouping}
+              off={!board?.modeLabel}
+              {...(board?.summary ? { summary: board.summary } : {})}
+              onGuide={() => send({ type: "openGuide", anchor: "how-capacity-is-counted" })}
+              changes={write.groups.length}
+              logOpen={panel === "log"}
+              logRef={logRef}
+              onLog={() => setPanel((p) => (p === "log" ? undefined : "log"))}
+              loading={loading || capacityBusy}
+              onRefresh={() => {
+                unfoldOverlap();
+                send({ type: "refresh" });
+              }}
+              onGrouping={setGrouping}
               density={density}
-              bars={shared.bars}
-              pxPerDay={pxPerDay}
-              now={now}
-              readOnly={write.locked}
-              writeStates={shared.writeStates}
-              onRetryWrite={shared.retryWrite}
-              onRetry={shared.retry}
-              onLeave={shared.leave}
-              onJoin={shared.join}
-              // T023, T024: days off are edited on the person's row; nothing is written before Apply.
-              onChangeDaysOff={shared.changeDaysOff}
-              onCopyDaysOff={shared.copyDaysOff}
-              onRemoveDaysOff={shared.removeDaysOff}
-              onToggleDaysOff={shared.toggleDaysOff}
-              onOpenMembers={onOpenMembers}
-              labelWidth={pinnedW}
-              onLabelWidth={(labelWidth) => setSaved({ labelWidth })}
-            />
-          ) : board ? (
-            <PeopleBoard
-              columns={[]}
-              cadences={board.cadences}
-              pxPerDay={pxPerDay}
-              dates={board.axisDates}
-              now={now}
-              density={density}
-              corner={
-                <BoardCorner
-                  canFold={nextFold !== undefined}
-                  canUnfold={nextUnfold !== undefined}
-                  canToday={canToday}
-                  onFold={() => nextFold && applyStep(nextFold, "fold")}
-                  onUnfold={() => nextUnfold && applyStep(nextUnfold, "unfold")}
-                  onToday={scrollToToday}
+              onDensity={(next) => {
+                setDensity(next);
+                setSaved({ density: next });
+              }}
+              zoom={
+                <BoardZoom
+                  percent={zoom.percent}
+                  atMin={zoom.atMin}
+                  atMax={zoom.atMax}
+                  keyName={ZOOM_KEY}
+                  loading={loading && !plan}
+                  onZoomOut={() => zoom.zoomBy("out")}
+                  onZoomIn={() => zoom.zoomBy("in")}
+                  onReset={zoom.reset}
                 />
               }
-              groups={board.groups}
-              teamColumn={board.teamColumn}
-              folds={folds}
-              onToggleFold={toggleFold}
-              labelWidth={pinnedW}
-              onLabelWidth={(labelWidth) => setSaved({ labelWidth })}
-              labels={PEOPLE_LABELS}
-              scroller={scroller}
-              {...(board.note ? { note: board.note } : {})}
-              loading={loading && !plan}
-              overText={overText}
-              openRows={openRows}
-              onToggleRow={toggleRow}
-              onOpen={openItem}
-              {...(idle || dragLocked ? { onDragStart: drag.onDragStart } : {})}
-              dragLocked={dragLocked}
-              {...(drag.dragging ? { dragging: drag.dragging } : {})}
-              pending={pending}
-              moved={moved > 0}
-              {...(editingPlan && pbiMode ? { onEstimate: setEditing } : {})}
-              renderEstimate={renderEstimate}
+              onSettings={() => {
+                if (panel !== "settings") setSettingsRun((n) => n + 1);
+                setPanel(panel === "settings" ? undefined : "settings");
+              }}
+              settingsOpen={panel === "settings"}
+              onLegend={() => setPanel((p) => (p === "legend" ? undefined : "legend"))}
+              legendOpen={panel === "legend"}
+              legendRef={legendRef}
+              settingsRef={settingsRef}
+              lock={{ locked: write.locked }}
+              onLock={(locked) => {
+                // An edit that waits is written before the lock closes (Edge Cases).
+                if (locked) shared.flush();
+                write.setLocked(locked);
+              }}
             />
-          ) : error ? (
-            <div className="pl-state">
-              <ViewState kind="error" title="The release could not be loaded" />
+            {plan?.overlaps?.length ? (
+              <div className="pl-notice">
+                <SprintOverlapNotice
+                  overlaps={plan.overlaps}
+                  folded={overlapFolded}
+                  onToggle={toggleOverlap}
+                />
+              </div>
+            ) : null}
+            <PopoverPanel
+              open={panel === "legend" && members && !!shared.model}
+              onOpenChange={() => setPanel(undefined)}
+              anchor={legendRef}
+              label="Legend"
+              size="legend"
+              align="end"
+            >
+              {shared.model && <SharedCapacityLegend model={shared.model} />}
+            </PopoverPanel>
+            {settingsRun > 0 && (
+              <CapacitySettingsPopover
+                key={settingsRun}
+                open={panel === "settings"}
+                anchor={settingsRef}
+                capacity={capacity}
+                {...(plan?.levels.requirement.name
+                  ? { requirementPlural: plan.levels.requirement.name }
+                  : {})}
+                onClose={() => setPanel(undefined)}
+              />
+            )}
+          </div>
+          <div
+            ref={areaRef}
+            className="pl-capacity-board"
+            tabIndex={0}
+            aria-label="Capacity planner board"
+          >
+            {members && shared.state === "reading" ? (
+              // The same skeleton as By team and By person while the capacities are read.
+              <PeopleBoard columns={[]} groups={[]} labels={PEOPLE_LABELS} loading />
+            ) : members ? (
+              <SharedCapacity
+                state={shared.state}
+                {...(shared.model ? { model: shared.model } : {})}
+                {...(error ? { error } : {})}
+                corner={membersCorner}
+                density={density}
+                bars={shared.bars}
+                pxPerDay={pxPerDay}
+                now={now}
+                readOnly={write.locked}
+                writeStates={shared.writeStates}
+                onRetryWrite={shared.retryWrite}
+                onRetry={shared.retry}
+                onLeave={shared.leave}
+                onJoin={shared.join}
+                // T023, T024: days off are edited on the person's row; nothing is written before Apply.
+                onChangeDaysOff={shared.changeDaysOff}
+                onCopyDaysOff={shared.copyDaysOff}
+                onRemoveDaysOff={shared.removeDaysOff}
+                onToggleDaysOff={shared.toggleDaysOff}
+                onOpenMembers={onOpenMembers}
+                labelWidth={pinnedW}
+                onLabelWidth={(labelWidth) => setSaved({ labelWidth })}
+              />
+            ) : board ? (
+              <PeopleBoard
+                columns={[]}
+                cadences={board.cadences}
+                pxPerDay={pxPerDay}
+                dates={board.axisDates}
+                now={now}
+                density={density}
+                corner={
+                  <BoardCorner
+                    canFold={nextFold !== undefined}
+                    canUnfold={nextUnfold !== undefined}
+                    canToday={canToday}
+                    onFold={() => nextFold && applyStep(nextFold, "fold")}
+                    onUnfold={() => nextUnfold && applyStep(nextUnfold, "unfold")}
+                    onToday={scrollToToday}
+                  />
+                }
+                groups={board.groups}
+                teamColumn={board.teamColumn}
+                folds={folds}
+                onToggleFold={toggleFold}
+                labelWidth={pinnedW}
+                onLabelWidth={(labelWidth) => setSaved({ labelWidth })}
+                labels={PEOPLE_LABELS}
+                scroller={scroller}
+                {...(board.note ? { note: board.note } : {})}
+                loading={loading && !plan}
+                overText={overText}
+                openRows={openRows}
+                onToggleRow={toggleRow}
+                onOpen={openItem}
+                {...(idle || dragLocked ? { onDragStart: drag.onDragStart } : {})}
+                dragLocked={dragLocked}
+                {...(drag.dragging ? { dragging: drag.dragging } : {})}
+                pending={pending}
+                moved={moved > 0}
+                {...(editingPlan && pbiMode ? { onEstimate: setEditing } : {})}
+                renderEstimate={renderEstimate}
+              />
+            ) : error ? (
+              <div className="pl-state">
+                <ViewState kind="error" title="The release could not be loaded" />
+              </div>
+            ) : (
+              <PeopleBoard columns={[]} groups={[]} labels={PEOPLE_LABELS} loading />
+            )}
+          </div>
+          <HoverCardHost
+            area={area}
+            render={(target: HoverTarget) => {
+              const tip = target.key ? board?.capacityTips.get(target.key)?.() : undefined;
+              return tip ? renderCapacityCard(tip) : undefined;
+            }}
+          />
+          {drag.ghost && (
+            <div
+              ref={drag.ghost.ref}
+              style={{ position: "fixed", left: 0, top: 0, zIndex: 60, pointerEvents: "none" }}
+            >
+              <DragGhost
+                ghost={{ left: 0, top: 0, width: drag.ghost.width, title: drag.ghost.title }}
+              />
             </div>
-          ) : (
-            <PeopleBoard columns={[]} groups={[]} labels={PEOPLE_LABELS} loading />
+          )}
+          {error && board && !(members && shared.state === "error") && (
+            <div className="pl-capacity-error" role="alert">
+              {error}
+            </div>
+          )}
+          <PlannerNotes write={write} hint={hint} />
+          <CapacityFooter
+            progress={progress}
+            busy={
+              loading ||
+              capacityBusy ||
+              shared.writing ||
+              write.progress !== undefined ||
+              (marked.size > 0 && !write.dialog)
+            }
+            upToDate={hasModel && !loading && !capacityBusy}
+            warnings={warnings}
+            notes={notes}
+            {...(shared.writeError !== undefined
+              ? { error: shared.writeError, onRetry: shared.retryWrite }
+              : {})}
+            unsaved={shared.unsaved}
+            onShowUnsaved={showUnsaved}
+            line={<EditingLine minutes={write.minutesLeft} />}
+            editing={!write.locked}
+          />
+          <ChangeLogPanel
+            // Its button is drawn once there is a group: "showChanges" can come before that.
+            open={panel === "log" && write.groups.length > 0}
+            anchor={logRef}
+            subtitle={`${String(write.groups.length)} ${write.groups.length === 1 ? "change" : "changes"}`}
+            groups={write.groups}
+            locked={write.locked}
+            busy={write.progress !== undefined}
+            onUndo={write.undo}
+            // Undo opens the move dialog: using it is not an outside press of the popover.
+            onClose={() => {
+              if (!write.dialog) setPanel(undefined);
+            }}
+          />
+          {write.dialog && (
+            <MoveDialog
+              title={write.dialog.title}
+              lines={write.dialog.lines}
+              dontAsk={false}
+              onConfirm={write.confirm}
+              onCancel={write.cancel}
+            />
           )}
         </div>
-        <HoverCardHost
-          area={area}
-          render={(target: HoverTarget) => {
-            const tip = target.key ? board?.capacityTips.get(target.key)?.() : undefined;
-            return tip ? renderCapacityCard(tip) : undefined;
-          }}
-        />
-        {drag.ghost && (
-          <div
-            ref={drag.ghost.ref}
-            style={{ position: "fixed", left: 0, top: 0, zIndex: 60, pointerEvents: "none" }}
-          >
-            <DragGhost
-              ghost={{ left: 0, top: 0, width: drag.ghost.width, title: drag.ghost.title }}
-            />
-          </div>
-        )}
-        {error && board && !(members && shared.state === "error") && (
-          <div className="pl-capacity-error" role="alert">
-            {error}
-          </div>
-        )}
-        <PlannerNotes write={write} hint={hint} />
-        <CapacityFooter
-          progress={progress}
-          busy={
-            loading ||
-            capacityBusy ||
-            shared.writing ||
-            write.progress !== undefined ||
-            (marked.size > 0 && !write.dialog)
-          }
-          upToDate={hasModel && !loading && !capacityBusy}
-          warnings={warnings}
-          notes={notes}
-          {...(shared.writeError !== undefined
-            ? { error: shared.writeError, onRetry: shared.retryWrite }
-            : {})}
-          unsaved={shared.unsaved}
-          onShowUnsaved={showUnsaved}
-          line={<EditingLine minutes={write.minutesLeft} />}
-          editing={!write.locked}
-        />
-        <ChangeLogPanel
-          // Its button is drawn once there is a group: "showChanges" can come before that.
-          open={panel === "log" && write.groups.length > 0}
-          anchor={logRef}
-          subtitle={`${String(write.groups.length)} ${write.groups.length === 1 ? "change" : "changes"}`}
-          groups={write.groups}
-          locked={write.locked}
-          busy={write.progress !== undefined}
-          onUndo={write.undo}
-          // Undo opens the move dialog: using it is not an outside press of the popover.
-          onClose={() => {
-            if (!write.dialog) setPanel(undefined);
-          }}
-        />
-        {write.dialog && (
-          <MoveDialog
-            title={write.dialog.title}
-            lines={write.dialog.lines}
-            dontAsk={false}
-            onConfirm={write.confirm}
-            onCancel={write.cancel}
-          />
-        )}
-      </div>
+      </PhotoKeysProvider>
     </TeamPaletteProvider>
   );
 }

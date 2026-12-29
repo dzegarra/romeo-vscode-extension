@@ -198,7 +198,7 @@ export interface CapacityTip {
   /** An activity bar. */
   activity?: ActivityBreakdown;
   /** A By person piece. */
-  piece?: { person: string; parts: readonly PiecePart[] };
+  piece?: { person: string; personId: string; parts: readonly PiecePart[] };
 }
 
 /** What the card's sub line says about the sprint's time. */
@@ -497,6 +497,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           { activityCapacity: perActivity ? "perActivity" : "total", past: isPast(sprint) },
         ),
         person: names.get(person) ?? person,
+        personId: person,
       },
       text: [meterTip(shown), shown.past ? undefined : model.daysOff].filter(Boolean).join(". "),
       meter: shown,
@@ -590,7 +591,11 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         ...(conversion?.kind === "velocity" ? { velocitySprints: conversion.sprints } : {}),
         activity: {
           ...b,
-          people: b.people.map((p) => ({ ...p, person: names.get(p.person) ?? p.person })),
+          people: b.people.map((p) => ({
+            ...p,
+            person: names.get(p.person) ?? p.person,
+            personId: p.person,
+          })),
         },
       };
     });
@@ -1165,7 +1170,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
             sprintName: "",
             when: `Piece: ${monthDay(piece.start)} – ${monthDay(piece.end)} · ${String(workingDaysBetween(piece.start, piece.end))} working days`,
             activities: capacity?.activities ?? [],
-            piece: { person: section.name, parts: piece.parts },
+            piece: { person: section.name, personId: section.person, parts: piece.parts },
           }));
           return {
             key: `${String(piece.start)}`,

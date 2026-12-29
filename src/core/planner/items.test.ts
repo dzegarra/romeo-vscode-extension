@@ -202,6 +202,11 @@ describe("toPlannerItem on the four processes", () => {
       name: "a@x.org",
       signIn: "A@x.org",
     });
+    // The photo key is the graph descriptor, never the identity id (016).
+    const _links = { avatar: { href: "https://x.test/_apis/GraphProfile/MemberAvatars/aad.Ann" } };
+    expect(toPlannerItem(item(fields({ id: "AB-1", _links })), ctx)?.assignee?.photo).toBe(
+      "aad.Ann",
+    );
     expect(toPlannerItem(item(fields(undefined)), ctx)?.assignee).toBeUndefined();
   });
 

@@ -80,6 +80,8 @@ export interface SharedCapacityState {
   /** `reading` until the host's `sharedData` arrives; `error` when the read failed. */
   state: "reading" | "ready" | "empty" | "error";
   model: SharedModel | undefined;
+  /** The photo keys the host sent with the screen's data, by person key. */
+  photos: Readonly<Record<string, string>> | undefined;
   /** Replaces the range at `index` of the person's list (an end dragged, new dates typed). */
   changeDaysOff: (personId: string, index: number, range: DayRange) => void;
   /** Writes the range to the person's teams that lack it, past days included (045/FR-011). */
@@ -718,6 +720,7 @@ export function useSharedCapacity(input: {
   return {
     state,
     model,
+    photos: data?.photos,
     bars,
     membership,
     join: (edit, hours) => {

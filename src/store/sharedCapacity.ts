@@ -1,3 +1,4 @@
+import { descriptorOf } from "../core/avatars/descriptor";
 import { peopleOf } from "../core/planner/people/participation";
 import { personKey } from "../core/team/daysOff";
 import type {
@@ -37,7 +38,11 @@ export interface SharedCapacityDeps {
   members?: (
     request: SharedBase["request"],
     teamIds: string[],
-  ) => Promise<{ members: Record<string, string[]>; names: Record<string, string> }>;
+  ) => Promise<{
+    members: Record<string, string[]>;
+    names: Record<string, string>;
+    photos?: Record<string, string>;
+  }>;
 }
 
 /** The group's title (051/FR-014): the person, team and sprint of the write; fewer parts when it spans several. */
@@ -111,12 +116,15 @@ export class SharedCapacity {
       if (members) data.members = members.members;
       // Names for the people the planner has none for: the members with no entry show their name, not their id.
       const names: Record<string, string> = { ...members?.names };
+      const photos: Record<string, string> = { ...members?.photos };
       for (const s of base.sprints) {
         if (s.leftOut) continue;
         const page = read.pages.get(`${s.teamId}/${s.sprintId}`);
         for (const m of page?.capacity?.teamMembers ?? []) {
           const key = personKey(m.teamMember);
           if (key && m.teamMember.displayName) names[key] ??= m.teamMember.displayName;
+          const photo = descriptorOf(m.teamMember);
+          if (key && photo) photos[key] ??= photo;
         }
         data.capacities.push({
           teamId: s.teamId,
@@ -129,6 +137,7 @@ export class SharedCapacity {
           data.teamDaysOff.push({ teamId: s.teamId, sprintId: s.sprintId, days: page.teamDaysOff });
       }
       if (Object.keys(names).length > 0) data.names = names;
+      if (Object.keys(photos).length > 0) data.photos = photos;
       this.names = names;
       this.deps.post({ type: "sharedData", ...data });
     } catch (e) {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "../Button/Button.tsx";
-import { Avatar } from "../Avatar/Avatar.tsx";
+import { PersonAvatar } from "../Avatar/PersonAvatar.tsx";
 import { cx } from "../cx.ts";
 import { HoverPopover } from "../Popover/Popover.tsx";
 import s from "./SprintPeople.module.css";
@@ -11,8 +11,6 @@ export interface SprintPersonModel {
   name: string;
   /** "6 h/day". */
   hours: string;
-  /** The photo key (016). */
-  person?: string;
   /** Added on this screen, written by the next Apply. */
   added?: boolean;
 }
@@ -23,7 +21,7 @@ export interface SprintPeopleModel {
   sprint: string;
   taking: readonly SprintPersonModel[];
   /** The team's members with no entry: each can be added. */
-  notTaking: readonly { key: string; name: string; person?: string }[];
+  notTaking: readonly { key: string; name: string }[];
   /** Members who have work here but take no part (FR-019): the mark on the count. */
   outside?: number;
 }
@@ -59,12 +57,7 @@ export function SprintPeople({ model, onAdd, open, adding: start }: SprintPeople
         <ul className={s.list}>
           {model.taking.map((p) => (
             <li key={p.key} className={s.row}>
-              <Avatar
-                name={p.name}
-                size="sm"
-                card={false}
-                {...(p.person ? { person: p.person } : {})}
-              />
+              <PersonAvatar person={p.key} name={p.name} />
               <span className={s.name}>{p.name}</span>
               {p.added && <span className={s.added}>added</span>}
               <span className={s.hours}>{p.hours}</span>
@@ -78,12 +71,7 @@ export function SprintPeople({ model, onAdd, open, adding: start }: SprintPeople
           <ul className={s.list}>
             {model.notTaking.map((p) => (
               <li key={p.key} className={cx(s.row, s.off)}>
-                <Avatar
-                  name={p.name}
-                  size="sm"
-                  card={false}
-                  {...(p.person ? { person: p.person } : {})}
-                />
+                <PersonAvatar person={p.key} name={p.name} />
                 <span className={s.name}>{p.name}</span>
                 {adding === p.key ? (
                   <span className={s.choice}>

@@ -44,6 +44,8 @@ export type UnitSteps =
 
 export interface CapacityBreakdown {
   person: string;
+  /** The person's key, when `person` is the name to show. */
+  personId?: string;
   team: string;
   sprint: string;
   days?: DayCount;
@@ -198,7 +200,7 @@ export interface ActivityBreakdown {
   sprint: string;
   rule: "total" | "perActivity";
   /** The people with hours in the activity: their hours in it and their total hours. */
-  people: { person: string; activityHours: number; totalHours: number }[];
+  people: { person: string; personId?: string; activityHours: number; totalHours: number }[];
   /** The hours the bar is against: the activity's hours (`perActivity`) or the total of those people (`total`). */
   hours: number;
   /** The activity's hours of those people, and their total hours (the two columns; their sums). */

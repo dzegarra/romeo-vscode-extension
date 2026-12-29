@@ -4,7 +4,7 @@ import type {
 } from "../../../core/planner/people/breakdown.ts";
 import type { PiecePart } from "../../../core/planner/people/layout.ts";
 import type { CapacityUnits } from "../../../core/planner/people/units.ts";
-import { Avatar } from "../Avatar/Avatar.tsx";
+import { PersonAvatar } from "../Avatar/PersonAvatar.tsx";
 import type { LoadMeterModel } from "../LoadMeter/LoadMeter.tsx";
 import { activityColor } from "../SharedCapacity/activityColor.ts";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
@@ -84,7 +84,7 @@ function PersonCard({
   return (
     <div className={s.card} role="status" data-testid="capacity-breakdown-card">
       <div className={s.header}>
-        <Avatar name={b.person} size="sm" card={false} />
+        <PersonAvatar person={b.personId ?? b.person} name={b.person} />
         <b className={s.name}>{b.person}</b>
         <span className={s.team}>
           <TeamBadge name={b.team} size="sm" />

@@ -1,9 +1,12 @@
-import type { PersonKey } from "../../../core/avatars/descriptor";
+import { usePhotoKey } from "../../avatars.tsx";
 import { Avatar } from "./Avatar.tsx";
 
 export interface PersonAvatarProps {
-  /** The person's key: the photo is read by it (016's per-key store), so a photo that arrives draws this avatar only. */
-  person: PersonKey;
+  /**
+   * The person's key on the page: the photo is read by it (016's per-key store, through the page's `PhotoKeysProvider`
+   * when it names people by another key), so a photo that arrives draws this avatar only.
+   */
+  person: string;
   /** The name the person goes by in the row this avatar sits in (the model's, by key). */
   name: string;
   size?: "xs" | "sm" | "md";
@@ -16,5 +19,6 @@ export interface PersonAvatarProps {
  * the photo is always read. `Avatar` stays presentational; the card on hover is `PersonHover`'s, by the same key.
  */
 export function PersonAvatar({ person, name, size = "sm", card = false }: PersonAvatarProps) {
-  return <Avatar name={name} person={person} size={size} card={card} />;
+  const photoKey = usePhotoKey(person);
+  return <Avatar name={name} size={size} card={card} {...(photoKey ? { person: photoKey } : {})} />;
 }

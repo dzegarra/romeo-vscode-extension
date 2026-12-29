@@ -2,6 +2,7 @@
 // field name of a process is known here: levels, state categories and the Effort role come from the
 // process metadata (constitution I). Pure.
 import type { WorkItem } from "../myWork/model";
+import { keyOfUnknown } from "../avatars/descriptor";
 import { parseRelations } from "../links/parseRelations";
 import type { Classified, ProcessModel } from "../process/model";
 import { includesName } from "../process/names";
@@ -43,7 +44,7 @@ export interface PlannerItem {
   parentId?: number;
   /** `System.AssignedTo`: the identity key (id, else sign-in name, lower case) and the display name. */
   /** `signIn`: the sign-in name, the value a write of the assignee takes (the key is the identity id). */
-  assignee?: { key: string; name: string; signIn?: string };
+  assignee?: { key: string; name: string; signIn?: string; photo?: string };
   iterationPath: string;
   areaPath?: string;
   /** `System.Tags` split on `;` (035/FR-011); read only when a capacity mode and a tag rule are set. */
@@ -155,10 +156,10 @@ function isTeamSprint(iterationPath: string, ctx: Pick<ItemContext, "sprints">):
   return ctx.sprints.some((s) => samePath(s.path, iterationPath));
 }
 
-/** The person of an identity field: the key the capacity reads use, and the name to show. */
+/** The person of an identity field: the key the capacity reads use, the name to show and the key of their photo. */
 export function assigneeOf(
   raw: unknown,
-): { key: string; name: string; signIn?: string } | undefined {
+): { key: string; name: string; signIn?: string; photo?: string } | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
   const v = raw as { id?: unknown; uniqueName?: unknown; displayName?: unknown };
   const id = typeof v.id === "string" ? v.id : undefined;
@@ -169,7 +170,13 @@ export function assigneeOf(
   });
   if (!key) return undefined;
   const name = typeof v.displayName === "string" && v.displayName ? v.displayName : key;
-  return { key, name, ...(uniqueName ? { signIn: uniqueName } : {}) };
+  const photo = keyOfUnknown(raw);
+  return {
+    key,
+    name,
+    ...(uniqueName ? { signIn: uniqueName } : {}),
+    ...(photo ? { photo } : {}),
+  };
 }
 
 /**

@@ -17,6 +17,7 @@ function setup(
     after?: SharedBase["sprints"];
     members?: Record<string, string[]>;
     names?: Record<string, string>;
+    photos?: Record<string, string>;
     noPlan?: boolean;
   } = {},
 ) {
@@ -86,7 +87,14 @@ function setup(
     settings: () => settings,
     afterWrite: () => written.push("rebuilt"),
     ...(extra.members
-      ? { members: () => Promise.resolve({ members: extra.members!, names: extra.names ?? {} }) }
+      ? {
+          members: () =>
+            Promise.resolve({
+              members: extra.members!,
+              names: extra.names ?? {},
+              ...(extra.photos ? { photos: extra.photos } : {}),
+            }),
+        }
       : {}),
   });
   return {
@@ -141,6 +149,7 @@ describe("SharedCapacity (045)", () => {
     const t = setup({
       members: { A: ["ana", "bo"] },
       names: { bo: "Bo Diaz" },
+      photos: { bo: "aad.bo" },
       after: [
         {
           teamId: "A",
@@ -159,6 +168,7 @@ describe("SharedCapacity (045)", () => {
     expect(m?.type === "sharedData" && m.members).toEqual({ A: ["ana", "bo"] });
     // A member with no entry gets the team member's name; one with an entry, the read's.
     expect(m?.type === "sharedData" && m.names).toEqual({ bo: "Bo Diaz", ana: "ana (read)" });
+    expect(m?.type === "sharedData" && m.photos).toEqual({ bo: "aad.bo" });
     expect(m?.type === "sharedData" && m.sprints.map((s) => s.name)).toEqual([
       "Sprint 1",
       "Sprint 2",

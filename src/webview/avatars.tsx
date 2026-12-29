@@ -123,6 +123,25 @@ export function usePhoto(person: PersonKey | undefined): string | undefined {
   );
 }
 
+const PhotoKeysContext = createContext<Readonly<Record<string, PersonKey>> | undefined>(undefined);
+
+/** For a page that names people by another key (the planner: the identity id): the photo key of each person. */
+export function PhotoKeysProvider({
+  keys,
+  children,
+}: {
+  keys: Readonly<Record<string, PersonKey>>;
+  children: ReactNode;
+}) {
+  return <PhotoKeysContext.Provider value={keys}>{children}</PhotoKeysContext.Provider>;
+}
+
+/** The photo key of a person of the page: the provider's (undefined: none known), else the key itself. */
+export function usePhotoKey(person: string): PersonKey | undefined {
+  const keys = useContext(PhotoKeysContext);
+  return keys ? keys[person] : person;
+}
+
 /** The user's own key, for "You"; undefined without a provider or before the host sent it. */
 export function useMyKey(): PersonKey | undefined {
   const store = useContext(AvatarContext);

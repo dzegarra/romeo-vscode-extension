@@ -1,5 +1,5 @@
 import type { PiecePart } from "../../../core/planner/people/layout.ts";
-import { Avatar } from "../Avatar/Avatar.tsx";
+import { PersonAvatar } from "../Avatar/PersonAvatar.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import s from "./CapacityBreakdownCard.module.css";
 import type { CapacityBreakdownCardProps } from "./CapacityBreakdownCard.tsx";
@@ -12,7 +12,9 @@ export function PieceCard({
   mode,
   when,
   units: labels = DEFAULT_UNITS,
-}: CapacityBreakdownCardProps & { piece: { person: string; parts: readonly PiecePart[] } }) {
+}: CapacityBreakdownCardProps & {
+  piece: { person: string; personId?: string; parts: readonly PiecePart[] };
+}) {
   const unit = ` ${mode === "taskHours" ? labels.time.short : labels.estimate.short}`;
   const hasCapacity = !meter.past && piece.parts.some((p) => p.capacity !== undefined);
   const work = meter.planned + (meter.done ?? 0);
@@ -21,7 +23,7 @@ export function PieceCard({
   return (
     <div className={s.card} role="status" data-testid="capacity-breakdown-card">
       <div className={s.header}>
-        <Avatar name={piece.person} size="sm" card={false} />
+        <PersonAvatar person={piece.personId ?? piece.person} name={piece.person} />
         <b className={s.name}>{piece.person}</b>
       </div>
       {when !== undefined && <div className={s.sub}>{when}</div>}

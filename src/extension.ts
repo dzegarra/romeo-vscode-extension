@@ -84,6 +84,7 @@ import {
 } from "./azdo/endpoints/wit";
 import { buildTimeline, prBuilds, projectPrBuilds } from "./azdo/endpoints/builds";
 import { teamMembers } from "./azdo/endpoints/teams";
+import { descriptorOf } from "./core/avatars/descriptor";
 import { personKey } from "./core/team/daysOff";
 import { DaysOffStore } from "./store/daysOffStore";
 import { TeamPeopleStore } from "./store/teamPeopleStore";
@@ -2211,17 +2212,20 @@ export function activate(context: vscode.ExtensionContext): void {
     members: async (k, ids) => {
       const members: Record<string, string[]> = {};
       const names: Record<string, string> = {};
+      const photos: Record<string, string> = {};
       await Promise.all(
         ids.map(async (id) => {
           const list = await teams.teamMembers(k, { id, name: id });
           members[id] = list.flatMap(({ identity }) => {
             const key = personKey(identity);
             if (key && identity.displayName) names[key] = identity.displayName;
+            const photo = descriptorOf(identity);
+            if (key && photo) photos[key] = photo;
             return key ? [key] : [];
           });
         }),
       );
-      return { members, names };
+      return { members, names, photos };
     },
   });
   // Convert team capacity between hours and days (048/FR-011): writes through the Shared capacity writer.

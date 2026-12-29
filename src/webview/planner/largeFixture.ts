@@ -77,6 +77,8 @@ export function largeCapacityFixture(seed = 1): {
   const people = Array.from({ length: LARGE_PEOPLE }, (_, p) => ({
     key: `p${String(p + 1).padStart(2, "0")}`,
     name: `Person ${p + 1}`,
+    // The photo key: a graph descriptor, never the person key (016).
+    photo: `aad.photo${p + 1}`,
   }));
   // Person p is in team p % 5; the first eight also in the next team.
   const membersOf = teams.map((_, t) =>

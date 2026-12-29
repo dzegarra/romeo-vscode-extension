@@ -1,9 +1,10 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MotionGlobalConfig } from "motion/react-sync";
-import { afterAll, afterEach, describe, expect, it, test } from "vitest";
+import { afterAll, afterEach, describe, expect, it, test, vi } from "vitest";
 import "../tokens.css";
 import "./page.css";
+import { PHOTO_A } from "../testing/avatars.ts";
 import { installHarness, type Harness } from "../testing/harness.ts";
 import { measureRenders, takeRenderCounts } from "../pageStore.ts";
 import type { PlannerHostMessage } from "../plannerProtocol.ts";
@@ -591,12 +592,13 @@ describe("Capacity planner performance (056)", () => {
 
   test("FR-008 (T016): a new photo redraws only that person's avatar", async () => {
     await mount("members");
-    const person = LARGE.capacity.people?.[0]?.key;
+    const person = LARGE.capacity.people?.[0]?.photo;
     expect(person).toBeDefined();
-    const photo = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#a33"/></svg>')}`;
+    const photo = PHOTO_A;
     const counts = await counted(async () =>
       harness!.send({ type: "avatars", photos: { [person!]: photo } }),
     );
+    await vi.waitFor(() => expect(host!.querySelector(`img[src="${photo}"]`)).not.toBeNull());
     // Only the face of that person reads the photo (it is not a counted piece): nothing else, and at most their own avatar.
     expect(counts["Cap.Avatar"] ?? 0).toBeLessThanOrEqual(1);
     expect(sum({ first: 0, settled: 0, counts }, others(["Cap.Avatar"]))).toBe(0);

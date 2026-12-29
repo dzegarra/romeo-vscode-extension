@@ -92,7 +92,8 @@ export type PlanItem = {
   effort?: number;
   parentId?: number;
   /** Who it is assigned to (035): the identity key the capacity reads use, and the name. */
-  assignee?: { key: string; name: string };
+  /** `photo`: the key of their photo (016). */
+  assignee?: { key: string; name: string; photo?: string };
   badges: PlanBadgeName[];
   /** Links to other items of the plan, read fresh with every load (FR-015); left out when none. */
   predecessorIds?: number[];
@@ -276,6 +277,8 @@ export type SharedData = {
   members?: Record<string, string[]>;
   /** Display names by person key, from the team members and the capacity reads: the people the planner has no name for. */
   names?: Record<string, string>;
+  /** The photo keys (016) of the same people, by person key. */
+  photos?: Record<string, string>;
   /** The project's units (048): the labels of the screen. */
   units?: CapacityUnits;
   /** Hours per day of the dashed target line (045/FR-021). */
