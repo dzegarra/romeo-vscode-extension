@@ -1,6 +1,7 @@
 import { act, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
+import "../../fonts.ts";
 import "../../tailwind.css";
 import "../../tokens.css";
 import { BoardZoom } from "../BoardZoom/BoardZoom.tsx";
@@ -29,6 +30,8 @@ const draw = async (panel: number, node: React.ReactNode) => {
   }
   el!.style.width = `${String(panel - 40)}px`;
   await act(async () => root!.render(node));
+  // The bundled fonts load when first used: measure with them, as the webview does.
+  await document.fonts.ready;
 };
 
 const LONG = "Release 2027.3 · Checkout, payments and notifications for every market";
