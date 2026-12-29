@@ -125,6 +125,15 @@ const entryOf = (m: MemberCapacity): CapacityPerson => ({
   daysOff: (m.daysOff ?? []).map((d) => ({ start: d.start, end: d.end })),
 });
 
+/**
+ * The identity for a person the page did not hold: the one the PATCH answered (name, sign-in, photo). Without it the
+ * name stays empty, never the id: readers skip an empty name and use the team member's.
+ */
+const identityOf = (
+  saved: MemberCapacity | undefined,
+  personId: string,
+): MemberCapacity["teamMember"] => ({ displayName: "", ...saved?.teamMember, id: personId });
+
 const summary = (p: CapacityPerson): string =>
   Object.keys(p.activities).length === 0
     ? "(not taking part)"
@@ -303,6 +312,7 @@ export class CapacityWriter {
     const diffs = capacityDiff({ sprints: read, edits: input.edits, today: input.today });
     const todo = diffs.filter((d) => !d.leftOut && !samePerson(d.old, d.new));
     const done: CapacityDiff[] = [];
+    const saved = new Map<CapacityDiff, MemberCapacity>();
     const removals: CapacityDiff[] = [];
     const fail = (d: CapacityDiff, e: unknown): void => {
       results[keyOf(d.personId, d)] = {
@@ -332,7 +342,7 @@ export class CapacityWriter {
         return;
       }
       try {
-        await updateMemberCapacity(
+        const answer = await updateMemberCapacity(
           this.gateway,
           r.org,
           r.projectId,
@@ -341,6 +351,7 @@ export class CapacityWriter {
           d.personId,
           bodyOf(d.new),
         );
+        saved.set(d, answer);
         done.push(d);
       } catch (e) {
         fail(d, e);
@@ -389,7 +400,7 @@ export class CapacityWriter {
         const at = members.findIndex((m) => personKey(m.teamMember) === d.personId);
         const cur = members[at];
         if (cur) members[at] = { ...cur, ...entry };
-        else members.push({ teamMember: { id: d.personId, displayName: d.personId }, ...entry });
+        else members.push({ teamMember: identityOf(saved.get(d), d.personId), ...entry });
       }
       const [teamId = "", sprintId = ""] = k.split("/");
       pages.push({
@@ -622,6 +633,7 @@ export class CapacityWriter {
         }
         const k = `${c.team}/${c.sprintId}`;
         const joined = Object.keys(c.before.activities).length === 0;
+        let saved: MemberCapacity | undefined;
         // A join had no entry before: undone, the person goes off the page again.
         if (joined)
           await this.removeFrom(
@@ -632,7 +644,7 @@ export class CapacityWriter {
             () => held.get(`${c.team}/${c.sprintId}`) ?? page,
           );
         else
-          await updateMemberCapacity(
+          saved = await updateMemberCapacity(
             this.gateway,
             request.org,
             request.projectId,
@@ -647,7 +659,7 @@ export class CapacityWriter {
         const at = run.teamMembers.find((m) => personKey(m.teamMember) === c.person);
         if (!joined)
           members.push({
-            ...(at ?? { teamMember: { id: c.person, displayName: c.person } }),
+            ...(at ?? { teamMember: identityOf(saved, c.person) }),
             activities: Object.entries(c.before.activities).map(([name, capacityPerDay]) => ({
               name,
               capacityPerDay,

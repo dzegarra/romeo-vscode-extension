@@ -181,6 +181,22 @@ describe("SharedCapacity (045)", () => {
     expect(m?.type === "sharedWritten" && m.written.sort()).toEqual(["ana|A|s1", "cy|A|s1"]);
   });
 
+  it("the group names a person with no entry yet by the team member's name, not the id", async () => {
+    const t = setup({ members: { A: ["ana", "bo"] }, names: { bo: "Bo Diaz" } });
+    await t.shared.data();
+    await t.shared.write(
+      1,
+      {
+        ...edits,
+        hours: {},
+        join: [{ personId: "bo", teamId: "A", fromSprintId: "s1", onlyThis: false }],
+      },
+      {},
+    );
+    expect(t.groups[0]?.title).toBe("Capacity · Bo Diaz");
+    expect(t.groups[0]?.lines[0]?.capacity?.personName).toBe("Bo Diaz");
+  });
+
   it("writes, holds the page, records one group, answers; undo restores", async () => {
     const t = setup();
     await t.shared.write(7, edits, { ana: { "A/s1": { activities: { Dev: 2 }, daysOff: [] } } });

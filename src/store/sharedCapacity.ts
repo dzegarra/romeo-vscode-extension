@@ -76,6 +76,8 @@ const messageOf = (e: unknown): string => (e instanceof Error ? e.message : Stri
 export class SharedCapacity {
   /** The screen asked for its data once: a settings change sends it again. */
   private requested = false;
+  /** The names last sent to the screen: for the people the planner has none for (no capacity entry yet). */
+  private names: Readonly<Record<string, string>> = {};
 
   constructor(private readonly deps: SharedCapacityDeps) {}
 
@@ -127,6 +129,7 @@ export class SharedCapacity {
           data.teamDaysOff.push({ teamId: s.teamId, sprintId: s.sprintId, days: page.teamDaysOff });
       }
       if (Object.keys(names).length > 0) data.names = names;
+      this.names = names;
       this.deps.post({ type: "sharedData", ...data });
     } catch (e) {
       this.deps.post({ type: "error", message: messageOf(e) });
@@ -164,14 +167,19 @@ export class SharedCapacity {
       const teamName = (id: string) => base.sprints.find((s) => s.teamId === id)?.teamName ?? id;
       const sprintName = (t: string, id: string) =>
         base.sprints.find((s) => s.teamId === t && s.sprintId === id)?.name ?? id;
+      // `base.personName` answers the key itself for a person it does not know.
+      const personName = (key: string): string => {
+        const known = base.personName(key);
+        return known === key ? (this.names[key] ?? key) : known;
+      };
       const r = await this.deps.writer.write({
         request: base.request,
         sprints,
         edits,
         base: held,
         today: base.today,
-        title: titleOf(edits, base, base.personName),
-        labels: { team: teamName, sprint: sprintName, person: base.personName },
+        title: titleOf(edits, base, personName),
+        labels: { team: teamName, sprint: sprintName, person: personName },
         ...(edits.join.length + edits.leave.length > 0
           ? { membership: { edits: { join: edits.join, leave: edits.leave }, sprintIds: byTeam } }
           : {}),

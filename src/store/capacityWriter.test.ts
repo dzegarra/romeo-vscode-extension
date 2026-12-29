@@ -13,7 +13,11 @@ const R = { org: "o", project: "P", projectId: "pid" };
 type Entry = { activities: Record<string, number>; daysOff: { start: string; end: string }[] };
 
 /** Team Sprint capacities by `team/sprint/person`; PATCH replaces the entry. `fail` answers a person with a status. */
-function setup(state: Record<string, Entry>, fail: Record<string, number> = {}) {
+function setup(
+  state: Record<string, Entry>,
+  fail: Record<string, number> = {},
+  identities: Record<string, { displayName: string; uniqueName: string }> = {},
+) {
   const patched: string[] = [];
   const bodies: unknown[] = [];
   const puts: string[][] = [];
@@ -72,7 +76,13 @@ function setup(state: Record<string, Entry>, fail: Record<string, number> = {}) 
         activities: Object.fromEntries(b.activities.map((a) => [a.name, a.capacityPerDay])),
         daysOff: b.daysOff,
       };
-      return { body: { teamMember: { id: person }, activities: b.activities, daysOff: b.daysOff } };
+      return {
+        body: {
+          teamMember: { id: person, ...identities[person ?? ""] },
+          activities: b.activities,
+          daysOff: b.daysOff,
+        },
+      };
     }
     const prefix = `${team}/${sprint}/`;
     return {
@@ -523,6 +533,45 @@ describe("write (051/FR-010, FR-011, FR-016)", () => {
     });
     expect(r.results["bob|A|s1"]).toMatchObject({ status: "written" });
     expect(s.state["A/s1/bob"]).toEqual(entry({ Dev: 3 }));
+  });
+
+  it("a joined person is held with the identity Azure DevOps answered, never the id as a name", async () => {
+    const bob = { displayName: "Bob Diaz", uniqueName: "bob@example.com" };
+    const join = [{ personId: "bob", teamId: "A", fromSprintId: "s1", onlyThis: true }];
+    for (const [identities, expected] of [
+      [{ bob }, { id: "bob", ...bob }],
+      [{}, { id: "bob", displayName: "" }],
+    ] as const) {
+      const s = setup({ "A/s1/ana": entry({ Dev: 2 }) }, {}, identities);
+      const r = await s.writer.write({
+        request: R,
+        sprints: [sp("s1", {})],
+        edits: { ...none, join },
+        base: {},
+        membership: { edits: { join, leave: [] }, sprintIds: () => ["s1"] },
+        today,
+      });
+      const members = r.pages[0]?.page.capacity?.teamMembers.map((m) => m.teamMember);
+      expect(members?.find((m) => m.id === "bob")).toEqual(expected);
+    }
+  });
+
+  it("undoing a leave holds the person with their identity, not the id as a name", async () => {
+    const bob = { displayName: "Bob Diaz", uniqueName: "bob@example.com" };
+    const s = setup({ "A/s1/ana": entry({ Dev: 2 }), "A/s1/bob": entry({ Dev: 2 }) }, {}, { bob });
+    const leave = [{ personId: "bob", teamId: "A", fromSprintId: "s1" }];
+    const r = await s.writer.write({
+      request: R,
+      sprints: [sp("s1", {})],
+      edits: { ...none, leave },
+      base: {},
+      membership: { edits: { join: [], leave }, sprintIds: () => ["s1"] },
+      today,
+    });
+    const u = await s.writer.undo(R, r.group);
+    expect(u.restored).toHaveLength(1);
+    const members = u.pages[0]?.page.capacity?.teamMembers.map((m) => m.teamMember);
+    expect(members?.find((m) => m.id === "bob")).toEqual({ id: "bob", ...bob });
   });
 
   it("hours for a person not on the sprint are a failure, not a silent no-op", async () => {
