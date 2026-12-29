@@ -4,7 +4,7 @@ The strip under the Capacity planner (035/FR-017). Left: the progress ("Reading 
 
 ## Props
 
-`progress?`, `busy?`, `upToDate?`, `warnings?`, `notes?` (`{ text, title? }`), `error?`, `onRetry?`, `unsaved?`, `onShowUnsaved?`, `line?` and `editing?` (059/FR-004, FR-017: the planner's `EditingLine`, passed while locked too; while `editing` it is crossfaded in over the left side, in the same grid cell, so the footer keeps its size; `progress` takes its place; the hidden one is inert). The right side stays.
+`progress?`, `busy?`, `upToDate?`, `warnings?`, `notes?` (`{ text, title? }`), `error?`, `onRetry?`, `unsaved?`, `onShowUnsaved?`, `line?` and `editing?` (059/FR-004, FR-017: the planner's `EditingLine`, passed while locked too; while `editing` it is crossfaded in over the left side, in the same grid cell, so the footer keeps its size; `progress` takes its place; the hidden one is inert). The right side stays, in its own colours. While `editing` the whole strip is tinted `--warning-soft` (progress included), at the same size; it fades in and out, instantly with reduced motion.
 
 ## Rules
 

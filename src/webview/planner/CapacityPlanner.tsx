@@ -28,7 +28,6 @@ import { MembersCorner } from "./MembersCorner.tsx";
 import {
   CapacityFooter,
   CapacityHeader,
-  EditFrame,
   EditingLine,
   PopoverPanel,
   ChangeLogPanel,
@@ -651,7 +650,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   return (
     <TeamPaletteProvider palette={teamPalette}>
       <div className="pl-screen" ref={screenRef}>
-        <EditFrame editing={!write.locked} />
         <div className="pl-head">
           <CapacityHeader
             grouping={members ? "members" : grouping}

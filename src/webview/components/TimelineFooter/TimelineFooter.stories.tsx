@@ -123,7 +123,7 @@ export const TeamLoadingAndAsleep: Story = {
   },
 };
 
-// Edit mode (059 FR-004): the line takes the place of the text; a load or write takes its place.
+// Edit mode (059 FR-004): the strip is tinted and the line takes the place of the text; a load or write takes its place.
 export const Editing: Story = {
   args: {
     footer: { loading: "Release 3 · 6 items", asleep: [] },
@@ -139,3 +139,7 @@ export const EditingWhileWriting: Story = {
     editing: true,
   },
 };
+
+const light = { globals: { theme: "light" } };
+export const EditingLight: Story = { ...Editing, ...light };
+export const EditingWhileWritingLight: Story = { ...EditingWhileWriting, ...light };

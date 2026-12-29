@@ -14,15 +14,15 @@ Builds on 032/FR-011 (lock), 032/FR-013 (writes), 032/FR-014 (Changes and Undo),
 
 ### User Story 1 - Always see that the board is in edit mode (Priority: P1)
 
-The lead clicks "Edit plan" in either planner. An amber frame appears around the panel, the button becomes a solid amber "Done", and the footer says that changes are saved to Azure DevOps and when the plan locks. The timeline does not move. "Done" takes all of it away.
+The lead clicks "Edit plan" in either planner. The button becomes a solid amber "Done", and the footer turns soft amber and says that changes are saved to Azure DevOps and when the plan locks. The timeline does not move. "Done" takes all of it away.
 
 **Why this priority**: the forgotten edit mode is what causes the unwanted writes.
 
-**Independent Test**: in each planner, note where the first lane is, click "Edit plan", then "Done": the frame, the button and the footer change and the lane stays where it was.
+**Independent Test**: in each planner, note where the first lane is, click "Edit plan", then "Done": the button and the footer change and the lane stays where it was.
 
 **Acceptance Scenarios**:
 
-1. **Given** a locked planner, **When** the lead clicks "Edit plan", **Then** the frame, "Done" and the footer line show, and no part of the board changes position or size.
+1. **Given** a locked planner, **When** the lead clicks "Edit plan", **Then** "Done", the footer's tint and its line show, and no part of the board changes position or size.
 2. **Given** the lead is editing and does nothing, **When** a minute passes, **Then** the footer shows one minute less.
 3. **Given** dates that do not match (033/FR-004), **When** the lead starts editing the Release planner, **Then** "3 dates to sync" shows in the header, its popover lists them, and "Sync dates" asks for confirmation as today.
 
@@ -84,7 +84,7 @@ The lead drops a card whose move has no side effects, so it is written without a
 - No dates to sync, or no date fields set: no button.
 - The write fails or is refused: the error shows as today, and no "Moved" message.
 - A second move is written while a message shows: the new message replaces it.
-- Both planners are open: each has its own lock, frame and footer (as today).
+- Both planners are open: each has its own lock and footer (as today).
 
 ## Requirements _(mandatory)_
 
@@ -93,10 +93,10 @@ The lead drops a card whose move has no side effects, so it is written without a
 **Edit mode (US1)**
 
 - **FR-001**: **No movement**: starting or ending edit mode MUST NOT change the position or size of the header, the axis, the lanes or the footer, in either planner, at any width from 700 px.
-- **FR-002**: **Frame**: while editing, an amber frame lies over the edges of the whole panel, footer included: 4 px at the top, 2 px at the sides and bottom. It takes no space, lets every click through and covers no text or control. The header keeps its normal background and colours.
-- **FR-017**: **Transition**: on a change of mode, the frame's top edge draws from the lock button's side across the panel while its sides and bottom fade in; the button's look and the footer line crossfade. It plays once, in under half a second, and leaving is a quicker fade. Nothing moves (FR-001) or waits for it: controls work from the first frame. With reduced motion, the change is instant.
+- **FR-002**: **Tint**: while editing, the whole footer has a soft amber background (`--warning-soft`), also while the progress of a load or a write shows in it. Nothing is drawn over the board or its edges, and the header keeps its normal background and colours.
+- **FR-017**: **Transition**: on a change of mode, the footer's tint fades in while the button's look and the footer line crossfade. It plays once, in under half a second, and leaving is a quicker fade. Nothing moves (FR-001) or waits for it: controls work from the first frame. With reduced motion, the change is instant.
 - **FR-003**: **Button**: "Edit plan" (lock icon, its current look) and "Done" (check icon, solid amber) share one place of fixed width. Release planner: the last control of the header's second row. Capacity planner: where it is today. The solid amber look is a new Button variant, used only for the way out of a mode. A change of mode is announced to screen readers, and the focus stays on the button.
-- **FR-004**: **Footer**: while editing, the footer of both planners says "Editing: changes are saved to Azure DevOps · Locks in N min", in the normal text colour with an amber icon. The progress of a load or a write takes its place while it runs. Warnings, errors and unsaved edits at the right of the Capacity footer stay (035/FR-017).
+- **FR-004**: **Footer**: while editing, the footer of both planners says "Editing: changes are saved to Azure DevOps · Locks in N min", in the normal text colour with an amber icon. The progress of a load or a write takes its place while it runs. Warnings, errors and unsaved edits at the right of the Capacity footer stay, in the same colours as while locked (051/FR-017).
 - **FR-005**: **Countdown**: N is the real time left, in whole minutes rounded up. It goes down as time passes and goes back to the full time with each use of the lock.
 - **FR-006**: **Header rows**: the Release planner's header is two rows at 700 px. First: title, release, "Up to date" and the view tools. Second: "Capacity planner" and "Changes" at the left; the dates button and "Edit plan"/"Done" at the right. The number of rows depends only on the panel's width, never on which buttons show. A panel wide enough for every button has one row, in the same order, so "Edit plan"/"Done" is always last. A long release name is shortened with an ellipsis. The Capacity planner's header keeps its order.
 - **FR-007**: **Dates to sync**: a header button "N dates to sync" replaces the Sync dates bar, under the same conditions (033/FR-004). Its popover has the count by type, the list with old and new dates, and "Sync dates", which asks for confirmation as today. While the sync writes, the popover shows "Writing N of M…" with Cancel, and after a cancel "Cancelled after N of M."; the button stays until the write ends.

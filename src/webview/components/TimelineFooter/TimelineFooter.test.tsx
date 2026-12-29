@@ -31,3 +31,14 @@ describe("TimelineFooter line", () => {
     expect(shown(html({ footer: { ...footer(""), team } }))).toBe(false);
   });
 });
+
+describe("TimelineFooter edit mode", () => {
+  it("marks the strip only while editing", () => {
+    expect(html({ footer: footer("Release 3") })).toContain('data-editing="true"');
+    expect(html({ footer: footer("Release 3"), editing: false })).toContain('data-editing="false"');
+  });
+
+  it("stays marked during a load or a write", () => {
+    expect(html({ footer: footer("Writing · 2 of 5…") })).toContain('data-editing="true"');
+  });
+});

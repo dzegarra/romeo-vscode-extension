@@ -22,7 +22,7 @@ export interface TimelineFooterProps {
   busy?: boolean;
   /** The planner's `EditingLine`, kept here while locked too, so that the footer keeps its size. */
   line?: ReactNode;
-  /** The line shows, crossfaded in, unless a load or write is in progress. */
+  /** Tints the strip; the line shows, crossfaded in, unless a load or write is in progress. */
   editing?: boolean;
 }
 
@@ -70,7 +70,7 @@ export function TimelineFooter({
     </>
   );
   return (
-    <footer className={s.root}>
+    <footer className={s.root} data-editing={editing}>
       {line === undefined ? (
         loads
       ) : (

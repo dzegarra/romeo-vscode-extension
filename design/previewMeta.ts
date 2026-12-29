@@ -32,7 +32,6 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   ActivityBar: { group: "Controls", height: 200, width: 600 },
   EstimateCard: { group: "Controls", height: 200, width: 300 },
   EditLockButton: { group: "Controls", height: 160, width: 300 },
-  EditFrame: { group: "Layout", height: 260, width: 800 },
   EditingLine: { group: "Rows", height: 120, width: 600 },
   PeopleBoard: { group: "Layout", height: 520, width: 800 },
   ArrowLayer: { group: "Layout", height: 340, width: 800 },

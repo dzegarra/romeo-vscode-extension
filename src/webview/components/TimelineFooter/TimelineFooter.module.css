@@ -70,3 +70,17 @@
 .hint {
   color: var(--fg-muted);
 }
+
+/* 059: the tint of edit mode. Without the media block (reduced motion) every change is instant. A transition is read
+   from the state being entered: the first is leaving, the second entering. */
+.root[data-editing="true"] {
+  background: var(--warning-soft);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .root {
+    transition: background-color var(--duration-fast);
+  }
+  .root[data-editing="true"] {
+    transition: background-color var(--duration-slow) var(--ease-ui-out);
+  }
+}

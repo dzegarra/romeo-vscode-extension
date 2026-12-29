@@ -102,7 +102,7 @@ All in `src/webview/components/<Name>/`, with the Storybook group of their stori
 
 ## Edit mode
 
-The planners show that changes are being written with `EditFrame` (an amber frame over the panel: 4 px at the top, 2 px elsewhere, taking no space and no clicks), a solid amber "Done" and the footer line (059 FR-001 to FR-004). Entering: the top edge draws from the lock button's side while the sides fade in, and the button and the footer line crossfade, in under half a second. Leaving is a quicker fade. Nothing moves or waits for it; with reduced motion the change is instant. The `warning` Button (solid amber) is only for the way out of a mode.
+The planners show that changes are being written with a soft amber footer (`--warning-soft`), its line and a solid amber "Done" (059 FR-001 to FR-004). Entering: the tint fades in while the button and the footer line crossfade, in under half a second. Leaving is a quicker fade. Nothing moves or waits for it; with reduced motion the change is instant. The `warning` Button (solid amber) is only for the way out of a mode.
 
 ## Old project (port source)
 

@@ -66,3 +66,12 @@ export const EditingWithWarnings: Story = {
 export const EditingWhileWriting: Story = {
   args: { ...editing, progress: "Writing capacity…", busy: true },
 };
+export const EditingAllStates: Story = {
+  args: { ...AllStates.args, ...editing },
+};
+
+const light = { globals: { theme: "light" } };
+export const EditingLight: Story = { ...Editing, ...light };
+export const EditingWithWarningsLight: Story = { ...EditingWithWarnings, ...light };
+export const EditingWhileWritingLight: Story = { ...EditingWhileWriting, ...light };
+export const EditingAllStatesLight: Story = { ...EditingAllStates, ...light };

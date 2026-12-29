@@ -21,3 +21,15 @@ describe("CapacityFooter line", () => {
     expect(shown(out)).toBe(false);
   });
 });
+
+describe("CapacityFooter edit mode", () => {
+  it("marks the strip only while editing", () => {
+    expect(html({ upToDate: true })).toContain('data-editing="true"');
+    expect(html({ upToDate: true, editing: false })).toContain('data-editing="false"');
+  });
+
+  it("stays marked during a load or a write", () => {
+    const out = html({ progress: "Writing capacity…", busy: true });
+    expect(out).toContain('data-editing="true"');
+  });
+});

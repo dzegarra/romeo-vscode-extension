@@ -51,7 +51,6 @@ import {
   PlannerSkeleton,
   ReleaseStrip,
   SyncDates,
-  EditFrame,
   EditingLine,
   SprintOverlapNotice,
   SyncDialog,
@@ -777,7 +776,6 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   return (
     <TeamPaletteProvider palette={message?.teamPalette}>
       <div className="pl-screen">
-        <EditFrame editing={!write.locked} />
         <div className="pl-head">
           <PlannerHeader
             release={label}

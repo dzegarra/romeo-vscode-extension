@@ -6,7 +6,7 @@ This guide covers the Release planner, a board of a release across your teams: o
 
 Select **Release planner** in the sidebar title menu, or run **Romeo: Open the release planner**. Choose the teams with [`romeo-azdo.planner.teams`](settings.md#release-planner). Above the axis, one row of sprint headers per cadence names the teams that share those sprints.
 
-The planner is locked at first. Select **Edit plan** to change anything. While you edit, an amber frame surrounds the panel, the button reads **Done**, and the footer says that changes are saved to Azure DevOps and how many minutes are left before the plan locks. If you drag a card while the plan is locked, the card stays and a hint at the pointer offers **Edit plan**.
+The planner is locked at first. Select **Edit plan** to change anything. While you edit, the button reads **Done**, and the footer turns amber and says that changes are saved to Azure DevOps and how many minutes are left before the plan locks. If you drag a card while the plan is locked, the card stays and a hint at the pointer offers **Edit plan**.
 
 The plan locks when you select **Done**, when the planner is hidden (another tab covers it, or you close it), and after `romeo-azdo.planner.lockAfterMinutes` minutes (5 by default) without a change. A move or sync dialog that waits for your answer closes and writes nothing; a write already started finishes. The Capacity planner has the same mode, with its own lock.
 

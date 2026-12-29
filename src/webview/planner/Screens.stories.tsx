@@ -290,7 +290,7 @@ const light = { globals: { theme: "light" } };
 export const ReleaseLocked: Story = { args: { messages: RELEASE_DATES, width: 700 } };
 export const ReleaseLockedLight: Story = { ...ReleaseLocked, ...light };
 
-/** Editing: the amber frame, "Done", "N dates to sync" and the minutes in the footer. */
+/** Editing: the amber footer, "Done", "N dates to sync" and the minutes in the footer. */
 export const ReleaseEditing: Story = {
   args: { messages: [...RELEASE_DATES, UNLOCKED], width: 700 },
 };
