@@ -1,5 +1,5 @@
 // The zoom of the Capacity planner (058): px per day within `BOARD_ZOOM.capacityPlanner`, one value for the three
-// views, kept in the page's saved state. The − / + buttons and Ctrl (Cmd on macOS) + wheel change it; the day under
+// views, kept in the page's saved state. The − / + and reset buttons and Ctrl (Cmd on macOS) + wheel change it; the day under
 // the pointer (the middle of the days for a button) stays where it was.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BOARD_ZOOM, clampZoom, wheelZoom, zoomIn, zoomOut } from "../../core/board/timeScale.ts";
@@ -7,15 +7,21 @@ import { isZoomWheel, scrollAfterZoom } from "../../core/timeline/zoom.ts";
 
 const LIMITS = BOARD_ZOOM.capacityPlanner;
 const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
+/** The wheel key that zooms, as the buttons' tooltips name it. */
+export const ZOOM_KEY = IS_MAC ? "Cmd" : "Ctrl";
 /** Less than this apart is the same zoom (the limits are not whole px). */
 const EPSILON = 1e-6;
 
 export interface CapacityZoom {
   /** Px per day. */
   px: number;
+  /** `px` in percent of the default. */
+  percent: number;
   atMin: boolean;
   atMax: boolean;
   zoomBy: (direction: "in" | "out") => void;
+  /** Back to the default. */
+  reset: () => void;
 }
 
 /**
@@ -102,8 +108,12 @@ export function useCapacityZoom(options: {
     [apply],
   );
 
+  const reset = useCallback((): void => apply(LIMITS.default, undefined), [apply]);
+
   return {
     px,
+    percent: (px / LIMITS.default) * 100,
+    reset,
     atMin: px <= LIMITS.min + EPSILON,
     atMax: px >= LIMITS.max - EPSILON,
     zoomBy,

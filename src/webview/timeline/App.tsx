@@ -15,14 +15,14 @@ import {
   PersonSection,
   ScopeToggle,
   TimelineLegend,
-  TimelineZoom,
+  BoardZoom,
   type LegendState,
   type ViewOptionName,
   BoardAxis,
   BoardGrid,
   BoardNowLine,
   TeamBadge,
-  TimelineCorner,
+  BoardCorner,
   TimelineFooter,
   BranchLane,
   TimelineHeader,
@@ -57,6 +57,8 @@ import {
   wheelZoom,
   zoomKeyName,
   DEFAULT_ZOOM,
+  MAX_ZOOM,
+  MIN_ZOOM,
 } from "../../core/timeline/zoom.ts";
 import type {
   BranchLaneView,
@@ -929,8 +931,10 @@ function AppBody({
             density={view.density}
             onDensity={(value) => setOption({ name: "density", value })}
             zoom={
-              <TimelineZoom
-                zoom={view.zoom}
+              <BoardZoom
+                percent={view.zoom}
+                atMin={view.zoom <= MIN_ZOOM}
+                atMax={view.zoom >= MAX_ZOOM}
                 keyName={zoomKeyName(view.zoomModifier, isMac())}
                 onZoomOut={() => applyZoom(nextZoomOut(view.zoom))}
                 onZoomIn={() => applyZoom(nextZoomIn(view.zoom))}
@@ -1016,7 +1020,7 @@ function AppBody({
                         row.teams.map((team) => <TeamBadge key={team} name={team} size="sm" />)
                       }
                       dateSlot={
-                        <TimelineCorner
+                        <BoardCorner
                           canFold={toFold !== undefined}
                           canUnfold={toUnfold !== undefined}
                           canToday={todayDrawn}

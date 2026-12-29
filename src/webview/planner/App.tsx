@@ -9,10 +9,14 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { nowPosition } from "../../core/board/timeScale.ts";
+import { zoomKeyName } from "../../core/timeline/zoom.ts";
+import { levelToFold, levelToUnfold, type FoldStep } from "../../core/planner/foldLevels.ts";
 import { dayOfDate, type Day } from "../../core/planner/dates.ts";
 import {
+  DEFAULT_PX_PER_WEEK,
   DEFAULT_STEP,
   LABEL_W,
+  ZOOM_STEPS,
   boardX,
   boxInView,
   clampStep,
@@ -30,6 +34,8 @@ import type {
 } from "../plannerProtocol.ts";
 import {
   ArrowLayer,
+  BoardCorner,
+  BoardZoom,
   Button,
   PopoverPanel,
   ChangeLogPanel,
@@ -43,7 +49,6 @@ import {
   PlannerLegend,
   PlannerOptions,
   PlannerSkeleton,
-  PlannerToolbar,
   ReleaseStrip,
   SyncBar,
   SprintOverlapNotice,
@@ -52,7 +57,6 @@ import {
   TimelineFooter,
   ViewState,
   axisHeight,
-  type EpicsMode,
   type HoverTarget,
   type LinkEndInfo,
 } from "../components/index.ts";
@@ -72,7 +76,7 @@ import { markLinkTargets, markPlannerCards } from "../contextMenu.ts";
 import { boardArrows } from "./arrowScene.ts";
 import { buildBoard, type Board } from "./board.ts";
 import { withOutsideMarks } from "./releaseOutside.ts";
-import { ScrollStore, todayHidden, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
+import { IS_MAC, ScrollStore, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
 import { usePlannerAnchor } from "./usePlannerAnchor.ts";
 import { anchorsInView } from "./anchor.ts";
 import { usePlannerPicks } from "./usePlannerPicks.ts";
@@ -644,9 +648,6 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
     setOpen((s) => new Set([...s, ...cards]));
     setGroupsOpen((s) => new Set([...s, ...groups]));
   };
-  const hidden = useSyncExternalStore(store.subscribe, () =>
-    board ? todayHidden(store.box, board.start, pxPerWeek, today) : false,
-  );
   const visible = useVisibleDays(store, board ?? ({ start: 0 } as Board), pxPerWeek);
 
   const toggle = <T,>(set: ReadonlySet<T>, value: T): Set<T> => {
@@ -669,19 +670,28 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
     });
   };
 
-  const epics: EpicsMode =
-    !board || board.groupIds.length === 0
-      ? "folded"
-      : board.groupIds.every((id) => groupsOpen.has(id))
-        ? "unfolded"
-        : board.groupIds.some((id) => groupsOpen.has(id))
-          ? "mixed"
-          : "folded";
-
-  const sprintDays = (() => {
-    const first = plan?.cadences[0]?.sprints[0];
-    return first ? first.end - first.start + 1 : 14;
-  })();
+  // Fold or unfold one level of what the board draws (a lane with a note has no fold).
+  const toFold = board
+    ? levelToFold(board.layout, (team) => !board.laneModels[team]?.state)
+    : undefined;
+  const toUnfold = board ? levelToUnfold(board.layout) : undefined;
+  const applyFold = (change: FoldStep | undefined, open: boolean): void => {
+    if (!change) return;
+    holdView();
+    animateFold();
+    const apply = <T,>(set: ReadonlySet<T>, ids: readonly T[], add: boolean): Set<T> => {
+      const next = new Set(set);
+      for (const id of ids) {
+        if (add) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    };
+    // The lanes keep what is folded, the groups and cards what is open.
+    if (change.level === "lanes") setFoldedLanes((s) => apply(s, change.ids, !open));
+    else if (change.level === "groups") setGroupsOpen((s) => apply(s, change.ids, open));
+    else setOpen((s) => apply(s, change.ids, open));
+  };
 
   const centreOn = (day: Day): void => {
     const el = area.current;
@@ -694,7 +704,6 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
       options.levels?.cardId ?? plan?.levels.card?.id ?? plan?.levels.portfolio.at(-1)?.id ?? "",
     groupId: options.levels ? options.levels.groupId : (plan?.levels.group?.id ?? null),
   };
-  const groupName = board?.names.group ?? "";
   const label = message?.releaseLabel ?? "Release";
   const releasePath = plan?.release?.kind === "node" ? plan.release.path : undefined;
 
@@ -756,6 +765,26 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
               send({ type: "refresh" });
             }}
             onCapacityPlanner={() => send({ type: "openCapacityPlanner" })}
+            density={density === "compact" ? "compact" : "normal"}
+            onDensity={(value) => {
+              const next = value === "compact" ? "compact" : "comfortable";
+              holdView();
+              animateFold();
+              setDensity(next);
+              setSaved({ density: next });
+            }}
+            zoom={
+              <BoardZoom
+                percent={(pxPerWeek / DEFAULT_PX_PER_WEEK) * 100}
+                atMin={step === 0}
+                atMax={step === ZOOM_STEPS.length - 1}
+                keyName={zoomKeyName("ctrl", IS_MAC)}
+                loading={loading && !board}
+                onZoomOut={() => controls.zoomTo(step - 1)}
+                onZoomIn={() => controls.zoomTo(step + 1)}
+                onReset={() => controls.zoomTo(DEFAULT_STEP)}
+              />
+            }
             legend={
               <Button
                 ref={legendRef}
@@ -866,32 +895,6 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             />
           </div>
         )}
-        <div className="pl-toolbar">
-          <PlannerToolbar
-            epics={epics}
-            density={density}
-            groupName={groupName || "Groups"}
-            step={step}
-            todayHidden={hidden}
-            loading={loading && !board}
-            onEpics={(mode) => {
-              holdView();
-              animateFold();
-              setGroupsOpen(mode === "unfolded" ? new Set(board?.groupIds ?? []) : new Set());
-            }}
-            onDensity={(d) => {
-              holdView();
-              animateFold();
-              setDensity(d);
-              setSaved({ density: d });
-            }}
-            onZoom={(next) => controls.zoomTo(next)}
-            onToday={() => controls.toToday(true)}
-            onMove={(direction) =>
-              controls.moveDays(direction === "back" ? -sprintDays : sprintDays)
-            }
-          />
-        </div>
         <div
           className="pl-scroll"
           ref={area}
@@ -922,7 +925,16 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                 pxPerWeek={pxPerWeek}
                 today={today}
                 now={now}
-                summary={`${String(board.teams.length)} ${board.teams.length === 1 ? "team" : "teams"}`}
+                corner={
+                  <BoardCorner
+                    canFold={toFold !== undefined}
+                    canUnfold={toUnfold !== undefined}
+                    canToday={today >= board.start && today <= board.end}
+                    onFold={() => applyFold(toFold, false)}
+                    onUnfold={() => applyFold(toUnfold, true)}
+                    onToday={() => controls.toToday(true)}
+                  />
+                }
                 layout={board.layout}
                 window={renderWin}
                 lanes={board.laneModels}

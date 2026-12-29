@@ -2,6 +2,7 @@ import { EditLockButton } from "../EditLockButton/EditLockButton.tsx";
 import type { ReactNode, RefObject } from "react";
 import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
+import { DensityToggle, type Density } from "../DensityToggle/DensityToggle.tsx";
 import { Glyph } from "../icons.tsx";
 import { Menu, MenuCheckItem, MenuSeparator } from "../Menu/Menu.tsx";
 import { RefreshButton } from "../RefreshButton/RefreshButton.tsx";
@@ -39,6 +40,11 @@ export interface PlannerHeaderProps {
   logOpen?: boolean;
   /** The Changes button: the popover hangs from it. */
   logRef?: RefObject<HTMLButtonElement | null>;
+  /** Compact rows: the toggle shows when this is given. */
+  density?: Density;
+  onDensity?: (value: Density) => void;
+  /** The zoom (`BoardZoom`), after the density toggle. */
+  zoom?: ReactNode;
   /** The legend's button and panel (a slot: `PlannerLegend`). */
   legend?: ReactNode;
   /** The options' button and panel, always last (a slot: `PlannerOptions`). */
@@ -62,7 +68,7 @@ export interface PlannerHeaderProps {
 /**
  * The head of the Release planner: "Release planner · <release> ▾" (the menu of the releases, then
  * "Date range…"), Capacity planner, Changes (once something was written), the lock ("Edit plan", or "Editing" with the
- * minutes left), the legend, Refresh and the options.
+ * minutes left), compact rows, the zoom, the legend, Refresh and the options.
  */
 export function PlannerHeader({
   release,
@@ -75,6 +81,9 @@ export function PlannerHeader({
   changes = 0,
   logOpen,
   logRef,
+  density,
+  onDensity,
+  zoom,
   legend,
   options,
   onChooseRelease,
@@ -162,12 +171,15 @@ export function PlannerHeader({
             {...(onLock ? { onLock } : {})}
           />
         )}
-        {legend}
+        {/* Before the tools every board has, so those stay together at the right. */}
         {upToDate && !loading && !error && (
           <span className={s.status} role="status">
             Up to date
           </span>
         )}
+        {density && <DensityToggle value={density} onChange={onDensity} label="Compact rows" />}
+        {zoom}
+        {legend}
         <RefreshButton busy={loading} onRefresh={onRefresh} />
         {options}
       </div>

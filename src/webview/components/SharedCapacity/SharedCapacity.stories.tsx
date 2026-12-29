@@ -397,6 +397,10 @@ export const DayCardEdited: Story = {
 /** Another daily target: the dashed line and the scale (1.5 x) follow it. */
 export const TargetSix: Story = { args: { model: withTarget(build(), 6) } };
 
+/** Compact rows: day bars of 36 px; a folded person on one line. */
+export const Compact: Story = {
+  args: { model: build({}, SHARED_BUSY), density: "compact", initialOpen: ["u2"] },
+};
 export const Reading: Story = { args: { state: "reading" } };
 export const Empty: Story = { args: { state: "empty" } };
 export const ReadError: Story = {

@@ -20,21 +20,3 @@
   gap: var(--space-1);
   margin-left: auto;
 }
-.zoom {
-  display: inline-flex;
-  padding: 0 var(--space-1);
-  border-right: 1px solid var(--hairline);
-}
-.zoomGroup {
-  display: inline-flex;
-  align-items: center;
-}
-.percent {
-  min-width: calc(var(--space-1) * 11);
-  padding: 0 var(--space-1);
-  box-sizing: border-box;
-  text-align: right;
-  color: var(--fg-muted);
-  font: 500 var(--text-caption-size)/var(--text-caption-line) var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}

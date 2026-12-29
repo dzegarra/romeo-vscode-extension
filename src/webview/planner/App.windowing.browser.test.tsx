@@ -104,7 +104,7 @@ describe("the planner with 500 items (037 T011)", () => {
     );
 
     // Every group unfolded: all 100 Epics' and 90 Features' cards are laid out, only the window mounts.
-    const unfold = [...host.querySelectorAll("button")].find((b) => b.textContent === "Unfolded");
+    const unfold = host.querySelector<HTMLElement>('button[aria-label="Unfold one level"]');
     await act(async () => unfold!.click());
     const cards = host.querySelectorAll("[data-tip][data-id]");
     expect(cards.length).toBeGreaterThan(0);

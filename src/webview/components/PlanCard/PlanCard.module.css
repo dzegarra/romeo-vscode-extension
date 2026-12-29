@@ -354,6 +354,27 @@
   word-break: normal;
 }
 
+/* A compact board: one line of 24 px, the title alone */
+.item.compact {
+  height: var(--space-6);
+  padding: 0 var(--space-1\.5);
+}
+
+.compactTitle {
+  display: flex;
+  min-width: 0;
+}
+
+.compactTitle button {
+  justify-content: flex-start;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.draggable .compactTitle button {
+  cursor: inherit;
+}
+
 .selectable {
   cursor: pointer;
 }

@@ -19,7 +19,6 @@ import {
   scrollAfterStep,
   scrollToDay,
   spanBox,
-  spanOutOfView,
   sprintSpan,
   visibleDays,
   windowKey,
@@ -73,8 +72,6 @@ describe("planner geometry in days", () => {
     expect(visibleDays(box, START, 80)).toEqual({ from: START, to: START + 14 });
     expect(scrollToDay(START + 14, START, 80, LABEL_W + 160)).toBe(160 - 80);
     expect(scrollToDay(START, START, 80, 100)).toBe(0);
-    expect(spanOutOfView({ from: START + 20, to: START + 30 }, box, START, 80)).toBe(true);
-    expect(spanOutOfView({ from: START + 10, to: START + 30 }, box, START, 80)).toBe(false);
   });
 
   it("the render window is the visible days +- 14 in 7-day buckets", () => {

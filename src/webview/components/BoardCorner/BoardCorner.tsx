@@ -1,9 +1,9 @@
 import type { KeyboardEvent } from "react";
 import { Button } from "../Button/Button.tsx";
 import { Glyph } from "../icons.tsx";
-import s from "./TimelineCorner.module.css";
+import s from "./BoardCorner.module.css";
 
-export interface TimelineCornerProps {
+export interface BoardCornerProps {
   /** Fold one level has a row or a section to close. */
   canFold: boolean;
   /** Unfold one level has a row or a section to open. */
@@ -18,10 +18,10 @@ export interface TimelineCornerProps {
 }
 
 /**
- * The controls at the foot of the corner cell of the timeline (014): fold or unfold the rows one
+ * The controls in the corner of every board: fold or unfold the rows one
  * level, and scroll to today. Fill the date-row slot of the axis (`BoardAxis` `dateSlot`).
  */
-export function TimelineCorner({
+export function BoardCorner({
   canFold,
   canUnfold,
   canToday,
@@ -29,7 +29,7 @@ export function TimelineCorner({
   onFold,
   onUnfold,
   onToday,
-}: TimelineCornerProps) {
+}: BoardCornerProps) {
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
     if (!keys.includes(e.key)) return;
@@ -54,7 +54,7 @@ export function TimelineCorner({
     buttons[next]?.focus();
     e.preventDefault();
   };
-  const todayName = canToday ? "Scroll to today" : "Today is outside these iterations";
+  const todayName = canToday ? "Scroll to today" : "Today is outside the dates shown";
   return (
     <div className={s.root} role="toolbar" aria-label="Rows and today" onKeyDown={onKeyDown}>
       <Button

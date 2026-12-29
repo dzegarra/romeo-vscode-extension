@@ -24,7 +24,9 @@ import {
   type BandDrag,
   type SectionHandlers,
   type PersonView,
+  PERSON_ROW_H,
 } from "./shared.ts";
+import type { Density } from "../DensityToggle/DensityToggle.tsx";
 import type { SharedCapacityProps } from "./SharedCapacity.tsx";
 import { PersonDays, HeaderGrid } from "./PersonDays.tsx";
 import { OffBandView, OffEditor } from "./DaysOffBand.tsx";
@@ -54,6 +56,7 @@ function LaneFold({ reduce, children }: { reduce: boolean; children: ReactNode }
 interface SectionProps {
   person: PersonRow;
   model: SharedModel;
+  density: Density;
   x: (d: Day) => number;
   grid: LaneGrid;
   dayAt: (el: Element, clientX: number) => Day;
@@ -108,6 +111,7 @@ export const PersonSection = memo(
   function PersonSection({
     person,
     model,
+    density,
     x,
     grid,
     dayAt,
@@ -179,23 +183,26 @@ export const PersonSection = memo(
           fold={{ open: isOpen, onToggle: () => h.toggle(person.id) }}
           colour={`hsl(${String(hueOf(person.name))} 55% 45%)`}
           lead={<PersonAvatar person={person.id} name={person.name} size="md" />}
-          // Folded, the cell has two lines; open, the target, ▲/▽ and the button are the first row's label.
-          foldedMeta={`${hText(target)} ${u} a day`}
-          foldedLine={
-            <span className={s.foldedLine}>
-              <span className={s.teams}>
-                {person.teams.map((t) => (
-                  <TeamBadge key={t} name={t} size="sm" />
-                ))}
-              </span>
-              {counts}
-              {daysOff}
-            </span>
-          }
-          // The day bars are 60 px tall: the section's first row.
-          style={
-            { "--section-lane-h": "calc(var(--space-6) * 2 + var(--space-3))" } as CSSProperties
-          }
+          // Folded, the cell has two lines (compact: the name and ▲/▽ alone); open, the target, ▲/▽ and the
+          // button are the first row's label.
+          {...(density === "compact"
+            ? { foldedMeta: counts }
+            : {
+                foldedMeta: `${hText(target)} ${u} a day`,
+                foldedLine: (
+                  <span className={s.foldedLine}>
+                    <span className={s.teams}>
+                      {person.teams.map((t) => (
+                        <TeamBadge key={t} name={t} size="sm" />
+                      ))}
+                    </span>
+                    {counts}
+                    {daysOff}
+                  </span>
+                ),
+              })}
+          // The day bars are the section's first row.
+          style={{ "--section-lane-h": PERSON_ROW_H[density] } as CSSProperties}
           laneLabel={
             <span className={s.dayLabel}>
               <span>{`${hText(target)} ${u} a day`}</span>

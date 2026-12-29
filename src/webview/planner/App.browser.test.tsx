@@ -173,23 +173,99 @@ describe("planner page (032 T020)", () => {
     expect(h.posted).toContainEqual({ type: "refresh" });
   });
 
-  it("scrolling away shows '‹ Today' shows only once today is out of view", async () => {
+  it("Today is always in the corner and brings today back into view", async () => {
+    MotionGlobalConfig.skipAnimations = true;
     const h = installHarness();
     await mount(h, ONE_CADENCE);
-    expect(text()).not.toContain("Today");
-    for (let i = 0; i < 3; i++) await click(button("Zoom in (Ctrl + wheel)"));
     const scroll = host!.querySelector<HTMLElement>(".pl-scroll")!;
+    for (let i = 0; i < 3; i++) await click(button("Zoom in (Ctrl + wheel)"));
+    const today = button("Scroll to today") as HTMLButtonElement;
+    expect(today.disabled).toBe(false);
+    await click(today);
+    const at = scroll.scrollLeft;
     await act(async () => {
       scroll.scrollLeft = 5000;
-      scroll.dispatchEvent(new Event("scroll"));
-      await new Promise((r) => setTimeout(r, 50));
     });
-    expect(button("Back to today (Home)")).not.toBeNull();
-    await click(button("Back to today (Home)"));
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 100));
-    });
-    expect(button("Back to today (Home)")).toBeNull();
+    expect(scroll.scrollLeft).not.toBe(at);
+    await click(today);
+    await vi.waitFor(() => expect(scroll.scrollLeft).toBe(at));
+    MotionGlobalConfig.skipAnimations = false;
+  });
+
+  it("Today is disabled when the release does not hold today", async () => {
+    const h = installHarness();
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root!.render(<App today={TODAY + 3000} />));
+    for (const m of ONE_CADENCE) await act(async () => h.send(m));
+    const today = button("Today is outside the dates shown") as HTMLButtonElement;
+    expect(today.disabled).toBe(true);
+  });
+
+  it("fold and unfold work one level at a time: lanes, groups, cards", async () => {
+    MotionGlobalConfig.skipAnimations = true;
+    const h = installHarness();
+    await mount(h, ONE_CADENCE);
+    const count = (selector: string) => host!.querySelectorAll(selector).length;
+    const cards = () => count('[data-tip="feature"]');
+    const items = () => count('[data-tip="item"]');
+    const groups = () => count('[data-tip="epic"]');
+    const fold = () => button("Fold one level") as HTMLButtonElement;
+    const unfold = () => button("Unfold one level") as HTMLButtonElement;
+    const all = groups();
+
+    // All folded but the lanes: there is one level to close.
+    expect([cards(), items()]).toEqual([0, 0]);
+    await click(unfold());
+    expect(cards()).toBeGreaterThan(0);
+    expect(items()).toBe(0);
+    await click(unfold());
+    expect(items()).toBeGreaterThan(0);
+    expect(unfold().disabled).toBe(true);
+
+    await click(fold());
+    expect(items()).toBe(0);
+    expect(cards()).toBeGreaterThan(0);
+    await click(fold());
+    expect(cards()).toBe(0);
+    expect(groups()).toBe(all);
+    await click(fold());
+    expect(groups()).toBe(0);
+    expect(fold().disabled).toBe(true);
+    await click(unfold());
+    expect(groups()).toBe(all);
+    MotionGlobalConfig.skipAnimations = false;
+  });
+
+  it("Compact rows is on at first and switches off and on", async () => {
+    const h = installHarness();
+    await mount(h, ONE_CADENCE);
+    const toggle = () => button("Compact rows")!;
+    expect(toggle().getAttribute("aria-pressed")).toBe("true");
+    await click(toggle());
+    expect(toggle().getAttribute("aria-pressed")).toBe("false");
+    await click(toggle());
+    expect(toggle().getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("the header zoom writes its percent, stops at its limits and resets to 100 %", async () => {
+    const h = installHarness();
+    await mount(h, ONE_CADENCE);
+    const zoom = () => host!.querySelector('[role="group"][aria-label="Zoom"]')!.textContent;
+    const out = () => button("Zoom out (Ctrl + wheel)") as HTMLButtonElement;
+    const into = () => button("Zoom in (Ctrl + wheel)") as HTMLButtonElement;
+    const reset = () => button("Reset zoom (100 %)") as HTMLButtonElement;
+    expect(zoom()).toBe("100 %");
+    expect(reset().disabled).toBe(true);
+    await click(into());
+    expect(zoom()).toBe("150 %");
+    while (!into().disabled) await click(into());
+    expect(zoom()).toBe("300 %");
+    await click(reset());
+    expect(zoom()).toBe("100 %");
+    while (!out().disabled) await click(out());
+    expect(zoom()).toBe("38 %");
   });
 
   describe("edit plan: drag, drop and the dialog (032 T027)", () => {

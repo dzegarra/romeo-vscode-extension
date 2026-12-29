@@ -153,6 +153,13 @@ export const NarrowColumn: Story = {
   decorators: [],
   args: { model: { ...pbi, width: 140, badges: ["late", "same"] } },
 };
+/** Compact rows: 24 px, the title alone; it opens the item. */
+export const Compact: Story = {
+  args: {
+    model: { ...pbi, compact: true, title: "Pay with a saved card on the one-page checkout" },
+    onOpen: () => undefined,
+  },
+};
 export const EagleView: Story = {
   args: {
     model: { ...pbi, eagle: true, width: 120, title: "Pay with a saved card on the checkout page" },

@@ -36,20 +36,31 @@ interface ScreenProps {
   view?: "release" | "capacity";
   /** The Capacity planner opens on the Members capacity view (045). */
   members?: boolean;
+  /** The Capacity planner opens with compact rows. */
+  compact?: boolean;
 }
 
-function installApi(members = false): void {
+function installApi(members = false, compact = false): void {
   const g = globalThis as { acquireVsCodeApi?: () => unknown; __vscodeApi?: unknown };
   g.acquireVsCodeApi = () => ({
     postMessage: () => undefined,
-    getState: () => (members ? { members: true } : undefined),
+    getState: () => ({ members, ...(compact ? { density: "compact" } : {}) }),
     setState: <T,>(s: T): T => s,
   });
   delete g.__vscodeApi;
 }
 
-function Screen({ messages, width, height = 640, unfold, hold, view, members }: ScreenProps) {
-  useState(() => installApi(members));
+function Screen({
+  messages,
+  width,
+  height = 640,
+  unfold,
+  hold,
+  view,
+  members,
+  compact,
+}: ScreenProps) {
+  useState(() => installApi(members, compact));
   useEffect(() => {
     for (const data of messages) window.dispatchEvent(new MessageEvent("message", { data }));
   }, [messages]);
@@ -194,6 +205,14 @@ export const CapacityByPerson: Story = {
   args: { messages: CAPACITY_BY_PERSON, width: 740, height: 816, view: "capacity" },
 };
 
+/** Compact rows: 24 px cards with the title alone, one-line row labels. */
+export const CapacityByTeamCompact: Story = {
+  args: { ...CapacityByTeamEstimates.args, compact: true },
+};
+export const CapacityByPersonCompact: Story = {
+  args: { ...CapacityByPerson.args, compact: true },
+};
+
 /** Capacity Off: no meters, bars, pools or drawer, and the header asks how to count capacity. */
 export const CapacityOff: Story = {
   args: { messages: CAPACITY_OFF, width: 740, height: 360, view: "capacity" },
@@ -214,6 +233,11 @@ export const MembersOverview: Story = {
     view: "capacity",
     members: true,
   },
+};
+
+/** Compact rows: a person's day bars are 36 px, a folded person is one line. */
+export const MembersCompact: Story = {
+  args: { ...MembersOverview.args, compact: true },
 };
 
 /** The capacities are being read. */

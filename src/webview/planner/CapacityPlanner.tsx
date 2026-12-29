@@ -15,6 +15,17 @@ import { dayOfDate, type Day } from "../../core/planner/dates.ts";
 import { PINNED_MIN_W } from "../../core/planner/geometry.ts";
 import { todayLeft } from "../../core/planner/scrollToday.ts";
 import {
+  foldStep,
+  unfoldStep,
+  type FoldGroup,
+  type FoldStep,
+} from "../../core/planner/people/foldLevels.ts";
+import { BoardCorner } from "../components/BoardCorner/BoardCorner.tsx";
+import { BoardZoom } from "../components/BoardZoom/BoardZoom.tsx";
+import type { Density } from "../components/DensityToggle/DensityToggle.tsx";
+import { CLOSED_ITEMS } from "../components/PeopleBoard/PeopleBoard.tsx";
+import { MembersCorner } from "./MembersCorner.tsx";
+import {
   CapacityFooter,
   CapacityHeader,
   PopoverPanel,
@@ -44,7 +55,7 @@ import { capacityUi, useCapacityUi } from "./capacityUiStore.ts";
 import { useSharedCapacity } from "./useSharedCapacity.ts";
 import { outsideTip } from "./releaseOutside.ts";
 import { useOverlapFold } from "./overlapFold.ts";
-import { useCapacityZoom } from "./useCapacityZoom.ts";
+import { useCapacityZoom, ZOOM_KEY } from "./useCapacityZoom.ts";
 import type { SprintOverlap } from "../../core/planner/cadences.ts";
 
 const NO_OVERLAPS: readonly SprintOverlap[] = [];
@@ -89,6 +100,8 @@ interface Saved {
   left?: { board?: number; members?: number };
   /** The zoom of the three views, px per day (058). */
   pxPerDay?: number;
+  /** The density of the three views; none: normal. */
+  density?: Density;
 }
 
 export interface CapacityPlannerProps {
@@ -128,6 +141,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   );
   // The third value of the view switch (045): the Members capacity view; By team and By person are the host's `grouping`.
   const [members, setMembers] = useState(saved.members === true);
+  const [density, setDensity] = useState<Density>(saved.density ?? "normal");
   // The popover under the header, as the Sprint timeline's and the Release planner's: the settings (view options) or,
   // in Members capacity, the legend.
   const [panel, setPanel] = useState<"settings" | "legend" | "log" | undefined>();
@@ -352,29 +366,36 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const sharedFrom = shared.model?.from;
   const viewReady = members ? sharedFrom !== undefined : board !== undefined;
   const boardDates = board?.axisDates;
+  // The days of the view shown: where today is on them, and whether it is one of them.
+  const firstDay = members ? sharedFrom : boardDates?.start;
+  const lastDay = members ? shared.model?.to : boardDates?.end;
+  const canToday =
+    firstDay !== undefined && lastDay !== undefined && today >= firstDay && today <= lastDay;
+  const leftOfToday = (el: HTMLElement): number | undefined =>
+    todayLeft({
+      today,
+      from: firstDay ?? today,
+      to: lastDay ?? today,
+      pxPerWeek: pxPerDay * 7,
+      labelW: pinnedW,
+      viewW: el.clientWidth,
+    });
+  const leftOfTodayRef = useRef(leftOfToday);
+  leftOfTodayRef.current = leftOfToday;
+  const scrollToToday = useCallback((): void => {
+    const el = area.current;
+    const at = el ? leftOfTodayRef.current(el) : undefined;
+    if (!el || at === undefined) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ left: at, behavior: calm ? "auto" : "smooth" });
+  }, []);
   useEffect(() => {
     const el = scroller;
     if (!el || !viewReady) return;
     const keep = left.current[view];
     if (keep !== undefined) el.scrollLeft = keep;
     else if (!placed.current[view]) {
-      const at = members
-        ? todayLeft({
-            today,
-            from: sharedFrom ?? today,
-            to: shared.model?.to ?? today,
-            pxPerWeek: pxPerDay * 7,
-            labelW: pinnedW,
-            viewW: el.clientWidth,
-          })
-        : todayLeft({
-            today,
-            from: boardDates?.start ?? today,
-            to: boardDates?.end ?? today,
-            pxPerWeek: pxPerDay * 7,
-            labelW: pinnedW,
-            viewW: el.clientWidth,
-          });
+      const at = leftOfTodayRef.current(el);
       el.scrollLeft = at ?? 0;
       if (at !== undefined) left.current[view] = at;
     } else el.scrollLeft = 0;
@@ -395,6 +416,57 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     // Only the first show of a view places it; later changes of the plan keep the position.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scroller, view, viewReady]);
+  // One level per press (the corner of the board), from what is open and in view.
+  const foldGroups = useMemo<FoldGroup[]>(
+    () =>
+      (board?.groups ?? []).map((g) => ({
+        section: g.section,
+        fold: g.fold,
+        ...(g.reveal ? { reveal: g.key } : {}),
+        lanes: g.lanes.map((l) => ({
+          key: l.key,
+          hides: l.cells.some((c) => c.items.length > CLOSED_ITEMS),
+        })),
+      })),
+    [board?.groups],
+  );
+  const foldState = { folds, openRows, revealed };
+  const nextFold = foldStep(foldGroups, foldState);
+  const nextUnfold = unfoldStep(foldGroups, foldState);
+  const applyStep = (step: FoldStep, direction: "fold" | "unfold"): void => {
+    const ui = capacityUi.getState();
+    const now = Object.keys(step.kind === "rows" ? ui.openRows : ui.folds);
+    const changed = new Set(step.keys);
+    const adds = (direction === "fold") === (step.kind === "folds");
+    const next = adds
+      ? [...now.filter((k) => !changed.has(k)), ...step.keys]
+      : now.filter((k) => !changed.has(k));
+    if (step.kind === "rows") ui.setRows(next);
+    else {
+      ui.setFolds(next);
+      keepOption(foldName, next);
+    }
+  };
+  const openPeople = useCallback(
+    (ids: string[]): void => {
+      capacityUi.getState().setPeople(ids);
+      keepOption("openMembers", ids);
+    },
+    [keepOption],
+  );
+  const sharedPeople = shared.model?.people;
+  const peopleIds = useMemo(() => (sharedPeople ?? []).map((p) => p.id), [sharedPeople]);
+  const membersCorner = useMemo(
+    () => (
+      <MembersCorner
+        people={peopleIds}
+        canToday={canToday}
+        onToday={scrollToToday}
+        onPeople={openPeople}
+      />
+    ),
+    [peopleIds, canToday, scrollToToday, openPeople],
+  );
   // A drag on the empty space of every view pans the board both ways, as in the Release planner; draggable cards
   // (`data-nopan`), bars, band handles and write marks keep their own presses.
   useEffect(
@@ -504,12 +576,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
       `${String(Math.round((meter.planned + (meter.done ?? 0) - meter.capacity) * 10) / 10)}${unitSuffix(unit ?? "d")}`,
     [unit],
   );
-  const laneKeys = board?.laneKeys;
-  const foldAllRows = useCallback(
-    (mode: "unfold" | "fold"): void =>
-      capacityUi.getState().setRows(mode === "unfold" ? (laneKeys ?? []) : []),
-    [laneKeys],
-  );
   const openItem = useCallback((id: number): void => send({ type: "openItem", id }), []);
   const drawEstimate = (id: number): ReactNode =>
     editing === id ? (
@@ -603,7 +669,23 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               send({ type: "refresh" });
             }}
             onGrouping={setGrouping}
-            zoom={{ px: pxPerDay, atMin: zoom.atMin, atMax: zoom.atMax, onZoom: zoom.zoomBy }}
+            density={density}
+            onDensity={(next) => {
+              setDensity(next);
+              setSaved({ density: next });
+            }}
+            zoom={
+              <BoardZoom
+                percent={zoom.percent}
+                atMin={zoom.atMin}
+                atMax={zoom.atMax}
+                keyName={ZOOM_KEY}
+                loading={loading && !plan}
+                onZoomOut={() => zoom.zoomBy("out")}
+                onZoomIn={() => zoom.zoomBy("in")}
+                onReset={zoom.reset}
+              />
+            }
             onSettings={() => {
               if (panel !== "settings") setSettingsRun((n) => n + 1);
               setPanel(panel === "settings" ? undefined : "settings");
@@ -669,6 +751,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               state={shared.state}
               {...(shared.model ? { model: shared.model } : {})}
               {...(error ? { error } : {})}
+              corner={membersCorner}
+              density={density}
               bars={shared.bars}
               pxPerDay={pxPerDay}
               now={now}
@@ -694,7 +778,17 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               pxPerDay={pxPerDay}
               dates={board.axisDates}
               now={now}
-              axisLabel={board.axisLabel}
+              density={density}
+              corner={
+                <BoardCorner
+                  canFold={nextFold !== undefined}
+                  canUnfold={nextUnfold !== undefined}
+                  canToday={canToday}
+                  onFold={() => nextFold && applyStep(nextFold, "fold")}
+                  onUnfold={() => nextUnfold && applyStep(nextUnfold, "unfold")}
+                  onToday={scrollToToday}
+                />
+              }
               groups={board.groups}
               teamColumn={board.teamColumn}
               folds={folds}
@@ -709,7 +803,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               openRows={openRows}
               revealed={revealed}
               onToggleRow={toggleRow}
-              onFoldAll={foldAllRows}
               onOpen={openItem}
               {...(idle ? { onDragStart: drag.onDragStart } : {})}
               {...(drag.dragging ? { dragging: drag.dragging } : {})}

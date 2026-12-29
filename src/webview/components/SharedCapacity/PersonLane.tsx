@@ -70,6 +70,7 @@ export function PersonLane({
       <div className={cx(s.row, s.lane)}>
         <RowLabel
           density="compact"
+          badgeTitle
           title={
             <span title={lane.part?.teamOff}>
               <TeamBadge name={lane.team} />

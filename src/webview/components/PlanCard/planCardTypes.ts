@@ -25,6 +25,8 @@ interface PlanCardBase {
   width?: number;
   /** The column is narrower than 160 px: a parent shows only its caret and title, an item only its title (3 lines). */
   eagle?: boolean;
+  /** A requirement or a bug on a compact board: 24 px, its title alone on one line. */
+  compact?: boolean;
 }
 
 /** A group (the filled card) or a card level (outlined): the card is the fold button, and the header of its box when open. */

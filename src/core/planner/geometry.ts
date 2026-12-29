@@ -109,17 +109,6 @@ export const scrollToDay = (
   width: number,
 ): number => Math.max(0, dayX(day, releaseStart, pxPerWeek) - Math.max(0, width - LABEL_W) / 2);
 
-/** Whether a span is entirely out of the viewport (the "Today" button shows) */
-export function spanOutOfView(
-  span: { from: Day; to: Day },
-  box: ScrollBox,
-  releaseStart: Day,
-  pxPerWeek: number,
-): boolean {
-  const visible = visibleDays(box, releaseStart, pxPerWeek);
-  return span.to <= visible.from || span.from >= visible.to;
-}
-
 /** Rendering window: what to draw, in days (whole 7-day buckets from the release start) and in pixels of height */
 export interface RenderWindow {
   d0: Day;

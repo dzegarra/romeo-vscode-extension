@@ -135,6 +135,7 @@ export function PlanCardItem({
         s.card,
         s.item,
         model.eagle && s.eagle,
+        model.compact && s.compact,
         s[model.shade ?? model.tone],
         model.error && s.error,
         model.unplanned && s.unplanned,
@@ -176,7 +177,7 @@ export function PlanCardItem({
           : undefined
       }
     >
-      {!model.eagle && (
+      {!model.eagle && !model.compact && (
         <div className={s.head}>
           <RefBadge
             kind="item"
@@ -267,8 +268,28 @@ export function PlanCardItem({
           {model.who && <Avatar name={model.who} size="xs" card={false} />}
         </div>
       )}
-      <div className={cx(s.title, model.eagle && s.eagleTitle)}>{title}</div>
-      {estimateEditor && (
+      {model.compact && onOpen ? (
+        // With no id badge, the title opens the item. A press on it still drags the card.
+        <div className={s.compactTitle}>
+          <Button
+            variant="raw"
+            inline
+            title={title}
+            ariaLabel={`#${String(id)} ${title}`}
+            onClick={() => onOpen(id)}
+          >
+            <span className={s.title}>{title}</span>
+          </Button>
+        </div>
+      ) : (
+        <div
+          className={cx(s.title, model.eagle && s.eagleTitle)}
+          {...(model.compact ? { title } : {})}
+        >
+          {title}
+        </div>
+      )}
+      {estimateEditor && !model.compact && (
         <EstimateEditorPopover anchor={estimateAnchor}>{estimateEditor}</EstimateEditorPopover>
       )}
       {/* Centred ON the right border (half outside); an item card does not clip */}

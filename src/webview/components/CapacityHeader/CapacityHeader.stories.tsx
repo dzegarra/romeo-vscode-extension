@@ -3,6 +3,7 @@ import { useRef, type ComponentProps } from "react";
 import { T } from "../../../../design/data.ts";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
+import { BoardZoom } from "../BoardZoom/BoardZoom.tsx";
 import { ChangeLogPanel } from "../ChangeLogPanel/ChangeLogPanel.tsx";
 import { CapacityHeader } from "./CapacityHeader.tsx";
 
@@ -26,11 +27,15 @@ type Story = StoryObj<typeof meta>;
 
 /** No changes yet: no Changes button. */
 export const NoChanges: Story = { args: { grouping: "team", onRefresh: () => undefined } };
-/** The zoom (058): the Release planner's − / + and its "px/week" label; at a limit the button is disabled. */
-export const Zoom: Story = {
+/** The board's tools: Compact rows (on) and the zoom, after the lock and before Refresh. */
+export const Tools: Story = {
   args: {
-    grouping: "person",
-    zoom: { px: 90 / 7, atMin: false, atMax: false, onZoom: () => undefined },
+    grouping: "members",
+    lock: { locked: false, minutesLeft: 9 },
+    density: "compact",
+    zoom: <BoardZoom percent={125} atMin={false} atMax={false} />,
+    onLegend: () => undefined,
+    onRefresh: () => undefined,
   },
 };
 /** The release has a Changes group: the button with its count, in all three views. */

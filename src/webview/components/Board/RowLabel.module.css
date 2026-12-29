@@ -29,6 +29,11 @@
   flex: 1 1 auto;
 }
 
+/* A badge has no ellipsis: narrower than its text, it would lose its end. */
+.compact .whole {
+  flex: none;
+}
+
 /* The lines start under the lead or the name, not under the chevron (its width and the gap after it). */
 .indented > .line,
 .indented > .actions {
@@ -73,8 +78,9 @@
   text-overflow: ellipsis;
 }
 
+/* The lines give way before the name; a board where they must go first raises `--line-shrink`. */
 .compact .line {
-  flex: 0 8 auto;
+  flex: 0 var(--line-shrink, 8) auto;
 }
 
 .actions {
@@ -83,6 +89,7 @@
 }
 
 .compact .actions {
+  flex: none;
   align-self: center;
   margin: 0 0 0 auto;
 }

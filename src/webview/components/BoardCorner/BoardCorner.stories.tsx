@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
-import f from "./TimelineCornerFrame.module.css";
-import { TimelineCorner } from "./TimelineCorner.tsx";
+import f from "./BoardCornerFrame.module.css";
+import { BoardCorner } from "./BoardCorner.tsx";
 
 const meta = {
-  title: "Layout/TimelineCorner",
-  component: TimelineCorner,
+  title: "Layout/BoardCorner",
+  component: BoardCorner,
   parameters: {
     docs: { description: { component: componentDocs(readme) } },
     boardsUI: { layout: "row", padding: 0 },
@@ -19,7 +19,7 @@ const meta = {
     ),
   ],
   args: { canFold: true, canUnfold: true, canToday: true },
-} satisfies Meta<typeof TimelineCorner>;
+} satisfies Meta<typeof BoardCorner>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 

@@ -18,7 +18,7 @@ export interface TimelineHeaderProps {
   loading?: boolean;
   /** A load is running (first load, Refresh, a project change): Refresh shows busy. Defaults to `loading`. */
   refreshing?: boolean;
-  /** The zoom buttons (US4), drawn between the density toggle and the other tools. */
+  /** The zoom (`BoardZoom`), drawn between the density toggle and the other tools. */
   zoom?: ReactNode;
   /** The legend is open (the button is drawn pressed). */
   legendOpen?: boolean;
@@ -56,8 +56,8 @@ export function TimelineHeader({
       </div>
       <div className={s.tools} role="toolbar" aria-label="Timeline tools" aria-busy={loading}>
         {scope}
-        <DensityToggle value={density} onChange={onDensity} />
-        {zoom && <span className={s.zoom}>{zoom}</span>}
+        <DensityToggle label="Compact rows" value={density} onChange={onDensity} />
+        {zoom}
         {onLegend && (
           <Button
             {...(legendRef ? { ref: legendRef } : {})}

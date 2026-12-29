@@ -19,6 +19,7 @@ import { clampLabelWidth } from "../../../core/timeline/labelWidth.ts";
 import { LabelResizer } from "../../LabelResizer.tsx";
 import { teamColour } from "../../../core/cards/teamInitials.ts";
 import { Button } from "../Button/Button.tsx";
+import type { Density } from "../DensityToggle/DensityToggle.tsx";
 import { cx } from "../cx.ts";
 import { EASE } from "../../motion.tsx";
 import { useTeamEntry } from "../../teamPalette.tsx";
@@ -58,10 +59,7 @@ const SECTION_MIN_H = 96;
 const SECTION_GROOVE = 4;
 const PAD = 8;
 const METER_H = 16;
-const ITEM_H = 48;
 const GAP = 4;
-const MORE_H = 18;
-const MIN_LANE_H = 72;
 /**
  * A `RowLabel` (normal density) in px: its padding, the name line (as high as its avatar, `--avatar-md`), a line under
  * it (gap + `--text-meta-line`, or a `sm` team badge), the button row, and the lane's hairlines.
@@ -71,6 +69,39 @@ const LABEL_HEAD_H = 22;
 const LABEL_HAIRLINES = 2;
 const LABEL_LINE_H = 20;
 const LABEL_ACTIONS_H = 28;
+/** The heights inside a lane, per density. The layout, the virtual window, the card boxes and the lanes read one. */
+interface Dims {
+  density: Density;
+  pad: number;
+  itemH: number;
+  /** Under each card. */
+  itemGap: number;
+  /** The gap under the last card is not part of the lane. */
+  trim: boolean;
+  moreH: number;
+  minLaneH: number;
+}
+const DIMS: Readonly<Record<Density, Dims>> = {
+  normal: {
+    density: "normal",
+    pad: PAD,
+    itemH: 48,
+    itemGap: GAP,
+    trim: false,
+    moreH: 18,
+    minLaneH: 72,
+  },
+  // One card fills a 28 px row (`--row`); "+N more" is a 24 px button.
+  compact: {
+    density: "compact",
+    pad: 2,
+    itemH: 24,
+    itemGap: 2,
+    trim: true,
+    moreH: 24,
+    minLaneH: 28,
+  },
+};
 /** Lanes are rows of one table (the design): a hairline between them, no gap. */
 const GAP_LANES = 0;
 
@@ -184,8 +215,6 @@ export interface PeopleBoardLabels {
   moreTip: string;
   showMore: string;
   showLess: string;
-  foldAll: string;
-  unfoldAll?: string;
   /** The label of a team's first row (with a team column). Default "Team sprints". */
   teamSprints?: string;
   loading: string;
@@ -229,8 +258,10 @@ export interface PeopleBoardProps {
   dates?: PeopleDates;
   /** Where now is (`nowPosition`): the Now line. Default the middle of today. */
   now?: number;
-  /** The line under the axis rows in the corner ("2 teams"), where the fold icon sits. */
-  axisLabel?: string;
+  /** The controls in the corner of the axis (`BoardCorner`). */
+  corner?: ReactNode;
+  /** `compact`: cards of 24 px with the title alone, row labels on one line. */
+  density?: Density;
   /** Width of a column (px). */
   colW?: number;
   groups: readonly PeopleGroupModel[];
@@ -265,11 +296,6 @@ export interface PeopleBoardProps {
    */
   openRows?: Readonly<Record<string, true>>;
   onToggleRow?: (laneKey: string) => void;
-  /**
-   * The icon in the corner of the axis: it unfolds every row while one hides cards, folds them all when none does and
-   * some is open; with nothing to do it is not drawn.
-   */
-  onFoldAll?: (mode: "unfold" | "fold") => void;
   onOpen?: PlanCardCallbacks["onOpen"];
   onSelect?: PlanCardCallbacks["onSelect"];
   /** A card can be dragged (the plan is unlocked): the pointer went down on it. */
@@ -388,10 +414,15 @@ function openIn(groups: readonly PeopleGroupModel[], open: Folds): Folds {
 const bandHOf = (group: PeopleGroupModel): number => (group.section ? SECTION_LANE_H : GROUP_H);
 
 /** The lanes of a group placed from `y`: pure. */
-function placeLanes(lanes: readonly PeopleLaneModel[], y0: number, open: Folds): PlacedLane[] {
+function placeLanes(
+  lanes: readonly PeopleLaneModel[],
+  y0: number,
+  open: Folds,
+  dims: Dims,
+): PlacedLane[] {
   let y = y0;
   return lanes.map((lane) => {
-    const box = place(lane, y, lane.key in open);
+    const box = place(lane, y, lane.key in open, dims);
     y += box.h + GAP_LANES;
     return box;
   });
@@ -401,6 +432,7 @@ function placeLanes(lanes: readonly PeopleLaneModel[], y0: number, open: Folds):
 function layoutBands(
   groups: readonly PeopleGroupModel[],
   open: Folds,
+  dims: Dims,
 ): { bands: Band[]; height: number } {
   let y = 0;
   let sectionTop: number | undefined;
@@ -422,7 +454,7 @@ function layoutBands(
     const top = y;
     const bandH = bandHOf(group);
     y += bandH;
-    const placed = placeLanes(group.lanes, y, open);
+    const placed = placeLanes(group.lanes, y, open, dims);
     for (const p of placed) y = p.y + p.h + GAP_LANES;
     bands.push({ group, top, bandH, placed, after: 0 });
   }
@@ -442,6 +474,7 @@ interface BoardCtx {
   axisH: number;
   /** The sections are cells of a column left of the labels (`--section-col`). */
   teamColumn: boolean;
+  dims: Dims;
   reduceMotion: boolean;
   /** The scale of the days (the shared axis and grid) and the sprints of a team's row: the grid behind each lane. */
   scale: TimeScale | undefined;
@@ -480,9 +513,15 @@ interface LaneSize {
   shown: Map<number, readonly PlanItemModel[]>;
   more: Map<number, number>;
 }
-const sizes = new WeakMap<PeopleLaneModel, [closed?: LaneSize, open?: LaneSize]>();
+type LaneSizes = WeakMap<PeopleLaneModel, [closed?: LaneSize, open?: LaneSize]>;
+const sizes: Readonly<Record<Density, LaneSizes>> = {
+  normal: new WeakMap(),
+  compact: new WeakMap(),
+};
 /** The height of a lane's label: a lane is at least as tall (the label is not cut at the row's edge). */
-function labelHeight(label: PeopleLaneModel["label"], toggles: boolean): number {
+function labelHeight(label: PeopleLaneModel["label"], toggles: boolean, dims: Dims): number {
+  // One line, with the button at its right.
+  if (dims.density === "compact") return dims.minLaneH;
   const lines =
     (label.sub ? 1 : 0) +
     (label.teams?.length ? 1 : 0) +
@@ -497,8 +536,9 @@ function labelHeight(label: PeopleLaneModel["label"], toggles: boolean): number 
     LABEL_HAIRLINES
   );
 }
-function sizeOf(lane: PeopleLaneModel, open: boolean): LaneSize {
-  const pair = sizes.get(lane) ?? [];
+function sizeOf(lane: PeopleLaneModel, open: boolean, dims: Dims): LaneSize {
+  const cache = sizes[dims.density];
+  const pair = cache.get(lane) ?? [];
   const known = pair[open ? 1 : 0];
   if (known) return known;
   const shown = new Map<number, readonly PlanItemModel[]>();
@@ -510,18 +550,19 @@ function sizeOf(lane: PeopleLaneModel, open: boolean): LaneSize {
     shown.set(cell.col, visible);
     more.set(cell.col, hidden);
     const meter = cell.meter ? METER_H + GAP : 0;
-    const cards = visible.length * (ITEM_H + GAP);
-    tallest = Math.max(tallest, meter + cards + (hidden > 0 ? MORE_H : 0));
+    const trimmed = dims.trim && visible.length > 0 && hidden === 0 ? dims.itemGap : 0;
+    const cards = visible.length * (dims.itemH + dims.itemGap) - trimmed;
+    tallest = Math.max(tallest, meter + cards + (hidden > 0 ? dims.moreH : 0));
   }
   const toggles = open || [...more.values()].some((count) => count > 0);
-  const h = Math.max(MIN_LANE_H, PAD * 2 + tallest, labelHeight(lane.label, toggles));
+  const h = Math.max(dims.minLaneH, dims.pad * 2 + tallest, labelHeight(lane.label, toggles, dims));
   const size = { h, shown, more };
   pair[open ? 1 : 0] = size;
-  sizes.set(lane, pair);
+  cache.set(lane, pair);
   return size;
 }
-function place(lane: PeopleLaneModel, y: number, open: boolean): PlacedLane {
-  return { lane, open, y, ...sizeOf(lane, open) };
+function place(lane: PeopleLaneModel, y: number, open: boolean, dims: Dims): PlacedLane {
+  return { lane, open, y, ...sizeOf(lane, open, dims) };
 }
 
 /** A card of a cell: drawn again only when its own model, place or state changes. */
@@ -550,6 +591,7 @@ const CardSlot = memo(function CardSlot({
           model={{
             ...model,
             width,
+            ...(ctx.dims.density === "compact" ? { compact: true } : {}),
             ...(dragging ? { dragging: true } : {}),
             ...(pending ? { pending: "move" as const, spinner: true } : {}),
           }}
@@ -693,7 +735,8 @@ const LaneBody = memo(function LaneBody({
   dragId: number | undefined;
   ctx: BoardCtx;
 }) {
-  const { lw, colW, labels, onToggleRow, overText, pending, scale, sprintsOf } = ctx;
+  const { lw, colW, labels, onToggleRow, overText, pending, scale, sprintsOf, dims } = ctx;
+  const compact = dims.density === "compact";
   const toggles = open || [...more.values()].some((count) => count > 0);
   return (
     <RenderCount id="Cap.Lane">
@@ -715,6 +758,7 @@ const LaneBody = memo(function LaneBody({
           lead={lane.label.lead}
           title={lane.label.name}
           lines={labelLines(lane.label)}
+          density={dims.density}
           {...(toggles && onToggleRow
             ? {
                 actions: (
@@ -746,13 +790,16 @@ const LaneBody = memo(function LaneBody({
                   aria-hidden="true"
                 >
                   {dropHere && (
-                    <span className={s.dropLabel} role="status">
+                    <span
+                      className={cx(s.dropLabel, compact && !cell.meter && s.dropLabelTop)}
+                      role="status"
+                    >
                       {drop.label}
                     </span>
                   )}
                 </span>
                 {cell.meter && (
-                  <div className={s.meter} style={{ left: x + GAP, top: PAD, width: cardW }}>
+                  <div className={s.meter} style={{ left: x + GAP, top: dims.pad, width: cardW }}>
                     <RenderCount id="Cap.Meter">
                       <LoadMeter model={cell.meter} />
                     </RenderCount>
@@ -763,7 +810,7 @@ const LaneBody = memo(function LaneBody({
                     key={model.id}
                     model={model}
                     left={x + GAP}
-                    top={PAD + meterH + index * (ITEM_H + GAP)}
+                    top={dims.pad + meterH + index * (dims.itemH + dims.itemGap)}
                     width={cardW}
                     dragging={dragId === model.id}
                     pending={pending?.has(model.id) ?? false}
@@ -775,7 +822,7 @@ const LaneBody = memo(function LaneBody({
                     className={s.moreSlot}
                     style={{
                       left: x + GAP,
-                      top: PAD + meterH + cards.length * (ITEM_H + GAP),
+                      top: dims.pad + meterH + cards.length * (dims.itemH + dims.itemGap),
                     }}
                   >
                     <Button
@@ -878,7 +925,10 @@ const GroupLanes = memo(
     ctx: BoardCtx;
   }) {
     const { reduceMotion } = ctx;
-    const placed = useMemo(() => placeLanes(group.lanes, 0, open), [group, open]);
+    const placed = useMemo(
+      () => placeLanes(group.lanes, 0, open, ctx.dims),
+      [group, open, ctx.dims],
+    );
     const lanesH = placed.reduce((n, p) => n + p.h + GAP_LANES, 0);
     const mounted = (key: string): boolean => inView === undefined || inView.has(key);
     return (
@@ -1061,7 +1111,8 @@ const TreeNode = memo(
   }) {
     const { axisH } = ctx;
     const bandHeight = (g: PeopleGroupModel): number =>
-      bandHOf(g) + g.lanes.reduce((n, lane) => n + sizeOf(lane, lane.key in open).h + GAP_LANES, 0);
+      bandHOf(g) +
+      g.lanes.reduce((n, lane) => n + sizeOf(lane, lane.key in open, ctx.dims).h + GAP_LANES, 0);
     const bandMounted = (g: PeopleGroupModel): boolean =>
       g.lanes.length === 0 || g.lanes.some((lane) => inView === undefined || inView.has(lane.key));
     const sum = [group, ...kids].reduce((n, g) => n + bandHeight(g), 0);
@@ -1137,7 +1188,8 @@ export function PeopleBoard({
   pxPerDay = PEOPLE_PX_PER_DAY,
   dates,
   now,
-  axisLabel = "",
+  corner,
+  density = "normal",
   colW = 160,
   groups,
   labelWidth,
@@ -1152,7 +1204,6 @@ export function PeopleBoard({
   overText = defaultOver,
   openRows,
   onToggleRow,
-  onFoldAll,
   onOpen,
   onSelect,
   onDragStart,
@@ -1209,7 +1260,11 @@ export function PeopleBoard({
     for (const g of groups) for (const lane of g.lanes) if (lane.open) rec[lane.key] = true;
     return rec;
   }, [openRows, groups]);
-  const { bands, height } = useMemo(() => layoutBands(shownGroups, open), [shownGroups, open]);
+  const dims = DIMS[density];
+  const { bands, height } = useMemo(
+    () => layoutBands(shownGroups, open, dims),
+    [shownGroups, open, dims],
+  );
   // One virtual item per lane; the header row of its band is counted in the band's first lane.
   const flat = useMemo(() => {
     let carry = 0;
@@ -1254,7 +1309,7 @@ export function PeopleBoard({
   const virtualizer = useVirtualizer({
     count: virtual ? flat.length : 0,
     getScrollElement: () => scroller ?? null,
-    estimateSize: (i) => flat[i]?.size ?? MIN_LANE_H,
+    estimateSize: (i) => flat[i]?.size ?? dims.minLaneH,
     getItemKey: (i) => flat[i]?.key ?? i,
     overscan: OVERSCAN,
     scrollMargin: axisTotal,
@@ -1297,6 +1352,7 @@ export function PeopleBoard({
       width,
       axisH,
       teamColumn,
+      dims,
       reduceMotion,
       scale,
       sprintsOf,
@@ -1317,6 +1373,7 @@ export function PeopleBoard({
       width,
       axisH,
       teamColumn,
+      dims,
       reduceMotion,
       scale,
       sprintsOf,
@@ -1341,14 +1398,6 @@ export function PeopleBoard({
       </div>
     );
   }
-  const anyOpen = bands.some(({ placed }) => placed.some((p) => p.open));
-  const hides = bands.some(({ placed }) =>
-    placed.some(
-      ({ open: isOpen, more }) => !isOpen && [...more.values()].some((count) => count > 0),
-    ),
-  );
-  const foldMode = hides ? "unfold" : anyOpen ? "fold" : undefined;
-  const foldLabel = foldMode === "unfold" ? (labels.unfoldAll ?? "Unfold all") : labels.foldAll;
   const boxes = new Map<number, { x: number; y: number; w: number; h: number }>();
   // From the layout, not from what is mounted: an arrow to a card that is not drawn still has its place.
   for (const { placed } of bands) {
@@ -1360,9 +1409,9 @@ export function PeopleBoard({
         (shown.get(cell.col) ?? []).forEach((model, index) => {
           boxes.set(model.id, {
             x: off + x + GAP,
-            y: top + PAD + meterH + index * (ITEM_H + GAP),
+            y: top + dims.pad + meterH + index * (dims.itemH + dims.itemGap),
             w: cardW,
-            h: ITEM_H,
+            h: dims.itemH,
           });
         });
       }
@@ -1374,16 +1423,6 @@ export function PeopleBoard({
     "--axis-height": `${String(axisH)}px`,
     width: width + off,
   } as CSSProperties;
-  const foldButton =
-    foldMode && onFoldAll ? (
-      <Button
-        variant="icon"
-        compact
-        label={foldLabel}
-        icon={foldMode === "unfold" ? "unfold-level" : "fold-level"}
-        onClick={() => onFoldAll(foldMode)}
-      />
-    ) : null;
   // A section (a team, By team) holds the groups after it, so its header stays on top while they scroll.
   const tree: { group: PeopleGroupModel; kids: PeopleGroupModel[] }[] = [];
   for (const { group } of bands) {
@@ -1392,7 +1431,7 @@ export function PeopleBoard({
     else tree.push({ group, kids: [] });
   }
   return (
-    <div ref={root} className={s.board} style={vars}>
+    <div ref={root} className={s.board} style={vars} data-density={density}>
       {resizable && (
         // The column's edge, over the whole board's height and pinned at the left, as Members capacity's.
         <div className={s.edge}>
@@ -1414,7 +1453,7 @@ export function PeopleBoard({
       {!scale || !dates ? (
         <div className={s.axis} style={{ height: AXIS_H }}>
           <div className={s.corner} style={{ width: lw + off }}>
-            {foldButton}
+            {corner}
           </div>
         </div>
       ) : (
@@ -1428,12 +1467,7 @@ export function PeopleBoard({
             rowSlot={(row) =>
               row.teams.map((team) => <TeamBadge key={team} name={team} size="sm" />)
             }
-            dateSlot={
-              <>
-                <span className={s.axisLabel}>{axisLabel}</span>
-                <span className={s.cornerFold}>{foldButton}</span>
-              </>
-            }
+            {...(corner ? { dateSlot: corner } : {})}
           />
         </div>
       )}

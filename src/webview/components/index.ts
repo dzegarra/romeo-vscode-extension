@@ -194,7 +194,7 @@ export { IterationPicker, type IterationPickerProps } from "./IterationPicker/It
 export { ScopeToggle, type ScopeToggleProps, type ScopeValue } from "./ScopeToggle/ScopeToggle.tsx";
 export { PeoplePicker, type PeoplePickerProps } from "./PeoplePicker/PeoplePicker.tsx";
 export { TimelineHeader, type TimelineHeaderProps } from "./TimelineHeader/TimelineHeader.tsx";
-export { TimelineZoom, type TimelineZoomProps } from "./TimelineHeader/TimelineZoom.tsx";
+export { BoardZoom, type BoardZoomProps } from "./BoardZoom/BoardZoom.tsx";
 export {
   OptionsPanel,
   TimelineOptions,
@@ -213,7 +213,7 @@ export {
   type TimelineChildRowsProps,
 } from "./TimelineChildRows/TimelineChildRows.tsx";
 export { SprintChip, sprintChipText, type SprintChipProps } from "./SprintChip/SprintChip.tsx";
-export { TimelineCorner, type TimelineCornerProps } from "./TimelineCorner/TimelineCorner.tsx";
+export { BoardCorner, type BoardCornerProps } from "./BoardCorner/BoardCorner.tsx";
 export { RunTimeBar, type RunTimeBarProps, type RunTimeTone } from "./RunTimeBar/RunTimeBar.tsx";
 export {
   RunTimesChart,
@@ -321,12 +321,6 @@ export {
   type PlannerHeaderProps,
   type ReleaseChoice,
 } from "./PlannerHeader/PlannerHeader.tsx";
-export {
-  PlannerToolbar,
-  type EpicsMode,
-  type PlannerDensity,
-  type PlannerToolbarProps,
-} from "./PlannerToolbar/PlannerToolbar.tsx";
 export {
   PlannerLegend,
   type LegendHue,

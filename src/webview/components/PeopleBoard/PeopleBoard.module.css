@@ -97,6 +97,17 @@
   gap: var(--space-0\.5) var(--space-1);
 }
 
+/* Compact: one line, what does not fit is cut, the name last */
+[data-density="compact"] .laneLabel {
+  --line-shrink: 1000;
+}
+
+[data-density="compact"] .labelTeams,
+[data-density="compact"] .labelStats {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
 .labelStats > span {
   white-space: nowrap;
 }
@@ -167,11 +178,6 @@
   background: var(--page, var(--bg));
 }
 
-.cornerFold {
-  margin-left: auto;
-  padding-right: var(--space-2);
-}
-
 /* The thick bar of a band, over the span of its sprint */
 .bar {
   position: absolute;
@@ -187,11 +193,6 @@
 .bar > * {
   flex: 1;
   min-width: 0;
-}
-
-.axisLabel {
-  color: var(--fg-muted);
-  font: 400 var(--text-caption-size) / var(--row) var(--font-sans);
 }
 
 /* The sprint's name in the header of its team */
@@ -288,6 +289,11 @@
   font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A compact lane with no meter is one card tall: the words sit at its top */
+.dropLabelTop {
+  top: var(--space-0\.5);
 }
 
 .dropNo .dropLabel {

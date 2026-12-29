@@ -441,9 +441,7 @@
 .cut {
   position: absolute;
   right: 0;
-  bottom: calc(
-    var(--bb) + calc(var(--space-6) + var(--space-4) + var(--space-0\.5)) - var(--space-1)
-  );
+  bottom: calc(var(--bb) + var(--hcap) - var(--space-1));
   left: 0;
   height: var(--space-1);
   background: var(--danger);
@@ -454,11 +452,22 @@
 }
 .tot {
   position: absolute;
-  bottom: calc(var(--bb) + calc(var(--space-6) + var(--space-4) + var(--space-0\.5)) + 1px);
+  bottom: calc(var(--bb) + var(--hcap) + 1px);
   left: 0;
   color: var(--danger);
   font: 600 var(--text-badge-sm-size) / var(--text-badge-sm-line) var(--font-mono);
   font-style: normal;
+}
+
+/* Compact: the row is too low for a cut total above its bar, so it sits over the bar's top */
+[data-density="compact"] .tot {
+  top: 0;
+  bottom: auto;
+  background: var(--page-bg);
+}
+/* Compact, folded: ▲/▽ at the right of the name */
+[data-density="compact"] .counts {
+  justify-content: flex-end;
 }
 
 /* The day card: the shared Popover surface, beside the hovered day (board "… day card (045)") */

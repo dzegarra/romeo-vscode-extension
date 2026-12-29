@@ -18,7 +18,7 @@ import {
   WorkItemCard,
   RefreshButton,
   SprintChip,
-  TimelineCorner,
+  BoardCorner,
 } from "./index.ts";
 
 const PNG = "data:image/png;base64,AAAA";
@@ -345,10 +345,10 @@ describe("SprintChip (014)", () => {
   });
 });
 
-describe("TimelineCorner (014)", () => {
+describe("BoardCorner (014)", () => {
   const base = { canFold: true, canUnfold: true, canToday: true };
   it("is a toolbar of three buttons with their names", () => {
-    const out = html(<TimelineCorner {...base} />);
+    const out = html(<BoardCorner {...base} />);
     expect(out).toContain('role="toolbar"');
     expect(out).toContain('aria-label="Rows and today"');
     expect(out).toContain('aria-label="Fold one level"');
@@ -357,12 +357,10 @@ describe("TimelineCorner (014)", () => {
     expect(out).not.toMatch(/ disabled=""/);
   });
   it("disables what would change nothing, and everything while loading", () => {
-    expect(html(<TimelineCorner {...base} canToday={false} />)).toContain(
-      'title="Today is outside these iterations"',
+    expect(html(<BoardCorner {...base} canToday={false} />)).toContain(
+      'title="Today is outside the dates shown"',
     );
-    expect(html(<TimelineCorner {...base} canFold={false} />).match(/ disabled=""/g)).toHaveLength(
-      1,
-    );
-    expect(html(<TimelineCorner {...base} loading />).match(/ disabled=""/g)).toHaveLength(3);
+    expect(html(<BoardCorner {...base} canFold={false} />).match(/ disabled=""/g)).toHaveLength(1);
+    expect(html(<BoardCorner {...base} loading />).match(/ disabled=""/g)).toHaveLength(3);
   });
 });

@@ -793,7 +793,7 @@ describe("timeline page (014 T021)", () => {
         ...READY,
         view: { ...DEFAULT_VIEW, density: "compact" },
       });
-      const toggle = host!.querySelector('button[aria-label="Compact cards"]')!;
+      const toggle = host!.querySelector('button[aria-label="Compact rows"]')!;
       expect(toggle.getAttribute("aria-pressed")).toBe("true");
       await userEvent.click(toggle);
       expect(options(h).at(-1)).toEqual({
@@ -1600,7 +1600,7 @@ describe("Whole team: one section per person (015 US2)", () => {
     await mount(h, model);
     for (const density of ["comfortable", "compact"]) {
       if (density === "compact")
-        await userEvent.click(host!.querySelector('button[aria-label="Compact cards"]')!);
+        await userEvent.click(host!.querySelector('button[aria-label="Compact rows"]')!);
       const row = sectionOf("iris").querySelector("[data-row-id='iris/143']")!;
       const link = [...row.querySelectorAll("span")].find(
         (s) => s.children.length === 0 && s.textContent === "your review 5 h",

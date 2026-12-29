@@ -1,3 +1,4 @@
+import { BoardCorner } from "../BoardCorner/BoardCorner.tsx";
 import { useEffect, useRef, type ReactElement, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
@@ -40,7 +41,6 @@ const labels: PeopleBoardLabels = {
   moreTip: "Opens the whole row: every item of this person in every sprint",
   showMore: "Show more",
   showLess: "Show less",
-  foldAll: "Fold all",
   loading: "Loading the people",
 };
 const columns = [
@@ -117,6 +117,17 @@ const rows = (open: boolean) => [
 export const Default: Story = {
   args: { columns, groups: [group([...rows(false), pool])], labels },
 };
+/** Compact rows: 24 px cards with the title alone, one-line row labels. */
+export const Compact: Story = {
+  args: {
+    columns,
+    groups: [group([...rows(false), pool])],
+    labels,
+    density: "compact",
+    onToggleRow: () => undefined,
+    onOpen: () => undefined,
+  },
+};
 export const Loading: Story = { args: { columns, groups: [], labels, loading: true } };
 export const EmptyRelease: Story = {
   args: {
@@ -139,7 +150,7 @@ export const NoMode: Story = {
   },
 };
 export const OpenRows: Story = {
-  args: { columns, groups: [group(rows(true))], labels, onFoldAll: () => undefined },
+  args: { columns, groups: [group(rows(true))], labels },
 };
 export const Everyone: Story = {
   args: {
@@ -293,7 +304,7 @@ export const TimelineHeader: Story = {
   args: {
     columns,
     colW: 180,
-    axisLabel: "2 teams",
+    corner: <BoardCorner canFold canUnfold canToday />,
     cadences: [cadence(["Team Alpha"], SPRINT_NAMES)],
     dates: { start: START, end: START + 41, today: START + 17 },
     groups: [
@@ -337,7 +348,7 @@ const teamArgs = {
   columns,
   colW: 180,
   teamColumn: true,
-  axisLabel: "1 team",
+  corner: <BoardCorner canFold canUnfold={false} canToday />,
   cadences: [cadence(["Team Alpha"], SPRINT_NAMES)],
   dates: { start: START, end: START + 41, today: START + 17 },
   labels,

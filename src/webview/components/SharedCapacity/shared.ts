@@ -8,8 +8,13 @@ import { unitsOf, type CapacityUnits } from "../../../core/planner/people/units.
 import { activityColor } from "./activityColor.ts";
 import type { ActivityInfo, OffBand, PersonRow } from "./model.ts";
 
-/** The header's height scale: 1.5 x the daily target is this many pixels (FR-002); the row is 60 px. */
-export const H_CAP = 42;
+/** The header's height scale, per density: 1.5 x the daily target is this many pixels (FR-002); the row is 60 px, compact 36. */
+export const H_CAP = { normal: 42, compact: 25 } as const;
+/** The height of a person's day bars row. */
+export const PERSON_ROW_H = {
+  normal: "calc(var(--space-6) * 2 + var(--space-3))",
+  compact: "calc(var(--space-6) + var(--space-3))",
+} as const;
 /** The width of one character of a segment's label (caption, 11 px sans) and the segment's padding. */
 export const CHAR_W = 6.3;
 export const PAD_W = 6;

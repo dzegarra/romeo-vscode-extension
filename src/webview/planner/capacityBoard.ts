@@ -111,8 +111,6 @@ export const PEOPLE_LABELS: PeopleBoardLabels = {
   moreTip: "Opens the whole row: every item of this person in every sprint",
   showMore: "Show more",
   showLess: "Show less",
-  foldAll: "Fold all",
-  unfoldAll: "Unfold all",
   loading: "Loading the people",
 };
 
@@ -137,8 +135,6 @@ export interface CapacityBoardModel {
   cadences: Cadence[];
   /** The days of the axis: the date row's months, today's chip and the Now line. */
   axisDates: PeopleDates;
-  /** The corner line under the sprint rows: "2 teams". */
-  axisLabel: string;
   groups: PeopleGroupModel[];
   /** By team: each `section` group is a team cell left of the labels, its first row the "Team sprints" line (051/FR-006). */
   teamColumn: boolean;
@@ -154,8 +150,6 @@ export interface CapacityBoardModel {
   unassigned: number;
   withoutActivity: number;
   noVelocity: string[];
-  /** Every lane key, and those whose cells hide cards (for "Fold all"). */
-  laneKeys: string[];
   /** What a drop on each lane means (035/FR-015), by lane key. */
   dropLanes: ReadonlyMap<string, DropLane>;
   /** The hover card of each person's meter, by its `capacityKey`; built only when the card shows (047). */
@@ -723,7 +717,6 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     };
   };
 
-  const laneKeys: string[] = [];
   const dropLanes = new Map<string, DropLane>();
   const cellsOf = (
     lane: PeopleLane,
@@ -758,7 +751,6 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
   };
   const activityText = (lane: PeopleLane): string => lane.activities.join(", ");
   const personLane = (lane: PeopleLane, byPerson: boolean): PeopleLaneModel => {
-    laneKeys.push(lane.key);
     const person = lane.person ?? "";
     return {
       key: lane.key,
@@ -790,7 +782,6 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     return {
       cadences,
       axisDates,
-      axisLabel: `${String((shown.length ? shown : teams).length)} ${(shown.length ? shown : teams).length === 1 ? "team" : "teams"}`,
       groups,
       teamColumn: grouping === "team",
       ...(empty
@@ -813,7 +804,6 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         mode === "pbiEstimates" && conversion?.kind === "velocity"
           ? (capacity?.velocity ?? []).filter((v) => v.value === undefined).map((v) => v.team)
           : [],
-      laneKeys,
       dropLanes,
       capacityTips,
     };
@@ -987,7 +977,6 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         const foldable = g.lanes.length > 0;
         const lanes = g.lanes.map((lane): PeopleLaneModel => {
           if (lane.kind === "person") return personLane(lane, false);
-          laneKeys.push(lane.key);
           const poolActivity = mode === "pbiEstimates" ? lane.activity : undefined;
           return {
             key: lane.key,
@@ -1211,7 +1200,6 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           }
         : {}),
       lanes: un.lanes.map((lane): PeopleLaneModel => {
-        laneKeys.push(lane.key);
         return {
           key: lane.key,
           team: lane.team,

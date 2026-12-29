@@ -35,8 +35,8 @@ export interface PlannerBoardAxisProps {
   now?: number;
   /** The palette index of a team (`romeo-azdo.teams.colors` is applied by the caller); by default from its name. */
   colours?: Readonly<Record<string, number>>;
-  /** Left of the date row: "4 teams". */
-  summary?: string;
+  /** The date row of the pinned column (`BoardCorner`). */
+  corner?: ReactNode;
   /** Text after a cadence's badges ("Team A · 2 weeks"); none: the badges only. */
   cadenceText?: (cadence: Cadence) => string | undefined;
   /** A drag is over a lane: the cell of that team's cadence that holds `day` turns blue, or red when refused; a gap there turns red. */
@@ -142,7 +142,7 @@ export function PlannerBoard({
   today,
   now,
   colours,
-  summary,
+  corner,
   cadenceText,
   drop,
 }: PlannerBoardProps) {
@@ -190,7 +190,7 @@ export function PlannerBoard({
           {...(today === undefined ? {} : { today })}
           {...(nowAt === undefined ? {} : { now: nowAt })}
           ranges={ranges}
-          dateSlot={summary}
+          dateSlot={corner}
           rowSlot={(row) => {
             const cadence = cadences.find((c) => c.key === row.key);
             const text = cadence && cadenceText?.(cadence);

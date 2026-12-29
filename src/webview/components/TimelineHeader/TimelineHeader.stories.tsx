@@ -6,7 +6,7 @@ import { PeoplePicker } from "../PeoplePicker/PeoplePicker.tsx";
 import { ScopeToggle } from "../ScopeToggle/ScopeToggle.tsx";
 import f from "./TimelineHeaderFrame.module.css";
 import { TimelineHeader } from "./TimelineHeader.tsx";
-import { TimelineZoom } from "./TimelineZoom.tsx";
+import { BoardZoom } from "../BoardZoom/BoardZoom.tsx";
 
 const meta = {
   title: "Layout/TimelineHeader",
@@ -38,7 +38,7 @@ const iterations = [
   },
 ];
 const picker = <IterationPicker compact iterations={iterations} open={false} />;
-const zoom = <TimelineZoom zoom={100} />;
+const zoom = <BoardZoom percent={100} atMin={false} atMax={false} />;
 
 export const Normal: Story = {
   args: {
@@ -59,12 +59,12 @@ export const Refreshing: Story = { args: { ...Normal.args, refreshing: true } };
 
 /** The minimum zoom: − is disabled. */
 export const ZoomAtMin: Story = {
-  args: { ...Normal.args, zoom: <TimelineZoom zoom={50} /> },
+  args: { ...Normal.args, zoom: <BoardZoom percent={50} atMin atMax={false} /> },
 };
 
 /** The zoom at its maximum: + is disabled. */
 export const ZoomAtMax: Story = {
-  args: { ...Normal.args, zoom: <TimelineZoom zoom={1000} /> },
+  args: { ...Normal.args, zoom: <BoardZoom percent={1000} atMin={false} atMax /> },
 };
 
 /** Legend and options open: their buttons are drawn pressed. */

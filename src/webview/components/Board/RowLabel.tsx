@@ -12,6 +12,8 @@ export interface RowLabelProps extends Omit<
   ref?: Ref<HTMLDivElement>;
   /** The row's name: text, or a badge when the badge is the name (a team's row of a person). */
   title: ReactNode;
+  /** The name is a badge: it keeps its whole width, and the lines beside it (compact) give way. */
+  badgeTitle?: boolean;
   fold?: Fold;
   /** Left of the name: a type badge and id, an avatar, a team badge. */
   lead?: ReactNode;
@@ -35,6 +37,7 @@ export interface RowLabelProps extends Omit<
  */
 export function RowLabel({
   title,
+  badgeTitle,
   fold,
   lead,
   lines = [],
@@ -58,7 +61,7 @@ export function RowLabel({
       style={style}
       data-row-label=""
     >
-      <span className={s.head}>
+      <span className={cx(s.head, badgeTitle && s.whole)}>
         <FoldButton fold={fold}>
           {!fold && foldSpace && <span className={s.foldSpace} aria-hidden="true" />}
           {lead}

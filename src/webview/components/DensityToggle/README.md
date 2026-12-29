@@ -1,14 +1,14 @@
 # DensityToggle
 
-Compact cards on or off: the density of the Timeline header and the PRs boxes (010 story 4.8, FR-013; not the Work tab since 031: per-card compact and Collapse/Expand level buttons). One icon button beside the funnel.
+Compact cards on or off: the density of the boards (Sprint timeline, Release planner, Capacity planner; in their headers) and the PRs boxes (010 story 4.8, FR-013; not the Work tab since 031: per-card compact and Collapse/Expand level buttons). One icon button beside the funnel.
 
 ## Props
 
-`value` (`normal` | `compact`); `onChange`.
+`value` (`normal` | `compact`); `onChange`; `label?` ("Compact cards"; "Compact rows" on the boards).
 
 ## Rules
 
-- One value for the PRs tab and the Timeline, kept by the view (webview state), the same for every project (FR-009).
+- Each page keeps its own value.
 - The Now queue is always compact and "Working on" always normal: they have no toggle.
 - 26 × 26 px, the size of the funnel, so the search keeps the width at 260 px.
 

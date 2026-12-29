@@ -58,11 +58,6 @@ body {
   font: 400 var(--text-body-size) / var(--text-body-line) var(--font-sans);
 }
 
-.pl-toolbar {
-  flex: none;
-  padding: 0 var(--gutter);
-}
-
 /* The card in the hand (032 T027): above everything, never under the pointer. */
 .pl-float {
   position: fixed;

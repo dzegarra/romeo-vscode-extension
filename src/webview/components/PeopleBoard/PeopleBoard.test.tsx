@@ -9,7 +9,6 @@ const labels: PeopleBoardLabels = {
   moreTip: "tip",
   showMore: "Show more",
   showLess: "Show less",
-  foldAll: "Fold all",
   loading: "Loading",
 };
 const card = (id: number): PlanItemModel => ({
@@ -60,45 +59,19 @@ describe("PeopleBoard", () => {
     expect(out).not.toContain("Title 3");
     expect(out).toContain("+2 more · 1d over");
     expect(out).toContain("Show more");
-    expect(out).not.toContain("Fold all");
   });
 
-  it("shows every card, Show less and Fold all when the row is open", () => {
-    const out = board(true, 8, { onFoldAll: () => undefined, onToggleRow: () => undefined });
+  it("shows every card and Show less when the row is open", () => {
+    const out = board(true, 8, { onToggleRow: () => undefined });
     expect(out).toContain("Title 4");
     expect(out).not.toContain("more");
     expect(out).toContain("Show less");
-    expect(out).toContain("Fold all");
   });
 
-  it("the corner icon unfolds while a row hides cards, folds when none does and some is open, else is off", () => {
-    const some = { onFoldAll: () => undefined, onToggleRow: () => undefined };
-    expect(board(false, 8, some)).toContain('aria-label="Unfold all"');
-    const open = board(true, 8, some);
-    expect(open).toContain('aria-label="Fold all"');
-    expect(open).not.toContain("Unfold all");
-    const few = renderToStaticMarkup(
-      <PeopleBoard
-        columns={[{ key: "a", label: "Sprint 1" }]}
-        labels={labels}
-        groups={[
-          {
-            key: "g",
-            name: "GROUP",
-            lanes: [
-              {
-                key: "p",
-                open: false,
-                label: { name: "A" },
-                cells: [{ col: 0, items: [card(1)] }],
-              },
-            ],
-          },
-        ]}
-        {...some}
-      />,
-    );
-    expect(few).not.toContain("Fold all");
+  it("draws the corner it is given, with no fold control of its own", () => {
+    const out = board(false, 8, { corner: <b>corner</b> });
+    expect(out).toContain("<b>corner</b>");
+    expect(out).not.toContain("level");
   });
 
   it("draws a skeleton while loading and a note for an empty release or no mode", () => {

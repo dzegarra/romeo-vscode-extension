@@ -331,6 +331,19 @@ describe("fit at the default width", () => {
       expect(note.parentElement!.title).toBe(note.textContent);
     }
   });
+
+  it("a lane's team badge is drawn whole: the note beside it is cut instead", () => {
+    draw(920, ["u2"]);
+    const badges = [
+      ...host!.querySelectorAll<HTMLElement>('[data-row-label] [role="img"][aria-label^="Team:"]'),
+    ];
+    expect(badges.length).toBeGreaterThan(0);
+    for (const badge of badges) {
+      const right = badge.getBoundingClientRect().right;
+      for (let el = badge.parentElement!; !("rowLabel" in el.dataset); el = el.parentElement!)
+        expect(el.getBoundingClientRect().right).toBeGreaterThanOrEqual(right - 0.1);
+    }
+  });
 });
 
 describe("Set capacity… on a sprint the person skips (FR-018)", () => {
@@ -805,5 +818,55 @@ describe("the pinned column's resize handle", () => {
     const handle = host!.querySelector('[role="separator"]')!.getBoundingClientRect();
     const label = host!.querySelector("[data-row-label]")!.getBoundingClientRect();
     expect(Math.abs(handle.left + handle.width / 2 - label.right)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("compact density", () => {
+  it("a person's day bars are 36 px, folded on one line, team rows stay 28, nothing overflows", async () => {
+    host = document.createElement("div");
+    host.style.width = "700px";
+    document.body.append(host);
+    root = createRoot(host);
+    capacityUi.getState().setPeople([]);
+    act(() =>
+      root!.render(
+        <SharedCapacity
+          model={model}
+          density="compact"
+          initialOpen={["u2"]}
+          corner={<b>corner</b>}
+          labelWidth={312}
+        />,
+      ),
+    );
+    expect(host.textContent).toContain("corner");
+    const sections = [...host.querySelectorAll<HTMLElement>('[data-section-header="column"]')];
+    const folded = sections.filter((el) => el.querySelector('[data-fold][aria-expanded="false"]'));
+    expect(folded.length).toBeGreaterThan(0);
+    for (const section of folded) {
+      // The row and the groove under it.
+      expect(section.getBoundingClientRect().height).toBe(40);
+      const cell = section.querySelector<HTMLElement>("[data-section-cell]")!;
+      expect(cell.querySelector('[aria-label="Days off…"]')).toBeNull();
+      expect(cell.textContent).not.toContain("a day");
+      const box = cell.getBoundingClientRect();
+      for (const el of cell.querySelectorAll<HTMLElement>("*")) {
+        const part = el.getBoundingClientRect();
+        if (part.height === 0) continue;
+        expect(part.top).toBeGreaterThanOrEqual(box.top);
+        expect(part.bottom).toBeLessThanOrEqual(box.bottom);
+      }
+    }
+    const strips = [...host.querySelectorAll<HTMLElement>("[data-dy]")];
+    for (const strip of strips) {
+      expect(strip.getBoundingClientRect().height).toBeLessThanOrEqual(36);
+      const box = strip.getBoundingClientRect();
+      for (const bar of strip.querySelectorAll<HTMLElement>("i[data-day] > span")) {
+        expect(bar.getBoundingClientRect().top).toBeGreaterThanOrEqual(box.top);
+        expect(bar.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom);
+      }
+    }
+    for (const lane of host.querySelectorAll<HTMLElement>("[data-bar]"))
+      expect(lane.parentElement!.parentElement!.getBoundingClientRect().height).toBe(28);
   });
 });

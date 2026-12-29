@@ -12,7 +12,6 @@ const labels: PeopleBoardLabels = {
   moreTip: "",
   showMore: "Show more",
   showLess: "Show less",
-  foldAll: "Fold all",
   loading: "Loading the people",
 };
 const START = parseDay("2026-12-07") ?? 0;
@@ -50,7 +49,6 @@ function Header({ second }: { second: SprintPeopleProps }) {
         labels={labels}
         dates={{ start: START, end: START + 27 }}
         onToggleRow={() => {}}
-        onFoldAll={() => {}}
         onOpen={() => {}}
       />
     </div>

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
+import { BoardCorner } from "../BoardCorner/BoardCorner.tsx";
 import { componentDocs } from "../storyFrames.tsx";
 import { fixture, TODAY, START, END } from "../TeamsBoard/teamsFixture.ts";
 import { PlannerBoard } from "./PlannerBoard.tsx";
@@ -32,7 +33,7 @@ export const Frame: Story = {
     releaseEnd: END,
     pxPerWeek: 80,
     today: TODAY,
-    summary: "3 teams",
+    corner: <BoardCorner canFold canUnfold canToday />,
     height: layout.height,
     lanes: layout.lanes.map((box) => ({
       box,

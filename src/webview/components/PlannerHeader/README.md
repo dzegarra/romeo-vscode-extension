@@ -1,10 +1,10 @@
 # PlannerHeader
 
-The head of the Release planner (032 FR-002, FR-017), a faithful port of the old header: title, release menu, Capacity planner, Changes, the lock, legend, Refresh and options.
+The head of the Release planner (032 FR-002, FR-017), a faithful port of the old header: title, release menu, Capacity planner, Changes, the lock, compact rows, zoom, legend, Refresh and options.
 
 ## Props
 
-`release` (name shown), `releasePath?` (the node chosen; none for a date range), `releases` (`{path, name}`); `loading?` (Refresh turns); `upToDate?` ("Up to date" beside Refresh); `error?` (a danger line under the title, Retry calls `onRefresh`); `lock?` (`{locked, minutesLeft?}`; left out: no Edit plan); `changes?`, `logOpen?`; slots `legend?` (`PlannerLegend` button) and `options?` (`PlannerOptions` button, last); `onChooseRelease()` (the page's choice: the button sends it at once and has no menu, the host's pick lists the releases and "Date range…"; left out: the menu below), `onRelease(path)`, `onDateRange()` (page sends `chooseRelease`), `onRefresh`, `onLock(locked)`, `onLog`, `onCapacityPlanner?` (left out: no Capacity planner button).
+`release` (name shown), `releasePath?` (the node chosen; none for a date range), `releases` (`{path, name}`); `loading?` (Refresh turns); `upToDate?` ("Up to date" before the board tools); `error?` (a danger line under the title, Retry calls `onRefresh`); `lock?` (`{locked, minutesLeft?}`; left out: no Edit plan); `changes?`, `logOpen?`; `density?` (`"normal" \| "compact"`, left out: no toggle) with `onDensity(value)`; slots `zoom?` (`BoardZoom`), `legend?` (`PlannerLegend` button) and `options?` (`PlannerOptions` button, last); `onChooseRelease()` (the page's choice: the button sends it at once and has no menu, the host's pick lists the releases and "Date range…"; left out: the menu below), `onRelease(path)`, `onDateRange()` (page sends `chooseRelease`), `onRefresh`, `onLock(locked)`, `onLog`, `onCapacityPlanner?` (left out: no Capacity planner button).
 
 ## Rules
 

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
+import { BoardZoom } from "../BoardZoom/BoardZoom.tsx";
 import { Button } from "../Button/Button.tsx";
 import f from "./PlannerHeaderFrame.module.css";
 import { PlannerHeader } from "./PlannerHeader.tsx";
@@ -37,6 +38,8 @@ export const Locked: Story = {
     releasePath: "Project\\Release 3",
     releases,
     lock: { locked: true },
+    density: "compact",
+    zoom: <BoardZoom percent={100} atMin={false} atMax={false} />,
     legend,
     options,
     upToDate: true,

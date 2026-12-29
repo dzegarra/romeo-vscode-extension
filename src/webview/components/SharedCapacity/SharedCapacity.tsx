@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useMemo, useState, type ReactNode } from "react";
 import { type Day } from "../../../core/planner/dates.ts";
 import type { JoinEdit, LeaveEdit } from "../../../core/planner/people/participation.ts";
 import { type Hours } from "../../../core/planner/people/memberEdits.ts";
@@ -9,6 +9,7 @@ import { BOARD_ZOOM } from "../../../core/board/timeScale.ts";
 import { BoardAxis, boardAxisHeight, type AxisRange } from "../BoardAxis/BoardAxis.tsx";
 import { NowLine } from "../BoardAxis/NowLine.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
+import type { Density } from "../DensityToggle/DensityToggle.tsx";
 import { ViewState } from "../ViewState/ViewState.tsx";
 import { unitsOf } from "../../../core/planner/people/units.ts";
 import { capacityUi } from "../../planner/capacityUiStore.ts";
@@ -34,6 +35,10 @@ import {
 } from "./shared.ts";
 
 export interface SharedCapacityProps {
+  /** The controls in the corner of the axis (`BoardCorner`). */
+  corner?: ReactNode;
+  /** `compact`: a person's day bars row is 36 px, and a folded person is one line. */
+  density?: Density;
   /** Edits on the bars (T031); without it the bars are read-only. */
   bars?: BarEdits;
   /** The zoom, px per day (default `BOARD_ZOOM.capacityPlanner.default`). */
@@ -109,6 +114,8 @@ function SharedCapacityBoard({
   onLabelWidth,
   initialCalendar,
   initialAim,
+  corner,
+  density = "normal",
   ...rest
 }: SharedCapacityProps) {
   const time = model?.units?.time ?? unitsOf(undefined).time;
@@ -208,7 +215,8 @@ function SharedCapacityBoard({
     ["--axis-height" as string]: `${String(scale ? boardAxisHeight(axisRows, scale.precision) : 0)}px`,
     ["--days-width" as string]: `${String(daysW)}px`,
     ["--day-w" as string]: `${String(pxPerDay)}px`,
-    ["--hs" as string]: `${String(H_CAP / (target * 1.5))}px`,
+    ["--hs" as string]: `${String(H_CAP[density] / (target * 1.5))}px`,
+    ["--hcap" as string]: `${String(H_CAP[density])}px`,
     ["--target" as string]: String(target),
   };
   cardsOpen.current = aim !== undefined;
@@ -252,7 +260,7 @@ function SharedCapacityBoard({
       : [];
 
   return (
-    <div ref={setRootEl} className={s.root} style={rootStyle}>
+    <div ref={setRootEl} className={s.root} style={rootStyle} data-density={density}>
       <div className={s.board}>
         {/* Over the content, not in it: the pinned column's edge never moves on screen (as the Sprint timeline's). */}
         <div className={s.edge}>
@@ -278,6 +286,7 @@ function SharedCapacityBoard({
                 today={model.today}
                 now={now}
                 ranges={marks}
+                {...(corner ? { dateSlot: corner } : {})}
                 rowSlot={(row) => row.teams.map((name) => <TeamBadge key={name} name={name} />)}
               />
             )}
@@ -298,6 +307,7 @@ function SharedCapacityBoard({
                   key={id}
                   person={person}
                   model={model}
+                  density={density}
                   x={x}
                   grid={grid as LaneGrid}
                   dayAt={dayAt}

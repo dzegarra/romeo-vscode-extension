@@ -7,19 +7,18 @@ import type { Day } from "../../core/planner/dates.ts";
 import {
   LABEL_W,
   ZOOM_STEPS,
-  dayX,
   parseWindowKey,
   renderWindow,
   scrollAfterStep,
   scrollToDay,
-  spanOutOfView,
   windowKey,
   type RenderWindow,
   type ScrollBox,
 } from "../../core/planner/geometry.ts";
 import { isZoomWheel } from "../../core/timeline/zoom.ts";
 
-const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
+export const IS_MAC =
+  typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
 /** A press moves this far (px) before it pans: less is a click. */
 const PAN_THRESHOLD = 4;
 
@@ -72,10 +71,8 @@ export function useScrollValue<T extends string | number | boolean>(
 }
 
 export interface ScrollControls {
-  /** Centres today ("‹ Today", Home). */
+  /** Centres today (the corner's Today, Home). */
   toToday: (smooth?: boolean) => void;
-  /** Scrolls by `days` days (← and →: one sprint). */
-  moveDays: (days: number) => void;
 }
 
 interface Options {
@@ -99,16 +96,6 @@ interface Options {
 const skipMotion = (): boolean =>
   MotionGlobalConfig.skipAnimations === true ||
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Whether today is entirely out of the viewport: the "‹ Today" button shows. */
-export const todayHidden = (
-  box: ScrollBox,
-  releaseStart: Day,
-  pxPerWeek: number,
-  today: Day | undefined,
-): boolean =>
-  today !== undefined &&
-  spanOutOfView({ from: today, to: today + 1 }, box, releaseStart, pxPerWeek);
 
 /** A drag on the empty background of a scrolling area pans it in both directions; a press that does not move stays a click.
  * `ignore` adds selectors whose presses are left alone (bars, handles). Returns the cleanup. */
@@ -198,7 +185,7 @@ export function attachPan(
 
 /**
  * Binds the scrolling area: measures it into the store; scrolls once per release to today (in the middle of what
- * the labels leave visible); ← and → move, Home goes to today; a drag on the empty background pans; Ctrl + wheel (or
+ * the labels leave visible); Home goes to today; a drag on the empty background pans; Ctrl + wheel (or
  * a pinch) zooms by whole steps around the pointer, and the day under the pointer stays where it was.
  */
 export function usePlannerScroll(
@@ -232,18 +219,6 @@ export function usePlannerScroll(
       area.scrollTo({
         left: scrollToDay(state.today + 0.5, state.releaseStart, state.pxPerWeek, area.clientWidth),
         behavior: smooth && !skipMotion() ? "smooth" : "instant",
-      });
-    },
-    [ref],
-  );
-
-  const moveDays = useCallback(
-    (days: number): void => {
-      const area = ref.current;
-      if (!area) return;
-      area.scrollBy({
-        left: dayX(days, 0, live.current.pxPerWeek),
-        behavior: skipMotion() ? "instant" : "smooth",
       });
     },
     [ref],
@@ -364,5 +339,5 @@ export function usePlannerScroll(
     };
   }, [ref, measure, toToday, zoomTo, ready]);
 
-  return { toToday, moveDays, zoomTo };
+  return { toToday, zoomTo };
 }

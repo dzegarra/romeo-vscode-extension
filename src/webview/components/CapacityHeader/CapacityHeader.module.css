@@ -1,7 +1,7 @@
 .root {
   display: flex;
   flex: none;
-  /* One line at 700 px with every tool; it wraps below that. */
+  /* The tools go to a second line when they do not fit beside the view switch. */
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
@@ -18,27 +18,28 @@
   white-space: nowrap;
 }
 
-.zoom {
-  display: inline-flex;
+.root > .tools {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--space-1);
+  margin-left: auto;
 }
 
-.percent {
-  min-width: calc(var(--space-6) * 3); /* style-ok: fixed width so the zoom label does not jump */
-  color: var(--fg-muted);
-  font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.root > .fill {
-  flex: 1 1 0;
-  min-width: 0;
+/* Members capacity has one tool more: below this width the tools take their own line in the three views, so that a
+   change of view does not move them. */
+@media (max-width: 760px) {
+  .root > .tools {
+    flex-basis: 100%;
+  }
 }
 
 /* How capacity is counted (047/FR-009): a quiet second line; the text gives way with an ellipsis, Guide stays */
 .summary {
   display: flex;
+  align-items: center;
   gap: var(--space-1);
   min-width: 0;
   margin: var(--space-0\.5) 0 0;

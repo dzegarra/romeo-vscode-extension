@@ -1,34 +1,41 @@
-import { MAX_ZOOM, MIN_ZOOM, normalizeZoom } from "../../../core/timeline/zoom.ts";
 import { Button } from "../Button/Button.tsx";
-import s from "./TimelineHeader.module.css";
+import s from "./BoardZoom.module.css";
 
-export interface TimelineZoomProps {
-  /** The zoom setting, in percent (50 to 1000). */
-  zoom: number;
+export interface BoardZoomProps {
+  /** The zoom in percent of the board's default width of a day; a fraction is rounded for the label. */
+  percent: number;
+  /** The board cannot go wider, or closer: − or + is disabled. */
+  atMin: boolean;
+  atMax: boolean;
   /** How the wheel key is named in the tooltips: "Ctrl", "Cmd" or "Shift". */
   keyName?: string;
+  /** The board is loading: all three are disabled. */
+  loading?: boolean | undefined;
   onZoomOut?: () => void;
   onZoomIn?: () => void;
   onReset?: () => void;
 }
 
-/** The zoom buttons of the timeline header: − and + (disabled at their limits), reset, and the zoom drawn. */
-export function TimelineZoom({
-  zoom,
+/** The zoom of a board, in its header: − and + (disabled at their limits), reset, and the zoom drawn. */
+export function BoardZoom({
+  percent,
+  atMin,
+  atMax,
   keyName = "Ctrl",
+  loading,
   onZoomOut,
   onZoomIn,
   onReset,
-}: TimelineZoomProps) {
-  const shown = normalizeZoom(zoom);
+}: BoardZoomProps) {
+  const shown = Math.round(percent);
   return (
-    <span className={s.zoomGroup} role="group" aria-label="Zoom of the timeline">
+    <span className={s.root} role="group" aria-label="Zoom">
       <Button
         variant="icon"
         compact
         icon="zoom-out"
         label={`Zoom out (${keyName} + wheel)`}
-        disabled={shown <= MIN_ZOOM}
+        disabled={loading || atMin}
         onClick={onZoomOut}
       />
       <Button
@@ -36,7 +43,7 @@ export function TimelineZoom({
         compact
         icon="zoom-in"
         label={`Zoom in (${keyName} + wheel)`}
-        disabled={shown >= MAX_ZOOM}
+        disabled={loading || atMax}
         onClick={onZoomIn}
       />
       <Button
@@ -44,7 +51,7 @@ export function TimelineZoom({
         compact
         icon="zoom-reset"
         label="Reset zoom (100 %)"
-        disabled={shown === 100}
+        disabled={loading || shown === 100}
         onClick={onReset}
       />
       <span className={s.percent} aria-live="polite" title="Zoom">

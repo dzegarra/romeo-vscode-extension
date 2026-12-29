@@ -276,7 +276,6 @@ export function fixture(options: FixtureOptions) {
     releaseEnd: END,
     pxPerWeek,
     today: TODAY,
-    summary: `${String(lanes.length)} teams`,
     layout,
     window: renderWindow({ left: 0, top: 0, width: 1200, height: 900 }, START, pxPerWeek),
     lanes: models,

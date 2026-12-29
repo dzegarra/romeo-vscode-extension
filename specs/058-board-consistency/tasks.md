@@ -29,6 +29,7 @@
 - [x] T013a [US1] Compare (8) sidebar tracks: `StateBar` (700 px), `TrackBars` with `TrackCaption`, `MiniTrack` with `PrTracks`, `PhaseTimeline` (300 px), today vs snapped. Owner decides.
 - [x] T013b [US2] Apply (8).
 - [x] T013c [US2] [UI:variant] Folded sections as tall as their first row, on every board (spec "Decisions per role" 3, Section headers; design approved 2026-12-29): `SectionHeader`'s folded layout, then `PeopleBoard`, `SharedCapacity`, `TeamsBoard` with `core/planner/layout.ts`, `PersonSection`; their stories and READMEs. Self-check: ui-check
+- [x] T013d [US2] [UI:variant] The same controls on every board (spec "Decisions per role" 7; design approved 2026-12-29): `BoardCorner`, `BoardZoom` and `DensityToggle` on the Sprint timeline, the Release planner (`PlannerToolbar` goes) and the Capacity planner, which gets Compact; fold levels in `core/planner/`; stories and READMEs. Self-check: ui-check
 
 **Checkpoint**: every in-scope board file has zero findings; drag, link, scroll and label-column resize behave as before.
 

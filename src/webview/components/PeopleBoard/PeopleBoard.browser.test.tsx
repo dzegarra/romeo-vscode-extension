@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import "../../tokens.css";
+import type { PlanItemModel } from "../PlanCard/planCardTypes.ts";
 import { PeopleBoard, type PeopleBoardLabels, type PeopleGroupModel } from "./PeopleBoard.tsx";
 
 document.documentElement.style.setProperty("--vscode-sideBar-background", "#181818");
@@ -20,7 +21,6 @@ const labels: PeopleBoardLabels = {
   moreTip: "Show all",
   showMore: "Show more",
   showLess: "Show less",
-  foldAll: "Fold all",
   loading: "Loading",
 };
 
@@ -78,5 +78,97 @@ describe("PeopleBoard sections", () => {
     expect(new Set(lefts).size).toBe(1);
     await act(async () => sections[0]!.querySelector<HTMLElement>("[data-section-cell]")!.click());
     expect(asked).toBe("Folded");
+  });
+});
+
+describe("PeopleBoard compact", () => {
+  const card = (id: number): PlanItemModel => ({
+    level: "requirement",
+    id,
+    title: `A long title that does not fit in the column of card ${String(id)}`,
+    type: { name: "Item", color: "#888", icon: "" },
+    category: "InProgress",
+    hue: "var(--team-0)",
+    tone: "committed",
+    badges: [],
+    effort: "3d",
+  });
+  const lane = (key: string, items: number, meter: boolean, teams: string[] = []) => ({
+    key,
+    open: false,
+    label: { name: "A person with a long name", sub: "Development, Testing", teams },
+    cells: [
+      {
+        col: 0,
+        ...(meter ? { meter: { planned: 3, capacity: 8 } } : {}),
+        items: Array.from({ length: items }, (_, i) => card(Number(key) * 10 + i)),
+      },
+    ],
+  });
+  const lanes = [
+    lane("1", 1, false, ["Team A", "Team B", "Team C"]),
+    lane("2", 1, true),
+    lane("3", 4, true),
+    lane("4", 0, false),
+    lane("5", 2, false),
+  ];
+
+  it("is one card high per row at least; cards are 24 px, inside their rows, with no overlap", async () => {
+    let boxes: number[] = [];
+    let opened: number | undefined;
+    host = document.body.appendChild(document.createElement("div"));
+    host.style.width = "700px";
+    root = createRoot(host);
+    await act(async () =>
+      root!.render(
+        <PeopleBoard
+          columns={[{ key: "s1", label: "Sprint 1" }]}
+          density="compact"
+          labels={labels}
+          onToggleRow={() => undefined}
+          onOpen={(id) => (opened = id)}
+          groups={[{ key: "g", name: "GROUP", lanes }]}
+          overlay={(frame) => {
+            boxes = [...frame.boxes.values()].map((b) => b.h);
+            return null;
+          }}
+        />,
+      ),
+    );
+    const rows = [...host.querySelectorAll<HTMLElement>("[data-lane]")];
+    expect(rows.map((r) => r.getBoundingClientRect().height)).toEqual([28, 48, 100, 28, 54]);
+    expect(new Set(boxes)).toEqual(new Set([24]));
+    for (const row of rows) {
+      const box = row.getBoundingClientRect();
+      const parts = [
+        ...row.querySelectorAll<HTMLElement>(
+          "[data-card-id], [data-row-label] button, [data-cell] ~ div",
+        ),
+      ].map((el) => el.getBoundingClientRect());
+      for (const part of parts) {
+        expect(part.top).toBeGreaterThanOrEqual(box.top);
+        expect(part.bottom).toBeLessThanOrEqual(box.bottom);
+      }
+      const cards = [...row.querySelectorAll<HTMLElement>("[data-card-id]")].map((el) =>
+        el.getBoundingClientRect(),
+      );
+      for (const el of row.querySelectorAll<HTMLElement>("[data-card-id]"))
+        expect(el.getBoundingClientRect().height).toBe(24);
+      for (let i = 1; i < cards.length; i++)
+        expect(cards[i]!.top).toBeGreaterThanOrEqual(cards[i - 1]!.bottom);
+      // The label is one line.
+      const label = row.querySelector<HTMLElement>("[data-row-label]")!;
+      expect(label.scrollHeight).toBeLessThanOrEqual(Math.ceil(box.height) + 1);
+    }
+    // The title alone, cut inside the card; a click on it opens the item.
+    const card10 = host.querySelector<HTMLElement>('[data-card-id="10"]')!;
+    expect(card10.textContent).toBe(card(10).title);
+    const text = card10.querySelector<HTMLElement>("button span:not(:has(span))")!;
+    expect(text.scrollWidth).toBeGreaterThan(text.clientWidth);
+    expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(
+      card10.getBoundingClientRect().right,
+    );
+    await act(async () => card10.querySelector("button")!.click());
+    expect(opened).toBe(10);
   });
 });

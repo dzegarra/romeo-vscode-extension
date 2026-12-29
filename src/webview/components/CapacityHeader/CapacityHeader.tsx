@@ -1,7 +1,8 @@
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Segments } from "../Button/Segments.tsx";
+import { DensityToggle, type Density } from "../DensityToggle/DensityToggle.tsx";
 import { EditLockButton } from "../EditLockButton/EditLockButton.tsx";
 import { RefreshButton } from "../RefreshButton/RefreshButton.tsx";
 import type { GlyphName } from "../icons.tsx";
@@ -30,8 +31,11 @@ export interface CapacityHeaderProps {
   onLegend?: () => void;
   /** The legend popover is open: the button is pressed. */
   legendOpen?: boolean;
-  /** The zoom (058): px per day, the same − / + as the Release planner's; at a limit its button is disabled. */
-  zoom?: { px: number; atMin: boolean; atMax: boolean; onZoom: (direction: "in" | "out") => void };
+  /** The rows' density; with it, the Compact rows toggle shows. */
+  density?: Density;
+  onDensity?: (value: Density) => void;
+  /** The zoom (`BoardZoom`), drawn after the density toggle. */
+  zoom?: ReactNode;
   /** The edit lock (capacity edits, assign and estimate write to Azure DevOps): shown when given. */
   lock?: { locked: boolean; minutesLeft?: number };
   onLock?: (locked: boolean) => void;
@@ -53,8 +57,8 @@ const SWITCH: readonly { value: CapacityGrouping; text: string; icon: GlyphName 
 ];
 
 /**
- * The header of the Capacity planner: the By team | By person | Members capacity switch, Changes, the lock, Refresh and
- * the Capacity settings button. Warnings and notes live in the footer (035/FR-017).
+ * The header of the Capacity planner: the By team | By person | Members capacity switch, Changes, the lock, the density
+ * and zoom of the board, Refresh and the Capacity settings button. Warnings and notes live in the footer (035/FR-017).
  */
 export function CapacityHeader({
   grouping,
@@ -68,6 +72,8 @@ export function CapacityHeader({
   settingsOpen = false,
   onLegend,
   legendOpen = false,
+  density,
+  onDensity,
   zoom,
   lock,
   onLock,
@@ -88,84 +94,65 @@ export function CapacityHeader({
           options={SWITCH.map((o) => ({ value: o.value, label: o.text, icon: o.icon }))}
           onChange={(v) => onGrouping?.(v)}
         />
-        {zoom && (
-          <span className={s.zoom} role="group" aria-label="Zoom">
+        {/* One group: in a narrow panel it goes to a second line whole, at the right. */}
+        <div className={s.tools}>
+          {changes > 0 && (
             <Button
+              variant="secondary"
+              compact
+              {...(logRef ? { ref: logRef } : {})}
+              expanded={logOpen}
+              title="What the planner wrote to Azure DevOps, with Undo"
+              onClick={onLog}
+            >
+              Changes
+              <Badge tone="count" size="sm">
+                {changes}
+              </Badge>
+            </Button>
+          )}
+          {lock && (
+            <EditLockButton
+              locked={lock.locked}
+              {...(lock.minutesLeft === undefined ? {} : { minutesLeft: lock.minutesLeft })}
+              {...(onLock ? { onLock } : {})}
+            />
+          )}
+          {density && <DensityToggle label="Compact rows" value={density} onChange={onDensity} />}
+          {zoom}
+          {onLegend && grouping === "members" && (
+            <Button
+              {...(legendRef ? { ref: legendRef } : {})}
               variant="icon"
               compact
-              icon="zoom-out"
-              label={zoom.atMin ? "Already the widest view" : "Zoom out (Ctrl + wheel)"}
-              disabled={zoom.atMin}
-              onClick={() => zoom.onZoom("out")}
+              icon="info"
+              label="Legend"
+              expanded={legendOpen}
+              onClick={onLegend}
             />
+          )}
+          {onRefresh && <RefreshButton busy={loading} onRefresh={onRefresh} />}
+          {off ? (
             <Button
+              {...(settingsRef ? { ref: settingsRef } : {})}
+              variant="link"
+              compact
+              onClick={onSettings}
+            >
+              Choose how this project counts capacity…
+            </Button>
+          ) : (
+            <Button
+              {...(settingsRef ? { ref: settingsRef } : {})}
               variant="icon"
               compact
-              icon="zoom-in"
-              label={zoom.atMax ? "Already the closest view" : "Zoom in (Ctrl + wheel)"}
-              disabled={zoom.atMax}
-              onClick={() => zoom.onZoom("in")}
+              icon="sliders"
+              label="View options"
+              expanded={settingsOpen}
+              onClick={onSettings}
             />
-            <span className={s.percent} aria-live="polite" title="Pixels per week">
-              {Math.round(zoom.px * 7)} px/week
-            </span>
-          </span>
-        )}
-        <span className={s.fill} />
-        {changes > 0 && (
-          <Button
-            variant="secondary"
-            compact
-            {...(logRef ? { ref: logRef } : {})}
-            expanded={logOpen}
-            title="What the planner wrote to Azure DevOps, with Undo"
-            onClick={onLog}
-          >
-            Changes
-            <Badge tone="count" size="sm">
-              {changes}
-            </Badge>
-          </Button>
-        )}
-        {lock && (
-          <EditLockButton
-            locked={lock.locked}
-            {...(lock.minutesLeft === undefined ? {} : { minutesLeft: lock.minutesLeft })}
-            {...(onLock ? { onLock } : {})}
-          />
-        )}
-        {onRefresh && <RefreshButton busy={loading} onRefresh={onRefresh} />}
-        {onLegend && grouping === "members" && (
-          <Button
-            {...(legendRef ? { ref: legendRef } : {})}
-            variant="icon"
-            compact
-            icon="info"
-            label="Legend"
-            expanded={legendOpen}
-            onClick={onLegend}
-          />
-        )}
-        {off ? (
-          <Button
-            {...(settingsRef ? { ref: settingsRef } : {})}
-            variant="link"
-            compact
-            onClick={onSettings}
-          >
-            Choose how this project counts capacity…
-          </Button>
-        ) : (
-          <Button
-            {...(settingsRef ? { ref: settingsRef } : {})}
-            variant="icon"
-            compact
-            icon="sliders"
-            label="View options"
-            expanded={settingsOpen}
-            onClick={onSettings}
-          />
-        )}
+          )}
+        </div>
       </div>
       {summary && !off && grouping !== "members" && (
         <p className={s.summary} title={summary}>

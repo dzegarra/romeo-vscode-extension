@@ -48,7 +48,6 @@ function Board({
         releaseEnd={END}
         pxPerWeek={80}
         today={TODAY}
-        summary="3 teams"
         height={layout.height}
         drop={dropAxis(view)}
         lanes={layout.lanes.map((box) => ({ box, meta: "Lane meta" }))}

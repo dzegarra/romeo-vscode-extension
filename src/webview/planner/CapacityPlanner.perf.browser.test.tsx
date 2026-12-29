@@ -76,7 +76,7 @@ interface Result {
   personDays?: number;
   /** DOM cells (a board cell, a day column), cards and people rows (Members capacity) present after the step. */
   present?: { cells: number; cards: number; people: number };
-  /** The lanes, cells and cards in the DOM before the step: an open row that "Fold all" closes draws again, once. */
+  /** The lanes, cells and cards in the DOM before the step: an open row that the fold step closes draws again, once. */
   before?: { lanes: number; cells: number; cards: number };
   /** The lanes drawn after the step that were not before (a fold moves the rows below into the window), with their cells and cards. */
   entered?: { lanes: number; cells: number; cards: number; groups: number };
@@ -324,11 +324,14 @@ async function runView(view: View): Promise<void> {
   if (!results.has(keyOf(view, "hide unassigned")))
     na("hide unassigned", view === "person" ? "no folded Unassigned" : "By person only");
 
-  const foldAll = host!.querySelector<HTMLElement>(
-    "button[aria-label='Fold all'], button[aria-label='Unfold all']",
-  );
-  if (foldAll) results.set(keyOf(view, "fold all"), await measure(() => click(foldAll)));
-  else na("fold all", "no Fold all button");
+  // One level of the corner's buttons: unfold while something is folded or hides cards, else fold.
+  const level = ["Unfold one level", "Fold one level"]
+    .map((label) =>
+      host!.querySelector<HTMLButtonElement>(`button[aria-label='${label}']:not(:disabled)`),
+    )
+    .find((b) => b !== null);
+  if (level) results.set(keyOf(view, "fold all"), await measure(() => click(level)));
+  else na("fold all", "no fold button");
 
   // Wheel and leave: bars of Members capacity only. Open the first person with a writable bar.
   if (view === "members") {
@@ -541,7 +544,7 @@ describe("Capacity planner performance (056)", () => {
     const all = [...rows("team", "fold all"), ...rows("person", "fold all")];
     expect(all.length).toBe(2);
     for (const r of all) {
-      // "Fold all" / "Unfold all" changes the open rows: a lane whose row changed draws again, once, with the cards its
+      // A press changes the open rows or a level of folds: a lane whose row changed draws again, once, with the cards its
       // row now shows (they mount); no piece draws twice.
       const { lanes = 0 } = r.before ?? {};
       const entered = r.entered ?? { lanes: 0 };

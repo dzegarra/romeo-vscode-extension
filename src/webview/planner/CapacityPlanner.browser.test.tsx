@@ -9,6 +9,7 @@ import { installHarness } from "../testing/harness.ts";
 import type { PlannerHostMessage } from "../plannerProtocol.ts";
 import { CAPACITY_BY_TEAM_ESTIMATES } from "./capacityFixtures.ts";
 import { TODAY, planModelOf } from "./fixtures.ts";
+import { largeCapacityFixture } from "./largeFixture.ts";
 import { CapacityPlanner } from "./CapacityPlanner.tsx";
 
 // The Capacity planner's estimate editor (035/FR-016): a click on the estimate while editing, Enter, Esc.
@@ -17,14 +18,16 @@ MotionGlobalConfig.skipAnimations = true;
 let root: Root | undefined;
 let host: HTMLDivElement | undefined;
 
-async function mount(unlocked: boolean) {
+const LARGE = largeCapacityFixture();
+
+async function mount(unlocked: boolean, today = TODAY) {
   const h = installHarness();
   host = document.createElement("div");
   host.style.width = "900px";
   host.style.height = "800px";
   document.body.append(host);
   root = createRoot(host);
-  await act(async () => root!.render(<CapacityPlanner today={TODAY} />));
+  await act(async () => root!.render(<CapacityPlanner today={today} />));
   const messages: PlannerHostMessage[] = [
     ...CAPACITY_BY_TEAM_ESTIMATES,
     { type: "lockState", locked: !unlocked },
@@ -314,5 +317,121 @@ describe("Capacity planner zoom (058)", () => {
       await new Promise((resolve) => requestAnimationFrame(resolve));
     });
     expect(width()).toBe(now);
+  });
+});
+
+const button = (label: string) =>
+  host!.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+const press = async (label: string) => act(async () => button(label).click());
+const count = (selector: string) => host!.querySelectorAll(selector).length;
+
+describe("Capacity planner corner: one level per press", () => {
+  const openRows = () => count("[data-lane][data-open]");
+
+  it("folds the open rows, then the groups, then the teams; unfolds the other way", async () => {
+    await mount(false);
+    const lanes = count("[data-lane]");
+    const groups = count("[data-group-header]");
+    expect(groups).toBeGreaterThan(0);
+    expect(button("Fold one level").disabled).toBe(false);
+    // Open every row that hides cards, if any does.
+    if (!button("Unfold one level").disabled) {
+      await press("Unfold one level");
+      expect(openRows()).toBeGreaterThan(0);
+      expect(button("Unfold one level").disabled).toBe(true);
+      await press("Fold one level");
+      expect(openRows()).toBe(0);
+      expect(count("[data-lane]")).toBe(lanes);
+    }
+    await press("Fold one level"); // the groups
+    expect(count("[data-group-header]")).toBe(groups);
+    expect(count("[data-lane]")).toBeLessThan(lanes);
+    await press("Fold one level"); // the teams
+    expect(count("[data-group-header]")).toBe(0);
+    expect(button("Fold one level").disabled).toBe(true);
+    await press("Unfold one level"); // the teams, their groups still folded
+    expect(count("[data-group-header]")).toBe(groups);
+    await press("Unfold one level"); // the groups
+    expect(count("[data-lane]")).toBe(lanes);
+  });
+
+  it("Members capacity: every person at once", async () => {
+    const h = await mount(false);
+    await act(async () => h.send({ type: "sharedData", ...LARGE.shared }));
+    await act(async () =>
+      [...host!.querySelectorAll<HTMLElement>("button")]
+        .find((b) => b.textContent === "Members capacity")!
+        .click(),
+    );
+    const open = () => count('[data-section-header] [data-fold][aria-expanded="true"]');
+    const all = count("[data-section-header] [data-fold]");
+    expect(all).toBeGreaterThan(1);
+    expect(button("Fold one level").disabled).toBe(true);
+    await press("Unfold one level");
+    expect(open()).toBe(all);
+    expect(button("Unfold one level").disabled).toBe(true);
+    await press("Fold one level");
+    expect(open()).toBe(0);
+  });
+});
+
+describe("Capacity planner Today", () => {
+  const board = () => host!.querySelector<HTMLElement>(".pl-capacity-board")!;
+
+  it("goes back to where the board opened", async () => {
+    await mount(false);
+    host!.style.width = "700px";
+    for (let i = 0; i < 4; i++) await act(async () => button("Zoom in (Ctrl + wheel)").click());
+    await press("Scroll to today");
+    await vi.waitFor(() => expect(board().scrollLeft).toBeGreaterThan(0));
+    await new Promise((r) => setTimeout(r, 600));
+    const at = board().scrollLeft;
+    board().scrollLeft = 0;
+    await press("Scroll to today");
+    await vi.waitFor(() => expect(board().scrollLeft).toBeCloseTo(at, 0), { timeout: 3000 });
+  });
+
+  it("is disabled when today is not among the days drawn", async () => {
+    await mount(false, TODAY + 400);
+    expect(button("Today is outside the dates shown").disabled).toBe(true);
+  });
+});
+
+describe("Capacity planner zoom reset and density", () => {
+  const percent = () => host!.querySelector('[aria-label="Zoom"] [aria-live]')!.textContent;
+
+  it("shows the zoom in percent and resets it to 100 %", async () => {
+    await mount(false);
+    expect(percent()).toBe("100 %");
+    expect(button("Reset zoom (100 %)").disabled).toBe(true);
+    await press("Zoom in (Ctrl + wheel)");
+    expect(percent()).not.toBe("100 %");
+    await press("Reset zoom (100 %)");
+    expect(percent()).toBe("100 %");
+  });
+
+  it("Compact rows: 24 px cards inside their rows, kept across views", async () => {
+    await mount(false);
+    const heights = () =>
+      new Set(
+        [...host!.querySelectorAll<HTMLElement>("[data-card-id]")].map(
+          (el) => el.getBoundingClientRect().height,
+        ),
+      );
+    expect(heights()).toEqual(new Set([48]));
+    await press("Compact rows");
+    expect(heights()).toEqual(new Set([24]));
+    for (const card of host!.querySelectorAll<HTMLElement>("[data-card-id]")) {
+      const row = card.closest("[data-lane]")!.getBoundingClientRect();
+      const box = card.getBoundingClientRect();
+      expect(box.top).toBeGreaterThanOrEqual(row.top);
+      expect(box.bottom).toBeLessThanOrEqual(row.bottom);
+    }
+    await act(async () =>
+      [...host!.querySelectorAll<HTMLElement>("button")]
+        .find((b) => b.textContent === "By person")!
+        .click(),
+    );
+    expect(button("Compact rows").getAttribute("aria-pressed")).toBe("true");
   });
 });
