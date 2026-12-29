@@ -1,7 +1,7 @@
 // The edit lock of the planner: locked by default, unlocked by the person, locked again after some idle
 // minutes (`lockAfterMinutes`, FR-011). Pure: the clock is injected; the host enforces `locked` on every message.
 
-export const DEFAULT_LOCK_MINUTES = 10;
+export const DEFAULT_LOCK_MINUTES = 5;
 const MINUTE_MS = 60_000;
 
 /** Minutes the setting allows: a number from 1 to 240, else the default. */
@@ -53,6 +53,13 @@ export class EditLock {
       return true;
     }
     return false;
+  }
+
+  /** Time until the whole minutes left change (the last change is the lock); undefined when locked. */
+  msToNextMinute(): number | undefined {
+    if (this.deadline === undefined) return undefined;
+    const left = Math.max(0, this.deadline - this.clock());
+    return left - Math.max(0, Math.ceil(left / MINUTE_MS) - 1) * MINUTE_MS;
   }
 
   view(): LockView {

@@ -201,7 +201,9 @@ interface Awaiting {
 type DateMismatches = Extract<PlannerHostMessage, { type: "dateMismatches" }>;
 
 export class PlannerWriter {
-  private running = false;
+  private isRunning = false;
+  /** `cancel` came while the running action was still reading: its dialog is not asked. */
+  private cancelled = false;
   private awaiting: Awaiting | undefined;
   private readonly now: () => number;
   private seq = 0;
@@ -211,6 +213,15 @@ export class PlannerWriter {
 
   constructor(private readonly deps: PlannerWriterDeps) {
     this.now = deps.now ?? Date.now;
+  }
+
+  private get running(): boolean {
+    return this.isRunning;
+  }
+
+  private set running(value: boolean) {
+    this.isRunning = value;
+    if (value) this.cancelled = false;
   }
 
   /** A read of the planner: what comes lands in the shared layer, so the writer tests the rev it read. */
@@ -327,6 +338,7 @@ export class PlannerWriter {
         .map((s) => ({ id: s.line.id, path: s.line.new }));
       const key = releaseKeyOf(release);
       if (plan.needsDialog && plan.dialog) {
+        if (this.cancelled) return;
         this.awaiting = { plan, key, moves };
         const dialog: MoveDialogData = {
           itemId: plan.dialog.itemId,
@@ -390,6 +402,7 @@ export class PlannerWriter {
       const moves = plan.steps
         .filter((s) => s.line.field === ITERATION_FIELD)
         .map((s) => ({ id: s.line.id, path: s.line.new }));
+      if (this.cancelled) return;
       this.awaiting = { plan, key: releaseKeyOf(release), moves };
       this.deps.post({
         type: "moveDialog",
@@ -673,6 +686,7 @@ export class PlannerWriter {
     const moves = plan.steps
       .filter((st) => st.line.field === ITERATION_FIELD)
       .map((st) => ({ id: st.line.id, path: st.line.new }));
+    if (this.cancelled) return;
     this.awaiting = { plan, key, moves };
     this.deps.post({
       type: "moveDialog",
@@ -973,7 +987,9 @@ export class PlannerWriter {
     }
   }
 
+  /** Closes the dialog that waits, or keeps the one being prepared from opening; a write runs on. */
   cancel(): void {
+    if (this.running) this.cancelled = true;
     if (!this.awaiting) return;
     this.awaiting = undefined;
     this.deps.post({ type: "moveDialog", dialog: null });

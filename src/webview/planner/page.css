@@ -70,12 +70,6 @@ body {
   user-select: none;
 }
 
-/* The Sync dates bar (033 FR-004), under the head. */
-.pl-sync {
-  flex: none;
-  padding: 0 var(--gutter) var(--space-2);
-}
-
 .pl-capacity-board {
   flex: 1;
   min-height: 0;

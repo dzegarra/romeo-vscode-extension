@@ -28,6 +28,8 @@ import { MembersCorner } from "./MembersCorner.tsx";
 import {
   CapacityFooter,
   CapacityHeader,
+  EditFrame,
+  EditingLine,
   PopoverPanel,
   ChangeLogPanel,
   EstimateCard,
@@ -643,6 +645,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   return (
     <TeamPaletteProvider palette={teamPalette}>
       <div className="pl-screen" ref={screenRef}>
+        <EditFrame editing={!write.locked} />
         <div className="pl-head">
           <CapacityHeader
             grouping={members ? "members" : grouping}
@@ -685,10 +688,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             legendOpen={panel === "legend"}
             legendRef={legendRef}
             settingsRef={settingsRef}
-            lock={{
-              locked: write.locked,
-              ...(write.minutesLeft === undefined ? {} : { minutesLeft: write.minutesLeft }),
-            }}
+            lock={{ locked: write.locked }}
             onLock={(locked) => {
               // An edit that waits is written before the lock closes (Edge Cases).
               if (locked) shared.flush();
@@ -847,6 +847,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             : {})}
           unsaved={shared.unsaved}
           onShowUnsaved={showUnsaved}
+          line={<EditingLine minutes={write.minutesLeft} />}
+          editing={!write.locked}
         />
         <ChangeLogPanel
           // Its button is drawn once there is a group: "showChanges" can come before that.

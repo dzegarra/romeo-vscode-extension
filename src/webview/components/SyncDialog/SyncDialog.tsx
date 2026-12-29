@@ -1,7 +1,7 @@
 import type { SyncRow } from "../../plannerProtocol.ts";
 import { Button } from "../Button/Button.tsx";
 import { Modal } from "../Modal/Modal.tsx";
-import { SyncList } from "../SyncBar/SyncBar.tsx";
+import { SyncList } from "../SyncDates/SyncList.tsx";
 import s from "./SyncDialog.module.css";
 
 export interface SyncDialogProps {

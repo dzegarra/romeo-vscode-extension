@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
+import { EditingLine } from "../EditingLine/EditingLine.tsx";
 import { CapacityFooter } from "./CapacityFooter.tsx";
 
 const meta = {
@@ -49,4 +50,19 @@ export const AllStates: Story = {
     unsaved: 1,
     onShowUnsaved: () => undefined,
   },
+};
+
+// Edit mode (059 FR-004).
+const editing = { line: <EditingLine minutes={4} />, editing: true };
+export const Editing: Story = { args: { ...editing, upToDate: true } };
+export const EditingWithWarnings: Story = {
+  args: {
+    ...editing,
+    warnings: [{ text: "3 items assigned outside" }],
+    unsaved: 2,
+    onShowUnsaved: () => undefined,
+  },
+};
+export const EditingWhileWriting: Story = {
+  args: { ...editing, progress: "Writing capacity…", busy: true },
 };

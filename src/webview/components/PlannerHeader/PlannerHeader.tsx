@@ -2,6 +2,7 @@ import { EditLockButton } from "../EditLockButton/EditLockButton.tsx";
 import type { ReactNode, RefObject } from "react";
 import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
+import { cn } from "../../lib/cn.ts";
 import { DensityToggle, type Density } from "../DensityToggle/DensityToggle.tsx";
 import { Glyph } from "../icons.tsx";
 import { Menu, MenuCheckItem, MenuSeparator } from "../Menu/Menu.tsx";
@@ -14,10 +15,9 @@ export interface ReleaseChoice {
   name: string;
 }
 
-/** The edit lock (plan "Lock"): `minutesLeft` is the time before it locks itself. */
+/** The edit lock (plan "Lock"). */
 export interface HeaderLock {
   locked: boolean;
-  minutesLeft?: number;
 }
 
 export interface PlannerHeaderProps {
@@ -45,6 +45,8 @@ export interface PlannerHeaderProps {
   onDensity?: (value: Density) => void;
   /** The zoom (`BoardZoom`), after the density toggle. */
   zoom?: ReactNode;
+  /** The "N dates to sync" button (`SyncDates`), just before the lock. */
+  dates?: ReactNode;
   /** The legend's button and panel (a slot: `PlannerLegend`). */
   legend?: ReactNode;
   /** The options' button and panel, always last (a slot: `PlannerOptions`). */
@@ -66,9 +68,9 @@ export interface PlannerHeaderProps {
 }
 
 /**
- * The head of the Release planner: "Release planner · <release> ▾" (the menu of the releases, then
- * "Date range…"), Capacity planner, Changes (once something was written), the lock ("Edit plan", or "Editing" with the
- * minutes left), compact rows, the zoom, the legend, Refresh and the options.
+ * The head of the Release planner, in the DOM and on screen: the title and release menu; "Up to date" and the
+ * view tools; Capacity planner and Changes; the dates button and the lock. Two rows, or one in a panel wide
+ * enough for everything (059 FR-006).
  */
 export function PlannerHeader({
   release,
@@ -84,6 +86,7 @@ export function PlannerHeader({
   density,
   onDensity,
   zoom,
+  dates,
   legend,
   options,
   onChooseRelease,
@@ -94,94 +97,105 @@ export function PlannerHeader({
   onLog,
   onCapacityPlanner,
 }: PlannerHeaderProps) {
+  // Shortened with an ellipsis when it does not fit: the tooltip has all of it.
+  const name = (
+    <span className={s.name} title={release}>
+      {release}
+    </span>
+  );
   return (
     <header className={s.root} aria-busy={loading}>
-      <div className={s.left}>
-        <h1 className={s.title}>Release planner</h1>
-        {onChooseRelease ? (
-          <Button
-            variant="ghost"
-            title="Choose another release or a date range"
-            onClick={onChooseRelease}
-          >
-            {release}
-            <Glyph name="chevron-down" size={14} className={s.caret} />
-          </Button>
-        ) : (
-          <Menu
-            label="Releases"
-            trigger={
+      <div className={s.bar}>
+        <div className={s.row}>
+          <div className={s.left}>
+            <h1 className={s.title}>Release planner</h1>
+            <span className={s.release}>
+              {onChooseRelease ? (
+                <Button
+                  variant="ghost"
+                  title="Choose another release or a date range"
+                  onClick={onChooseRelease}
+                >
+                  {name}
+                  <Glyph name="chevron-down" size={14} className={s.caret} />
+                </Button>
+              ) : (
+                <Menu
+                  label="Releases"
+                  trigger={
+                    <Button
+                      variant="ghost"
+                      title="Release shown: the others are in the menu"
+                      haspopup="menu"
+                    >
+                      {name}
+                      <Glyph name="chevron-down" size={14} className={s.caret} />
+                    </Button>
+                  }
+                >
+                  {releases.map((r) => (
+                    <MenuCheckItem
+                      key={r.path}
+                      checked={r.path === releasePath}
+                      onSelect={() => onRelease?.(r.path)}
+                    >
+                      {r.name}
+                    </MenuCheckItem>
+                  ))}
+                  {releases.length > 0 && <MenuSeparator />}
+                  <MenuCheckItem checked={releasePath === undefined} onSelect={onDateRange}>
+                    Date range…
+                  </MenuCheckItem>
+                </Menu>
+              )}
+            </span>
+          </div>
+          <div className={s.view} role="toolbar" aria-label="View tools">
+            {/* Keeps its room when empty, so nothing beside it moves. */}
+            <span className={s.status} role="status">
+              {upToDate && !loading && !error ? "Up to date" : ""}
+            </span>
+            {density && <DensityToggle value={density} onChange={onDensity} label="Compact rows" />}
+            {zoom}
+            {legend}
+            <RefreshButton busy={loading} onRefresh={onRefresh} />
+            {options}
+          </div>
+        </div>
+        <div className={cn(s.row, s.second)}>
+          <div className={s.group} role="toolbar" aria-label="Planner tools">
+            {onCapacityPlanner && (
               <Button
-                variant="ghost"
-                title="Release shown: the others are in the menu"
-                haspopup="menu"
+                variant="secondary"
+                compact
+                icon="capacity-planner"
+                title="Show the Capacity planner"
+                onClick={onCapacityPlanner}
               >
-                {release}
-                <Glyph name="chevron-down" size={14} className={s.caret} />
+                Capacity planner
               </Button>
-            }
-          >
-            {releases.map((r) => (
-              <MenuCheckItem
-                key={r.path}
-                checked={r.path === releasePath}
-                onSelect={() => onRelease?.(r.path)}
+            )}
+            {changes > 0 && (
+              <Button
+                variant="secondary"
+                compact
+                {...(logRef ? { ref: logRef } : {})}
+                expanded={logOpen === true}
+                title="What the planner wrote to Azure DevOps, with Undo"
+                onClick={onLog}
               >
-                {r.name}
-              </MenuCheckItem>
-            ))}
-            {releases.length > 0 && <MenuSeparator />}
-            <MenuCheckItem checked={releasePath === undefined} onSelect={onDateRange}>
-              Date range…
-            </MenuCheckItem>
-          </Menu>
-        )}
-      </div>
-      <div className={s.tools} role="toolbar" aria-label="Planner tools">
-        {onCapacityPlanner && (
-          <Button
-            variant="secondary"
-            compact
-            icon="capacity-planner"
-            title="Show the Capacity planner"
-            onClick={onCapacityPlanner}
-          >
-            Capacity planner
-          </Button>
-        )}
-        {changes > 0 && (
-          <Button
-            variant="secondary"
-            compact
-            {...(logRef ? { ref: logRef } : {})}
-            expanded={logOpen === true}
-            title="What the planner wrote to Azure DevOps, with Undo"
-            onClick={onLog}
-          >
-            Changes
-            <Badge tone="count" size="sm">
-              {changes}
-            </Badge>
-          </Button>
-        )}
-        {lock && (
-          <EditLockButton
-            locked={lock.locked}
-            {...(lock.minutesLeft === undefined ? {} : { minutesLeft: lock.minutesLeft })}
-            {...(onLock ? { onLock } : {})}
-          />
-        )}
-        {/* Before the tools every board has, so those stay together at the right. */}
-        {upToDate && !loading && !error && (
-          <span className={s.status} role="status">
-            Up to date
-          </span>
-        )}
-        {density && <DensityToggle value={density} onChange={onDensity} label="Compact rows" />}
-        {zoom}
-        {legend}
-        <RefreshButton busy={loading} onRefresh={onRefresh} />
-        {options}
+                Changes
+                <Badge tone="count" size="sm">
+                  {changes}
+                </Badge>
+              </Button>
+            )}
+          </div>
+          <div className={s.end}>
+            {dates}
+            {lock && <EditLockButton locked={lock.locked} {...(onLock ? { onLock } : {})} />}
+          </div>
+        </div>
       </div>
       {error && (
         <p className={s.error} role="alert">

@@ -2241,10 +2241,10 @@
             "type": "number",
             "minimum": 1,
             "maximum": 240,
-            "default": 10,
+            "default": 5,
             "scope": "window",
             "order": 3,
-            "markdownDescription": "The planner locks again after this many minutes without a move or a drag, and when its tab closes. Nothing can be moved while it is locked."
+            "markdownDescription": "A planner locks again after this many minutes without a change, and as soon as it is hidden or closed. Nothing can be changed while it is locked."
           },
           "romeo-azdo.planner.epicColours": {
             "type": "object",

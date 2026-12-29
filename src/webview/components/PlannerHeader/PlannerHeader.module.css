@@ -1,41 +1,84 @@
 .root {
   display: flex;
   flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  min-height: var(--control);
+  flex-direction: column;
+  gap: var(--space-2);
   padding: 0;
+  container-type: inline-size;
+}
+/* Two rows of fixed height, so the board never moves when a button comes or goes (059 FR-001). */
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: calc(var(--space-4) * 2);
+}
+.second {
+  height: var(--space-6);
 }
 .left {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
+  min-width: 0;
+}
+.release {
+  display: flex;
+  min-width: 0;
+}
+.release > button {
+  min-width: 0;
+  flex-shrink: 1;
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .title {
+  flex: none;
   margin: 0;
+  white-space: nowrap;
   color: var(--fg-muted);
   font: 600 var(--text-heading-size) / var(--text-heading-line) var(--font-display);
 }
 .caret {
   color: var(--fg-muted);
 }
-.tools {
+.view,
+.group,
+.end {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
   gap: var(--space-1);
-  flex: 1 1 auto;
-  justify-content: flex-end;
+}
+.view,
+.end {
+  margin-left: auto;
 }
 .status {
+  display: grid;
+  justify-items: end;
   color: var(--fg-muted);
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  white-space: nowrap;
+}
+/* The room of the words, also while they are not said. */
+.status::after {
+  content: "Up to date";
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
 .error {
   display: flex;
-  flex-basis: 100%;
   align-items: center;
   gap: var(--space-2);
   margin: 0;
@@ -53,4 +96,23 @@
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/*
+ * One row, in the same order. Measured with every button shown, "180 dates to sync" and 120 changes: all but the
+ * release name takes 926 px of header. From 1140 px of header (a 1180 px panel, with its gutters) the name keeps
+ * 214 px or more, and a longer one ends in an ellipsis.
+ */
+@container (min-width: 1140px) {
+  .bar {
+    flex-direction: row;
+    align-items: center;
+    height: calc(var(--space-4) * 2);
+  }
+  .row {
+    display: contents;
+  }
+  .view {
+    margin-left: 0;
+  }
 }

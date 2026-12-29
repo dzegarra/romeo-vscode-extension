@@ -98,6 +98,10 @@ All in `src/webview/components/<Name>/`, with the Storybook group of their stori
 | SprintOverlapNotice | Feedback    | Warning that a team's iterations overlap (046)                                                                                                                                                                                                                                                                                                                                          | approved                                                                |
 | ViewState           | Feedback    | Loading, connection states, no team, no sprint                                                                                                                                                                                                                                                                                                                                          | approved                                                                |
 
+## Edit mode
+
+The planners show that changes are being written with `EditFrame` (an amber frame over the panel: 4 px at the top, 2 px elsewhere, taking no space and no clicks), a solid amber "Done" and the footer line (059 FR-001 to FR-004). Entering: the top edge draws from the lock button's side while the sides fade in, and the button and the footer line crossfade, in under half a second. Leaving is a quicker fade. Nothing moves or waits for it; with reduced motion the change is instant. The `warning` Button (solid amber) is only for the way out of a mode.
+
 ## Old project (port source)
 
 The old project, `vscode-azdo-workitems`, is a private personal project. Its components are in `src/webview-shared/components/` (CSS modules, with stories) and `src/views/*/webview/` (global CSS in `media/`, no stories; porting one means rewriting its styles as a CSS module on our tokens and writing its stories). Its logic is in `src/shared/`, `src/actions/`, `src/webview-shared/` (card models, card actions) and the feature folders. Its design board is the owner's private canvas.

@@ -135,6 +135,8 @@ export interface PlannerPanelDeps {
   error: () => string | undefined;
   /** `romeo-azdo.planner.lockAfterMinutes`, read at each unlock or use. */
   lockAfterMinutes: () => number;
+  /** The plan locked (Done, idle, hidden or closed): once per change, not when already locked. */
+  onLocked?: () => void;
   /** A validated page message other than `ready`, `lock` and `unlock`; writes only while unlocked. */
   onMessage?: (message: PlannerRouted) => void;
   /** A line for the user (PLANNER-157). */
@@ -142,6 +144,25 @@ export interface PlannerPanelDeps {
   now?: () => number;
   /** The collector of "Developer: measure views" (037); absent: nothing is measured. */
   measures?: ViewMeasures;
+}
+
+/** How long a hidden or closed panel still takes the capacity edit its page sends as it goes (059/FR-008). */
+const LAST_EDIT_MS = 2000;
+
+/**
+ * Two panels share one writer (035): which of them asked for the action it holds, so that only that panel's lock
+ * closes the dialog that waits (059/FR-010). A request made while the writer is busy is refused and owns nothing.
+ */
+export function dialogOwner<T>(writer: { readonly busy: boolean; cancel(): void }) {
+  let owner: T | undefined;
+  return {
+    asked(from: T): void {
+      if (!writer.busy) owner = from;
+    },
+    locked(from: T): void {
+      if (owner === from) writer.cancel();
+    },
+  };
 }
 
 export class PlannerPanel implements Disposable {
@@ -152,6 +173,8 @@ export class PlannerPanel implements Disposable {
   private subscriptions: Disposable[] = [];
   private pendingItem: number | undefined;
   private mismatchSeq = 0;
+  /** Until then a `writeShared` is accepted while locked: the panel was unlocked when it was hidden. */
+  private lastEditUntil = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly editLock = new EditLock(undefined, () => this.now());
   private readonly visibleEmitter = new Emitter<boolean>();
@@ -183,16 +206,20 @@ export class PlannerPanel implements Disposable {
     const panel = this.deps.createPanel();
     this.panel = panel;
     this.ready = false;
+    // Not in `subscriptions`: the last capacity edit may arrive after the tab closed (the webview releases it).
+    panel.webview.onDidReceiveMessage((raw) => this.receive(raw));
     this.channel = new PageChannel({
       post: (m) => void panel.webview.postMessage(m),
       isVisible: () => this.ready && panel.visible,
       ...(this.deps.measures ? { measure: { view: "planner", measures: this.deps.measures } } : {}),
     });
     this.subscriptions = [
-      panel.webview.onDidReceiveMessage((raw) => this.receive(raw)),
       panel.onDidChangeViewState(() => {
         // A hidden page is destroyed (no retained context): its `ready` comes again when shown.
-        if (!panel.visible) this.ready = false;
+        if (!panel.visible) {
+          this.ready = false;
+          this.lockOnLeave();
+        }
         this.visibleEmitter.fire(panel.visible);
       }),
       panel.onDidDispose(() => this.closed()),
@@ -284,22 +311,40 @@ export class PlannerPanel implements Disposable {
     this.post({ type: "lockState", ...this.editLock.view() });
   }
 
-  /** (Re)starts the idle countdown: a move or a drag, or the unlock itself. */
+  /** (Re)starts the idle countdown (a use of the lock, or the unlock itself) and tells the page. */
   private arm(unlock: boolean): void {
     if (this.timer) clearTimeout(this.timer);
     this.editLock.setMinutes(this.deps.lockAfterMinutes());
     if (unlock) this.editLock.unlock();
     else this.editLock.touch();
-    const { remainingMinutes } = this.editLock.view();
-    if (remainingMinutes === undefined) return;
-    this.timer = setTimeout(() => this.lock(), remainingMinutes * 60_000);
+    this.postLock();
+    this.schedule();
+  }
+
+  /** Wakes at the next change of the whole minutes left: posts them, or locks at the deadline. */
+  private schedule(): void {
+    const delay = this.editLock.msToNextMinute();
+    if (delay === undefined) return;
+    this.timer = setTimeout(() => {
+      if (this.editLock.msToNextMinute() === 0) return this.lock();
+      this.postLock();
+      this.schedule();
+    }, delay);
   }
 
   private lock(): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = undefined;
+    const wasUnlocked = !this.editLock.locked;
     this.editLock.lock();
     this.postLock();
+    if (wasUnlocked) this.deps.onLocked?.();
+  }
+
+  /** Hidden or closed: locked at once, but the edit that waited in the page is still written (059/FR-008). */
+  private lockOnLeave(): void {
+    if (!this.locked) this.lastEditUntil = this.now() + LAST_EDIT_MS;
+    this.lock();
   }
 
   /** PLANNER-157, once the load that follows an open has finished. */
@@ -328,6 +373,7 @@ export class PlannerPanel implements Disposable {
     }
     if (m.type === "ready") {
       this.ready = true;
+      this.lastEditUntil = 0; // a new page: the old one has sent what it had
       this.channel?.syncMeasure();
       this.postLock();
       this.update();
@@ -336,25 +382,17 @@ export class PlannerPanel implements Disposable {
     if (m.type === "lock") return this.lock();
     if (m.type === "unlock") {
       this.arm(true);
-      this.postLock();
       return;
     }
     if (isWrite(m)) {
+      // Neither unlocks nor restarts the idle time.
+      if (m.type === "writeShared" && this.locked && this.now() < this.lastEditUntil)
+        return this.deps.onMessage?.(m);
       if (this.locked) {
         this.postLock(); // the page learns it is locked; nothing is written
         return;
       }
-      if (
-        m.type === "drop" ||
-        m.type === "dropFeature" ||
-        m.type === "dropOnFeature" ||
-        m.type === "dropSeveral" ||
-        m.type === "assignDrop" ||
-        m.type === "estimateWrite" ||
-        m.type === "linkWrite" ||
-        m.type === "writeShared"
-      )
-        this.arm(false);
+      this.arm(false);
     }
     this.deps.onMessage?.(m);
   }
@@ -366,7 +404,7 @@ export class PlannerPanel implements Disposable {
     this.channel?.dispose();
     this.channel = undefined;
     this.pendingItem = undefined;
-    this.lock();
+    this.lockOnLeave();
     for (const s of this.subscriptions) s.dispose();
     this.subscriptions = [];
     this.visibleEmitter.fire(false);

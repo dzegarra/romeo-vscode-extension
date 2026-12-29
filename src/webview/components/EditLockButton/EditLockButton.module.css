@@ -1,0 +1,91 @@
+.slot {
+  display: inline-flex;
+  flex: none;
+}
+
+/* The amber is two layers that both modes have (the kit's warning variant draws them only while
+   it is on), so a change of mode fades them instead of swapping them. */
+.slot > button {
+  isolation: isolate;
+  transition:
+    transform var(--duration-slow) var(--ease-smooth),
+    scale var(--duration-slow) var(--ease-smooth),
+    background-color var(--duration-base) var(--ease-ui-out),
+    border-color var(--duration-base) var(--ease-ui-out),
+    box-shadow var(--duration-base) var(--ease-ui-out);
+}
+
+.slot > button::before,
+.slot > button::after {
+  content: "";
+  position: absolute;
+  inset: -1px; /* style-ok: over the 1px border */
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-ui-out);
+}
+
+.slot > button::before {
+  background-image: var(--button-warning);
+}
+
+.slot > button::after {
+  background-image: var(--button-warning-hover);
+}
+
+.slot > button:active::after {
+  background-image: var(--button-warning-active);
+}
+
+.slot[data-mode="editing"] > button::before,
+.slot[data-mode="editing"] > button:hover::after {
+  opacity: 1;
+}
+
+.faces {
+  display: grid;
+  justify-items: center;
+}
+
+.face {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-ui-out);
+}
+
+.face > svg {
+  scale: 0.8;
+  transition: scale var(--duration-base) var(--ease-ui-out);
+}
+
+/* Each face keeps its own colour, so neither changes colour while it fades. */
+.locked {
+  color: var(--fg);
+}
+
+.editing {
+  color: var(--success-fg);
+}
+
+.face[aria-hidden="false"] {
+  opacity: 1;
+}
+
+.face[aria-hidden="false"] > svg {
+  scale: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot > button,
+  .slot > button::before,
+  .slot > button::after,
+  .face,
+  .face > svg {
+    transition: none;
+  }
+}

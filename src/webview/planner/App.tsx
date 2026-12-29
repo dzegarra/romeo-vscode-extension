@@ -50,7 +50,9 @@ import {
   PlannerOptions,
   PlannerSkeleton,
   ReleaseStrip,
-  SyncBar,
+  SyncDates,
+  EditFrame,
+  EditingLine,
   SprintOverlapNotice,
   SyncDialog,
   TeamsBoard,
@@ -284,6 +286,10 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const [syncing, setSyncing] = useState(false);
   const [stopped, setStopped] = useState<{ done: number; total: number } | undefined>();
   const write = usePlannerWrite(send);
+  // What the message handler needs at once, before the next draw (059/FR-007, FR-010).
+  const locked = useRef(true);
+  const lastProgress = useRef<{ done: number; total: number } | undefined>(undefined);
+  const cancelled = useRef(false);
   const onWriteMessage = write.onHost;
   const drag = useMemo(() => new DragStore(), []);
   // New links (034): the line in the hand, the card the host answered with and the write that follows its choice.
@@ -308,6 +314,25 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
         }
         if (page.receive(data)) return;
         const m = data as PlannerHostMessage | undefined;
+        if (m?.type === "lockState") {
+          locked.current = m.locked;
+          // A lock closes the sync dialog, so it does not come back at the next unlock.
+          if (m.locked) {
+            setSyncDialog(false);
+            setSyncChanged(false);
+          }
+        } else if (m?.type === "writeProgress") {
+          lastProgress.current = { done: m.done, total: m.total };
+          // The last item was written after Cancel: nothing was left out.
+          if (m.done === m.total) {
+            cancelled.current = false;
+            setStopped(undefined);
+          }
+        } else if (m?.type === "pending" && m.ids.length === 0) {
+          // The write is over: a cancelled sync says how far it really got.
+          if (cancelled.current) setStopped(lastProgress.current);
+          lastProgress.current = undefined;
+        }
         if (m && onWriteMessage(m)) return;
         switch (m?.type) {
           case "showChanges":
@@ -326,7 +351,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             // Planned again on confirm and not the list that was confirmed: ask again, on the new list.
             if (m.changed) {
               setSyncing(false);
-              setSyncDialog(true);
+              setSyncDialog(!locked.current);
             }
             break;
           case "linkOffers":
@@ -344,6 +369,8 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             break;
           case "error":
             setError(m.message);
+            // The confirmed sync was refused before it wrote anything.
+            if (!lastProgress.current) setSyncing(false);
             break;
           default:
             break;
@@ -427,7 +454,9 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
     if (wasWriting.current && !writing) setSyncing(false);
     wasWriting.current = writing;
   }, [writing]);
-  const showSync = !write.locked && message?.dateFields === true;
+  // A sync that writes keeps its button until the write ends, locked or not (059/FR-007).
+  const showSync =
+    message?.dateFields === true && (!write.locked || (syncing && write.progress !== undefined));
   const dragEnabled = !write.locked && write.dialog === null && write.progress === undefined;
   // Shift + click picks several cards; a click on a card, on the empty board or Esc lets them go (033 FR-009).
   const releaseKey = plan
@@ -742,6 +771,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   return (
     <TeamPaletteProvider palette={message?.teamPalette}>
       <div className="pl-screen">
+        <EditFrame editing={!write.locked} />
         <div className="pl-head">
           <PlannerHeader
             release={label}
@@ -749,11 +779,30 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             releases={[]}
             onChooseRelease={() => send({ type: "chooseRelease" })}
             loading={loading}
-            lock={{
-              locked: write.locked,
-              ...(write.minutesLeft === undefined ? {} : { minutesLeft: write.minutesLeft }),
-            }}
+            lock={{ locked: write.locked }}
             onLock={write.setLocked}
+            {...(showSync
+              ? {
+                  dates: (
+                    <SyncDates
+                      items={sync.items}
+                      {...(syncing && write.progress
+                        ? { progress: { done: write.progress.done, total: write.progress.total } }
+                        : {})}
+                      {...(stopped ? { stopped } : {})}
+                      onSync={() => {
+                        setStopped(undefined);
+                        setSyncDialog(true);
+                        send({ type: "syncDates" });
+                      }}
+                      onCancel={() => {
+                        cancelled.current = true;
+                        send({ type: "cancelSync" });
+                      }}
+                    />
+                  ),
+                }
+              : {})}
             changes={write.groups.length}
             logOpen={panel === "log"}
             logRef={logRef}
@@ -870,28 +919,6 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                     createdLabel: `sprints created until ${monthDay(createdUntil(plan?.cadences ?? []) as Day)}`,
                   })}
               onCenter={centreOn}
-            />
-          </div>
-        )}
-        {showSync && (
-          <div className="pl-sync">
-            <SyncBar
-              items={sync.items}
-              {...(syncing && write.progress
-                ? { progress: { done: write.progress.done, total: write.progress.total } }
-                : {})}
-              {...(stopped ? { stopped } : {})}
-              onSync={() => {
-                setStopped(undefined);
-                setSyncDialog(true);
-                send({ type: "syncDates" });
-              }}
-              onCancel={() => {
-                if (write.progress)
-                  setStopped({ done: write.progress.done, total: write.progress.total });
-                setSyncing(false);
-                send({ type: "cancelSync" });
-              }}
             />
           </div>
         )}
@@ -1022,6 +1049,9 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
         <TimelineFooter
           footer={{ loading: write.text || (message?.footer ?? ""), asleep: [] }}
           busy={loading || write.progress !== undefined}
+          asleepShown={false}
+          line={<EditingLine minutes={write.minutesLeft} />}
+          editing={!write.locked}
         />
         <HoverCardHost area={area} render={render} />
         <ChangeLogPanel
@@ -1056,13 +1086,14 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             onClose={closeLink}
           />
         )}
-        {showSync && syncDialog && (
+        {showSync && !write.locked && syncDialog && (
           <SyncDialog
             items={sync.items}
             {...(syncChanged ? { changed: true } : {})}
             onConfirm={() => {
               setSyncDialog(false);
               setSyncing(true);
+              cancelled.current = false;
               send({ type: "confirmSync" });
             }}
             onCancel={() => {

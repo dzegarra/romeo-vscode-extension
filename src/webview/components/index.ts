@@ -337,9 +337,12 @@ export {
   type HoverTarget,
 } from "./HoverCardHost/HoverCardHost.tsx";
 export { MoveDialog, type MoveDialogLine, type MoveDialogProps } from "./MoveDialog/MoveDialog.tsx";
-export { SyncBar, SyncList, type SyncBarProps } from "./SyncBar/SyncBar.tsx";
+export { SyncDates, type SyncDatesProps } from "./SyncDates/SyncDates.tsx";
+export { SyncList } from "./SyncDates/SyncList.tsx";
 export { SyncDialog, type SyncDialogProps } from "./SyncDialog/SyncDialog.tsx";
 export { CapacityFooter, type CapacityFooterProps } from "./CapacityFooter/CapacityFooter.tsx";
+export { EditFrame, type EditFrameProps } from "./EditFrame/EditFrame.tsx";
+export { EditingLine, type EditingLineProps } from "./EditingLine/EditingLine.tsx";
 export {
   ChangeLogPanel,
   type ChangeLogPanelProps,

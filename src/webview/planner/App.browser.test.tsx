@@ -328,13 +328,12 @@ describe("planner page (032 T020)", () => {
     it("Edit plan posts unlock and follows lockState", async () => {
       const h = installHarness();
       await mount(h, ONE_CADENCE);
-      await click([...host!.querySelectorAll("button")].find((b) => b.textContent === "Edit plan"));
+      const lock = host!.querySelector<HTMLButtonElement>('[data-testid="edit-lock"]')!;
+      await click(lock);
       expect(h.posted).toContainEqual({ type: "unlock" });
       await act(async () => h.send({ type: "lockState", locked: false, remainingMinutes: 10 }));
-      expect(text()).toContain("Editing · locks in 10 min");
-      await click(
-        [...host!.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Editing")),
-      );
+      expect(text()).toContain("Editing the plan");
+      await click(lock);
       expect(h.posted).toContainEqual({ type: "lock" });
     });
 

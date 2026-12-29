@@ -4,11 +4,11 @@ A thin wrapper over baby-ui `button` (`components/ui/button`, installed untouche
 
 ## Props
 
-`variant`: `primary` | `secondary` | `ghost` | `link` | `icon` | `raw`; `compact`; `inline`; `block`; `icon?` (a glyph name); `label` (required for `icon`: the accessible name and tooltip); `focused`; `pressed`; `expanded`; `folds`; `controls`; `disabled`; `busy?` + `busyLabel?`; `tabIndex?`; `title?` (tooltip of a text button with no `label`); `haspopup?`; `ariaLabel?`; `testId?`; `children`; `onClick`.
+`variant`: `primary` | `secondary` | `warning` | `ghost` | `link` | `icon` | `raw`; `compact`; `inline`; `block`; `icon?` (a glyph name); `label` (required for `icon`: the accessible name and tooltip); `focused`; `pressed`; `expanded`; `folds`; `controls`; `disabled`; `busy?` + `busyLabel?`; `tabIndex?`; `title?` (tooltip of a text button with no `label`); `haspopup?`; `ariaLabel?`; `testId?`; `children`; `onClick`.
 
 ## Rules
 
-Kit mapping: primary = `default`, secondary = `outline`, ghost = `ghost`, link = `link`, raw = `raw`, icon = `ghost` at an icon size.
+Kit mapping: primary = `default`, secondary = `outline`, ghost = `ghost`, link = `link`, warning = `warning` (solid amber, only for the way out of a mode, e.g. the planners' "Done"), raw = `raw`, icon = `ghost` at an icon size.
 Sizes: `sm` 32 px is the default, `compact` is `xs` 24 px (icon: `icon-sm` 32 / `icon-xs` 24). `link` is `xs` by default; `link inline` and `raw` sit in a line of text, with no box. `pressed` and `expanded` draw the on state: blue tint (`accent-soft` fill, `accent-line` edge). One focus ring, 50 % disabled, one busy look. A row's small outlined action is `secondary compact`. Menu rows, tabs and switches are not Buttons.
 
 ## Behaviour

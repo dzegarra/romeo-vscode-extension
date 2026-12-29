@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { FooterSwap } from "../FooterSwap.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Glyph } from "../icons.tsx";
 import { Spinner } from "../Spinner/Spinner.tsx";
@@ -20,6 +22,10 @@ export interface CapacityFooterProps {
   /** Capacity edits that were not saved: "⨯ N capacity edits not saved"; a click shows the first one. */
   unsaved?: number;
   onShowUnsaved?: () => void;
+  /** The planner's `EditingLine`, kept here while locked too, so that the footer keeps its size. */
+  line?: ReactNode;
+  /** The line shows, crossfaded in, unless a load or write is in progress. */
+  editing?: boolean;
 }
 
 /**
@@ -36,9 +42,11 @@ export function CapacityFooter({
   onRetry,
   unsaved = 0,
   onShowUnsaved,
+  line,
+  editing = false,
 }: CapacityFooterProps) {
-  return (
-    <footer className={s.root}>
+  const status = (
+    <>
       {progress !== "" && (
         <span className={s.load} role="status">
           {busy && <Spinner size={12} />}
@@ -49,6 +57,17 @@ export function CapacityFooter({
         <span className={s.quiet} role="status">
           Up to date
         </span>
+      )}
+    </>
+  );
+  return (
+    <footer className={s.root}>
+      {line === undefined ? (
+        status
+      ) : (
+        <FooterSwap showLine={editing && progress === ""} line={line}>
+          {status}
+        </FooterSwap>
       )}
       <span className={s.end}>
         {warnings.map((w) => (

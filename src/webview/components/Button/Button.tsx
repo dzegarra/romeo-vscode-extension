@@ -28,8 +28,8 @@ type PassThrough = Omit<
 
 export interface ButtonProps extends PassThrough {
   ref?: Ref<HTMLButtonElement>;
-  /** `raw` is a bare control (a disclosure, a name) with the focus ring only. */
-  variant?: "primary" | "secondary" | "ghost" | "link" | "icon" | "raw";
+  /** `warning` (solid amber) is only for the way out of a mode. `raw` is a bare control (a disclosure, a name) with the focus ring only. */
+  variant?: "primary" | "secondary" | "warning" | "ghost" | "link" | "icon" | "raw";
   block?: boolean;
   /** The compact size (xs, 24 px); the default is sm, 32 px. For `link` and `raw` it is the text size. */
   compact?: boolean;
@@ -72,6 +72,7 @@ export interface ButtonProps extends PassThrough {
 const KIT_VARIANT: Record<NonNullable<ButtonProps["variant"]>, ButtonVariant> = {
   primary: "default",
   secondary: "outline",
+  warning: "warning",
   ghost: "ghost",
   link: "link",
   icon: "ghost",

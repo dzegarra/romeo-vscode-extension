@@ -37,7 +37,7 @@ export interface CapacityHeaderProps {
   /** The zoom (`BoardZoom`), drawn after the density toggle. */
   zoom?: ReactNode;
   /** The edit lock (capacity edits, assign and estimate write to Azure DevOps): shown when given. */
-  lock?: { locked: boolean; minutesLeft?: number };
+  lock?: { locked: boolean };
   onLock?: (locked: boolean) => void;
   /** Groups in the planner's change log (035/FR-014): the Changes button shows once there is one. */
   changes?: number;
@@ -111,13 +111,7 @@ export function CapacityHeader({
               </Badge>
             </Button>
           )}
-          {lock && (
-            <EditLockButton
-              locked={lock.locked}
-              {...(lock.minutesLeft === undefined ? {} : { minutesLeft: lock.minutesLeft })}
-              {...(onLock ? { onLock } : {})}
-            />
-          )}
+          {lock && <EditLockButton locked={lock.locked} {...(onLock ? { onLock } : {})} />}
           {density && <DensityToggle label="Compact rows" value={density} onChange={onDensity} />}
           {zoom}
           {onLegend && grouping === "members" && (

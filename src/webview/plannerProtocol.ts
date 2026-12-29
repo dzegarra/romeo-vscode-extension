@@ -299,7 +299,7 @@ export interface PlannerModel {
   unread?: { team: string; reason: string }[];
   /** Epic id (as text) to the colour the user chose. */
   epicColours?: Record<string, string>;
-  /** The setting `dateFields` names a field: the page may show the Sync dates bar. */
+  /** The setting `dateFields` names a field: the page may show the dates-to-sync button. */
   dateFields?: boolean;
   /** Lines "<Type> has no <field>" for the types that lack the field `dateFields` names (033 T012). */
   dateFieldProblems?: string[];

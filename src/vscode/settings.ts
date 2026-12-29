@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { DEFAULT_LOCK_MINUTES } from "../core/planner/lock";
 import { cleanSharedSettings, type SharedSettings } from "../core/planner/people/settings";
 import type { TimelineView } from "../core/timeline/types";
 import { normalizeZoom, normalizeZoomModifier } from "../core/timeline/zoom";
@@ -473,7 +474,7 @@ export const plannerSharedSettings = (): SharedSettings =>
 
 export const plannerLockMinutes = (): number => {
   const n = config().get<number>("planner.lockAfterMinutes");
-  return typeof n === "number" && n >= 1 && n <= 240 ? n : 10;
+  return typeof n === "number" && n >= 1 && n <= 240 ? n : DEFAULT_LOCK_MINUTES;
 };
 
 export function affectsPlanner(e: vscode.ConfigurationChangeEvent): boolean {

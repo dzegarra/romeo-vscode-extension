@@ -22,6 +22,12 @@ export const Primary: Story = {
 export const Secondary: Story = {
   args: { block: true, children: "Open settings" },
 };
+/** Solid amber, only for the way out of a mode (059 FR-003). */
+export const Warning: Story = {
+  args: { variant: "warning", compact: true, icon: "check", children: "Done" },
+};
+export const WarningFocused: Story = { args: { ...Warning.args, focused: true } };
+export const WarningDisabled: Story = { args: { ...Warning.args, disabled: true } };
 export const Ghost: Story = {
   args: {
     variant: "ghost",

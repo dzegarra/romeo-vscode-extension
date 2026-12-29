@@ -5,6 +5,7 @@ import type { CapacityData, PlanSnapshot, PlannerHostMessage } from "../webview/
 import type { PlannerState } from "../store/plannerStore";
 import {
   NOT_ON_BOARD,
+  dialogOwner,
   isWrite,
   PlannerPanel,
   plannerFeatureHandler,
@@ -74,6 +75,7 @@ function setup(state: { plan?: PlanSnapshot; loading?: boolean } = {}) {
   const panels: FakePanel[] = [];
   const onMessage = vi.fn();
   const notice = vi.fn();
+  const onLocked = vi.fn();
   const s = { loading: false, ...state };
   const capacity: { value: CapacityData | undefined } = { value: undefined };
   const panel = new PlannerPanel({
@@ -88,9 +90,10 @@ function setup(state: { plan?: PlanSnapshot; loading?: boolean } = {}) {
     capacity: () => capacity.value,
     lockAfterMinutes: () => 5,
     onMessage,
+    onLocked,
     notice,
   });
-  return { panel, panels, onMessage, notice, s, capacity };
+  return { panel, panels, onMessage, onLocked, notice, s, capacity };
 }
 const types = (p: FakePanel) => p.posted.map((m) => m.type);
 
@@ -204,6 +207,149 @@ describe("PlannerPanel", () => {
     vi.advanceTimersByTime(60_000);
     expect(panel.locked).toBe(true);
     expect(panels[0]?.posted.at(-1)).toEqual({ type: "lockState", locked: true });
+  });
+
+  const locks = (p: FakePanel | undefined) => p?.posted.filter((m) => m.type === "lockState");
+
+  it("posts the minutes left after a use and at each change of minute", () => {
+    const { panel, panels } = setup();
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    panels[0]?.post({ type: "unlock" });
+    vi.advanceTimersByTime(90_000);
+    expect(locks(panels[0])?.at(-1)).toMatchObject({ remainingMinutes: 4 });
+    panels[0]?.post({ type: "confirmSync" });
+    expect(locks(panels[0])?.at(-1)).toMatchObject({ remainingMinutes: 5 });
+    const count = locks(panels[0])?.length ?? 0;
+    vi.advanceTimersByTime(59_999);
+    expect(locks(panels[0])).toHaveLength(count);
+    vi.advanceTimersByTime(1);
+    expect(locks(panels[0])?.at(-1)).toMatchObject({ remainingMinutes: 4 });
+    vi.advanceTimersByTime(4 * 60_000);
+    expect(
+      locks(panels[0])
+        ?.slice(count)
+        .map((m) => ("remainingMinutes" in m ? m.remainingMinutes : 0)),
+    ).toEqual([4, 3, 2, 1, 0]);
+    expect(panel.locked).toBe(true);
+  });
+
+  it("restarts the idle time for every write", () => {
+    const writes = [
+      { type: "confirmMove" },
+      { type: "undo", group: "g" },
+      { type: "syncDates" },
+      { type: "confirmSync" },
+    ];
+    for (const write of writes) {
+      const { panel, panels, onMessage } = setup();
+      panel.open();
+      panels[0]?.post({ type: "unlock" });
+      vi.advanceTimersByTime(4 * 60_000);
+      panels[0]?.post(write);
+      expect(onMessage).toHaveBeenCalledWith(write);
+      vi.advanceTimersByTime(4 * 60_000);
+      expect(panel.locked).toBe(false);
+      panel.dispose();
+    }
+  });
+
+  const shared = {
+    type: "writeShared",
+    seq: 1,
+    edits: { hours: {}, daysOff: {}, join: [], leave: [] },
+    base: {},
+  };
+  const unlocked = () => {
+    const t = setup();
+    t.panel.open();
+    t.panels[0]?.post({ type: "ready" });
+    t.panels[0]?.post({ type: "unlock" });
+    return t;
+  };
+
+  it("locks when hidden and takes only the waiting capacity edit, for 2 s (059/FR-008)", () => {
+    const { panel, panels, onMessage } = unlocked();
+    panels[0]?.show(false);
+    expect(panel.locked).toBe(true);
+    panels[0]?.post({ type: "confirmMove" });
+    panels[0]?.post({ type: "undo", group: "g" });
+    expect(onMessage).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1999);
+    panels[0]?.post(shared);
+    expect(onMessage).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ seq: 1 }));
+    expect(panel.locked).toBe(true);
+    vi.advanceTimersByTime(1);
+    panels[0]?.post(shared);
+    expect(onMessage).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("takes the waiting capacity edit after the tab closed", () => {
+    const { panel, panels, onMessage } = unlocked();
+    panels[0]?.dispose();
+    expect(panel.locked).toBe(true);
+    panels[0]?.post(shared);
+    expect(onMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes no capacity edit when hidden locked, after Done, or from a new page", () => {
+    const hiddenLocked = unlocked();
+    hiddenLocked.panels[0]?.post({ type: "lock" });
+    hiddenLocked.panels[0]?.show(false);
+    hiddenLocked.panels[0]?.post(shared);
+    expect(hiddenLocked.onMessage).not.toHaveBeenCalled();
+
+    const back = unlocked();
+    back.panels[0]?.show(false);
+    back.panels[0]?.show(true);
+    back.panels[0]?.post({ type: "ready" });
+    expect(back.panels[0]?.posted.filter((m) => m.type === "lockState").at(-1)).toMatchObject({
+      locked: true,
+    });
+    back.panels[0]?.post(shared);
+    expect(back.onMessage).not.toHaveBeenCalled();
+  });
+
+  it("calls onLocked once for each change from unlocked to locked", () => {
+    const { panels, onLocked } = unlocked();
+    panels[0]?.post({ type: "lock" });
+    panels[0]?.post({ type: "lock" });
+    panels[0]?.show(false);
+    expect(onLocked).toHaveBeenCalledTimes(1);
+    panels[0]?.show(true);
+    panels[0]?.post({ type: "unlock" });
+    vi.advanceTimersByTime(5 * 60_000);
+    expect(onLocked).toHaveBeenCalledTimes(2);
+    panels[0]?.post({ type: "unlock" });
+    panels[0]?.show(false);
+    panels[0]?.dispose();
+    expect(onLocked).toHaveBeenCalledTimes(3);
+  });
+
+  it("cancels the shared writer's dialog only for the panel that asked (059/FR-010)", () => {
+    const writer = { busy: false, cancel: vi.fn() };
+    const owner = dialogOwner<string>(writer);
+    owner.asked("release");
+    writer.busy = true; // its dialog waits
+    owner.asked("capacity"); // refused by the writer
+    owner.locked("capacity");
+    expect(writer.cancel).not.toHaveBeenCalled();
+    owner.locked("release");
+    expect(writer.cancel).toHaveBeenCalledOnce();
+  });
+
+  it("is locked after being hidden, and posts nothing then", () => {
+    const { panel, panels } = setup();
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    panels[0]?.post({ type: "unlock" });
+    panels[0]?.show(false);
+    const count = panels[0]?.posted.length ?? 0;
+    expect(panel.locked).toBe(true);
+    vi.advanceTimersByTime(5 * 60_000);
+    expect(panel.locked).toBe(true);
+    expect(panels[0]?.posted).toHaveLength(count);
   });
 
   it("locks at once on lock and when the tab closes", () => {

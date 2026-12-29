@@ -125,6 +125,7 @@ import { CapacityWriter } from "./store/capacityWriter";
 import { SharedCapacity } from "./store/sharedCapacity";
 import {
   PlannerPanel,
+  dialogOwner,
   plannerFeatureHandler,
   plannerFooter,
   type PlannerPanelLike,
@@ -2177,13 +2178,19 @@ export function activate(context: vscode.ExtensionContext): void {
     personOf: (key) => plannerStore.personOf(key),
     reload: () => plannerStore.load(),
     applyLinkEdit: (edit) => plannerStore.applyLinkEdit(edit),
-    // The dialog and a refusal go to the panel that asked; the progress, the pending marks and the changes to both.
+    // The dialog and a refusal go to the panel that asked; the progress, the pending marks, the changes and the
+    // closing of a dialog to both.
     post: (m) => {
-      if (m.type === "moveDialog" || m.type === "error" || m.type === "linkOffers")
+      if (
+        (m.type === "moveDialog" && m.dialog !== null) ||
+        m.type === "error" ||
+        m.type === "linkOffers"
+      )
         (writeFrom === "capacity" ? capacityPanel : plannerPanel).send(m);
       else for (const panel of [plannerPanel, capacityPanel]) panel.send(m);
     },
   });
+  const dialogs = dialogOwner<"release" | "capacity">(plannerWriter);
   // Shared capacity (045): its writes are Team Sprint capacity writes, apart from the plan lock.
   const sharedCapacity = new SharedCapacity({
     base: () => plannerStore.sharedBase(),
@@ -2299,9 +2306,11 @@ export function activate(context: vscode.ExtensionContext): void {
           : undefined;
       },
       lockAfterMinutes: plannerLockMinutes,
+      onLocked: () => dialogs.locked(from),
       notice: (text) => void vscode.window.showInformationMessage(text),
       onMessage: (m: PlannerRouted) => {
         if (isWrite(m) || m.type === "cancelMove") writeFrom = from;
+        if (isWrite(m)) dialogs.asked(from);
         if (m.type === "capacityNeeded") {
           wantsCapacity[from] = m.visible;
           plannerStore.setCapacityNeeded(wantsCapacity.release || wantsCapacity.capacity);
@@ -2416,6 +2425,7 @@ export function activate(context: vscode.ExtensionContext): void {
     assign: (ids, signIn) => {
       // The menu's card is on the unlocked panel: the Capacity planner's when both are.
       writeFrom = capacityPanel.isOpen && !capacityPanel.locked ? "capacity" : "release";
+      dialogs.asked(writeFrom);
       return plannerWriter.assignDrop(ids, signIn);
     },
   });

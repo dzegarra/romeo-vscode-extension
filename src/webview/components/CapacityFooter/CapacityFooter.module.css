@@ -6,7 +6,7 @@
   gap: var(--space-1\.5) var(--space-4);
   min-height: var(--bar-h);
   box-sizing: border-box;
-  padding: 0 var(--gutter, 20px);
+  padding: var(--space-1) var(--gutter, 20px);
   border-top: 1px solid var(--hairline);
   color: var(--fg-muted);
   font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);

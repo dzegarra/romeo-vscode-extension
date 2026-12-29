@@ -6,7 +6,9 @@ This guide covers the Release planner, a board of a release across your teams: o
 
 Select **Release planner** in the sidebar title menu, or run **Romeo: Open the release planner**. Choose the teams with [`romeo-azdo.planner.teams`](settings.md#release-planner). Above the axis, one row of sprint headers per cadence names the teams that share those sprints.
 
-The planner is locked at first. Turn on **Edit plan** to change anything. It locks again after `romeo-azdo.planner.lockAfterMinutes` minutes without a move.
+The planner is locked at first. Select **Edit plan** to change anything. While you edit, an amber frame surrounds the panel, the button reads **Done**, and the footer says that changes are saved to Azure DevOps and how many minutes are left before the plan locks.
+
+The plan locks when you select **Done**, when the planner is hidden (another tab covers it, or you close it), and after `romeo-azdo.planner.lockAfterMinutes` minutes (5 by default) without a change. A move or sync dialog that waits for your answer closes and writes nothing; a write already started finishes. The Capacity planner has the same mode, with its own lock.
 
 Other settings: `romeo-azdo.planner.release` picks the release it opens (default: the release of the current sprint of the first team). `romeo-azdo.planner.hideTitlePrefixes` hides prefixes such as `[Platform UI]` on cards; hover cards keep the whole title. `romeo-azdo.planner.refreshOnReturn` checks for changes when you come back to the planner. Select the label of an Epic to choose its colour, kept in `romeo-azdo.planner.epicColours`. All are listed in [Settings](settings.md#release-planner).
 
@@ -24,7 +26,7 @@ Give the reference names of the date fields (not their display names) in `romeo-
 
 With the fields named, each move also updates the Start and Target of the Features and Epics it changes. A Feature's Start is the first day of the earliest sprint of its PBIs and Bugs, and its Target the last day of the latest one. An Epic spans its Features. The dialog shows each date as old to new.
 
-After a load, while the plan is unlocked, a bar counts the Features and Epics whose dates do not match their PBIs. **Show them** highlights them. **Sync dates** writes them one by one as a single group; Cancel stops between items and keeps what was written, and Undo puts it back.
+While the plan is unlocked, a **N dates to sync** button in the header counts the Features and Epics whose dates do not match their PBIs. It lists them with their old and new dates. **Sync dates** asks you to confirm, then writes them one by one as a single group; Cancel stops between items and keeps what was written, and Undo puts it back.
 
 ## Drop a PBI onto a Feature
 

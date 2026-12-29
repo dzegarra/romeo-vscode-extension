@@ -49,10 +49,25 @@ describe("EditLock", () => {
     expect(lock.view()).toEqual({ locked: false, remainingMinutes: 2 });
   });
 
+  it("gives the time to the next whole minute of the idle time left", () => {
+    const { lock, at } = lockAt(3);
+    expect(lock.msToNextMinute()).toBeUndefined();
+    lock.unlock();
+    expect(lock.msToNextMinute()).toBe(MIN);
+    at(90_000);
+    expect(lock.msToNextMinute()).toBe(30_000);
+    at(2 * MIN);
+    expect(lock.msToNextMinute()).toBe(MIN);
+    at(3 * MIN - 1);
+    expect(lock.msToNextMinute()).toBe(1);
+    at(4 * MIN);
+    expect(lock.msToNextMinute()).toBe(0);
+  });
+
   it("cleans the setting", () => {
     expect(cleanLockMinutes(5.4)).toBe(5);
-    expect(cleanLockMinutes(0)).toBe(10);
-    expect(cleanLockMinutes("x")).toBe(10);
+    expect(cleanLockMinutes(0)).toBe(5);
+    expect(cleanLockMinutes("x")).toBe(5);
     expect(cleanLockMinutes(9999)).toBe(240);
   });
 });

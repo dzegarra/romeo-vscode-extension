@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import type { Footer, RefInfo } from "../../../core/timeline/types.ts";
+import { FooterSwap } from "../FooterSwap.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Glyph } from "../icons.tsx";
 import { Badge } from "../TimelineRow/parts.tsx";
@@ -10,12 +12,18 @@ export interface TimelineFooterProps {
   footer?: Footer;
   /** The `asleepAfterDays` setting; 0 means the check is off. */
   asleepAfterDays?: number;
+  /** False: nothing about asleep items is said (the Release planner, which does not check them). */
+  asleepShown?: boolean;
   /** An asleep item was chosen: the page jumps to its row. */
   onJump?: (id: string) => void;
   /** Whole team: Retry after the team's work could not be read. */
   onRetry?: () => void;
   /** The ring turns beside the loading line; false: the line is plain text (the planner's "what is loaded"). */
   busy?: boolean;
+  /** The planner's `EditingLine`, kept here while locked too, so that the footer keeps its size. */
+  line?: ReactNode;
+  /** The line shows, crossfaded in, unless a load or write is in progress. */
+  editing?: boolean;
 }
 
 /** Whole team: the owner after an asleep badge, "(you)" or the first name. */
@@ -32,17 +40,21 @@ const head = (ref: RefInfo): string =>
 export function TimelineFooter({
   footer,
   asleepAfterDays = 1,
+  asleepShown = true,
   onJump,
   onRetry,
   busy = true,
+  line,
+  editing = false,
 }: TimelineFooterProps) {
   const loading = footer?.loading ?? "";
   const asleep = footer?.asleep ?? [];
   // Whole team: the team data's own line (FR-012), said here and nowhere else.
   const team = footer?.team;
   const teamLoading = team?.state !== "failed" && team?.loading ? team.loading : "";
-  return (
-    <footer className={s.root}>
+  const progress = (busy && loading !== "") || teamLoading !== "";
+  const loads = (
+    <>
       {loading !== "" && (
         <span className={s.load} role="status">
           {busy && <Spinner size={12} />}
@@ -54,6 +66,17 @@ export function TimelineFooter({
           <Spinner size={12} />
           {teamLoading}
         </span>
+      )}
+    </>
+  );
+  return (
+    <footer className={s.root}>
+      {line === undefined ? (
+        loads
+      ) : (
+        <FooterSwap showLine={editing && !progress} line={line}>
+          {loads}
+        </FooterSwap>
       )}
       {team?.state === "failed" && (
         <span className={s.failed} role="alert">
@@ -95,14 +118,14 @@ export function TimelineFooter({
           })}
         </span>
       )}
-      {footer && asleep.length === 0 && asleepAfterDays <= 0 && (
+      {asleepShown && footer && asleep.length === 0 && asleepAfterDays <= 0 && (
         <span className={s.group}>
           <span className={s.muted} title="Asleep after days is 0 in the settings">
             Asleep check off
           </span>
         </span>
       )}
-      {footer && asleep.length === 0 && asleepAfterDays > 0 && (
+      {asleepShown && footer && asleep.length === 0 && asleepAfterDays > 0 && (
         <span className={s.group}>
           <span className={s.muted}>Nothing asleep</span>
         </span>

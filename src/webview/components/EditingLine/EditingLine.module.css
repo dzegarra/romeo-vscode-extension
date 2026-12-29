@@ -1,0 +1,14 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--fg);
+}
+.root > svg {
+  flex: none;
+  color: var(--warning-fg);
+}
+.root strong {
+  font-weight: 600;
+}

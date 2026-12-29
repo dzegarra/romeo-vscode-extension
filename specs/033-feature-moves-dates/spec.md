@@ -37,7 +37,7 @@ With **Edit plan** on, the lead drags a Feature card (open or folded) along its 
 
 ### User Story 2 - Feature and Epic dates follow their PBIs (Priority: P2)
 
-With the date fields named in the settings, a move updates the Start and Target dates of the moved items' Features and Epics to the span of their PBIs' sprints. Right after a load, while the plan is unlocked, a bar says how many Features and Epics have dates that do not match their PBIs, with "Show them" and "Sync dates".
+With the date fields named in the settings, a move updates the Start and Target dates of the moved items' Features and Epics to the span of their PBIs' sprints. While the plan is unlocked, a header button says how many Features and Epics have dates that do not match their PBIs; its popover lists them, with "Sync dates".
 
 **Why this priority**: Delivery Plans and reports read these dates; the planner already knows them from the sprints.
 
@@ -45,7 +45,7 @@ With the date fields named in the settings, a move updates the Start and Target 
 
 **Acceptance Scenarios**:
 
-1. **Given** the date fields are not named (the default), **Then** no move, drop or sync writes a date, the dialogs show no date lines and the bar is not shown.
+1. **Given** the date fields are not named (the default), **Then** no move, drop or sync writes a date, the dialogs show no date lines and the dates button is not shown.
 2. **Given** a Feature with PBIs in a 2-week and a 3-week team, **Then** its derived Start is the earliest sprint start and its Target the latest sprint finish of all of them.
 3. **Given** "Sync dates" is confirmed for 180 items, **When** Cancel is pressed at item 37, **Then** the 36 written ones stay as a partial group that Undo can put back.
 
@@ -96,10 +96,10 @@ Shift + click picks PBI and Bug cards and "No sprint" chips (a ring), in any lan
 
 ### Dates
 
-- **FR-001**: Setting `romeo-azdo.planner.dateFields` `{ start, target }`: the reference names of the start and target date fields, empty by default. Empty, the planner never writes dates (PLANNER-165's `updateDates` is replaced by it): no date lines in dialogs, no bar, nothing extra read. A field is used for a type only when the type's fields from the process metadata list it as a date field (constitution I: the names come from the user, never from the code). Changing it builds the model again with no request.
+- **FR-001**: Setting `romeo-azdo.planner.dateFields` `{ start, target }`: the reference names of the start and target date fields, empty by default. Empty, the planner never writes dates (PLANNER-165's `updateDates` is replaced by it): no date lines in dialogs, no dates button, nothing extra read. A field is used for a type only when the type's fields from the process metadata list it as a date field (constitution I: the names come from the user, never from the code). Changing it builds the model again with no request.
 - **FR-002**: **Derived dates** (PLANNER-74, by dates instead of columns): a Feature's Start is the start day of the earliest sprint, and its Target the finish day of the latest sprint, of all its PBIs and Bugs in every team (Done ones included, those with no sprint ignored); an Epic's are the span of its Features' derived dates. A date is written only when its day differs, as UTC midnight (API-WI-9). Never from a partial picture (edge cases). The host reads the missing children before planning.
 - **FR-003**: Every move of this spec and of 032 (032/FR-013) updates, once, the derived dates of the Features and Epics it changes (the one a PBI leaves and the one it joins), listed old → new or "unchanged" in its dialog.
-- **FR-004**: **Sync dates** bar and writes as PLANNER-89 and 90: compared by day on load, shown only while unlocked and with FR-001 set; one group, item by item, Cancel between items, planned again on confirm and written only if the list is unchanged.
+- **FR-004**: **Sync dates**: dates are compared by day on load. With FR-001 set, the plan unlocked and some that differ, the header button "N dates to sync" opens a popover with the count by type, the list with old and new dates, and "Sync dates", which asks for confirmation (059/FR-007). Writes as PLANNER-90: one group, item by item, Cancel between items, planned again on confirm and written only if the list is unchanged.
 
 ### Feature drag
 
@@ -119,12 +119,12 @@ Shift + click picks PBI and Bug cards and "No sprint" chips (a ring), in any lan
 
 ### Request cost
 
-- **FR-012**: A load reads nothing more: the date fields, when set, are added to the fields of 032's batches. The bar only counts items whose children were all read.
+- **FR-012**: A load reads nothing more: the date fields, when set, are added to the fields of 032's batches. The dates button only counts items whose children were all read.
 - **FR-013**: A Feature drag or a move of several: one read of the moved items and their Tasks, plus the missing children of the Features and Epics whose dates change (batches of 200, API-WI-1), then one PATCH per item. A drop on a Feature: one read of the item, its Tasks and the two Features' missing children, then one PATCH per item. Sync: one fresh read of the listed items and their children in batches, then one PATCH per item. Undo: one read and one PATCH per item.
 
 ### UI
 
-- **FR-014**: Faithful `[UI:port]` (no canvas round): the Sync bar and dialog, the dragged Feature box, the outlined Feature target and its label, the picked ring and "+N", the dialog lines. The drop highlight is 032's (`[UI:variant]`, approved there), shown once per involved lane and header row.
+- **FR-014**: Faithful `[UI:port]` (no canvas round): the Sync dialog, the dragged Feature box, the outlined Feature target and its label, the picked ring and "+N", the dialog lines. The drop highlight is 032's (`[UI:variant]`, approved there), shown once per involved lane and header row.
 - **FR-015**: Pure modules for derived dates, sync, Feature shift, parent drop and several-card moves, tested with recorded answers of the four processes (constitution VI); the old tests are ported with the old process names replaced.
 
 ### Key Entities

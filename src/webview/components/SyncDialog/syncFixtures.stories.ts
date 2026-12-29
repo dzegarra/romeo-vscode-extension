@@ -1,6 +1,6 @@
 import type { SyncRow } from "../../plannerProtocol.ts";
 
-/** Rows for the stories and tests of SyncBar and SyncDialog. */
+/** Rows for the stories and tests of SyncDates and SyncDialog. */
 export const SYNC_ROWS: SyncRow[] = [
   {
     id: 3,

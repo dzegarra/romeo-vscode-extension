@@ -1,0 +1,39 @@
+/* The popover's own surface; this sets the width and the room of its header, body and footer. */
+.panel {
+  --panel-inset: var(--space-3);
+  --panel-pad-y: var(--space-3);
+  width: min(380px, calc(100vw - 2 * var(--space-4))); /* style-ok: old and new dates on one row */
+  color: var(--fg);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1\.5);
+  padding-bottom: var(--space-2);
+}
+.stopped {
+  color: var(--warning-fg);
+}
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--space-3);
+}
+.writing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1\.5);
+  /* The body scrolls, so it clips: room for Cancel's focus ring. */
+  padding-block: var(--space-1);
+}
+/* The bar grows to fill a row; in this column it keeps its own height. */
+.progress {
+  flex: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}

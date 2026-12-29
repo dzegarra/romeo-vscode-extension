@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "../../tokens.css";
 import { SyncDialog } from "../SyncDialog/SyncDialog.tsx";
 import { SYNC_ROWS } from "../SyncDialog/syncFixtures.stories.ts";
-import { SyncBar } from "./SyncBar.tsx";
+import { SyncDates } from "./SyncDates.tsx";
 
 let root: Root | undefined;
 let host: HTMLDivElement | undefined;
@@ -26,37 +26,55 @@ const button = (name: string): HTMLButtonElement =>
   [...document.querySelectorAll("button")].find((b) => b.textContent === name)!;
 const click = (name: string) => act(async () => button(name).click());
 
-describe("SyncBar", () => {
-  it("counts the mismatches, shows them and syncs", async () => {
+// The popover mounts closed and opens in an effect, so what is in it is waited for.
+const shows = (text: string) => vi.waitFor(() => expect(document.body.textContent).toContain(text));
+const open = async (name: string) => {
+  await click(name);
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull());
+};
+
+describe("SyncDates", () => {
+  it("counts the dates, lists them and syncs", async () => {
     const onSync = vi.fn();
-    await render(<SyncBar items={SYNC_ROWS} onSync={onSync} />);
-    expect(host!.textContent).toContain(
-      "2 Features and 1 Epic have dates that don't match their PBIs.",
-    );
-    await click("Show them");
-    expect(host!.textContent).toContain("Widgets and their long names");
+    await render(<SyncDates items={SYNC_ROWS} onSync={onSync} />);
+    expect(document.body.textContent).not.toContain("Widgets and their long names");
+    await open("3 dates to sync");
+    await shows("2 Features and 1 Epic have dates that don't match their PBIs");
+    await shows("Widgets and their long names");
     await click("Sync dates");
     expect(onSync).toHaveBeenCalled();
+    await vi.waitFor(() => expect(button("3 dates to sync").ariaExpanded).toBe("false"));
+  });
+
+  it("counts one date", async () => {
+    await render(<SyncDates items={SYNC_ROWS.slice(0, 1)} />);
+    expect(host!.textContent).toBe("1 date to sync");
   });
 
   it("is empty when everything matches", async () => {
-    await render(<SyncBar items={[]} />);
+    await render(<SyncDates items={[]} />);
     expect(host!.firstChild).toBeNull();
   });
 
   it("while writing says where it is and cancels", async () => {
     const onCancel = vi.fn();
     await render(
-      <SyncBar items={SYNC_ROWS} progress={{ done: 37, total: 180 }} onCancel={onCancel} />,
+      <SyncDates items={SYNC_ROWS} progress={{ done: 37, total: 180 }} onCancel={onCancel} />,
     );
-    expect(host!.textContent).toContain("Writing 37 of 180…");
+    await shows("Writing 37 of 180…");
     await click("Cancel");
     expect(onCancel).toHaveBeenCalled();
   });
 
+  it("keeps the button until the write ends", async () => {
+    await render(<SyncDates items={[]} progress={{ done: 37, total: 180 }} />);
+    expect(button("180 dates to sync")).toBeDefined();
+  });
+
   it("says it was cancelled", async () => {
-    await render(<SyncBar items={SYNC_ROWS} stopped={{ done: 37, total: 180 }} />);
-    expect(host!.textContent).toContain("Cancelled after 37 of 180.");
+    await render(<SyncDates items={SYNC_ROWS} stopped={{ done: 37, total: 180 }} />);
+    await open("3 dates to sync");
+    await shows("Cancelled after 37 of 180.");
   });
 });
 

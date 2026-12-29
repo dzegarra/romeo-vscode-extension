@@ -16,7 +16,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div style={{ width: 668 }}>
+      <div style={{ width: 660 }}>
         <Story />
       </div>
     ),
@@ -31,7 +31,7 @@ export const NoChanges: Story = { args: { grouping: "team", onRefresh: () => und
 export const Tools: Story = {
   args: {
     grouping: "members",
-    lock: { locked: false, minutesLeft: 9 },
+    lock: { locked: false },
     density: "compact",
     zoom: <BoardZoom percent={125} atMin={false} atMax={false} />,
     onLegend: () => undefined,
@@ -44,7 +44,7 @@ export const WithChanges: Story = {
 };
 export const ByPersonChanges: Story = { args: { grouping: "person", changes: 1 } };
 export const MembersChanges: Story = {
-  args: { grouping: "members", changes: 2, lock: { locked: false, minutesLeft: 9 } },
+  args: { grouping: "members", changes: 2, lock: { locked: false } },
 };
 /** The panel is open: the button is expanded, the popover sits under it. */
 export const PanelOpen: Story = {
@@ -125,18 +125,34 @@ export const AllTools: Story = {
   args: {
     grouping: "members",
     changes: 3,
-    lock: { locked: false, minutesLeft: 9 },
+    lock: { locked: false },
     onRefresh: () => undefined,
     onLegend: () => undefined,
     onSettings: () => undefined,
   },
 };
-/** Editing: the amber button with the minutes left. */
+/** Editing: the amber "Done". */
 export const Editing: Story = {
-  args: { grouping: "team", lock: { locked: false, minutesLeft: 9 } },
+  args: { grouping: "team", lock: { locked: false } },
 };
 
 /** A load (the plan or the capacity) is running: Refresh turns. */
 export const RefreshLoading: Story = {
   args: { grouping: "team", loading: true, onRefresh: () => undefined },
+};
+
+const light = { globals: { theme: "light" } };
+export const LockedLight: Story = { args: Locked.args!, ...light };
+export const EditingLight: Story = { args: Editing.args!, ...light };
+export const AllToolsLight: Story = { args: AllTools.args!, ...light };
+/** A wide panel. */
+export const Wide: Story = {
+  args: AllTools.args!,
+  decorators: [
+    (Story) => (
+      <div style={{ width: 1360 }}>
+        <Story />
+      </div>
+    ),
+  ],
 };

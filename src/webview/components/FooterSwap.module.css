@@ -1,0 +1,21 @@
+.root {
+  display: inline-grid;
+  min-width: 0;
+}
+.layer {
+  display: flex;
+  grid-area: 1 / 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1\.5) var(--space-4);
+  min-width: 0;
+  opacity: 0;
+}
+.layer[data-shown="true"] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .layer {
+    transition: opacity var(--duration-slow) var(--ease-ui-out);
+  }
+}

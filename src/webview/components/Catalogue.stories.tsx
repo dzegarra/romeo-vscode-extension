@@ -249,17 +249,23 @@ function ButtonsWide() {
       ) : null,
     ],
   ];
-  const withIcon = (name: string, variant: "ghost", compact: boolean): [string, ReactNode[]] => [
+  const withIcon = (
+    name: string,
+    variant: "ghost" | "warning",
+    compact: boolean,
+    glyph: "plus" | "check" = "plus",
+    label = "Add",
+  ): [string, ReactNode[]] => [
     name,
     [
-      <Button key="d" variant={variant} compact={compact} icon="plus">
-        Add
+      <Button key="d" variant={variant} compact={compact} icon={glyph}>
+        {label}
       </Button>,
-      <Button key="f" variant={variant} compact={compact} icon="plus" focused>
-        Add
+      <Button key="f" variant={variant} compact={compact} icon={glyph} focused>
+        {label}
       </Button>,
-      <Button key="x" variant={variant} compact={compact} icon="plus" disabled>
-        Add
+      <Button key="x" variant={variant} compact={compact} icon={glyph} disabled>
+        {label}
       </Button>,
       null,
     ],
@@ -306,6 +312,7 @@ function ButtonsWide() {
           text("secondary · xs", "secondary", "Retry", true),
           text("ghost · sm", "ghost", "Discard", false, false),
           withIcon("ghost · xs", "ghost", true),
+          withIcon("warning · xs", "warning", true, "check", "Done"),
           text("link · xs", "link", "New branch", true, false),
           inline("link · inline", "link", "Show all"),
           inline("raw · inline", "raw", "Sprint 3 ▾"),
@@ -372,6 +379,9 @@ function ButtonsNarrow() {
         <span className="flex-1" />
         <Button variant="icon" compact icon="refresh" label="Refresh" />
         <Button variant="icon" compact icon="more" label="More" />
+        <Button variant="warning" compact icon="check">
+          Done
+        </Button>
       </div>
       <Group>Segments</Group>
       <div className="px-2">

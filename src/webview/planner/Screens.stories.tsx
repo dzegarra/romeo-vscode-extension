@@ -8,6 +8,8 @@ import {
   FIRST_LOAD,
   NOT_READ,
   ONE_CADENCE,
+  planModelMessage,
+  planModelOf,
   THREE_CADENCES,
   TODAY,
   TWO_CADENCES,
@@ -19,6 +21,7 @@ import {
   CAPACITY_OFF,
 } from "./capacityFixtures.ts";
 import { SHARED_DATA } from "./sharedFixtures.ts";
+import { SYNC_ROWS } from "../components/SyncDialog/syncFixtures.stories.ts";
 import { largeCapacityFixture } from "./largeFixture.ts";
 import type { PlannerHostMessage } from "../plannerProtocol.ts";
 
@@ -217,6 +220,49 @@ export const CapacityByPersonCompact: Story = {
 export const CapacityOff: Story = {
   args: { messages: CAPACITY_OFF, width: 740, height: 360, view: "capacity" },
 };
+
+// Edit mode (059): both planners at a panel's minimum, locked and editing, with changes and dates to sync.
+const CHANGES: PlannerHostMessage = {
+  type: "changes",
+  groups: [
+    {
+      id: "g0",
+      at: TODAY * 86_400_000,
+      title: "Move Show the order total",
+      lines: [{ id: 105, field: "Iteration", old: "Sprint 2", new: "Sprint 3", rev: 3 }],
+      state: "applied",
+    },
+  ],
+};
+const UNLOCKED: PlannerHostMessage = { type: "lockState", locked: false, remainingMinutes: 5 };
+const RELEASE_DATES: PlannerHostMessage[] = [
+  { type: "loading", loading: false },
+  planModelMessage({ ...planModelOf(ONE_CADENCE), dateFields: true }),
+  { type: "dateMismatches", features: 2, epics: 1, items: SYNC_ROWS },
+  CHANGES,
+];
+const light = { globals: { theme: "light" } };
+
+/** Locked: "Edit plan", the usual footer, no dates button. */
+export const ReleaseLocked: Story = { args: { messages: RELEASE_DATES, width: 700 } };
+export const ReleaseLockedLight: Story = { ...ReleaseLocked, ...light };
+
+/** Editing: the amber frame, "Done", "N dates to sync" and the minutes in the footer. */
+export const ReleaseEditing: Story = {
+  args: { messages: [...RELEASE_DATES, UNLOCKED], width: 700 },
+};
+export const ReleaseEditingLight: Story = { ...ReleaseEditing, ...light };
+
+const CAPACITY_CHANGES: PlannerHostMessage[] = [...CAPACITY_BY_TEAM_TASK_HOURS, CHANGES];
+
+export const CapacityLocked: Story = {
+  args: { messages: CAPACITY_CHANGES, width: 700, height: 760, view: "capacity" },
+};
+export const CapacityLockedLight: Story = { ...CapacityLocked, ...light };
+export const CapacityEditing: Story = {
+  args: { ...CapacityLocked.args, messages: [...CAPACITY_CHANGES, UNLOCKED] },
+};
+export const CapacityEditingLight: Story = { ...CapacityEditing, ...light };
 
 // The Members capacity view (045), in the Capacity planner's panel with its header and switch.
 const MEMBERS = CAPACITY_BY_TEAM_TASK_HOURS.map((m) =>

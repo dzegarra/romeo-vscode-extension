@@ -3,6 +3,7 @@ import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { T } from "../../../../design/data.ts";
 import type { Footer } from "../../../core/timeline/types.ts";
+import { EditingLine } from "../EditingLine/EditingLine.tsx";
 import { TimelineFooter } from "./TimelineFooter.tsx";
 
 const ref = (id: number): Footer["asleep"][number]["ref"] => ({
@@ -119,5 +120,22 @@ export const TeamLoadingAndAsleep: Story = {
         nobody: false,
       },
     },
+  },
+};
+
+// Edit mode (059 FR-004): the line takes the place of the text; a load or write takes its place.
+export const Editing: Story = {
+  args: {
+    footer: { loading: "Release 3 · 6 items", asleep: [] },
+    busy: false,
+    line: <EditingLine minutes={4} />,
+    editing: true,
+  },
+};
+export const EditingWhileWriting: Story = {
+  args: {
+    footer: { loading: "Writing · 2 of 5…", asleep: [] },
+    line: <EditingLine minutes={5} />,
+    editing: true,
   },
 };

@@ -1,6 +1,7 @@
 // What the host says about a write and the lock (032 T027; old `usePlannerWrite`): the lock, the items whose write waits
 // for Azure DevOps, the progress, the change log and the dialog a move waits on. The page's messages go through `send`.
 import { useCallback, useState } from "react";
+import { DEFAULT_LOCK_MINUTES } from "../../core/planner/lock.ts";
 import type {
   ChangeGroup,
   MoveDialogData,
@@ -11,7 +12,8 @@ import type {
 export interface WriteState {
   /** The plan is locked: nothing can be dragged (the host enforces it too). */
   locked: boolean;
-  minutesLeft?: number;
+  /** Whole minutes before the lock; kept while locked, for the footer line as it fades out. */
+  minutesLeft: number;
   /** Items whose write waits: a pending mark on their cards. */
   pending: ReadonlySet<number>;
   /** The write that runs: the footer says "Writing · 2 of 5…". */
@@ -48,6 +50,7 @@ export function writeText(progress: WriteState["progress"]): string {
 export function usePlannerWrite(send: (message: PlannerMessage) => void): PlannerWrite {
   const [state, setState] = useState<WriteState>({
     locked: true,
+    minutesLeft: DEFAULT_LOCK_MINUTES,
     pending: NONE,
     groups: [],
     dialog: null,
@@ -60,7 +63,6 @@ export function usePlannerWrite(send: (message: PlannerMessage) => void): Planne
           ...s,
           locked: m.locked,
           ...(m.remainingMinutes === undefined ? {} : { minutesLeft: m.remainingMinutes }),
-          ...(m.locked ? { minutesLeft: undefined } : {}),
         }));
         return true;
       case "pending":

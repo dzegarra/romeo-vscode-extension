@@ -465,6 +465,33 @@ describe("PlannerWriter", () => {
     expect(writer.changes()[0]?.lines).toHaveLength(2);
   });
 
+  it("cancel while a move is still being read opens no dialog; the next move works (059/FR-010)", async () => {
+    const { writer, patches, posted } = setup({ children: [7] });
+    const first = writer.drop(1, "A", 12);
+    writer.cancel();
+    await first;
+    expect(types(posted)).not.toContain("moveDialog");
+    expect(writer.busy).toBe(false);
+    await writer.drop(1, "A", 12);
+    await writer.confirm();
+    expect(patches.map((p) => p.id)).toEqual([1, 7]);
+  });
+
+  it("cancel lets a running write finish (059/FR-010)", async () => {
+    const ref: { writer?: PlannerWriter } = {};
+    const { writer, patches } = setup({
+      children: [7],
+      patch: () => {
+        ref.writer?.cancel();
+        return 200;
+      },
+    });
+    ref.writer = writer;
+    await writer.drop(1, "A", 12);
+    await writer.confirm();
+    expect(patches.map((p) => p.id)).toEqual([1, 7]);
+  });
+
   it("a conflict stops the write: partly applied, with the conflict line", async () => {
     const { writer, patches, posted, reload } = setup({
       children: [7],
@@ -709,6 +736,15 @@ describe("PlannerWriter", () => {
           changed: true,
           items: [{ id: 10 }],
         });
+      });
+
+      it("a lock while the sync dialog waits leaves the writer free (059/FR-010)", async () => {
+        const { writer, patches } = setup({ plan: withSources, dates: deps, fields: stale });
+        await writer.syncDates();
+        writer.cancel();
+        expect(writer.busy).toBe(false);
+        await writer.confirmSync();
+        expect(patches.map((p) => p.id)).toEqual([10, 20]);
       });
 
       it("Cancel after the first of two items writes exactly one and keeps it undoable", async () => {
