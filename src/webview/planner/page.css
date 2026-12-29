@@ -44,12 +44,7 @@ body {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  cursor: grab;
   outline: none;
-}
-.pl-scroll[data-panning] {
-  cursor: grabbing;
-  user-select: none;
 }
 .pl-state {
   margin: 0;

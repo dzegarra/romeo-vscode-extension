@@ -9,6 +9,19 @@
   inherits: false;
 }
 
+/* An area that a mouse drag pans (`attachPan`, `useDragPan`) shows the hand on every board. The pinned column does not
+   move with the days, so it neither pans nor shows it. No specificity: a part's own cursor wins. */
+:where([data-pan]) {
+  cursor: grab;
+}
+:where([data-pan]:not([data-dragging]) [data-pinned]) {
+  cursor: default;
+}
+[data-pan][data-panning] {
+  cursor: grabbing;
+  user-select: none;
+}
+
 /* The pinned left column: opaque, a strong hairline on its right, sticky at the left. */
 .pinned {
   position: sticky;

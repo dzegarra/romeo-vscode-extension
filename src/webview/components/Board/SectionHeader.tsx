@@ -86,7 +86,7 @@ export function SectionHeader({
         style={vars}
         data-section-header="column"
       >
-        <div className={cx(b.pinned, s.column)}>
+        <div className={cx(b.pinned, s.column)} data-pinned="">
           <div
             className={
               folded
@@ -111,7 +111,7 @@ export function SectionHeader({
               onClick={rowClick(fold)}
             >
               {laneLabel !== undefined && (
-                <div className={cx(b.pinned, s.laneCell)} {...LABEL_EDGE}>
+                <div className={cx(b.pinned, s.laneCell)} data-pinned="" {...LABEL_EDGE}>
                   {folded ? null : laneLabel}
                 </div>
               )}
@@ -131,7 +131,7 @@ export function SectionHeader({
       data-section-header="row"
       onClick={rowClick(fold)}
     >
-      <div className={cx(b.pinned, s.cell)} {...LABEL_EDGE}>
+      <div className={cx(b.pinned, s.cell)} data-pinned="" {...LABEL_EDGE}>
         {name}
         {meta && <span className={s.meta}>{meta}</span>}
         {actions && <span className={s.actions}>{actions}</span>}

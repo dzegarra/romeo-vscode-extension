@@ -192,6 +192,16 @@ describe("planner page (032 T020)", () => {
     MotionGlobalConfig.skipAnimations = false;
   });
 
+  it("shows the hand over the days, not over the pinned column", async () => {
+    const h = installHarness();
+    await mount(h, ONE_CADENCE);
+    const scroll = host!.querySelector<HTMLElement>(".pl-scroll")!;
+    expect(getComputedStyle(scroll).cursor).toBe("grab");
+    const cells = [...scroll.querySelectorAll("[data-pinned]")];
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) expect(getComputedStyle(cell).cursor).not.toBe("grab");
+  });
+
   it("Today is disabled when the release does not hold today", async () => {
     const h = installHarness();
     host = document.createElement("div");

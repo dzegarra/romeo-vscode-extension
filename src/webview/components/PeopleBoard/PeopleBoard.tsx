@@ -1441,7 +1441,7 @@ export function PeopleBoard({
       )}
       {!scale || !dates ? (
         <div className={s.axis} style={{ height: AXIS_H }}>
-          <div className={s.corner} style={{ width: lw + off }}>
+          <div className={s.corner} data-pinned="" style={{ width: lw + off }}>
             {corner}
           </div>
         </div>

@@ -435,3 +435,59 @@ describe("Capacity planner zoom reset and density", () => {
     expect(button("Compact rows").getAttribute("aria-pressed")).toBe("true");
   });
 });
+
+describe("Capacity planner drag to pan", () => {
+  it.each(["By team", "By person", "Members capacity"])(
+    "%s: the hand is over the days, and the pinned column neither shows it nor pans",
+    async (view) => {
+      const h = await mount(false);
+      await act(async () => h.send({ type: "sharedData", ...LARGE.shared }));
+      const tab = [...host!.querySelectorAll<HTMLElement>('button, [role="radio"]')].find(
+        (b) => b.textContent === view,
+      )!;
+      await act(async () => tab.click());
+      const area = host!.querySelector<HTMLElement>(".pl-capacity-board")!;
+      await vi.waitFor(() => expect(area.querySelector("[data-pinned]")).not.toBeNull());
+      expect(getComputedStyle(area).cursor).toBe("grab");
+      for (const cell of area.querySelectorAll("[data-pinned]"))
+        expect(getComputedStyle(cell).cursor).not.toBe("grab");
+
+      // A synthetic pointer cannot be captured.
+      const capture = vi
+        .spyOn(Element.prototype, "setPointerCapture")
+        .mockImplementation(() => undefined);
+      const drag = async (on: Element) => {
+        const box = area.getBoundingClientRect();
+        for (const [type, d] of [
+          ["pointerdown", 0],
+          ["pointermove", 60],
+        ] as const)
+          await act(async () => {
+            on.dispatchEvent(
+              new PointerEvent(type, {
+                bubbles: true,
+                button: 0,
+                pointerType: "mouse",
+                clientX: box.left + 300 - d,
+                clientY: box.top + 200,
+              }),
+            );
+          });
+        const panning = area.hasAttribute("data-panning");
+        await act(async () => {
+          on.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+        });
+        return panning;
+      };
+      try {
+        await act(async () => area.scrollTo(0, 0));
+        expect(await drag(area.querySelector("[data-pinned]")!)).toBe(false);
+        expect(area.scrollLeft).toBe(0);
+        expect(await drag(area.firstElementChild!)).toBe(true);
+        expect(area.scrollLeft).toBe(60);
+      } finally {
+        capture.mockRestore();
+      }
+    },
+  );
+});

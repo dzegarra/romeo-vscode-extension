@@ -98,7 +98,8 @@ const skipMotion = (): boolean =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** A drag on the empty background of a scrolling area pans it in both directions; a press that does not move stays a click.
- * `ignore` adds selectors whose presses are left alone (bars, handles). Returns the cleanup. */
+ * The pinned column does not move with the days: a press there never pans. `data-pan` gives the area its hand cursor
+ * (`board.module.css`). `ignore` adds selectors whose presses are left alone (bars, handles). Returns the cleanup. */
 export function attachPan(
   area: HTMLElement,
   onBackgroundClick: () => (() => void) | undefined = () => undefined,
@@ -113,9 +114,12 @@ export function attachPan(
         id: number;
         moved: boolean;
         empty: boolean;
+        pinned: boolean;
       }
     | undefined;
   const onPointerDown = (event: PointerEvent): void => {
+    // A press on the pinned column is not captured: its release may have been outside.
+    drag = undefined;
     const box = area.getBoundingClientRect();
     const onBar =
       event.clientX > box.left + area.clientWidth || event.clientY > box.top + area.clientHeight;
@@ -137,6 +141,7 @@ export function attachPan(
       id: event.pointerId,
       moved: false,
       empty: !target?.closest("[data-tip], [data-id]"),
+      pinned: Boolean(target?.closest("[data-pinned]")),
     };
   };
   const onPointerMove = (event: PointerEvent): void => {
@@ -146,12 +151,13 @@ export function attachPan(
       Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >= PAN_THRESHOLD
     ) {
       drag.moved = true;
+      if (drag.pinned) return;
       area.setPointerCapture(drag.id);
       area.dataset["panning"] = "";
       // A selection begun by the press (before it moved) goes: a pan selects no text.
       window.getSelection()?.removeAllRanges();
     }
-    if (drag.moved) {
+    if (drag.moved && !drag.pinned) {
       area.scrollLeft = drag.left - (event.clientX - drag.x);
       area.scrollTop = drag.top - (event.clientY - drag.y);
     }
@@ -169,12 +175,14 @@ export function attachPan(
   const onSelectStart = (event: Event): void => {
     if (drag) event.preventDefault();
   };
+  area.dataset["pan"] = "";
   area.addEventListener("pointerdown", onPointerDown);
   area.addEventListener("selectstart", onSelectStart);
   area.addEventListener("pointermove", onPointerMove);
   area.addEventListener("pointerup", onPointerUp);
   area.addEventListener("pointercancel", onPointerEnd);
   return () => {
+    delete area.dataset["pan"];
     area.removeEventListener("pointerdown", onPointerDown);
     area.removeEventListener("selectstart", onSelectStart);
     area.removeEventListener("pointermove", onPointerMove);

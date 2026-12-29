@@ -17,5 +17,6 @@ The parts every board is made of (058 role 3): shells with slots. The shell fixe
 - The board sets `--label-width` (the row labels), `--section-col` (the section cells), `--axis-height` (where headers stick) and `--pinned-left` comes from the section column.
 - A part whose CSS uses `--label-width` reads `var(--live-label-width, var(--label-width))` and spreads `LABEL_EDGE` (`useLiveLabelWidth.ts`): a resizable board moves only those parts during a drag. Never change `--label-width` itself on each pointer move: it is inherited, so the whole board is restyled.
 - The pinned column is opaque with a strong hairline on its right (`board.module.css`), never blurred.
+- A pinned cell carries `data-pinned`: the drag that pans the board (`attachPan`, `useDragPan`) ignores it. The hand cursor is in `board.module.css`, on the area that pans (`data-pan`, set by those two), so a board sets no cursor of its own.
 - The stacking order is in `board.module.css`: grid 0, bars and cards 1–4, row labels 5, group headers and first rows 6, section headers 7, now line 8 (one per board, `NowLine lanes`; it disappears where the pinned columns start), axis 12, column resizer 13.
 - A section's colour is its team's (`--team-N` or the user's override) or the person's avatar colour.

@@ -201,7 +201,9 @@ export function BoardAxis({
     <div className={s.axis} style={root}>
       {rows.map((row) => (
         <div key={row.key} className={s.row} data-row={row.key}>
-          <div className={cx(s.lb, s.teams)}>{rowSlot?.(row)}</div>
+          <div className={cx(s.lb, s.teams)} data-pinned="">
+            {rowSlot?.(row)}
+          </div>
           <div className={cx(s.dy, s.lanes)}>
             {(row.lanes.length === 0 ? [[]] : row.lanes).map((lane, i) => (
               <div key={i} className={s.lane} style={{ height: laneHeight(precision) }}>
@@ -241,7 +243,7 @@ export function BoardAxis({
       ))}
       {customs.length > 0 && (
         <div className={cx(s.row, s.custom)}>
-          <div className={s.lb} />
+          <div className={s.lb} data-pinned="" />
           <div className={s.dy}>
             {customs.map((c) => {
               const left = Math.max(0, x(c.from));
@@ -256,7 +258,7 @@ export function BoardAxis({
         </div>
       )}
       <div className={cx(s.row, s.date)}>
-        <div ref={slotRef} className={s.lb}>
+        <div ref={slotRef} className={s.lb} data-pinned="">
           {dateSlot}
         </div>
         <div ref={dyRef} className={s.dy}>

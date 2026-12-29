@@ -47,7 +47,7 @@ export function GroupHeader({
       data-group-header=""
       onClick={rowClick(fold)}
     >
-      <div className={cx(b.pinned, s.cell)} {...LABEL_EDGE}>
+      <div className={cx(b.pinned, s.cell)} data-pinned="" {...LABEL_EDGE}>
         <FoldButton fold={fold} label={`Click to fold or unfold ${title}`}>
           <span className={cx(s.title, tone === "warning" && s.warning)}>{title}</span>
           {count && <span className={s.count}>{count}</span>}

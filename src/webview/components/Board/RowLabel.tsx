@@ -83,6 +83,7 @@ export function RowLabel({
       className={cx(b.pinned, s.label, !stickyContent && layout, className)}
       style={style}
       data-row-label=""
+      data-pinned=""
       {...LABEL_EDGE}
     >
       {stickyContent ? <div className={cx(layout, s.sticky)}>{content}</div> : content}

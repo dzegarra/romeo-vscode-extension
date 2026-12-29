@@ -18,7 +18,7 @@ const NO_DRAG_SELECTOR = [
   "[role=listbox]",
   "[role=tooltip]",
   ".tl-resize",
-  ".tl-axis-label", // corner toolbar
+  "[data-pinned]", // the left column does not move with the days
 ].join(",");
 
 export function exceedsThreshold(dx: number, dy: number): boolean {
@@ -83,11 +83,14 @@ export function useDragPan(el: HTMLElement | null): void {
       if (start && e.pointerId === start.id) end();
     };
 
+    // The hand cursor (`board.module.css`).
+    el.dataset["pan"] = "";
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointermove", onMove);
     el.addEventListener("pointerup", onUp);
     el.addEventListener("pointercancel", onUp);
     return () => {
+      delete el.dataset["pan"];
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerup", onUp);

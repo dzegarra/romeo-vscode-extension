@@ -968,6 +968,19 @@ describe("timeline page (014 T021)", () => {
       host!.removeEventListener("click", clicked);
     });
 
+    it("shows the hand over the days; the pinned column neither shows it nor pans", async () => {
+      const { scroller } = await setup();
+      expect(getComputedStyle(scroller).cursor).toBe("grab");
+      const cells = [...scroller.querySelectorAll<HTMLElement>("[data-pinned]")];
+      expect(cells.length).toBeGreaterThan(0);
+      for (const cell of cells) expect(getComputedStyle(cell).cursor).not.toBe("grab");
+      await ptr(cells[0]!, "pointerdown", 200, 200);
+      await ptr(cells[0]!, "pointermove", 100, 100);
+      await ptr(cells[0]!, "pointerup", 100, 100);
+      expect(scroller.scrollLeft).toBe(300);
+      expect(scroller.scrollTop).toBe(300);
+    });
+
     it("does not start from a button, nor with touch", async () => {
       const { scroller } = await setup();
       const btn = host!.querySelector<HTMLElement>(".tl-scroll button")!;

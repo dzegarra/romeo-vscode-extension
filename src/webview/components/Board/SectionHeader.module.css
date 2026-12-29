@@ -20,7 +20,8 @@
   background: var(--row-bg);
 }
 
-.foldable {
+.foldable,
+.foldable > [data-pinned] {
   cursor: pointer;
 }
 
