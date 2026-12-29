@@ -71,7 +71,7 @@
 
 ## Phase 6: Polish
 
-- [ ] T018 ui-check on both planner screens, locked and editing (700 px, both themes); the Checks of plan.md; `npm run check`; then delete the board from the canvas (CLAUDE.md).
+- [x] T018 ui-check on both planner screens, locked and editing (700 px, both themes); the Checks of plan.md; `npm run check`; then delete the board from the canvas (CLAUDE.md).
 
 ---
 
