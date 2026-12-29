@@ -35,13 +35,19 @@ export const BRING_THE_CHANGES = "Bring the changes";
 export const DELETE = "Delete";
 export const REMOVE_WORKTREE_AND_DELETE = "Remove worktree and delete";
 
+interface BranchItem {
+  id: number;
+  title: string;
+  type: string;
+}
+
 export interface BranchContext {
   org: string;
   project: string;
   projectId: string;
   userName: string;
-  /** The listed work items a branch can be made for. */
-  cards: readonly { id: number; title: string; type: string }[];
+  /** The listed work items a branch can be made for, with their task rows. */
+  cards: readonly (BranchItem & { rows?: readonly BranchItem[] })[];
   /** 007's deletable branches (detection of the read slice). */
   deletable: Known<BranchRef[]>;
   /** 008's pull requests, for the head a branch had when its pull request merged. */
@@ -211,7 +217,7 @@ export async function createBranch(
   if (!ctx) return ui.error("Connect to an Azure DevOps project first.");
   const id = workItemId ?? (await ui.pickWorkItem(ctx.cards));
   if (id === undefined) return;
-  const card = ctx.cards.find((c) => c.id === id);
+  const card = ctx.cards.flatMap((c) => [c, ...(c.rows ?? [])]).find((c) => c.id === id);
   if (!card) return ui.error(`#${id} is not in the list. Refresh it and try again.`);
 
   let repos: GitRepository[];

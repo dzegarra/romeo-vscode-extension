@@ -242,6 +242,31 @@ describe("createBranch with the panel's option (013)", () => {
 });
 
 describe("createBranch (story 2)", () => {
+  it("makes and links the branch of a task inside a card", async () => {
+    const t = make({
+      ctx: {
+        cards: [{ ...CTX.cards[0]!, rows: [{ id: 21, title: "Add the form", type: "Task" }] }],
+      },
+    });
+    await createBranch(t.deps, 21);
+    expect(t.messages).toContain("value: 21-add-the-form");
+    expect(t.api.createRef).toHaveBeenCalledWith("o", "r1", "21-add-the-form", "aaa");
+    expect(t.api.addArtifactLink).toHaveBeenCalledWith(
+      "o",
+      "My Agile Project",
+      21,
+      "vstfs:///Git/Ref/p1%2Fr1%2FGB21-add-the-form",
+      "Branch",
+    );
+  });
+
+  it("refuses an item that is neither a card nor a task of one", async () => {
+    const t = make();
+    await createBranch(t.deps, 99);
+    expect(t.messages).toEqual(["error: #99 is not in the list. Refresh it and try again."]);
+    expect(t.api.createRef).not.toHaveBeenCalled();
+  });
+
   it("proposes the template name, creates at the base head, links, then checks out on request", async () => {
     const t = make();
     t.answers.info.push(CHECK_OUT);
