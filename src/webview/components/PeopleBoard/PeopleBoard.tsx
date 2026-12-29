@@ -470,6 +470,19 @@ interface BoardCtx {
 
 type Dragging = { id: number; drop?: PeopleDrop } | undefined;
 
+/** The drag as these groups see it: none when the card is neither from their lanes nor over them, so they are not drawn again. */
+function draggingIn(groups: readonly PeopleGroupModel[], dragging: Dragging): Dragging {
+  if (!dragging) return undefined;
+  const concerned = groups.some((g) =>
+    g.lanes.some(
+      (lane) =>
+        lane.key === dragging.drop?.lane ||
+        lane.cells.some((cell) => cell.items.some((item) => item.id === dragging.id)),
+    ),
+  );
+  return concerned ? dragging : undefined;
+}
+
 /** Whether `inView` shows the same of these lanes in both draws (undefined: all). */
 function sameWindow(
   a: ReadonlySet<string> | undefined,
@@ -910,6 +923,7 @@ const GroupLanes = memo(
     ctx: BoardCtx;
   }) {
     const { reduceMotion } = ctx;
+    const lanesRef = useRef<HTMLDivElement>(null);
     const placed = useMemo(
       () => placeLanes(group.lanes, 0, open, ctx.dims),
       [group, open, ctx.dims],
@@ -922,12 +936,21 @@ const GroupLanes = memo(
           <motion.div
             key="lanes"
             className={s.lanes}
+            data-lanes=""
+            ref={lanesRef}
             initial={{ height: 0 }}
             animate={{ height: lanesH }}
             exit={{ height: 0 }}
             transition={{ duration: reduceMotion ? 0.1 : 0.2, ease: EASE }}
-            // clip, not hidden: the sticky label column must keep its horizontal scroll parent
-            style={{ overflow: "clip" }}
+            // Clipped only while it folds or unfolds: with a clip per person at rest, the browser takes several times
+            // longer to sort the board into layers, on every scrolled or dragged frame. `clip`, not `hidden`: the
+            // sticky label column must keep its horizontal scroll parent.
+            onAnimationStart={() => lanesRef.current?.style.setProperty("overflow", "clip")}
+            onAnimationComplete={(to) => {
+              // Folded: it stays clipped until it leaves.
+              if ((to as { height?: number }).height !== 0)
+                lanesRef.current?.style.removeProperty("overflow");
+            }}
           >
             {placed.map(({ lane, open: laneOpen, y, h, shown, more }) => {
               if (!mounted(lane.key)) return null;
@@ -1120,7 +1143,7 @@ const TreeNode = memo(
             folded={foldedGroups.has(child)}
             stickyTop={kidTop}
             open={open}
-            dragging={dragging}
+            dragging={draggingIn([child], dragging)}
             inView={inView}
             ctx={ctx}
           />
@@ -1395,7 +1418,7 @@ export function PeopleBoard({
   }
   const boxes = new Map<number, { x: number; y: number; w: number; h: number }>();
   // From the layout, not from what is mounted: an arrow to a card that is not drawn still has its place.
-  for (const { placed } of bands) {
+  for (const { placed } of overlay ? bands : []) {
     for (const { lane, y: top, shown } of placed) {
       for (const cell of lane.cells) {
         const x = lw + (cell.x ?? cell.col * colW);
@@ -1474,7 +1497,7 @@ export function PeopleBoard({
             group={group}
             kids={kids}
             open={openIn([group, ...kids], open)}
-            dragging={dragging}
+            dragging={draggingIn([group, ...kids], dragging)}
             inView={inView}
             ctx={ctx}
           />

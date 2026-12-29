@@ -129,7 +129,7 @@ const rowNodes = (): number =>
 /** The heights of the wrappers Motion animates (PeopleBoard lanes, SharedCapacity person rows). */
 function signature(): string {
   const wrappers = host!.querySelectorAll<HTMLElement>(
-    "[style*='overflow: clip'], [style*='overflow:clip']",
+    "[data-lanes], [style*='overflow: clip'], [style*='overflow:clip']",
   );
   return [...wrappers].map((w) => Math.round(w.getBoundingClientRect().height)).join(",");
 }

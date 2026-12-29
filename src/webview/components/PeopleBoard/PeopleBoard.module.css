@@ -43,8 +43,11 @@
   background: var(--page, var(--bg));
 }
 
+/* One clip for the whole board, not one per group: the words of a drop on the last sprint do not widen it. `clip` keeps
+   the sticky cells on the board's scroller. */
 .body {
   position: relative;
+  overflow: clip;
 }
 
 /* A section or a group: its header row, then its lanes; in the flow, so the header can stick */

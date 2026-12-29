@@ -138,6 +138,80 @@ describe("PeopleBoard row labels", () => {
   });
 });
 
+describe("PeopleBoard cost of a frame", () => {
+  const item = (id: number): PlanItemModel => ({
+    level: "requirement",
+    id,
+    title: `Card ${String(id)}`,
+    type: { name: "Item", color: "#888", icon: "" },
+    category: "InProgress",
+    hue: "var(--team-0)",
+    tone: "committed",
+    badges: [],
+    effort: "3d",
+  });
+  const columns = [{ key: "s1", label: "Sprint 1" }];
+  const groups = [1, 2, 3, 4].map((n) =>
+    team(`Person ${String(n)}`, {
+      lanes: [
+        {
+          key: `p${String(n)}`,
+          label: { name: "Team A" },
+          open: false,
+          cells: [{ col: 0, items: [item(n)] }],
+        },
+      ],
+    }),
+  );
+  const onToggleFold = (): void => undefined;
+  const draw = (extra: Partial<Parameters<typeof PeopleBoard>[0]> = {}): Promise<void> =>
+    act(async () =>
+      root!.render(
+        <PeopleBoard
+          columns={columns}
+          labels={labels}
+          groups={groups}
+          onToggleFold={onToggleFold}
+          {...extra}
+        />,
+      ),
+    );
+  const mountBoard = async (): Promise<void> => {
+    host = document.body.appendChild(document.createElement("div"));
+    host.style.width = "700px";
+    root = createRoot(host);
+    await draw();
+  };
+
+  it("no group clips its lanes at rest, before or after a fold", async () => {
+    await mountBoard();
+    const clips = (): string[] =>
+      [...host!.querySelectorAll<HTMLElement>("[data-lanes]")].map(
+        (el) => getComputedStyle(el).overflowY,
+      );
+    expect(clips()).toEqual(["visible", "visible", "visible", "visible"]);
+    await draw({ folds: { "Person 1": true } });
+    await expect.poll(() => clips().length).toBe(3);
+    await draw();
+    expect(clips()[0]).toBe("clip");
+    await expect.poll(clips).toEqual(["visible", "visible", "visible", "visible"]);
+  });
+
+  it("a dragged card draws only the group it comes from and the one under it", async () => {
+    await mountBoard();
+    measureRenders(true);
+    try {
+      takeRenderCounts();
+      await draw({
+        dragging: { id: 1, drop: { lane: "p2", col: 0, refused: false, label: "Assign" } },
+      });
+      expect(takeRenderCounts()["Cap.Group"]).toBe(2);
+    } finally {
+      measureRenders(false);
+    }
+  });
+});
+
 describe("PeopleBoard compact", () => {
   const card = (id: number): PlanItemModel => ({
     level: "requirement",
