@@ -29,6 +29,10 @@
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
 }
+/* A sprint row's badges sit beside its brackets; too many are cut at the right, as text is. */
+.teams {
+  justify-content: safe flex-end;
+}
 .dy {
   position: relative;
   flex: none;

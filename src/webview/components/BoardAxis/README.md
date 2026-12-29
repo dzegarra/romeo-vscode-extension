@@ -4,7 +4,7 @@ The one axis of every board (058): rows of sprint cells over a date row. The lab
 
 ## Props
 
-`scale` (`TimeScale` from `core/board/timeScale.ts`), `rows` (`SprintRow[]` from `buildSprintRows` or `rowsOfCadences`), `labelWidth` (px), `rowSlot?(row)` (pinned content at the left of a sprint row: team badges), `dateSlot?` (the same, left of the date row), `today?` (a `Day`), `now?` (`nowPosition`), `ranges?` (`AxisRange[]`). Also exports `NowLine` (`x`, `lanes?`: the one line a board draws down its lanes, over cards and headers, gone under the pinned columns), `boardAxisHeight(rows, precision, { custom? })` for the board's sticky strip, and `cellText` (what a cell writes at a width).
+`scale` (`TimeScale` from `core/board/timeScale.ts`), `rows` (`SprintRow[]` from `buildSprintRows` or `rowsOfCadences`), `labelWidth` (px), `rowSlot?(row)` (pinned content at the left of a sprint row, aligned right, beside the brackets: team badges), `dateSlot?` (the same, left of the date row), `today?` (a `Day`), `now?` (`nowPosition`), `ranges?` (`AxisRange[]`). Also exports `NowLine` (`x`, `lanes?`: the one line a board draws down its lanes, over cards and headers, gone under the pinned columns), `boardAxisHeight(rows, precision, { custom? })` for the board's sticky strip, and `cellText` (what a cell writes at a width).
 
 ## Rules
 

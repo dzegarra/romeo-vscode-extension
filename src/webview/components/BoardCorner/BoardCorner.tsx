@@ -75,7 +75,7 @@ export function BoardCorner({
       />
       <span className={s.right}>
         <Button
-          variant="secondary"
+          variant="ghost"
           compact
           label={todayName}
           disabled={loading || !canToday}

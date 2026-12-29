@@ -4,7 +4,7 @@ import type { TimeScale } from "../../../core/board/timeScale.ts";
 import { spanDays } from "../../../core/timeline/boardRows.ts";
 import type { DayOffSpan, PersonSection as PersonModel } from "../../../core/timeline/types.ts";
 import { FOLD } from "../../motion.tsx";
-import { Avatar, hueOf } from "../Avatar/Avatar.tsx";
+import { Avatar, avatarColour } from "../Avatar/Avatar.tsx";
 import { cx } from "../cx.ts";
 import { RowLabel } from "../Board/RowLabel.tsx";
 import { SectionHeader } from "../Board/SectionHeader.tsx";
@@ -44,7 +44,7 @@ export function isYourMove(part: string): boolean {
 
 /** A person's colour: their avatar's, the accent for the user. */
 export function personColour(person: Pick<PersonModel, "name" | "you">): string {
-  return person.you ? "var(--accent)" : `hsl(${String(hueOf(person.name))} 55% 45%)`;
+  return person.you ? "var(--accent)" : avatarColour(person.name);
 }
 
 function Skeleton() {

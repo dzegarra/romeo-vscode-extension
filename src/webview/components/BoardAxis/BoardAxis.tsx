@@ -201,7 +201,7 @@ export function BoardAxis({
     <div className={s.axis} style={root}>
       {rows.map((row) => (
         <div key={row.key} className={s.row} data-row={row.key}>
-          <div className={s.lb}>{rowSlot?.(row)}</div>
+          <div className={cx(s.lb, s.teams)}>{rowSlot?.(row)}</div>
           <div className={cx(s.dy, s.lanes)}>
             {(row.lanes.length === 0 ? [[]] : row.lanes).map((lane, i) => (
               <div key={i} className={s.lane} style={{ height: laneHeight(precision) }}>

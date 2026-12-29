@@ -81,6 +81,62 @@ describe("PeopleBoard sections", () => {
   });
 });
 
+describe("PeopleBoard row labels", () => {
+  it("keep their content at the top of a tall lane, and in view under the sticky headers", async () => {
+    const items = Array.from({ length: 12 }, (_, i): PlanItemModel => ({
+      level: "requirement",
+      id: i + 1,
+      title: `Card ${String(i + 1)}`,
+      type: { name: "Item", color: "#888", icon: "" },
+      category: "InProgress",
+      hue: "var(--team-0)",
+      tone: "committed",
+      badges: [],
+      effort: "3d",
+    }));
+    host = document.body.appendChild(document.createElement("div"));
+    host.style.cssText = "width:700px;height:300px;overflow:auto";
+    root = createRoot(host);
+    await act(async () =>
+      root!.render(
+        <PeopleBoard
+          columns={[{ key: "s1", label: "Sprint 1" }]}
+          teamColumn
+          labels={labels}
+          onToggleRow={() => undefined}
+          groups={[
+            team("Team A"),
+            {
+              key: "Team A|dev",
+              name: "Development",
+              fold: "dev",
+              lanes: [
+                { key: "p1", label: { name: "User 2" }, open: true, cells: [{ col: 0, items }] },
+              ],
+            },
+          ]}
+        />,
+      ),
+    );
+    const label = host.querySelector<HTMLElement>("[data-row-label]")!;
+    const content = label.firstElementChild!;
+    const top = (el: Element) => el.getBoundingClientRect().top;
+    expect(label.getBoundingClientRect().height).toBeGreaterThan(500);
+    expect(top(content) - top(label)).toBeLessThanOrEqual(1);
+    const lane = top(label);
+    host.scrollTop = 250;
+    await act(async () => new Promise((r) => requestAnimationFrame(() => r(undefined))));
+    expect(top(label)).toBe(lane - 250);
+    const header = [...host.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Development"),
+    )!;
+    // Right under the group's header row (32 px), which sticks too.
+    const row =
+      header.closest<HTMLElement>("[data-group-header]") ?? header.parentElement!.parentElement!;
+    expect(Math.abs(top(content) - row.getBoundingClientRect().bottom)).toBeLessThanOrEqual(1);
+  });
+});
+
 describe("PeopleBoard compact", () => {
   const card = (id: number): PlanItemModel => ({
     level: "requirement",

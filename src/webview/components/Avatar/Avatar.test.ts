@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { initials } from "./Avatar.tsx";
+import { avatarColour, initials } from "./Avatar.tsx";
+
+describe("avatarColour", () => {
+  it("gives names with close letter sums different colours, and the accent to You", () => {
+    expect(avatarColour("Iris Mendel")).not.toBe(avatarColour("Mendel Iris"));
+    expect(avatarColour("You")).toBe("var(--accent)");
+  });
+});
 
 describe("initials", () => {
   it("takes letters and digits only, never punctuation", () => {

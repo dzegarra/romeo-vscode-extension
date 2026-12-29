@@ -33,11 +33,19 @@ export function initials(name: string): string {
     .toUpperCase();
 }
 
-/** A hue taken from the name, so a person keeps their colour everywhere. */
-export function hueOf(name: string): number {
-  let sum = 0;
-  for (const ch of name) sum += ch.codePointAt(0) ?? 0;
-  return (sum * 47) % 360;
+/**
+ * The lightness (%) of each hue, 30 degrees apart, so two people have the same colour or clearly different ones.
+ * Yellow to cyan are darker: white initials keep a 4.5:1 contrast on every one.
+ */
+const LIGHTNESS = [45, 41, 30, 33, 34, 34, 33, 45, 45, 45, 45, 45] as const;
+
+/** A person's colour, taken from the name, so they keep it everywhere (avatar, section); the accent for "You". */
+export function avatarColour(name: string): string {
+  if (name === "You") return "var(--accent)";
+  let hash = 0;
+  for (const ch of name) hash = (hash * 31 + (ch.codePointAt(0) ?? 0)) % 9973;
+  const slot = hash % LIGHTNESS.length;
+  return `hsl(${String((slot * 360) / LIGHTNESS.length)} 55% ${String(LIGHTNESS[slot])}%)`;
 }
 
 /**
@@ -71,7 +79,7 @@ export const AvatarFace = forwardRef<HTMLSpanElement, AvatarFaceProps>(function 
       {...rest}
       ref={ref}
       className={cx(s.root, me && s.me, photo && s.holdsPhoto, photo && loaded && s.photo, s[size])}
-      style={me ? undefined : { ["--h" as string]: hueOf(name) }}
+      style={me ? undefined : { ["--avatar-colour" as string]: avatarColour(name) }}
       role="img"
       aria-label={me ? "Assigned to you" : `Assigned to ${name}`}
       title={untitled ? undefined : name}

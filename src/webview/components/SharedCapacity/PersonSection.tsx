@@ -2,7 +2,7 @@ import { memo, useContext, useRef, useState, type CSSProperties, type ReactNode 
 import { type Day } from "../../../core/planner/dates.ts";
 import { AnimatePresence, motion } from "motion/react-sync";
 import { CHILD_GROUP } from "../../motion.tsx";
-import { hueOf } from "../Avatar/Avatar.tsx";
+import { avatarColour } from "../Avatar/Avatar.tsx";
 import { PersonAvatar } from "../Avatar/PersonAvatar.tsx";
 import { SectionHeader } from "../Board/SectionHeader.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
@@ -181,7 +181,7 @@ export const PersonSection = memo(
           className={cx(s.person, isOpen && s.opened)}
           title={person.name}
           fold={{ open: isOpen, onToggle: () => h.toggle(person.id) }}
-          colour={`hsl(${String(hueOf(person.name))} 55% 45%)`}
+          colour={avatarColour(person.name)}
           lead={<PersonAvatar person={person.id} name={person.name} size="md" />}
           // Folded, the cell has two lines (compact: the name and ▲/▽ alone); open, the target, ▲/▽ and the
           // button are the first row's label.

@@ -24,7 +24,7 @@ import { cx } from "../cx.ts";
 import { EASE } from "../../motion.tsx";
 import { useTeamEntry } from "../../teamPalette.tsx";
 import { RenderCount } from "../../pageStore.ts";
-import { hueOf } from "../Avatar/Avatar.tsx";
+import { avatarColour } from "../Avatar/Avatar.tsx";
 import { GroupHeader } from "../Board/GroupHeader.tsx";
 import { RowLabel } from "../Board/RowLabel.tsx";
 import { SectionHeader } from "../Board/SectionHeader.tsx";
@@ -754,6 +754,7 @@ const LaneBody = memo(function LaneBody({
         )}
         <RowLabel
           className={s.laneLabel}
+          stickyContent
           strong
           lead={lane.label.lead}
           title={lane.label.name}
@@ -906,7 +907,7 @@ function railAction(group: PeopleGroupModel): ReactNode {
 /** A section's colour: its team's, or its person's avatar colour. */
 function sectionColour(group: PeopleGroupModel, team: string | undefined): string | undefined {
   if (team !== undefined) return team;
-  return group.key.startsWith("person|") ? `hsl(${String(hueOf(group.name))} 55% 45%)` : undefined;
+  return group.key.startsWith("person|") ? avatarColour(group.name) : undefined;
 }
 
 /** A group's lanes under its header, folded away with it; the lanes' places come from the layout. */
@@ -1044,7 +1045,7 @@ function SectionView({
   children: ReactNode;
 }) {
   const entry = useTeamEntry(group.name);
-  const { teamColumn, labels } = ctx;
+  const { teamColumn, labels, axisH } = ctx;
   const team = teamColumn
     ? (entry?.override ?? `var(--team-${String(entry?.colour ?? teamColour(group.name))})`)
     : undefined;
@@ -1081,6 +1082,7 @@ function SectionView({
         style={
           {
             "--section-lane-h": `${String(SECTION_LANE_H)}px`,
+            "--row-label-top": `${String(axisH + SECTION_LANE_H)}px`,
             ...(folded ? {} : { minHeight: SECTION_MIN_H }),
           } as CSSProperties
         }
@@ -1091,6 +1093,10 @@ function SectionView({
     </RenderCount>
   );
 }
+
+/** Where the row labels of a band stick: under its sticky header rows (px from the scroller's top). */
+const labelTop = (px: number): CSSProperties =>
+  ({ "--row-label-top": `${String(px)}px` }) as CSSProperties;
 
 /** A section holds the groups after it, so its cell stays on top while they scroll. */
 const TreeNode = memo(
@@ -1124,7 +1130,7 @@ const TreeNode = memo(
     const kidTop = axisH + (group.section ? bandHOf(group) : 0);
     const groups = kids.map((child) =>
       bandMounted(child) ? (
-        <div key={child.key} className={s.band}>
+        <div key={child.key} className={s.band} style={labelTop(kidTop + GROUP_H)}>
           <GroupView
             group={child}
             folded={foldedGroups.has(child)}
@@ -1151,7 +1157,7 @@ const TreeNode = memo(
         {groups}
       </SectionView>
     ) : (
-      <div className={s.band}>
+      <div className={s.band} style={labelTop(axisH + GROUP_H)}>
         <RenderCount id="Cap.Group">
           <GroupView
             group={group}

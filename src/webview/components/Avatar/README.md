@@ -12,4 +12,4 @@ A person as initials on a colour taken from their name.
 
 `Avatar` opens the PersonCard on hover (`PersonCard/`); `AvatarFace` is the same avatar without the card, and the only one that offers `lg`.
 
-Library check: `AvatarFace` is baby-ui `avatar` (`Avatar`, `AvatarImage`, `AvatarFallback`; slug `avatar`) styled through classNames: the initials are the fallback, shown while the photo loads and kept if it fails (the kit hides a failed image and does not retry the same one); the photo fades in. Sizes, the name hue, the ring and the glyphs are ours (`Avatar.module.css`, tokens only).
+Library check: `AvatarFace` is baby-ui `avatar` (`Avatar`, `AvatarImage`, `AvatarFallback`; slug `avatar`) styled through classNames: the initials are the fallback, shown while the photo loads and kept if it fails (the kit hides a failed image and does not retry the same one); the photo fades in. Sizes, the colour of the name (`avatarColour`, also the colour of a person's section on the boards), the ring and the glyphs are ours (`Avatar.module.css`, tokens only).

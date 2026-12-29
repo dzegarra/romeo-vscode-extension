@@ -24,6 +24,11 @@ export interface RowLabelProps extends Omit<
   density?: "normal" | "compact";
   /** No fold, but its siblings fold: keeps the chevron's room so the names line up. */
   foldSpace?: boolean;
+  /**
+   * For rows taller than their label: the content is at the top and stays in view while the row scrolls, under the
+   * board's sticky headers (`--row-label-top`).
+   */
+  stickyContent?: boolean;
   /** The name in 600 (a team, a person); items keep 400. */
   strong?: boolean;
   className?: string;
@@ -44,23 +49,18 @@ export function RowLabel({
   actions,
   density = "normal",
   foldSpace,
+  stickyContent,
   strong,
   className,
   style,
   ...rest
 }: RowLabelProps) {
-  return (
-    <div
-      {...rest}
-      className={cx(
-        b.pinned,
-        s.label,
-        density === "compact" ? s.compact : (fold || foldSpace) && s.indented,
-        className,
-      )}
-      style={style}
-      data-row-label=""
-    >
+  const layout = cx(
+    s.content,
+    density === "compact" ? s.compact : (fold || foldSpace) && s.indented,
+  );
+  const content = (
+    <>
       <span className={cx(s.head, badgeTitle && s.whole)}>
         <FoldButton fold={fold}>
           {!fold && foldSpace && <span className={s.foldSpace} aria-hidden="true" />}
@@ -74,6 +74,16 @@ export function RowLabel({
         </span>
       ))}
       {actions && <span className={s.actions}>{actions}</span>}
+    </>
+  );
+  return (
+    <div
+      {...rest}
+      className={cx(b.pinned, s.label, !stickyContent && layout, className)}
+      style={style}
+      data-row-label=""
+    >
+      {stickyContent ? <div className={cx(layout, s.sticky)}>{content}</div> : content}
     </div>
   );
 }

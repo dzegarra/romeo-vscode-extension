@@ -2,6 +2,9 @@
 .label {
   z-index: 5;
   align-self: stretch;
+}
+
+.content {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -17,6 +20,17 @@
   gap: var(--space-1\.5);
   padding-top: 0;
   padding-bottom: 0;
+}
+
+/* The content of a row taller than its label: at the top, under the board's sticky headers while the row scrolls. */
+.sticky {
+  position: sticky;
+  top: var(--row-label-top, var(--axis-height, 0px));
+}
+
+/* One line in the middle of the first `--row` of the lane (its hairline is the label's border). */
+.compact.sticky {
+  min-height: calc(var(--row) - 1px);
 }
 
 .head {

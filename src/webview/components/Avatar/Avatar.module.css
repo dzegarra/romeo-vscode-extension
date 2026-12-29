@@ -2,7 +2,6 @@
    parent (the vote ring of a pull request card) can still override them. */
 .root {
   position: static; /* the kit's is relative: its halo would paint over a parent's outline (the vote ring) */
-  --h: 210;
   width: var(--avatar-md);
   height: var(--avatar-md);
   border-radius: var(--radius-full);
@@ -15,8 +14,8 @@
   flex: none;
   font: 600 var(--text-badge-size) / var(--text-badge-line) var(--font-sans);
   letter-spacing: 0;
-  color: #fff; /* style-ok: white on the hashed hue */
-  background: hsl(var(--h) 55% 45%); /* style-ok: the hue is a runtime value */
+  color: #fff; /* style-ok: white on the colour of the name */
+  background: var(--avatar-colour);
   box-shadow: 0 0 0 var(--ring-width) var(--raised);
 }
 /* Initials are capitals: centre the cap height, not the font's line box (its ascent and descent are

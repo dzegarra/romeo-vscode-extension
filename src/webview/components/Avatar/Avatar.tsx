@@ -5,7 +5,7 @@ import { PersonHover, type PersonHoverReviewer } from "../PersonCard/PersonHover
 import type { Assignee } from "../types.ts";
 import { AvatarFace } from "./AvatarFace.tsx";
 
-export { hueOf, initials } from "./AvatarFace.tsx";
+export { avatarColour, initials } from "./AvatarFace.tsx";
 
 export interface AvatarProps {
   /** "You", a display name, or undefined for unassigned. */
