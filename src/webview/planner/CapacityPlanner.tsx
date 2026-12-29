@@ -61,9 +61,6 @@ import type { SprintOverlap } from "../../core/planner/cadences.ts";
 const NO_OVERLAPS: readonly SprintOverlap[] = [];
 import { usePlannerWrite } from "./usePlannerWrite.ts";
 
-const REVEAL_UNASSIGNED = { unassigned: true } as const;
-const NO_REVEAL = {} as const;
-const toggleUnassigned = (): void => capacityUi.getState().toggleUnassigned();
 const openCapacityPage = (team: string, sprint: string): void =>
   send({ type: "openCapacityPage", team, sprint });
 const send = (m: PlannerMessage): void => vsCodeApi().postMessage(m);
@@ -134,11 +131,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   useState(() => capacityUi.getState().reset(saved.open));
   // The open rows are read by the board and the page's save only (056/T024): a Show more never rebuilds the model.
   const openRows = useCapacityUi((s) => s.openRows);
-  const unassignedOpen = useCapacityUi((s) => s.unassignedOpen);
-  const revealed = useMemo(
-    () => (unassignedOpen ? REVEAL_UNASSIGNED : NO_REVEAL),
-    [unassignedOpen],
-  );
   // The third value of the view switch (045): the Members capacity view; By team and By person are the host's `grouping`.
   const [members, setMembers] = useState(saved.members === true);
   const [density, setDensity] = useState<Density>(saved.density ?? "normal");
@@ -352,7 +344,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
       grouping,
       today,
       pxPerDay,
-      onToggleUnassigned: toggleUnassigned,
       onOpenCapacityPage: openCapacityPage,
       membership,
       onJoin,
@@ -422,7 +413,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
       (board?.groups ?? []).map((g) => ({
         section: g.section,
         fold: g.fold,
-        ...(g.reveal ? { reveal: g.key } : {}),
         lanes: g.lanes.map((l) => ({
           key: l.key,
           hides: l.cells.some((c) => c.items.length > CLOSED_ITEMS),
@@ -430,7 +420,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
       })),
     [board?.groups],
   );
-  const foldState = { folds, openRows, revealed };
+  const foldState = { folds, openRows };
   const nextFold = foldStep(foldGroups, foldState);
   const nextUnfold = unfoldStep(foldGroups, foldState);
   const applyStep = (step: FoldStep, direction: "fold" | "unfold"): void => {
@@ -801,7 +791,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               loading={loading && !plan}
               overText={overText}
               openRows={openRows}
-              revealed={revealed}
               onToggleRow={toggleRow}
               onOpen={openItem}
               {...(idle ? { onDragStart: drag.onDragStart } : {})}

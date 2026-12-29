@@ -12,7 +12,7 @@ const TEAMS: FoldGroup[] = [
 ];
 const state = (over: Partial<Record<keyof FoldState, string[]>> = {}): FoldState => {
   const rec = (keys: string[] = []) => Object.fromEntries(keys.map((k) => [k, true]));
-  return { folds: rec(over.folds), openRows: rec(over.openRows), revealed: rec(over.revealed) };
+  return { folds: rec(over.folds), openRows: rec(over.openRows) };
 };
 
 describe("fold one level", () => {
@@ -50,12 +50,6 @@ describe("unfold one level", () => {
     });
     expect(unfoldStep(TEAMS, state())).toEqual({ kind: "rows", keys: ["a1", "a3"] });
     expect(unfoldStep(TEAMS, state({ openRows: ["a1", "a3"] }))).toBeUndefined();
-  });
-
-  it("counts the rows of a hidden list only while it is revealed", () => {
-    const list: FoldGroup[] = [{ section: true, reveal: "u", lanes: [lane("u1", true)] }];
-    expect(unfoldStep(list, state())).toBeUndefined();
-    expect(unfoldStep(list, state({ revealed: ["u"] }))).toEqual({ kind: "rows", keys: ["u1"] });
   });
 });
 

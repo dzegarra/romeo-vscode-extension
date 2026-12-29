@@ -88,8 +88,6 @@ export interface PersonSection {
 export interface UnassignedSection {
   lanes: PeopleLane[];
   count: number;
-  /** Folded by default above 20 items. */
-  folded: boolean;
 }
 
 interface Counts {
@@ -109,8 +107,6 @@ export interface PersonLayout extends Counts {
   sections: PersonSection[];
   unassigned?: UnassignedSection;
 }
-
-export const UNASSIGNED_FOLD_ABOVE = 20;
 
 const CATEGORY_ORDER: readonly Classified[] = ["InProgress", "Proposed", "Resolved", "Completed"];
 
@@ -288,7 +284,6 @@ export function layoutByPerson(input: PeopleInput): PersonLayout {
   const unassigned: UnassignedSection | undefined = free.length
     ? {
         count: free.length,
-        folded: free.length > UNASSIGNED_FOLD_ABOVE,
         lanes: input.teams
           .filter((team) => free.some((c) => c.team === team))
           .map((team) => ({

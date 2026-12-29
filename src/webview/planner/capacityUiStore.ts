@@ -15,8 +15,6 @@ export interface CapacityUi {
   openPeople: Keys;
   /** The lanes shown with all their items (051). */
   openRows: Keys;
-  /** The Unassigned group shown with its items. */
-  unassignedOpen: boolean;
   /** The hours of a gesture on a bar (wheel, drag, key), until the pointer or focus leaves it (051/FR-006): only that bar reads them (056/D3). */
   pending: SharedEdits["hours"];
   /** The hours handed to the write (left the bar), until Azure DevOps holds them: the board's meters, totals and builders read these. */
@@ -33,7 +31,6 @@ export interface CapacityUi {
   setPeople: (keys: Iterable<string>) => void;
   toggleRow: (key: string) => void;
   setRows: (keys: Iterable<string>) => void;
-  toggleUnassigned: () => void;
   setPending: (next: SharedEdits["hours"]) => void;
   setHeld: (next: SharedEdits["hours"]) => void;
   clearPending: () => void;
@@ -65,7 +62,6 @@ export function createCapacityUi(): StoreApi<CapacityUi> {
     folds: {},
     openPeople: {},
     openRows: {},
-    unassignedOpen: false,
     pending: {},
     held: {},
     marks: {},
@@ -77,7 +73,6 @@ export function createCapacityUi(): StoreApi<CapacityUi> {
     setPeople: (keys) => set({ openPeople: keysOf(keys) }),
     toggleRow: (key) => set((s) => ({ openRows: flipped(s.openRows, key) })),
     setRows: (keys) => set({ openRows: keysOf(keys) }),
-    toggleUnassigned: () => set((s) => ({ unassignedOpen: !s.unassignedOpen })),
     setPending: (next) => set({ pending: next }),
     setHeld: (next) => set({ held: next }),
     clearPending: () => set({ pending: {} }),
@@ -108,7 +103,6 @@ export function createCapacityUi(): StoreApi<CapacityUi> {
         folds: {},
         openPeople: {},
         openRows: keysOf(rows),
-        unassignedOpen: false,
         pending: {},
         held: {},
         marks: {},

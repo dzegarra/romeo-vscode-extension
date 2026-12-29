@@ -12,8 +12,6 @@ describe("capacityUi store", () => {
     getState().toggleRow("r");
     expect(getState().openPeople).toEqual({ p: true });
     expect(getState().openRows).toEqual({ r: true });
-    getState().toggleUnassigned();
-    expect(getState().unassignedOpen).toBe(true);
   });
 
   it("replaces folds as one update and keeps the object when only reading", () => {

@@ -244,6 +244,7 @@ describe("capacity board (035/FR-001–FR-004)", () => {
     const ids = un?.lanes.flatMap((l) => l.cells.flatMap((c) => c.items.map((i) => i.id))) ?? [];
     expect(ids.sort((a, b) => a - b)).toEqual([1219, 1310]);
     expect(un?.sub).toBe("2 items");
+    expect(un).toMatchObject({ section: true, fold: "unassigned" });
     const cols = un?.lanes.flatMap((l) => l.cells.map((c) => c.col)) ?? [];
     expect(new Set(cols).size).toBe(cols.length / (un?.lanes.length ?? 1)); // one col per cell of a lane
 

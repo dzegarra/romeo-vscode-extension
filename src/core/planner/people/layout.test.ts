@@ -223,21 +223,13 @@ describe("layoutByPerson", () => {
     expect(out.noActivityCount).toBe(0);
   });
 
-  it("adds Unassigned only with unassigned cards, a lane per team, folded above 20", () => {
+  it("adds Unassigned only with unassigned cards, a lane per team", () => {
     const some = layoutByPerson(
       base({ people, cards: [card({ id: 1 }), card({ id: 2, team: "B", sprint: "t1" })] }),
     );
-    expect(some.unassigned).toMatchObject({ count: 2, folded: false });
+    expect(some.unassigned).toMatchObject({ count: 2 });
     expect(some.unassigned!.lanes.map((l) => l.team)).toEqual(["A", "B"]);
     expect(some.unassignedCount).toBe(2);
-    const many = layoutByPerson(
-      base({ people, cards: Array.from({ length: 21 }, (_, i) => card({ id: i + 1 })) }),
-    );
-    expect(many.unassigned!.folded).toBe(true);
-    const twenty = layoutByPerson(
-      base({ people, cards: Array.from({ length: 20 }, (_, i) => card({ id: i + 1 })) }),
-    );
-    expect(twenty.unassigned!.folded).toBe(false);
   });
 });
 

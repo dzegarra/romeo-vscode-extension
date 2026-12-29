@@ -165,12 +165,6 @@ export interface PeopleGroupModel {
   warn?: boolean;
   action?: { text: string; onClick: () => void };
   /**
-   * A section whose lanes show only while the board's `revealed` has its key (056/T025): the header action reads
-   * `hide` while they show, `show` while not. The model carries the lanes whatever the state, so a toggle never
-   * rebuilds it.
-   */
-  reveal?: { show: string; hide: string; onClick: () => void };
-  /**
    * Folding (051/FR-001): the key of the group in the board's `folds` makes the header row a toggle (a click anywhere
    * in it, Enter or Space on its label) with the fold chevron; while the key is in `folds` the chevron points right and the
    * board draws none of the group's lanes (the model carries them whatever the folds, so a fold never rebuilds it); a folded
@@ -280,8 +274,6 @@ export interface PeopleBoardProps {
   teamColumn?: boolean;
   /** The folded keys (`PeopleGroupModel.fold`) and the click on a foldable header (051/FR-001). */
   folds?: Readonly<Record<string, true>>;
-  /** The keys of the groups with a `reveal` whose lanes show (056/T025). Without it, none does. */
-  revealed?: Readonly<Record<string, true>>;
   onToggleFold?: (key: string) => void;
   labels: PeopleBoardLabels;
   /** Loading: a skeleton. */
@@ -357,31 +349,12 @@ const NO_FOLDS: Folds = {};
 /** The groups the board shows folded: the model's group without its lanes, one object per group (stable between draws). */
 const foldedOf = new WeakMap<PeopleGroupModel, PeopleGroupModel>();
 const foldedGroups = new WeakSet<PeopleGroupModel>();
-/** A `reveal` section as shown: [closed (no lanes, "Show"), open ("Hide")], one object each per group. */
-const revealOf = new WeakMap<PeopleGroupModel, [PeopleGroupModel, PeopleGroupModel]>();
-function withFolds(
-  groups: readonly PeopleGroupModel[],
-  folds: Folds,
-  revealed: Folds,
-): PeopleGroupModel[] {
+function withFolds(groups: readonly PeopleGroupModel[], folds: Folds): PeopleGroupModel[] {
   // A folded section (a team) hides the groups after it, up to the next section.
   let hiding = false;
   return groups.flatMap((group) => {
     if (group.section) hiding = false;
     else if (hiding) return [];
-    const { reveal } = group;
-    if (reveal) {
-      let pair = revealOf.get(group);
-      if (!pair) {
-        const { reveal: _, ...rest } = group;
-        pair = [
-          { ...rest, lanes: [], action: { text: reveal.show, onClick: reveal.onClick } },
-          { ...rest, action: { text: reveal.hide, onClick: reveal.onClick } },
-        ];
-        revealOf.set(group, pair);
-      }
-      return [group.key in revealed ? pair[1] : pair[0]];
-    }
     if (typeof group.fold !== "string" || !(group.fold in folds)) return [group];
     if (group.section) hiding = true;
     let folded = foldedOf.get(group);
@@ -892,7 +865,7 @@ function foldOf(group: PeopleGroupModel, folded: boolean, ctx: BoardCtx): Fold |
     : undefined;
 }
 
-/** The button of a header row's action ("Set activities…", "Show"). */
+/** The button of a header row's action ("Set activities…"). */
 function railAction(group: PeopleGroupModel): ReactNode {
   const { action } = group;
   return (
@@ -1202,7 +1175,6 @@ export function PeopleBoard({
   onLabelWidth,
   teamColumn = false,
   folds = NO_FOLDS,
-  revealed = NO_FOLDS,
   onToggleFold,
   labels,
   loading,
@@ -1257,7 +1229,7 @@ export function PeopleBoard({
   const lw = pinned - off;
   // A card given to another person changes lane (another parent): measured from the board.
   // The groups as shown: a folded one has no lanes (056/D2: the model keeps them, so a fold does not rebuild it).
-  const shownGroups = useMemo(() => withFolds(groups, folds, revealed), [groups, folds, revealed]);
+  const shownGroups = useMemo(() => withFolds(groups, folds), [groups, folds]);
   useMoveMotion(root, shownGroups, moved, { fromRoot: true });
   // The open lanes by key: the page's (a Show more changes only these), or what each lane's `open` says.
   const open = useMemo<Folds>(() => {

@@ -299,30 +299,34 @@ async function runView(view: View): Promise<void> {
   if (!results.has(keyOf(view, "show more"))) na("show more", "no lane with more cards");
   if (!results.has(keyOf(view, "show less"))) na("show less", "no lane with more cards");
 
-  // Show / Hide of By person's Unassigned (T025): scroll to the end, where the section is, and click its action.
+  // Fold and unfold By person's Unassigned (T025): scroll to the end, where the section is, and click its header's button.
   if (view === "person") {
     const scrollers = [host!, ...host!.querySelectorAll<HTMLElement>("*")].filter(
       (e) =>
         e.scrollHeight > e.clientHeight + 50 && /auto|scroll/.test(getComputedStyle(e).overflowY),
     );
-    const unassigned = (label: string): HTMLElement | undefined =>
-      [...host!.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent === label);
+    const unassigned = (open: boolean): HTMLElement | undefined =>
+      [
+        ...host!.querySelectorAll<HTMLElement>(
+          `button[data-fold][aria-expanded="${String(open)}"]`,
+        ),
+      ].find((b) => b.closest("[data-section-header]")?.textContent?.includes("Unassigned"));
     for (const sc of scrollers) sc.scrollTop = sc.scrollHeight;
     await frames(15);
-    const show = unassigned("Show");
-    if (show) {
-      results.set(keyOf(view, "show unassigned"), await measure(() => click(show)));
+    const hide = unassigned(true);
+    if (hide) {
+      results.set(keyOf(view, "hide unassigned"), await measure(() => click(hide)));
       await frames(30);
       for (const sc of scrollers) sc.scrollTop = sc.scrollHeight;
       await frames(15);
-      const hide = unassigned("Hide");
-      if (hide) results.set(keyOf(view, "hide unassigned"), await measure(() => click(hide)));
+      const show = unassigned(false);
+      if (show) results.set(keyOf(view, "show unassigned"), await measure(() => click(show)));
     }
   }
   if (!results.has(keyOf(view, "show unassigned")))
-    na("show unassigned", view === "person" ? "no folded Unassigned" : "By person only");
+    na("show unassigned", view === "person" ? "no Unassigned" : "By person only");
   if (!results.has(keyOf(view, "hide unassigned")))
-    na("hide unassigned", view === "person" ? "no folded Unassigned" : "By person only");
+    na("hide unassigned", view === "person" ? "no Unassigned" : "By person only");
 
   // One level of the corner's buttons: unfold while something is folded or hides cards, else fold.
   const level = ["Unfold one level", "Fold one level"]
@@ -519,13 +523,13 @@ describe("Capacity planner performance (056)", () => {
     });
   }
 
-  // T025: FR-007, Show / Hide of Unassigned (By person) draws that section only: its group, and its lanes, cells and
-  // cards while they mount; Hide draws no lane. Lanes that enter the window as the others move mount, as in a fold.
-  test("FR-007 (T025): Show and Hide of Unassigned draw only that section (By person)", () => {
+  // T025: FR-007, folding and unfolding Unassigned (By person) draws that section only: its group, and its lanes, cells and
+  // cards while they mount; a fold draws no lane. Lanes that enter the window as the others move mount, as in a fold.
+  test("FR-007 (T025): folding and unfolding Unassigned draws only that section (By person)", () => {
     const pair = [...rows("person", "show unassigned"), ...rows("person", "hide unassigned")];
     expect(pair.length).toBe(2);
     for (const r of pair) {
-      // What enters the window mounts once (the section's lanes on Show); Hide and the others draw nothing more.
+      // What enters the window mounts once (the section's lanes on an unfold); a fold and the others draw nothing more.
       const { lanes = 0, cells = 0, cards = 0, groups = 0 } = r.entered ?? {};
       expect(r.counts["Cap.Lane"] ?? 0).toBeLessThanOrEqual(lanes);
       expect(r.counts["Cap.Cell"] ?? 0).toBeLessThanOrEqual(cells);

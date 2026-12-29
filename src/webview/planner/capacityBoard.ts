@@ -121,7 +121,6 @@ export interface CapacityBoardInput {
   today: Day;
   /** The zoom: px per day (the default is `BOARD_ZOOM.capacityPlanner.default`). */
   pxPerDay?: number;
-  onToggleUnassigned?: () => void;
   /** The Capacity page action of the No activity group: the team and the sprint's iteration path (or name). */
   onOpenCapacityPage?: (team: string, sprint: string) => void;
   /** The join edits held on the screen (045/FR-018): the popup shows them as added. */
@@ -1187,18 +1186,9 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
     groups.push({
       key: "unassigned",
       section: true,
+      fold: "unassigned",
       name: "Unassigned",
       sub: `${String(un.count)} items`,
-      // Many items: the board shows the lanes only while the page has the section open (056/T025).
-      ...(un.folded
-        ? {
-            reveal: {
-              show: "Show",
-              hide: "Hide",
-              onClick: input.onToggleUnassigned ?? NO_ACTION,
-            },
-          }
-        : {}),
       lanes: un.lanes.map((lane): PeopleLaneModel => {
         return {
           key: lane.key,
