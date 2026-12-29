@@ -21,6 +21,18 @@ const chrome = [
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
 ].find((p) => p !== undefined && existsSync(p));
 
+// No prewarm: Vitest would start a Chrome with every run, even one of unit tests only, or one that
+// waits for its turn (scripts/test-lock.mts).
+const chromium = {
+  ...playwright({
+    launchOptions: {
+      ...(chrome ? { executablePath: chrome } : {}),
+      args: ["--disable-lcd-text"],
+    },
+  }),
+  prewarm: undefined,
+};
+
 // Tests run in UTC, as on CI: dates in golden files and screenshots do not depend on the machine.
 process.env["TZ"] = "UTC";
 
@@ -58,12 +70,17 @@ export default defineConfig(({ mode }) => ({
   // the browser tests in the middle of a run.
   optimizeDeps: { include: ["motion/react-sync"] },
   test: {
+    // What makes `--changed` run every test. Not package.json (Vitest's default): a setting or a
+    // script edited there is no reason to run them all; a changed dependency also changes the lock file.
+    forceRerunTriggers: ["**/package-lock.json", "**/{vitest,vite}.config.*"],
     projects: [
       {
         extends: true,
         test: {
           name: "unit",
           environment: "node",
+          // The default is every core but one, for each run: agents test in parallel on one computer.
+          ...(process.env["CI"] === undefined ? { maxWorkers: 6 } : {}),
           include: [
             "src/**/*.test.{ts,tsx}",
             "test/**/*.test.ts",
@@ -85,17 +102,13 @@ export default defineConfig(({ mode }) => ({
           // Its own group: its worker count differs from the unit project's (vitest refuses otherwise).
           // One browser worker at a time in this project and in stories: two ran out of memory locally.
           sequence: { groupOrder: 1 },
+          globalSetup: ["scripts/test-lock.mts"],
           include: ["src/webview/**/*.browser.test.tsx"],
           setupFiles: ["src/webview/testing/browserSetup.ts"],
           browser: {
             enabled: true,
             headless: true,
-            provider: playwright({
-              launchOptions: {
-                ...(chrome ? { executablePath: chrome } : {}),
-                args: ["--disable-lcd-text"],
-              },
-            }),
+            provider: chromium,
             instances: [{ browser: "chromium", maxWorkers: 1 }],
           },
         },
@@ -108,15 +121,11 @@ export default defineConfig(({ mode }) => ({
         test: {
           name: "stories",
           sequence: { groupOrder: 2 },
+          globalSetup: ["scripts/test-lock.mts"],
           browser: {
             enabled: true,
             headless: true,
-            provider: playwright({
-              launchOptions: {
-                ...(chrome ? { executablePath: chrome } : {}),
-                args: ["--disable-lcd-text"],
-              },
-            }),
+            provider: chromium,
             instances: [{ browser: "chromium", maxWorkers: 1 }],
           },
         },

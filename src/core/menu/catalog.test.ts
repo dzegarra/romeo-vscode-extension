@@ -16,6 +16,8 @@ import {
   whenClause,
 } from "./catalog";
 import type { MenuFlags, MenuTarget } from "./target";
+// Read from disk below; imported so that `vitest --changed` runs this file when it changes.
+import "../../../package.json";
 
 const PACKAGE = join(import.meta.dirname, "..", "..", "..", "package.json");
 
