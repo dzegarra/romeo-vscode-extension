@@ -268,6 +268,8 @@ function setup(
       },
     },
     disk: new DiskCache(disk.store),
+    // Both clocks on the fixtures' day: the velocity is held until the next sprint starts.
+    now: () => Date.parse("2026-12-08T12:00:00Z"),
     today: () => dayOfDate(new Date("2026-12-08")),
   });
   return {

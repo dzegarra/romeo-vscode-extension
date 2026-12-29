@@ -133,14 +133,19 @@ describe("StateButton", () => {
   const border = (el: Element) => getComputedStyle(el).borderTopColor;
   const background = (el: Element) => getComputedStyle(el).backgroundColor;
   const clear = "rgba(0, 0, 0, 0)";
+  const settled = (el: Element) => Promise.all(el.getAnimations().map((a) => a.finished));
 
   it("is a button on your items: a border only on hover, a background only while pressed", async () => {
     const onChangeState = vi.fn();
     const h = await draw(<StateButton state={COMMITTED} onChangeState={onChangeState} />);
     const button = h.querySelector("button")!;
+    // An earlier test may have left the pointer where the button is drawn.
+    await userEvent.unhover(button);
+    await settled(button);
     expect(border(button)).toBe(clear);
     expect(background(button)).toBe(clear);
     await userEvent.hover(button);
+    await settled(button);
     expect(border(button)).not.toBe(clear);
     expect(background(button)).toBe(clear);
     await userEvent.click(button);
