@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Day } from "../../../core/planner/dates.ts";
-import { PINNED_MIN_W } from "../../../core/planner/geometry.ts";
+import { PINNED_MIN_W, TEAM_COL_W } from "../../../core/planner/geometry.ts";
 import { clampLabelWidth } from "../../../core/timeline/labelWidth.ts";
+import { useLiveLabelWidth } from "../../useLiveLabelWidth.ts";
 import type { SharedModel } from "./model.ts";
 
 /** The people column's width, the panel it is clamped to, and the scroll container the cards are fitted to. */
@@ -14,7 +15,13 @@ export function useBoardLayout(
   const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null);
   const [panelWidth, setPanelWidth] = useState(() => window.innerWidth);
   const [labelW, setLabelW] = useState(labelWidth ?? PINNED_MIN_W);
-  useEffect(() => setLabelW(labelWidth ?? PINNED_MIN_W), [labelWidth]);
+  // The width when no drag is on: the root's `--label-width`, which every element inherits, changes with this one only.
+  const [settledW, setSettledW] = useState(labelW);
+  const settleLabelW = useCallback((w: number): void => {
+    setLabelW(w);
+    setSettledW(w);
+  }, []);
+  useEffect(() => settleLabelW(labelWidth ?? PINNED_MIN_W), [labelWidth, settleLabelW]);
   useEffect(() => {
     const el = rootEl;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -41,16 +48,34 @@ export function useBoardLayout(
   }, [rootEl]);
 
   const labelPx = clampLabelWidth(labelW, panelWidth, PINNED_MIN_W);
+  const settledPx = clampLabelWidth(settledW, panelWidth, PINNED_MIN_W);
+  const liveBoard = useLiveLabelWidth(labelPx - TEAM_COL_W, settledPx - TEAM_COL_W);
+  // Read when a card is placed: a new width leaves `fit`, and so every section's props, as they were.
+  const labelNow = useRef(labelPx);
+  labelNow.current = labelPx;
   const daysW = model ? x(model.to + 1) : 0;
   /** A card's left, kept inside the part of the days area that is on screen (the scroll container's view). */
   const fit = useCallback(
     (left: number, cardW: number): number => {
       const el = scroller;
       const first = el ? el.scrollLeft : 0;
-      const right = el ? first + el.clientWidth - labelPx : daysW;
+      const right = el ? first + el.clientWidth - labelNow.current : daysW;
       return Math.max(first, 0, Math.min(left, Math.min(daysW, right) - cardW - 8));
     },
-    [scroller, labelPx, daysW],
+    [scroller, daysW],
   );
-  return { rootEl, setRootEl, panelWidth, setLabelW, labelPx, daysW, scroller, cardsOpen, fit };
+  return {
+    rootEl,
+    setRootEl,
+    panelWidth,
+    setLabelW,
+    settleLabelW,
+    labelPx,
+    settledPx,
+    liveBoard,
+    daysW,
+    scroller,
+    cardsOpen,
+    fit,
+  };
 }

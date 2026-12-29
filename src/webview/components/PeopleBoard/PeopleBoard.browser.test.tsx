@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import "../../tokens.css";
+import { measureRenders, takeRenderCounts } from "../../pageStore.ts";
 import type { PlanItemModel } from "../PlanCard/planCardTypes.ts";
 import { PeopleBoard, type PeopleBoardLabels, type PeopleGroupModel } from "./PeopleBoard.tsx";
 
@@ -226,5 +227,99 @@ describe("PeopleBoard compact", () => {
     );
     await act(async () => card10.querySelector("button")!.click());
     expect(opened).toBe(10);
+  });
+});
+
+describe("PeopleBoard resize", () => {
+  it("moves the days with the label column and draws no lane, cell or card again", async () => {
+    const items = Array.from({ length: 4 }, (_, i): PlanItemModel => ({
+      level: "requirement",
+      id: i + 1,
+      title: `Card ${String(i + 1)}`,
+      type: { name: "Item", color: "#888", icon: "" },
+      category: "InProgress",
+      hue: "var(--team-0)",
+      tone: "committed",
+      badges: [],
+      effort: "3d",
+    }));
+    const meter = { planned: 3, capacity: 8 };
+    let boxes = new Map<number, { x: number; w: number }>();
+    let committed = 0;
+    host = document.body.appendChild(document.createElement("div"));
+    host.style.width = "900px";
+    root = createRoot(host);
+    await act(async () =>
+      root!.render(
+        <PeopleBoard
+          columns={[{ key: "s1", label: "Sprint 1" }]}
+          teamColumn
+          labels={labels}
+          scroller={host}
+          labelWidth={320}
+          onLabelWidth={(w) => (committed = w)}
+          onToggleRow={() => undefined}
+          groups={[
+            team("Team A"),
+            {
+              key: "Team A|dev",
+              name: "Development",
+              lanes: [
+                {
+                  key: "p1",
+                  label: { name: "User 2" },
+                  open: false,
+                  cells: [{ col: 0, meter, items }],
+                },
+              ],
+            },
+          ]}
+          overlay={(frame) => {
+            boxes = new Map(frame.boxes);
+            return null;
+          }}
+        />,
+      ),
+    );
+    const left = (el: Element) => el.getBoundingClientRect().left;
+    const card = host.querySelector("[data-flip='item|1']")!;
+    const more = [...host.querySelectorAll("button")].find((b) => b.textContent === "+2 more")!;
+    const board = host.firstElementChild!;
+    const label = host.querySelector("[data-row-label]")!;
+    const at = [left(card), left(more)];
+    expect(left(card) - left(board)).toBe(boxes.get(1)!.x);
+    // The words of "+N more" stay on one line.
+    expect(more.getBoundingClientRect().height).toBeLessThan(30);
+
+    const handle = host.querySelector<HTMLElement>('[role="separator"]')!;
+    const send = (type: string, clientX: number) =>
+      act(async () => {
+        handle.dispatchEvent(
+          new PointerEvent(type, { clientX, button: 0, pointerId: 1, bubbles: true }),
+        );
+      });
+    // Inherited by every element: a change of it during the drag would restyle the whole board.
+    const rootW = () =>
+      host!
+        .querySelector<HTMLElement>("[data-label-board]")!
+        .style.getPropertyValue("--label-width");
+    const settled = rootW();
+    measureRenders(true);
+    try {
+      await send("pointerdown", 320);
+      for (const x of [330, 345, 360]) await send("pointermove", x);
+      expect(takeRenderCounts()).toEqual({});
+      expect(rootW()).toBe(settled);
+    } finally {
+      measureRenders(false);
+    }
+    expect([left(card), left(more)]).toEqual(at.map((x) => x + 40));
+    expect(left(card) - left(board)).toBe(boxes.get(1)!.x);
+    expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(left(card));
+    const during = left(card);
+    await send("pointerup", 360);
+    expect(parseFloat(rootW())).toBe(parseFloat(settled) + 40);
+    expect(left(card)).toBe(during);
+    expect(committed).toBe(360);
   });
 });

@@ -2,6 +2,13 @@
    grid 0, bars and cards 1–4, row labels 5, group headers 6, section headers 7, the now line over
    the lanes 8, the axis 12. A pinned cell is opaque: what scrolls under it never shows through. */
 
+/* The label column's width while it is dragged (`useLiveLabelWidth`), only on the elements that use it. Not inherited:
+   a change restyles those, not every card of the board. */
+@property --live-label-width {
+  syntax: "*";
+  inherits: false;
+}
+
 /* The pinned left column: opaque, a strong hairline on its right, sticky at the left. */
 .pinned {
   position: sticky;
@@ -9,7 +16,7 @@
   left: var(--pinned-left, 0px);
   flex: none;
   box-sizing: border-box;
-  width: var(--label-width);
+  width: var(--live-label-width, var(--label-width));
   min-width: 0;
   border-right: 1px solid var(--hairline-strong);
   background: var(--row-bg, var(--page, var(--bg)));

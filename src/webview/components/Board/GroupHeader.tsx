@@ -1,3 +1,4 @@
+import { LABEL_EDGE } from "../../useLiveLabelWidth.ts";
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from "react";
 import { cx } from "../cx.ts";
 import b from "./board.module.css";
@@ -46,7 +47,7 @@ export function GroupHeader({
       data-group-header=""
       onClick={rowClick(fold)}
     >
-      <div className={cx(b.pinned, s.cell)}>
+      <div className={cx(b.pinned, s.cell)} {...LABEL_EDGE}>
         <FoldButton fold={fold} label={`Click to fold or unfold ${title}`}>
           <span className={cx(s.title, tone === "warning" && s.warning)}>{title}</span>
           {count && <span className={s.count}>{count}</span>}
@@ -54,7 +55,11 @@ export function GroupHeader({
       </div>
       {(lane !== undefined || actions) && (
         <div className={s.lane}>
-          {actions && <span className={s.actions}>{actions}</span>}
+          {actions && (
+            <span className={s.actions} {...LABEL_EDGE}>
+              {actions}
+            </span>
+          )}
           {lane}
         </div>
       )}

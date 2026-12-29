@@ -1,3 +1,4 @@
+import { LABEL_EDGE } from "../../useLiveLabelWidth.ts";
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from "react";
 import { cx } from "../cx.ts";
 import b from "./board.module.css";
@@ -82,6 +83,7 @@ export function RowLabel({
       className={cx(b.pinned, s.label, !stickyContent && layout, className)}
       style={style}
       data-row-label=""
+      {...LABEL_EDGE}
     >
       {stickyContent ? <div className={cx(layout, s.sticky)}>{content}</div> : content}
     </div>

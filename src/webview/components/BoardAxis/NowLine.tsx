@@ -1,3 +1,4 @@
+import { LABEL_EDGE } from "../../useLiveLabelWidth.ts";
 import type { CSSProperties } from "react";
 import s from "./NowLine.module.css";
 
@@ -16,6 +17,7 @@ export function NowLine({ x, lanes = false }: NowLineProps) {
       className={lanes ? `${s.now} ${s.lanes}` : s.now}
       style={{ "--x": `${String(x)}px` } as CSSProperties}
       aria-hidden
+      {...(lanes ? LABEL_EDGE : {})}
     />
   );
 }

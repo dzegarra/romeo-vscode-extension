@@ -1,3 +1,4 @@
+import { LABEL_EDGE, useLiveLabelWidth } from "../../useLiveLabelWidth.ts";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react-sync";
 import {
@@ -440,9 +441,9 @@ const defaultOver = (meter: LoadMeterModel): string =>
 
 /** What every group, lane and card of the board shares: one object, rebuilt only when one of these changes. */
 interface BoardCtx {
-  lw: number;
   colW: number;
-  width: number;
+  /** The width of the days, without the pinned columns: their live width stays out of here, so a resize draws no lane again. */
+  daysW: number;
   /** The height of the axis: where the headers stick. */
   axisH: number;
   /** The sections are cells of a column left of the labels (`--section-col`). */
@@ -708,23 +709,12 @@ const LaneBody = memo(function LaneBody({
   dragId: number | undefined;
   ctx: BoardCtx;
 }) {
-  const { lw, colW, labels, onToggleRow, overText, pending, scale, sprintsOf, dims } = ctx;
+  const { colW, labels, onToggleRow, overText, pending, scale, sprintsOf, dims } = ctx;
   const compact = dims.density === "compact";
   const toggles = open || [...more.values()].some((count) => count > 0);
   return (
     <RenderCount id="Cap.Lane">
       <>
-        {scale && (
-          // The days of the lane on the shared scale: lines, and the sprints of the lane's team (their starts, hatching, gaps).
-          <div className={s.grid} style={{ left: lw, width: scale.width }}>
-            <BoardGrid
-              scale={scale}
-              height={h}
-              currentSprint
-              rowsBands={[{ top: 0, height: h, sprints: sprintsOf(lane.team) }]}
-            />
-          </div>
-        )}
         <RowLabel
           className={s.laneLabel}
           stickyContent
@@ -743,78 +733,95 @@ const LaneBody = memo(function LaneBody({
               }
             : {})}
         />
-        {lane.cells.map((cell) => {
-          const x = lw + (cell.x ?? cell.col * colW);
-          const cardW = (cell.w ?? colW) - 2 * GAP;
-          const cards = shown.get(cell.col) ?? [];
-          const hidden = more.get(cell.col) ?? 0;
-          const meterH = cell.meter ? METER_H + GAP : 0;
-          const over =
-            cell.meter &&
-            !cell.meter.past &&
-            cell.meter.planned + (cell.meter.done ?? 0) > cell.meter.capacity;
-          const dropHere = drop?.col === cell.col;
-          return (
-            <RenderCount key={cell.col} id="Cap.Cell">
-              <div>
-                <span
-                  className={cx(s.zone, dropHere && s.zoneOn)}
-                  style={{ left: x, width: cell.w ?? colW }}
-                  data-cell={cell.col}
-                  aria-hidden="true"
-                >
-                  {dropHere && (
-                    <span
-                      className={cx(s.dropLabel, compact && !cell.meter && s.dropLabelTop)}
-                      role="status"
-                    >
-                      {drop.label}
-                    </span>
-                  )}
-                </span>
-                {cell.meter && (
-                  <div className={s.meter} style={{ left: x + GAP, top: dims.pad, width: cardW }}>
-                    <RenderCount id="Cap.Meter">
-                      <LoadMeter model={cell.meter} />
-                    </RenderCount>
-                  </div>
-                )}
-                {cards.map((model, index) => (
-                  <CardSlot
-                    key={model.id}
-                    model={model}
-                    left={x + GAP}
-                    top={dims.pad + meterH + index * (dims.itemH + dims.itemGap)}
-                    width={cardW}
-                    dragging={dragId === model.id}
-                    pending={pending?.has(model.id) ?? false}
-                    ctx={ctx}
-                  />
-                ))}
-                {hidden > 0 && (
-                  <div
-                    className={s.moreSlot}
-                    style={{
-                      left: x + GAP,
-                      top: dims.pad + meterH + cards.length * (dims.itemH + dims.itemGap),
-                    }}
+        {/* Placed by CSS from the end of the label column: every x in it counts from there. */}
+        <div className={s.days} {...LABEL_EDGE}>
+          {scale && (
+            // The days of the lane on the shared scale: lines, and the sprints of the lane's team (their starts, hatching, gaps).
+            <div className={s.grid} style={{ width: scale.width }}>
+              <BoardGrid
+                scale={scale}
+                height={h}
+                currentSprint
+                rowsBands={[{ top: 0, height: h, sprints: sprintsOf(lane.team) }]}
+              />
+            </div>
+          )}
+          {lane.cells.map((cell) => {
+            const x = cell.x ?? cell.col * colW;
+            const cardW = (cell.w ?? colW) - 2 * GAP;
+            const cards = shown.get(cell.col) ?? [];
+            const hidden = more.get(cell.col) ?? 0;
+            const meterH = cell.meter ? METER_H + GAP : 0;
+            const over =
+              cell.meter &&
+              !cell.meter.past &&
+              cell.meter.planned + (cell.meter.done ?? 0) > cell.meter.capacity;
+            const dropHere = drop?.col === cell.col;
+            return (
+              <RenderCount key={cell.col} id="Cap.Cell">
+                <div>
+                  <span
+                    className={cx(s.zone, dropHere && s.zoneOn)}
+                    style={{ left: x, width: cell.w ?? colW }}
+                    data-cell={cell.col}
+                    aria-hidden="true"
                   >
-                    <Button
-                      variant="ghost"
-                      compact
-                      title={labels.moreTip}
-                      onClick={() => onToggleRow?.(lane.key)}
-                    >
-                      <span className={cx(over && s.over)}>
-                        {labels.more(hidden, over && cell.meter ? overText(cell.meter) : undefined)}
+                    {dropHere && (
+                      <span
+                        className={cx(s.dropLabel, compact && !cell.meter && s.dropLabelTop)}
+                        role="status"
+                      >
+                        {drop.label}
                       </span>
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </RenderCount>
-          );
-        })}
+                    )}
+                  </span>
+                  {cell.meter && (
+                    <div className={s.meter} style={{ left: x + GAP, top: dims.pad, width: cardW }}>
+                      <RenderCount id="Cap.Meter">
+                        <LoadMeter model={cell.meter} />
+                      </RenderCount>
+                    </div>
+                  )}
+                  {cards.map((model, index) => (
+                    <CardSlot
+                      key={model.id}
+                      model={model}
+                      left={x + GAP}
+                      top={dims.pad + meterH + index * (dims.itemH + dims.itemGap)}
+                      width={cardW}
+                      dragging={dragId === model.id}
+                      pending={pending?.has(model.id) ?? false}
+                      ctx={ctx}
+                    />
+                  ))}
+                  {hidden > 0 && (
+                    <div
+                      className={s.moreSlot}
+                      style={{
+                        left: x + GAP,
+                        top: dims.pad + meterH + cards.length * (dims.itemH + dims.itemGap),
+                      }}
+                    >
+                      <Button
+                        variant="ghost"
+                        compact
+                        title={labels.moreTip}
+                        onClick={() => onToggleRow?.(lane.key)}
+                      >
+                        <span className={cx(over && s.over)}>
+                          {labels.more(
+                            hidden,
+                            over && cell.meter ? overText(cell.meter) : undefined,
+                          )}
+                        </span>
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </RenderCount>
+            );
+          })}
+        </div>
       </>
     </RenderCount>
   );
@@ -822,10 +829,10 @@ const LaneBody = memo(function LaneBody({
 
 /** What a header row shows over the days: the sprints of a team, the thick meters of a band. */
 function RailLane({ group, ctx }: { group: PeopleGroupModel; ctx: BoardCtx }) {
-  const { lw, width } = ctx;
+  const { daysW } = ctx;
   return (
     // The days start where the label cell ends: the same x as a lane's.
-    <div className={s.railLane} style={{ width: width - lw }}>
+    <div className={s.railLane} style={{ width: daysW }}>
       {group.starts?.map((st) => (
         <span
           key={st.key}
@@ -1201,11 +1208,14 @@ export function PeopleBoard({
     typeof window === "undefined" ? 1000 : window.innerWidth,
   );
   const [liveW, setLiveW] = useState(labelWidth ?? PINNED_MIN_W);
+  // The width when no drag is on: the root's `--label-width`, which every element inherits, changes with this one only.
+  const [settledW, setSettledW] = useState(liveW);
   // A new width from the page (a view switch) is taken in the same draw, not by an effect that draws again (056/D6).
   const [liveFrom, setLiveFrom] = useState(labelWidth);
   if (liveFrom !== labelWidth) {
     setLiveFrom(labelWidth);
     setLiveW(labelWidth ?? PINNED_MIN_W);
+    setSettledW(labelWidth ?? PINNED_MIN_W);
   }
   // Followed whether or not the label column resizes, so a switch to a view whose column does has the width at once.
   useEffect(() => {
@@ -1227,6 +1237,8 @@ export function PeopleBoard({
     PINNED_MIN_W,
   );
   const lw = pinned - off;
+  const settledLw = resizable ? clampLabelWidth(settledW, panelWidth, PINNED_MIN_W) - off : lw;
+  const liveBoard = useLiveLabelWidth(lw, settledLw);
   // A card given to another person changes lane (another parent): measured from the board.
   // The groups as shown: a folded one has no lanes (056/D2: the model keeps them, so a fold does not rebuild it).
   const shownGroups = useMemo(() => withFolds(groups, folds), [groups, folds]);
@@ -1325,9 +1337,8 @@ export function PeopleBoard({
   const width = lw + widest;
   const ctx = useMemo<BoardCtx>(
     () => ({
-      lw,
       colW,
-      width,
+      daysW: widest,
       axisH,
       teamColumn,
       dims,
@@ -1346,9 +1357,8 @@ export function PeopleBoard({
       pending,
     }),
     [
-      lw,
       colW,
-      width,
+      widest,
       axisH,
       teamColumn,
       dims,
@@ -1396,7 +1406,7 @@ export function PeopleBoard({
     }
   }
   const vars = {
-    "--label-width": `${String(lw)}px`,
+    "--label-width": `${String(settledLw)}px`,
     "--section-col": `${String(off)}px`,
     "--axis-height": `${String(axisH)}px`,
     width: width + off,
@@ -1409,7 +1419,7 @@ export function PeopleBoard({
     else tree.push({ group, kids: [] });
   }
   return (
-    <div ref={root} className={s.board} style={vars} data-density={density}>
+    <div ref={root} className={s.board} style={vars} {...liveBoard} data-density={density}>
       {resizable && (
         // The column's edge, over the whole board's height and pinned at the left, as Members capacity's.
         <div className={s.edge}>
@@ -1422,6 +1432,7 @@ export function PeopleBoard({
               onResize={setLiveW}
               onCommit={(w) => {
                 setLiveW(w);
+                setSettledW(w);
                 onLabelWidth(w);
               }}
             />

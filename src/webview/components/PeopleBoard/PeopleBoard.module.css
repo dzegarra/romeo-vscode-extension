@@ -76,6 +76,11 @@
   z-index: 2;
 }
 
+/* Its container has no width to fit in */
+.moreSlot {
+  width: max-content;
+}
+
 .over {
   color: var(--danger);
 }
@@ -302,7 +307,21 @@
   color: var(--danger);
 }
 
-/* The days of a lane (BoardGrid): behind the cells, from the end of the label column */
+/* A lane's days, from the end of the label column: a resize moves them here, with no new draw. No width: the lane's
+   empty part stays the lane's own. */
+.days {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--live-label-width, var(--label-width));
+}
+
+/* Only while the column is dragged: a layer that moves is not painted again */
+:global(body.tl-resizing) .days {
+  will-change: transform;
+}
+
+/* The grid of a lane (BoardGrid): behind the cells */
 .grid {
   position: absolute;
   top: 0;

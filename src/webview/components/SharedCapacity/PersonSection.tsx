@@ -1,3 +1,4 @@
+import { LABEL_EDGE } from "../../useLiveLabelWidth.ts";
 import { memo, useContext, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { type Day } from "../../../core/planner/dates.ts";
 import { AnimatePresence, motion } from "motion/react-sync";
@@ -228,7 +229,7 @@ export const PersonSection = memo(
               >
                 <HeaderGrid grid={grid} team={person.teams[0]} />
                 <i className={s.target} aria-hidden>
-                  <em>{`${hText(target)} ${u}`}</em>
+                  <em {...LABEL_EDGE}>{`${hText(target)} ${u}`}</em>
                 </i>
                 <PersonDays
                   person={person}

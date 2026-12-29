@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../../tokens.css";
 import type { Day } from "../../../core/planner/dates.ts";
+import { measureRenders, takeRenderCounts } from "../../pageStore.ts";
 import { capacityUi } from "../../planner/capacityUiStore.ts";
 import { buildSharedModel } from "../../planner/sharedBoard.ts";
 import {
@@ -868,5 +869,44 @@ describe("compact density", () => {
     }
     for (const lane of host.querySelectorAll<HTMLElement>("[data-bar]"))
       expect(lane.parentElement!.parentElement!.getBoundingClientRect().height).toBe(28);
+  });
+});
+
+describe("the people column's resize", () => {
+  it("moves the days and draws no person again", async () => {
+    host = document.createElement("div");
+    host.style.width = "920px";
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => root!.render(<SharedCapacity model={model} initialOpen={["u2"]} labelWidth={320} />));
+    const handle = host.querySelector<HTMLElement>('[role="separator"]')!;
+    const strip = host.querySelector<HTMLElement>("[data-dy]")!;
+    const from = strip.getBoundingClientRect().left;
+    const send = (type: string, clientX: number) =>
+      act(async () => {
+        handle.dispatchEvent(
+          new PointerEvent(type, { clientX, button: 0, pointerId: 1, bubbles: true }),
+        );
+      });
+    // Inherited by every element: a change of it during the drag would restyle the whole board.
+    const rootW = () =>
+      host!
+        .querySelector<HTMLElement>("[data-label-board]")!
+        .style.getPropertyValue("--label-width");
+    const settled = rootW();
+    measureRenders(true);
+    try {
+      await send("pointerdown", 320);
+      for (const x of [330, 345, 360]) await send("pointermove", x);
+      expect(takeRenderCounts()).toEqual({});
+      expect(rootW()).toBe(settled);
+    } finally {
+      measureRenders(false);
+    }
+    expect(strip.getBoundingClientRect().left).toBe(from + 40);
+    const during = strip.getBoundingClientRect().left;
+    await send("pointerup", 360);
+    expect(parseFloat(rootW())).toBe(parseFloat(settled) + 40);
+    expect(strip.getBoundingClientRect().left).toBe(during);
   });
 });

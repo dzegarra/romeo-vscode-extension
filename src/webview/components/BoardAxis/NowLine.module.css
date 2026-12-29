@@ -15,7 +15,9 @@
 .lanes {
   z-index: 8;
   animation: under-pinned linear both;
-  animation-timeline: view(inline calc(var(--section-col, 0px) + var(--label-width, 0px)) 0px);
+  animation-timeline: view(
+    inline calc(var(--section-col, 0px) + var(--live-label-width, var(--label-width, 0px))) 0px
+  );
   animation-range: exit 0% exit 100%;
 }
 @keyframes under-pinned {

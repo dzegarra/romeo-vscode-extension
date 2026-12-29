@@ -171,7 +171,10 @@
 }
 
 .spanLabel {
-  width: calc(var(--section-col, var(--label-width)) + var(--label-width));
+  width: calc(
+    var(--section-col, var(--live-label-width, var(--label-width))) +
+      var(--live-label-width, var(--label-width))
+  );
 }
 
 .foldedInner > button,
@@ -219,4 +222,9 @@
   color: var(--fg-muted);
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
+}
+
+/* Only while the label column is dragged: a layer that moves is not painted again. */
+:global(body.tl-resizing) .laneRow > .lane {
+  will-change: transform;
 }

@@ -1,3 +1,4 @@
+import { LABEL_EDGE } from "../../useLiveLabelWidth.ts";
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from "react";
 import { cx } from "../cx.ts";
 import b from "./board.module.css";
@@ -93,6 +94,7 @@ export function SectionHeader({
                 : s.columnInner
             }
             data-section-cell=""
+            {...LABEL_EDGE}
             onClick={folded ? rowClick(fold) : undefined}
           >
             {name}
@@ -109,7 +111,9 @@ export function SectionHeader({
               onClick={rowClick(fold)}
             >
               {laneLabel !== undefined && (
-                <div className={cx(b.pinned, s.laneCell)}>{folded ? null : laneLabel}</div>
+                <div className={cx(b.pinned, s.laneCell)} {...LABEL_EDGE}>
+                  {folded ? null : laneLabel}
+                </div>
               )}
               <div className={s.lane}>{lane}</div>
             </div>
@@ -127,7 +131,7 @@ export function SectionHeader({
       data-section-header="row"
       onClick={rowClick(fold)}
     >
-      <div className={cx(b.pinned, s.cell)}>
+      <div className={cx(b.pinned, s.cell)} {...LABEL_EDGE}>
         {name}
         {meta && <span className={s.meta}>{meta}</span>}
         {actions && <span className={s.actions}>{actions}</span>}

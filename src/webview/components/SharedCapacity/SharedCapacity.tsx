@@ -1,3 +1,4 @@
+import { LABEL_EDGE } from "../../useLiveLabelWidth.ts";
 import { useCallback, useLayoutEffect, useRef, useMemo, useState, type ReactNode } from "react";
 import { type Day } from "../../../core/planner/dates.ts";
 import type { JoinEdit, LeaveEdit } from "../../../core/planner/people/participation.ts";
@@ -88,6 +89,19 @@ export interface SharedCapacityProps {
   initialAim?: { bar: BarAddress; activities: string[]; day: Day; sign?: 1 | -1 };
 }
 
+/** The release's end: a mark in the axis's date row (the day after its last). */
+const releaseMarks = (model: SharedModel): AxisRange[] =>
+  model.releaseEnd < model.to
+    ? [
+        {
+          kind: "mark",
+          day: model.releaseEnd + 1,
+          text: "Release ends",
+          title: `${model.releaseName} ends`,
+        },
+      ]
+    : [];
+
 /**
  * The Members capacity view (045/FR-001–FR-005, FR-015, FR-016, FR-020): one sprint ruler per team cadence; per person
  * a header of day bars stacked by activity against the daily target; opened, one lane per team with a bar per team
@@ -141,8 +155,8 @@ function SharedCapacityBoard({
     [modelFrom, pxPerDay],
   );
   const { scale, axisRows, grid } = useBoardScale(model, pxPerDay);
-  const { rootEl, setRootEl, panelWidth, setLabelW, labelPx, daysW, scroller, cardsOpen, fit } =
-    useBoardLayout(model, labelWidth, x);
+  const layout = useBoardLayout(model, labelWidth, x);
+  const { rootEl, labelPx, daysW, scroller, cardsOpen, fit } = layout;
   const { aim, setAim, held } = useRepeatAim(rootEl, live, initialAim);
   useWheelEdit(rootEl, live, editBars, setAim);
   const { hover, band, bandDrag, calendar, exact, handlers, dayAt } = useSectionHandlers(
@@ -210,7 +224,7 @@ function SharedCapacityBoard({
   const target = model.dailyTarget;
   const rootStyle = {
     // The pinned width is the person's cell and the row labels: the resize moves the labels' part.
-    ["--label-width" as string]: `${String(labelPx - TEAM_COL_W)}px`,
+    ["--label-width" as string]: `${String(layout.settledPx - TEAM_COL_W)}px`,
     ["--section-col" as string]: `${String(TEAM_COL_W)}px`,
     ["--axis-height" as string]: `${String(scale ? boardAxisHeight(axisRows, scale.precision) : 0)}px`,
     ["--days-width" as string]: `${String(daysW)}px`,
@@ -246,37 +260,32 @@ function SharedCapacityBoard({
       : undefined;
   const now = nowAt ?? model.today + 0.5;
   const todayX = x(now);
-  // The release's end is a mark in the axis's date row, where the dashed line was (the day after its last).
-  const marks: AxisRange[] =
-    model.releaseEnd < model.to
-      ? [
-          {
-            kind: "mark",
-            day: model.releaseEnd + 1,
-            text: "Release ends",
-            title: `${model.releaseName} ends`,
-          },
-        ]
-      : [];
+  const marks = releaseMarks(model);
 
   return (
-    <div ref={setRootEl} className={s.root} style={rootStyle} data-density={density}>
-      <div className={s.board}>
+    <div
+      ref={layout.setRootEl}
+      className={s.root}
+      style={rootStyle}
+      {...layout.liveBoard}
+      data-density={density}
+    >
+      <div className={s.board} {...LABEL_EDGE}>
         {/* Over the content, not in it: the pinned column's edge never moves on screen (as the Sprint timeline's). */}
         <div className={s.edge}>
           <LabelResizer
             width={labelPx}
             defaultWidth={PINNED_MIN_W}
-            panelWidth={panelWidth}
+            panelWidth={layout.panelWidth}
             minWidth={PINNED_MIN_W}
-            onResize={setLabelW}
+            onResize={layout.setLabelW}
             onCommit={(w) => {
-              setLabelW(w);
+              layout.settleLabelW(w);
               onLabelWidth?.(w);
             }}
           />
         </div>
-        <div className={s.content}>
+        <div className={s.content} {...LABEL_EDGE}>
           <div className={s.axis}>
             {scale && (
               <BoardAxis
@@ -292,7 +301,7 @@ function SharedCapacityBoard({
             )}
           </div>
           <div className={s.rows}>
-            <div className={s.over} aria-hidden>
+            <div className={s.over} aria-hidden {...LABEL_EDGE}>
               {/* Only when today is on the board: with no sprint running, the board starts later. */}
               {model.today >= model.from && model.today <= model.to && <NowLine x={todayX} lanes />}
             </div>
