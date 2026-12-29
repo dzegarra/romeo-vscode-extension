@@ -82,6 +82,44 @@ describe("PeopleBoard sections", () => {
   });
 });
 
+describe("PeopleBoard group info", () => {
+  it("opens its card on a click without folding, and stays inside a narrow label", async () => {
+    let folds = 0;
+    host = document.body.appendChild(document.createElement("div"));
+    host.style.width = "700px";
+    root = createRoot(host);
+    await act(async () =>
+      root!.render(
+        <PeopleBoard
+          columns={[{ key: "s1", label: "Sprint 1" }]}
+          labels={labels}
+          labelWidth={160}
+          onToggleFold={() => folds++}
+          groups={[
+            {
+              key: "none",
+              name: "No activity",
+              sub: "12 people · 3 unassigned",
+              fold: "none",
+              rest: true,
+              info: { title: "What is No activity?", parts: [{ why: "No hours", fix: "Add" }] },
+              lanes: [{ key: "p1", label: { name: "User 2" }, open: true, cells: [] }],
+            },
+          ]}
+        />,
+      ),
+    );
+    const button = host.querySelector<HTMLElement>('[aria-label="What is No activity?"]')!;
+    const cell = button.closest("[data-pinned]")!.getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+    expect(box.width).toBeGreaterThan(0);
+    expect(box.right).toBeLessThanOrEqual(cell.right);
+    await act(async () => button.click());
+    await expect.poll(() => document.body.textContent).toContain("No hours");
+    expect(folds).toBe(0);
+  });
+});
+
 describe("PeopleBoard row labels", () => {
   it("keep their content at the top of a tall lane, and in view under the sticky headers", async () => {
     const items = Array.from({ length: 12 }, (_, i): PlanItemModel => ({

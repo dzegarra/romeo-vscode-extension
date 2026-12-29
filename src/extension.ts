@@ -94,7 +94,6 @@ import { DetailsStore } from "./store/detailsStore";
 import { DetailsPanels } from "./views/detailsPanels";
 import { createDetailsPanel, openExternal } from "./views/detailsPanelHost";
 import { ImageRequests, detailsModel, workItemUrl } from "./views/detailsWiring";
-import { capacityPageUrl } from "./core/planner/people/capacityUrl";
 import { guideUrl } from "./core/planner/people/guideUrl";
 import { personMeter } from "./core/planner/people/personMeter";
 import { registerDetailsCommands } from "./commands/details";
@@ -2257,10 +2256,6 @@ export function activate(context: vscode.ExtensionContext): void {
       capacityPanel.send(m);
     },
     openCapacityPlanner: () => capacityPanel.open(),
-    openCapacityPage: (team, sprint) => {
-      const c = connection.ready?.connection;
-      if (c) void vscode.env.openExternal(vscode.Uri.parse(capacityPageUrl(c, team, sprint)));
-    },
     openGuide: (anchor) => {
       const url = guideUrl(
         (context.extension.packageJSON as { repository?: unknown }).repository,

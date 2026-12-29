@@ -91,7 +91,6 @@ const faceOf = (person: string, name: string) => {
   if (!el) faces.set(key, (el = createElement(PersonAvatar, { person, name, size: "sm" })));
   return el;
 };
-const NO_ACTION = (): void => undefined;
 
 const nameKeys = new Map<string, string>();
 /** The sprint's name in lower case; remembered, as the builder asks for it in loops over the whole data. */
@@ -114,6 +113,33 @@ export const PEOPLE_LABELS: PeopleBoardLabels = {
   loading: "Loading the people",
 };
 
+/** What the No activity group's info card says: only the parts about what the group holds. */
+const noActivityInfo = (
+  team: string,
+  members: number,
+  poolItems: number,
+): NonNullable<PeopleGroupModel["info"]> => ({
+  title: "What is No activity?",
+  parts: [
+    ...(members > 0
+      ? [
+          {
+            why: `These people are on ${team}'s capacity, or have work assigned in it, but have no hours in any activity in the current and upcoming sprints of this release.`,
+            fix: "Give them hours in an activity in Members capacity and save the changes. If they don't work with this team, use Remove user there and reassign their work.",
+          },
+        ]
+      : []),
+    ...(poolItems > 0
+      ? [
+          {
+            why: "The No activity pool holds the unassigned items that match no activity rule.",
+            fix: "Add or change the activity rules in View options.",
+          },
+        ]
+      : []),
+  ],
+});
+
 export interface CapacityBoardInput {
   plan: PlanSnapshot;
   capacity?: CapacityData;
@@ -121,8 +147,6 @@ export interface CapacityBoardInput {
   today: Day;
   /** The zoom: px per day (the default is `BOARD_ZOOM.capacityPlanner.default`). */
   pxPerDay?: number;
-  /** The Capacity page action of the No activity group: the team and the sprint's iteration path (or name). */
-  onOpenCapacityPage?: (team: string, sprint: string) => void;
   /** The join edits held on the screen (045/FR-018): the popup shows them as added. */
   membership?: MembershipEdits;
   /** Add in a team sprint's people popup: this sprint only, or from it on. */
@@ -903,7 +927,7 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         section.groups.flatMap((g) => g.lanes.flatMap((l) => (l.person ? [l.person] : []))),
       ).size;
       const own = spans.get(section.team) ?? [];
-      // The sprint the pool's free room and the Capacity page link are about: the current one, else the first.
+      // The sprint the pool's free room is about: the current one, else the first.
       const roomSprint = (
         own.find((sp) => sp.sprint.start <= today && today <= sp.sprint.end) ?? own[0]
       )?.sprint;
@@ -1073,25 +1097,8 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
           ...(g.activity === undefined && g.lanes.some((l) => l.kind === "pool")
             ? { warn: true }
             : {}),
-          ...(g.activity === undefined && members > 0 && roomSprint
-            ? {
-                action: {
-                  text: "Open Capacity page",
-                  onClick: (() => {
-                    const path =
-                      plan.items.find(
-                        (i) =>
-                          i.lane === section.team &&
-                          nameKey(i.iterationPath) === nameKey(roomSprint.name),
-                      )?.iterationPath ?? roomSprint.name;
-                    return stableFn(
-                      input.onOpenCapacityPage ?? NO_ACTION,
-                      `${section.team}|${path}`,
-                      () => () => input.onOpenCapacityPage?.(section.team, path),
-                    );
-                  })(),
-                },
-              }
+          ...(g.activity === undefined
+            ? { rest: true, info: noActivityInfo(section.team, members, poolItems) }
             : {}),
           ...(meters.length ? { meters } : {}),
           lanes,

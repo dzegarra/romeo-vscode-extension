@@ -404,8 +404,6 @@ export type PlannerMessage =
   | { type: "activityUnmatched"; seq: number; rules: ActivityRule[] }
   /** The Release planner's button: the host opens the Capacity planner beside it (035). */
   | { type: "openCapacityPlanner" }
-  /** The No activity group's action: the host opens the team's Capacity page of the sprint (iteration path or name) in the browser. */
-  | { type: "openCapacityPage"; team: string; sprint: string }
   /** A link to a section of our guide (people-and-capacity.md), by anchor; the host opens it. */
   | { type: "openGuide"; anchor: string };
 
@@ -595,13 +593,6 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
         : undefined;
     case "openCapacityPlanner":
       return { type: "openCapacityPlanner" };
-    case "openCapacityPage":
-      return isKey(o["team"]) &&
-        typeof o["sprint"] === "string" &&
-        o["sprint"] !== "" &&
-        o["sprint"].length <= 256
-        ? { type: "openCapacityPage", team: o["team"], sprint: o["sprint"] }
-        : undefined;
     case "openGuide":
       return isKey(o["anchor"]) ? { type: "openGuide", anchor: o["anchor"] } : undefined;
     case "ruleValues": {

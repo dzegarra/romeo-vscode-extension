@@ -18,6 +18,10 @@ export interface GroupHeaderProps extends Omit<
   count?: string;
   /** `warning`: a group that needs attention ("No activity"). */
   tone?: "default" | "warning";
+  /** `rest`: what fits in no other group ("No activity"): the name in italics, under a dashed line. */
+  variant?: "default" | "rest";
+  /** At the right edge of the pinned cell: an info button about the group. */
+  info?: ReactNode;
   /** A small button ("Set activities…"), first over the days: the pinned cell keeps the name whole. */
   actions?: ReactNode;
   /** Over the days: the board's widgets (load meters). */
@@ -33,6 +37,8 @@ export function GroupHeader({
   fold,
   count,
   tone = "default",
+  variant = "default",
+  info,
   actions,
   lane,
   className,
@@ -42,7 +48,7 @@ export function GroupHeader({
   return (
     <div
       {...rest}
-      className={cx(s.row, fold && s.foldable, className)}
+      className={cx(s.row, fold && s.foldable, variant === "rest" && s.rest, className)}
       style={style}
       data-group-header=""
       onClick={rowClick(fold)}
@@ -52,6 +58,7 @@ export function GroupHeader({
           <span className={cx(s.title, tone === "warning" && s.warning)}>{title}</span>
           {count && <span className={s.count}>{count}</span>}
         </FoldButton>
+        {info && <span className={s.info}>{info}</span>}
       </div>
       {(lane !== undefined || actions) && (
         <div className={s.lane}>

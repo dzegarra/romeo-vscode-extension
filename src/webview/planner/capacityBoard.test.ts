@@ -352,27 +352,40 @@ describe("capacity board (035/FR-001–FR-004)", () => {
       expect(bar?.meter.noRoom).toBe(false);
     });
 
-    it("the No activity group has the Capacity page action", () => {
-      const calls: [string, string][] = [];
+    it("the No activity group says why it exists, for what it holds", () => {
       const data = of(CAPACITY_BY_TEAM_ESTIMATES);
-      const board = buildCapacityBoard({
-        plan: data.plan,
-        // User 2 has no hours in any activity: they land in No activity.
-        capacity: {
-          ...data.capacity,
-          availability: data.capacity.availability.map((a) =>
-            a.person === "u2" ? { ...a, hours: {} } : a,
-          ),
-        },
-        grouping: "team",
-        today: TODAY,
-        onOpenCapacityPage: (team, sprint) => calls.push([team, sprint]),
-      });
-      const group = board.groups.find((g) => g.name === "No activity");
-      expect(group?.action?.text).toBe("Open Capacity page");
-      group?.action?.onClick();
-      expect(calls).toHaveLength(1);
-      expect(calls[0]?.[0]).toBe("Team A");
+      const infoOf = (noHours: boolean, assignAll: boolean) => {
+        const board = buildCapacityBoard({
+          plan: assignAll
+            ? {
+                ...data.plan,
+                items: data.plan.items.map((i) =>
+                  i.assignee ? i : { ...i, assignee: { key: "u1", name: "User 1" } },
+                ),
+              }
+            : data.plan,
+          // User 2 has no hours in any activity: they land in No activity.
+          capacity: {
+            ...data.capacity,
+            availability: data.capacity.availability.map((a) =>
+              noHours && a.person === "u2" ? { ...a, hours: {} } : a,
+            ),
+          },
+          grouping: "team",
+          today: TODAY,
+        });
+        expect(board.groups.some((g) => g.action)).toBe(false);
+        for (const g of board.groups.filter((x) => x.name !== "No activity")) {
+          expect(g.info).toBeUndefined();
+          expect(g.rest).toBeUndefined();
+        }
+        const group = board.groups.find((g) => g.name === "No activity");
+        expect(group?.rest).toBe(true);
+        return group?.info?.parts.map((p) => p.why.split(" ").slice(0, 2).join(" "));
+      };
+      expect(infoOf(true, true)).toEqual(["These people"]);
+      expect(infoOf(false, false)).toEqual(["The No"]);
+      expect(infoOf(true, false)).toEqual(["These people", "The No"]);
     });
   });
 

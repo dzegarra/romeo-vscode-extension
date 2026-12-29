@@ -160,16 +160,36 @@ export const Everyone: Story = {
       group(rows(false)),
       {
         key: "none",
-        name: "NO ACTIVITY · 2",
-        sub: "not registered in the team's activities",
-        warn: true,
-        action: { text: "Set activities…", onClick: () => undefined },
+        name: "No activity",
+        sub: "2 people",
+        rest: true,
+        fold: "none",
+        info: {
+          title: "What is No activity?",
+          parts: [
+            {
+              why: "These people are on Team A's capacity, or have work assigned in it, but have no hours in any activity in the current and upcoming sprints of this release.",
+              fix: "Give them hours in an activity in Members capacity and save the changes. If they don't work with this team, use Remove user there and reassign their work.",
+            },
+            {
+              why: "The No activity pool holds the unassigned items that match no activity rule.",
+              fix: "Add or change the activity rules in View options.",
+            },
+          ],
+        },
         lanes: [
           person("u4", "User 4", [cell(0, undefined, [])]),
           person("u5", "User 5", [cell(1, undefined, [])]),
         ],
       },
     ],
+  },
+};
+/** The info card of the No activity group, open. */
+export const GroupInfoOpen: Story = {
+  args: Everyone.args!,
+  play: async ({ canvasElement }) => {
+    canvasElement.querySelector<HTMLElement>('[aria-label="What is No activity?"]')?.click();
   },
 };
 const bar = (x: number, planned: number): NonNullable<PeopleGroupModel["meters"]>[number] => ({

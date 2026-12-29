@@ -63,8 +63,6 @@ const NO_OVERLAPS: readonly SprintOverlap[] = [];
 import { usePlannerWrite } from "./usePlannerWrite.ts";
 import { PlannerNotes, useLockedHint } from "./PlannerNotes.tsx";
 
-const openCapacityPage = (team: string, sprint: string): void =>
-  send({ type: "openCapacityPage", team, sprint });
 const send = (m: PlannerMessage): void => vsCodeApi().postMessage(m);
 /** The host keeps at most this many folded keys per list. */
 const MAX_FOLDED = 500;
@@ -346,7 +344,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
       grouping,
       today,
       pxPerDay,
-      onOpenCapacityPage: openCapacityPage,
       membership,
       onJoin,
     });

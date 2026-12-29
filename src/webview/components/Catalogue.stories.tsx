@@ -923,7 +923,7 @@ function BoardPartsDemo() {
                     />
                   </div>
                 ))}
-              <GroupHeader title="No activity" count="1" tone="warning" />
+              <GroupHeader title="No activity" count="1" tone="warning" variant="rest" />
               <div className="flex border-t border-hairline">
                 <RowLabel density="compact" title="Throttle requests" lines={["5 h"]} foldSpace />
               </div>

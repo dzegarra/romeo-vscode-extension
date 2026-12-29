@@ -23,7 +23,6 @@ const inputOf = (messages: PlannerHostMessage[], grouping: "team" | "person") =>
     grouping,
     today: TODAY,
     onJoin: () => undefined,
-    onOpenCapacityPage: () => undefined,
   };
 };
 

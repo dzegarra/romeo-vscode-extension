@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { Avatar } from "../Avatar/Avatar.tsx";
+import { Button } from "../Button/Button.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import { GroupHeader } from "./GroupHeader.tsx";
 import { RowLabel } from "./RowLabel.tsx";
@@ -160,6 +161,26 @@ export const GroupWarning: Story = {
       tone="warning"
       actions={<span className="text-caption text-fg-muted">Set activities…</span>}
     />
+  ),
+};
+
+/** What fits in no other group, beside a normal one: quiet, and with a warning; its info button at the right edge. */
+export const GroupRest: Story = {
+  render: () => (
+    <>
+      <GroupHeader title="Development" count="6 people" fold={{ open: false, onToggle: noop }} />
+      {(["default", "warning"] as const).map((tone) => (
+        <GroupHeader
+          key={tone}
+          title="No activity"
+          count="12 people · 3 unassigned"
+          variant="rest"
+          tone={tone}
+          fold={{ open: false, onToggle: noop }}
+          info={<Button variant="ghost" compact icon="info" ariaLabel="What is No activity?" />}
+        />
+      ))}
+    </>
   ),
 };
 

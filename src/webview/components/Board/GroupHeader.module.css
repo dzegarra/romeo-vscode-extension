@@ -41,6 +41,21 @@
   flex: none;
 }
 
+.rest {
+  border-top-style: dashed;
+  border-top-color: var(--fg-subtle);
+}
+
+.rest .title {
+  font-style: italic;
+}
+
+.info {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+}
+
 .warning {
   color: var(--warning-fg);
 }

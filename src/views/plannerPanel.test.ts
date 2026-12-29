@@ -767,21 +767,6 @@ describe("plannerFeatureHandler", () => {
   });
 });
 
-describe("openCapacityPage (035)", () => {
-  it("passes the team and the sprint on to the host", async () => {
-    const openCapacityPage = vi.fn();
-    const run = plannerFeatureHandler({
-      store: { state: {} } as never,
-      pickRelease: vi.fn(),
-      setEpicColour: vi.fn(),
-      openItem: vi.fn(),
-      openCapacityPage,
-    });
-    await run({ type: "openCapacityPage", team: "Team A", sprint: "P\\Sprint 1" });
-    expect(openCapacityPage).toHaveBeenCalledWith("Team A", "P\\Sprint 1");
-  });
-});
-
 describe("link messages (034)", () => {
   const item = (id: number, extra: Record<string, unknown> = {}) => ({
     id,

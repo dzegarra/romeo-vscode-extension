@@ -73,6 +73,12 @@ Hover a person's meter, an activity bar or a piece in By person to see the numbe
 
 A sprint's working days are its days without weekends. Today and earlier days of the current sprint are left out. Each person has hours per day for each activity on the team's Capacity page, and their capacity is those hours times their working days.
 
+### The No activity group
+
+By team puts people under the activities they have hours in. **No activity** holds the rest: people on the team's capacity, or with work assigned in it, who have no hours in any activity in the current and upcoming sprints of the release. With PBI estimates it also holds a pool of the unassigned items that match no activity rule. The info button on its header says which of the two it has.
+
+To make it smaller, give those people hours in an activity in Members capacity, or take the ones who don't work with the team out of its sprints (**Remove user**) and reassign their work. For the items, add or change the activity rules in the planner's **View options**.
+
 ### Days off
 
 Team days off (the whole team is off) and a person's own days off both take working days away. The meter is drawn with the reduced capacity, and the part the days off took is hatched at its end. The card lists the days: sprint days, team days off, own days off and days worked.

@@ -190,16 +190,6 @@ describe("Capacity planner messages (035)", () => {
     expect(bad(Array.from({ length: 501 }, (_, i) => `k${i}`))).toBeUndefined();
   });
 
-  it("opens the Capacity page of a team and sprint", () => {
-    expect(
-      parsePlannerMessage({ type: "openCapacityPage", team: "Team A", sprint: "Proj\\Sprint 1" }),
-    ).toEqual({ type: "openCapacityPage", team: "Team A", sprint: "Proj\\Sprint 1" });
-    expect(parsePlannerMessage({ type: "openCapacityPage", team: "Team A" })).toBeUndefined();
-    expect(
-      parsePlannerMessage({ type: "openCapacityPage", team: "", sprint: "S" }),
-    ).toBeUndefined();
-  });
-
   it("opens the Capacity planner and a guide section", () => {
     expect(parsePlannerMessage({ type: "openCapacityPlanner" })).toEqual({
       type: "openCapacityPlanner",

@@ -27,6 +27,7 @@ import { useTeamEntry } from "../../teamPalette.tsx";
 import { RenderCount } from "../../pageStore.ts";
 import { avatarColour } from "../Avatar/Avatar.tsx";
 import { GroupHeader } from "../Board/GroupHeader.tsx";
+import { HoverPopover } from "../Popover/Popover.tsx";
 import { RowLabel } from "../Board/RowLabel.tsx";
 import { SectionHeader } from "../Board/SectionHeader.tsx";
 import type { Fold } from "../Board/fold.tsx";
@@ -165,6 +166,10 @@ export interface PeopleGroupModel {
   /** The name in amber (a group of people with no activity). */
   warn?: boolean;
   action?: { text: string; onClick: () => void };
+  /** What fits in no other group ("No activity"): a header that does not read as one more activity. */
+  rest?: boolean;
+  /** An info button at the right edge of the label, with a card: why the group exists and how to empty it. */
+  info?: { title: string; parts: readonly { why: string; fix: string }[] };
   /**
    * Folding (051/FR-001): the key of the group in the board's `folds` makes the header row a toggle (a click anywhere
    * in it, Enter or Space on its label) with the fold chevron; while the key is in `folds` the chevron points right and the
@@ -901,6 +906,34 @@ function railAction(group: PeopleGroupModel): ReactNode {
   );
 }
 
+/** The info button of a group, with its card. */
+function GroupInfo({ info }: { info: NonNullable<PeopleGroupModel["info"]> }) {
+  return (
+    <HoverPopover
+      label={info.title}
+      openOnFocus
+      openOnClick
+      minWidth={0}
+      content={
+        <div className={s.info}>
+          <div className={s.infoTitle}>{info.title}</div>
+          {info.parts.map((p) => (
+            <div key={p.why} className={s.infoPart}>
+              <p>{p.why}</p>
+              <p>
+                <span className={s.infoLead}>To reduce it:</span> {p.fix}
+              </p>
+            </div>
+          ))}
+        </div>
+      }
+    >
+      {/* Not the icon variant: its label is also a native tooltip, over the card. */}
+      <Button variant="ghost" compact icon="info" ariaLabel={info.title} />
+    </HoverPopover>
+  );
+}
+
 /** A section's colour: its team's, or its person's avatar colour. */
 function sectionColour(group: PeopleGroupModel, team: string | undefined): string | undefined {
   if (team !== undefined) return team;
@@ -1014,6 +1047,8 @@ const GroupView = memo(
             {...(fold ? { fold } : {})}
             {...(group.sub ? { count: group.sub } : {})}
             {...(group.warn ? { tone: "warning" as const } : {})}
+            {...(group.rest ? { variant: "rest" as const } : {})}
+            {...(group.info ? { info: <GroupInfo info={group.info} /> } : {})}
             actions={railAction(group)}
             lane={<RailLane group={group} ctx={ctx} />}
             style={{ top: stickyTop }}
