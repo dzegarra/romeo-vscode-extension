@@ -98,6 +98,8 @@ export interface PlanCardCallbacks {
   onOpen?: (id: number) => void;
   /** A click on an item card, not on its buttons; `shift`: Shift was held, the card is picked. */
   onSelect?: (id: number, shift: boolean) => void;
-  /** The pointer went down on an item card: the page starts a drag. Left out: the card cannot be dragged (locked). */
+  /** The pointer went down on a card: the page starts a drag. Left out: the card cannot be dragged. */
   onDragStart?: (id: number, event: PointerEvent<HTMLElement>) => void;
+  /** The plan is locked: `onDragStart` still hears the press, but the card does not look draggable (059/FR-011). */
+  dragLocked?: boolean;
 }

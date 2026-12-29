@@ -77,6 +77,7 @@ import { StateBar } from "./StateBar/StateBar.tsx";
 import { SnoozedChip } from "./SnoozedChip/SnoozedChip.tsx";
 import { SprintChip } from "./SprintChip/SprintChip.tsx";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./Table/Table.tsx";
+import { Toast } from "./Toast/Toast.tsx";
 import { TeamBadge } from "./TeamBadge/TeamBadge.tsx";
 import { DateField } from "./TextField/DateField.tsx";
 import { NumberField, SearchField, TextareaField, TextField } from "./TextField/TextField.tsx";
@@ -1809,6 +1810,15 @@ function Skeletons() {
   );
 }
 
+/** The frame holds the fixed message in place; `timeout={0}` keeps it. */
+function Toasts() {
+  return (
+    <div className="relative h-16 transform-gpu">
+      <Toast toast={{ id: 1, message: "Moved #123 to Sprint 7" }} onUndo={() => {}} timeout={0} />
+    </div>
+  );
+}
+
 function FeedbackWide() {
   return (
     <>
@@ -1842,6 +1852,8 @@ function FeedbackWide() {
         refused="Rule Error for field Due Date."
         refusedTo="Done"
       />
+      <Cap>Toast: after a move without a dialog</Cap>
+      <Toasts />
     </>
   );
 }
@@ -1856,6 +1868,8 @@ export const Feedback: Story = {
           <Banners />
           <Cap>Skeleton</Cap>
           <Skeletons />
+          <Cap>Toast</Cap>
+          <Toasts />
         </>
       }
     />

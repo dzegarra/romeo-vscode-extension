@@ -156,6 +156,10 @@ const LAST_EDIT_MS = 2000;
 export function dialogOwner<T>(writer: { readonly busy: boolean; cancel(): void }) {
   let owner: T | undefined;
   return {
+    /** The panel of the write that runs or waits: a refused one does not take its place. */
+    get current(): T | undefined {
+      return owner;
+    },
     asked(from: T): void {
       if (!writer.busy) owner = from;
     },

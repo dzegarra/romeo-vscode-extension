@@ -62,6 +62,7 @@ import type { SprintOverlap } from "../../core/planner/cadences.ts";
 
 const NO_OVERLAPS: readonly SprintOverlap[] = [];
 import { usePlannerWrite } from "./usePlannerWrite.ts";
+import { PlannerNotes, useLockedHint } from "./PlannerNotes.tsx";
 
 const openCapacityPage = (team: string, sprint: string): void =>
   send({ type: "openCapacityPage", team, sprint });
@@ -477,8 +478,13 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   const pbiMode = capacity?.mode === "pbiEstimates";
   const editingPlan = !write.locked;
   const idle = editingPlan && write.dialog === null && write.progress === undefined;
+  // A drag on a locked plan says so (059/FR-011); with a dialog or a write it stays silent.
+  const dragLocked = write.locked && write.dialog === null && write.progress === undefined;
+  const hint = useLockedHint(write.locked);
   const drag = useCapacityDrag({
     enabled: idle,
+    locked: dragLocked,
+    onLockedDrag: hint.show,
     area,
     mode: capacity?.mode,
     lanes: board?.dropLanes,
@@ -793,7 +799,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               openRows={openRows}
               onToggleRow={toggleRow}
               onOpen={openItem}
-              {...(idle ? { onDragStart: drag.onDragStart } : {})}
+              {...(idle || dragLocked ? { onDragStart: drag.onDragStart } : {})}
+              dragLocked={dragLocked}
               {...(drag.dragging ? { dragging: drag.dragging } : {})}
               pending={pending}
               moved={moved > 0}
@@ -830,6 +837,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             {error}
           </div>
         )}
+        <PlannerNotes write={write} hint={hint} />
         <CapacityFooter
           progress={progress}
           busy={

@@ -85,6 +85,7 @@ import { usePlannerPicks } from "./usePlannerPicks.ts";
 import { DragStore, useDragValue, usePlannerDrag } from "./usePlannerDrag.ts";
 import { LinkStore, useLinkDragState, usePlannerLinkDrag } from "./usePlannerLinkDrag.ts";
 import { usePlannerWrite } from "./usePlannerWrite.ts";
+import { PlannerNotes, useLockedHint } from "./PlannerNotes.tsx";
 import { AvatarProvider, useAvatarStore } from "../avatars.tsx";
 import { CapacityPlanner } from "./CapacityPlanner.tsx";
 
@@ -458,6 +459,9 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const showSync =
     message?.dateFields === true && (!write.locked || (syncing && write.progress !== undefined));
   const dragEnabled = !write.locked && write.dialog === null && write.progress === undefined;
+  // A drag on a locked plan says so (059/FR-011); with a dialog or a write it stays silent.
+  const dragLocked = write.locked && write.dialog === null && write.progress === undefined;
+  const hint = useLockedHint(write.locked);
   // Shift + click picks several cards; a click on a card, on the empty board or Esc lets them go (033 FR-009).
   const releaseKey = plan
     ? plan.release?.kind === "node"
@@ -513,6 +517,8 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const startDrag = usePlannerDrag(drag, {
     area,
     enabled: dragEnabled,
+    locked: dragLocked,
+    onLockedDrag: hint.show,
     itemOf: (id) => {
       const item = board?.byId.get(id);
       // A Feature card has no lane of its own: the card says which lane it is dragged in.
@@ -997,7 +1003,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                 pending={pending}
                 moved={moved > 0 || folding > 0}
                 beforeMotion={anchor.keep}
-                {...(dragEnabled
+                {...(dragEnabled || dragLocked
                   ? {
                       onDragStart: startDrag,
                       onCardDragStart: (
@@ -1009,6 +1015,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                       },
                     }
                   : {})}
+                dragLocked={dragLocked}
                 {...(linkEnabled ? { linkHandle: { onStart: (e, id) => startLink(id, e) } } : {})}
                 {...(linking || dragging !== undefined ? { hideLinkHandle: true } : {})}
                 {...(dragging === undefined ? {} : { draggingId: dragging })}
@@ -1053,6 +1060,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
           line={<EditingLine minutes={write.minutesLeft} />}
           editing={!write.locked}
         />
+        <PlannerNotes write={write} hint={hint} />
         <HoverCardHost area={area} render={render} />
         <ChangeLogPanel
           // Its button is drawn once there is a group: "showChanges" can come before that.

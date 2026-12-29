@@ -333,6 +333,7 @@ describe("PlannerPanel", () => {
     owner.asked("release");
     writer.busy = true; // its dialog waits
     owner.asked("capacity"); // refused by the writer
+    expect(owner.current).toBe("release");
     owner.locked("capacity");
     expect(writer.cancel).not.toHaveBeenCalled();
     owner.locked("release");

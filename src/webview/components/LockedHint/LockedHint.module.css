@@ -1,0 +1,28 @@
+/* The popover's own surface, as wide as its line. Unlayered, so it wins over the kit's utility classes. */
+.popup {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-2));
+  padding: 0;
+}
+.hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  color: var(--fg);
+  font: 400 var(--text-body-size) / var(--text-body-line) var(--font-sans);
+}
+.hint > svg {
+  flex: none;
+  color: var(--fg-muted);
+}
+.live {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

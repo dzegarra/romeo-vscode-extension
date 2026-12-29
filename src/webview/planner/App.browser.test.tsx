@@ -321,6 +321,8 @@ describe("planner page (032 T020)", () => {
       const h = installHarness();
       const card = await openItems(h);
       await dragTo(card, 1);
+      // The click that follows the drag, which the page swallows (059/FR-011).
+      await click(card);
       expect(host!.querySelector('[data-testid="drag-ghost"]')).toBeNull();
       expect(h.posted.some((m) => (m as { type: string }).type === "drop")).toBe(false);
     });

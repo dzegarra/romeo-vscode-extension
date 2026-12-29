@@ -293,6 +293,8 @@ export interface PeopleBoardProps {
   onSelect?: PlanCardCallbacks["onSelect"];
   /** A card can be dragged (the plan is unlocked): the pointer went down on it. */
   onDragStart?: PlanCardCallbacks["onDragStart"];
+  /** The plan is locked: cards hear a press without looking draggable. */
+  dragLocked?: boolean;
   /** The card in the hand (its place stays, faded) and where it would land. */
   dragging?: { id: number; drop?: PeopleDrop };
   /** Items whose write waits for Azure DevOps: a pending mark with a spinner. */
@@ -460,6 +462,7 @@ interface BoardCtx {
   onOpen: PlanCardCallbacks["onOpen"] | undefined;
   onSelect: PlanCardCallbacks["onSelect"] | undefined;
   onDragStart: PlanCardCallbacks["onDragStart"] | undefined;
+  dragLocked: boolean;
   onEstimate: ((id: number) => void) | undefined;
   renderEstimate: ((id: number) => ReactNode) | undefined;
   pending: ReadonlySet<number> | undefined;
@@ -557,7 +560,7 @@ const CardSlot = memo(function CardSlot({
   pending: boolean;
   ctx: BoardCtx;
 }) {
-  const { onOpen, onSelect, onDragStart, onEstimate, renderEstimate } = ctx;
+  const { onOpen, onSelect, onDragStart, dragLocked, onEstimate, renderEstimate } = ctx;
   return (
     <RenderCount id="Cap.Card">
       <div className={s.item} style={{ left, top, width }} data-flip={`item|${String(model.id)}`}>
@@ -572,6 +575,7 @@ const CardSlot = memo(function CardSlot({
           {...(onOpen ? { onOpen } : {})}
           {...(onSelect ? { onSelect } : {})}
           {...(onDragStart ? { onDragStart } : {})}
+          dragLocked={dragLocked}
           {...(onEstimate ? { onEstimate } : {})}
           {...(renderEstimate ? { estimateEditor: renderEstimate(model.id) } : {})}
         />
@@ -1192,6 +1196,7 @@ export function PeopleBoard({
   onOpen,
   onSelect,
   onDragStart,
+  dragLocked = false,
   dragging,
   pending,
   moved = false,
@@ -1352,6 +1357,7 @@ export function PeopleBoard({
       onOpen,
       onSelect,
       onDragStart,
+      dragLocked,
       onEstimate,
       renderEstimate,
       pending,
@@ -1372,6 +1378,7 @@ export function PeopleBoard({
       onOpen,
       onSelect,
       onDragStart,
+      dragLocked,
       onEstimate,
       renderEstimate,
       pending,

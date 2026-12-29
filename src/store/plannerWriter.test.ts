@@ -420,7 +420,8 @@ describe("PlannerWriter", () => {
       },
     ]);
     expect(posted).toContainEqual({ type: "writeProgress", group: "g1", done: 1, total: 1 });
-    expect(posted.at(-1)).toEqual({ type: "pending", ids: [] });
+    expect(posted.slice(-2).map((m) => m.type)).toEqual(["pending", "moved"]);
+    expect(posted.at(-2)).toEqual({ type: "pending", ids: [] });
     expect(reload).toHaveBeenCalledOnce();
     const [group] = writer.changes();
     expect(group?.lines).toEqual([
@@ -713,6 +714,7 @@ describe("PlannerWriter", () => {
           },
         ]);
         expect(posted).toContainEqual({ type: "writeProgress", group: "g1", done: 2, total: 2 });
+        expect(posted.some((m) => m.type === "moved")).toBe(false); // 059/FR-013
         expect(posted.at(-1)).toEqual({ type: "pending", ids: [] });
         expect(writer.changes()[0]?.lines.map((l) => [l.id, l.field])).toEqual([
           [10, T],
@@ -816,6 +818,59 @@ const reqs = (id: number) =>
     : id === 5
       ? { "System.WorkItemType": "Req", "System.State": "New" }
       : feats(id);
+
+describe("PlannerWriter moved (059/FR-013)", () => {
+  const moved = (p: PlannerHostMessage[]) => p.filter((m) => m.type === "moved");
+
+  it("is posted after a complete move without the dialog, with the group that undo takes", async () => {
+    const { writer, posted, reload } = setup();
+    await writer.drop(1, "A", 12);
+    expect(moved(posted)).toEqual([{ type: "moved", group: "g1", id: 1, sprint: "Sprint 2" }]);
+    expect(writer.changes()[0]?.id).toBe("g1");
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("is posted once the plan was read again, so its Undo is not refused as busy", async () => {
+    const { writer, posted, reload } = setup();
+    let busyAtReload: boolean | undefined;
+    reload.mockImplementationOnce(() => {
+      busyAtReload = writer.busy;
+      expect(moved(posted)).toEqual([]);
+      return Promise.resolve();
+    });
+    await writer.drop(1, "A", 12);
+    expect(busyAtReload).toBe(true);
+    expect(posted.at(-1)?.type).toBe("moved");
+    expect(writer.busy).toBe(false);
+  });
+
+  it("is not posted for a confirmed move, nor for its undo", async () => {
+    const { writer, patches, posted } = setup({ children: [7] });
+    await writer.drop(1, "A", 12);
+    await writer.confirm();
+    await writer.undo("g1");
+    expect(patches.length).toBeGreaterThan(1);
+    expect(moved(posted)).toEqual([]);
+  });
+
+  it("is not posted for a failed or a refused move", async () => {
+    const failed = setup({ patch: () => 412 });
+    await failed.writer.drop(1, "A", 12);
+    const refused = setup();
+    await refused.writer.drop(1, "A", 25); // projected sprint
+    expect(moved([...failed.posted, ...refused.posted])).toEqual([]);
+  });
+
+  it("is not posted for an estimate edit or a recorded capacity edit", async () => {
+    const { writer, patches, posted } = setup({
+      capacity: () => ({ estimateField: "Custom.Estimate" }),
+    });
+    await writer.writeEstimate(1, 8);
+    await writer.record({ id: "c1", at: 1_000, title: "Capacity", state: "applied", lines: [] });
+    expect(patches).toHaveLength(1);
+    expect(moved(posted)).toEqual([]);
+  });
+});
 
 describe("PlannerWriter dropSeveral (033/FR-010)", () => {
   it("asks first, writes one group of one PATCH per item, and Undo puts all back", async () => {

@@ -352,6 +352,8 @@ export type PlannerHostMessage =
     }
   /** The Capacity planner asks to see the Changes log (045): the Release planner opens it. */
   | { type: "showChanges" }
+  /** A card move written without the dialog (059/FR-013): `group` is what `undo` takes. */
+  | { type: "moved"; group: string; id: number; sprint: string }
   | { type: "error"; message: string };
 
 /** Page → host. */

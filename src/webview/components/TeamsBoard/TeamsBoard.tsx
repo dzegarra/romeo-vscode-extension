@@ -86,6 +86,8 @@ export interface TeamsBoardProps extends Omit<PlannerBoardAxisProps, "drop"> {
   onSelect?: PlanCardCallbacks["onSelect"];
   /** Left out: the plan is locked and no card can be dragged. */
   onDragStart?: PlanCardCallbacks["onDragStart"];
+  /** The plan is locked: cards hear a press without looking draggable. */
+  dragLocked?: boolean;
   /** The handle of a new link on each item card (034): left out while locked or a write runs. */
   linkHandle?: PlanCardItemProps["linkHandle"];
   /** A drag is running: the handles hide. */
@@ -264,6 +266,7 @@ export function TeamsBoard({
   onOpen,
   onSelect,
   onDragStart,
+  dragLocked = false,
   onCardDragStart,
   linkHandle,
   hideLinkHandle,
@@ -407,6 +410,7 @@ export function TeamsBoard({
                 {...(onCardDragStart
                   ? { onDragStart: (_id, event) => onCardDragStart(box.card.id, box.lane, event) }
                   : {})}
+                dragLocked={dragLocked}
               />
             </div>
           );
@@ -484,6 +488,7 @@ export function TeamsBoard({
                 onOpen={onOpen}
                 onSelect={onSelect}
                 {...(onDragStart ? { onDragStart } : {})}
+                dragLocked={dragLocked}
                 {...(linkHandle ? { linkHandle } : {})}
                 {...(hideLinkHandle ? { hideLinkHandle } : {})}
               />

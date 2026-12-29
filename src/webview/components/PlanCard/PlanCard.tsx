@@ -39,7 +39,11 @@ function PlanCardParent({
   model,
   onToggle,
   onDragStart,
-}: { model: PlanParentModel } & Pick<PlanCardCallbacks, "onToggle" | "onDragStart">) {
+  dragLocked,
+}: { model: PlanParentModel } & Pick<
+  PlanCardCallbacks,
+  "onToggle" | "onDragStart" | "dragLocked"
+>) {
   const { level, id, title, open } = model;
   const group = level === "group";
   const comfortable = model.density === "comfortable";
@@ -48,7 +52,8 @@ function PlanCardParent({
   const titleOnly = eagle || (model.width !== undefined && model.width <= TITLE_ONLY_WIDTH);
   const toggle = (): void => onToggle?.(id);
   // A Feature card is dragged along its lane (033); a group is not.
-  const draggable = onDragStart !== undefined && model.level === "card" && id !== undefined;
+  const pressable = onDragStart !== undefined && model.level === "card" && id !== undefined;
+  const draggable = pressable && !dragLocked;
   return (
     <div
       className={cx(
@@ -72,9 +77,9 @@ function PlanCardParent({
       data-id={id}
       data-tip={group ? "epic" : "feature"}
       data-drop-target={model.dropTarget}
-      data-nopan={draggable ? "" : undefined}
+      data-nopan={pressable ? "" : undefined}
       onPointerDown={
-        draggable
+        pressable
           ? (event) => {
               if (event.button === 0) onDragStart(id, event);
             }
@@ -135,6 +140,7 @@ export function PlanCard({ model, ...handlers }: PlanCardProps) {
       model={model}
       {...(handlers.onToggle ? { onToggle: handlers.onToggle } : {})}
       {...(handlers.onDragStart ? { onDragStart: handlers.onDragStart } : {})}
+      {...(handlers.dragLocked ? { dragLocked: true } : {})}
     />
   );
 }

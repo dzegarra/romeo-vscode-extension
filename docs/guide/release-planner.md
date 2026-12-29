@@ -6,7 +6,7 @@ This guide covers the Release planner, a board of a release across your teams: o
 
 Select **Release planner** in the sidebar title menu, or run **Romeo: Open the release planner**. Choose the teams with [`romeo-azdo.planner.teams`](settings.md#release-planner). Above the axis, one row of sprint headers per cadence names the teams that share those sprints.
 
-The planner is locked at first. Select **Edit plan** to change anything. While you edit, an amber frame surrounds the panel, the button reads **Done**, and the footer says that changes are saved to Azure DevOps and how many minutes are left before the plan locks.
+The planner is locked at first. Select **Edit plan** to change anything. While you edit, an amber frame surrounds the panel, the button reads **Done**, and the footer says that changes are saved to Azure DevOps and how many minutes are left before the plan locks. If you drag a card while the plan is locked, the card stays and a hint at the pointer offers **Edit plan**.
 
 The plan locks when you select **Done**, when the planner is hidden (another tab covers it, or you close it), and after `romeo-azdo.planner.lockAfterMinutes` minutes (5 by default) without a change. A move or sync dialog that waits for your answer closes and writes nothing; a write already started finishes. The Capacity planner has the same mode, with its own lock.
 
@@ -14,7 +14,7 @@ Other settings: `romeo-azdo.planner.release` picks the release it opens (default
 
 ## Move a PBI or Bug
 
-Drag a card along its lane. The sprint under the pointer is highlighted in the lane and in its header row. A dialog lists what will be written: the card and its Proposed Tasks move, started work stays. **Changes** lists every move, and **Undo** puts it back.
+Drag a card along its lane. The sprint under the pointer is highlighted in the lane and in its header row. A dialog lists what will be written: the card and its Proposed Tasks move, started work stays. **Changes** lists every move, and **Undo** puts it back. A move with nothing else to change is written without the dialog; a message above the footer then says where the card went, with **Undo**, for 8 seconds.
 
 ## Move a Feature
 

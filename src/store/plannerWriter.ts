@@ -310,6 +310,7 @@ export class PlannerWriter {
       if (days) target = dropTarget({ ...input, ...days });
     }
     if (target.refused || !target.sprint) return this.refuse(target.refused ?? "Not a sprint.");
+    let moved: { group: string; id: number; sprint: string } | undefined;
     this.running = true;
     try {
       const process = await this.deps.process();
@@ -348,12 +349,15 @@ export class PlannerWriter {
         this.deps.post({ type: "moveDialog", dialog });
         return;
       }
-      await this.execute({ plan, key, moves });
+      const group = await this.execute({ plan, key, moves });
+      if (group !== undefined) moved = { group, id, sprint: sprint.name };
     } catch (e) {
       this.refuse(messageOf(e));
     } finally {
       this.running = false;
     }
+    // Only now: an Undo clicked before the reload ends would be refused as busy (059/FR-013).
+    if (moved) this.deps.post({ type: "moved", ...moved });
   }
 
   /**
@@ -1105,10 +1109,16 @@ export class PlannerWriter {
     };
   }
 
-  /** Runs the steps in order; the caller holds `running`. A step that fails stops the rest. */
-  private async execute(work: Awaiting): Promise<void> {
+  /**
+   * Runs the steps in order; the caller holds `running`. A step that fails stops the rest.
+   * Returns the group of a complete write.
+   */
+  private async execute(work: Awaiting): Promise<string | undefined> {
     const c = this.deps.connection();
-    if (!c) return this.refuse("Not connected.");
+    if (!c) {
+      this.refuse("Not connected.");
+      return undefined;
+    }
     const { plan, key } = work;
     const id = this.deps.newId?.() ?? `${String(this.now())}-${String(++this.seq)}`;
     let group = newGroup(id, this.now(), plan.title);
@@ -1146,6 +1156,7 @@ export class PlannerWriter {
     }
     this.deps.post({ type: "pending", ids: [] });
     await this.deps.reload();
+    return error === undefined ? id : undefined;
   }
 
   /**

@@ -24,7 +24,7 @@ const NARROW = 150;
 
 export interface PlanCardItemProps extends Pick<
   PlanCardCallbacks,
-  "onOpen" | "onSelect" | "onDragStart"
+  "onOpen" | "onSelect" | "onDragStart" | "dragLocked"
 > {
   model: PlanItemModel;
   /** The handle of a new link (034 US2): left out while locked, the card shows none. `onStart` gets the pointer down. */
@@ -91,6 +91,7 @@ export function PlanCardItem({
   onOpen,
   onSelect,
   onDragStart,
+  dragLocked,
   linkHandle,
   hideLinkHandle,
   onEstimate,
@@ -144,7 +145,7 @@ export function PlanCardItem({
         model.picked && s.picked,
         model.pending === "move" && s.pendingMove,
         model.pending === "link" && s.pendingLink,
-        onDragStart && !model.pending && s.draggable,
+        onDragStart && !dragLocked && !model.pending && s.draggable,
         model.dragging && s.dragSource,
       )}
       aria-busy={model.pending ? true : undefined}

@@ -310,6 +310,10 @@ export interface PlannerDragOptions {
   area: RefObject<HTMLElement | null>;
   /** Unlocked, no dialog and no write running. */
   enabled: boolean;
+  /** Not enabled because of the lock: a drag of a card says so through `onLockedDrag` (059/FR-011). */
+  locked?: boolean;
+  /** A card was dragged, or dropped, on a locked plan: the pointer's place in the viewport. */
+  onLockedDrag?: (point: { x: number; y: number }) => void;
   /** The plan's item, to know its lane and sprint. */
   itemOf: (id: number) => (DropQuery["item"] & { title: string }) | undefined;
   sprintsOf: DropQuery["sprintsOf"];
@@ -341,6 +345,41 @@ function swallowClick(): void {
   window.setTimeout(() => {
     window.removeEventListener("click", swallow, { capture: true });
   }, 60);
+}
+
+/**
+ * A press on a card of a locked plan: nothing follows the pointer. Once it has moved as far as a drag needs,
+ * `onDrag` is told where it is and the click that follows is swallowed. Returns the cleanup.
+ */
+export function followLockedPress(
+  press: { clientX: number; clientY: number },
+  onDrag: (point: { x: number; y: number }) => void,
+): () => void {
+  let dragged = false;
+  const move = (event: globalThis.PointerEvent): void => {
+    const distance = Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY);
+    if (dragged || distance < DRAG_THRESHOLD) return;
+    dragged = true;
+    window.getSelection()?.removeAllRanges();
+    onDrag({ x: event.clientX, y: event.clientY });
+  };
+  // The card does not move, so the pointer must not select text on its way.
+  const select = (event: Event): void => event.preventDefault();
+  const finish = (): void => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", finish);
+    window.removeEventListener("selectstart", select);
+  };
+  const up = (): void => {
+    finish();
+    if (dragged) swallowClick();
+  };
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", finish);
+  window.addEventListener("selectstart", select);
+  return finish;
 }
 
 /** The pixels to scroll at a point near the edges of the area. */
@@ -380,7 +419,14 @@ export function usePlannerDrag(
   return useCallback(
     (id: number, event: PointerEvent<HTMLElement>, featureLane?: string): void => {
       const found = latest.current.itemOf(id);
-      if (!latest.current.enabled || !found) return;
+      if (!found) return;
+      if (!latest.current.enabled) {
+        if (latest.current.locked)
+          stop.current = followLockedPress(event, (point) => {
+            if (latest.current.locked) latest.current.onLockedDrag?.(point);
+          });
+        return;
+      }
       // A Feature card: the day under the pointer at the grab; its "lane" is the lane it was grabbed in.
       const grabDay =
         featureLane === undefined
@@ -486,6 +532,11 @@ export function usePlannerDrag(
         finish();
         if (!wasStarted) return;
         swallowClick();
+        // The plan may have locked while the card was in the hand: nothing is written.
+        if (!latest.current.enabled) {
+          if (latest.current.locked) latest.current.onLockedDrag?.(pointer);
+          return;
+        }
         if (!drop || drop.refused) return;
         if (drop.parent) latest.current.onDropOnFeature?.(group ?? [id], drop.parent.id, drop.lane);
         else if (group) latest.current.onDropSeveral?.([...group], drop.day);

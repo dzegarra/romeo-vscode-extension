@@ -41,6 +41,10 @@ interface ScreenProps {
   members?: boolean;
   /** The Capacity planner opens with compact rows. */
   compact?: boolean;
+  /** Drags the first card of a locked plan, so the hint shows; the pointer stays on it, which stops its time. */
+  lockedDrag?: boolean;
+  /** Keeps the "Moved" message: the pointer stays on it, and it stays inside the screen's box. */
+  stay?: boolean;
 }
 
 function installApi(members = false, compact = false): void {
@@ -62,6 +66,8 @@ function Screen({
   view,
   members,
   compact,
+  lockedDrag,
+  stay,
 }: ScreenProps) {
   useState(() => installApi(members, compact));
   useEffect(() => {
@@ -95,9 +101,46 @@ function Screen({
     }, 100);
     return () => window.clearTimeout(timer);
   }, [unfold, hold]);
+  useEffect(() => {
+    if (!lockedDrag && !stay) return undefined;
+    // Once the board (and, with `unfold`, its cards) is drawn.
+    const timer = window.setTimeout(() => {
+      if (stay) {
+        document
+          .querySelector('[role="dialog"] p')
+          ?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+        return;
+      }
+      const card = document.querySelector<HTMLElement>(
+        view === "capacity" ? '[data-tip="item"]' : '[data-tip="item"][data-id="104"]',
+      );
+      if (!card) return;
+      const box = card.getBoundingClientRect();
+      const at = (target: EventTarget, type: string, dx: number) =>
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            button: 0,
+            clientX: box.left + 10 + dx,
+            clientY: box.top + 6,
+          }),
+        );
+      at(card, "pointerdown", 0);
+      at(window, "pointermove", 30);
+      at(window, "pointerup", 30);
+      window.setTimeout(() => {
+        document
+          .querySelector('[aria-label="The plan is locked"] button')
+          ?.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+      }, 100);
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [lockedDrag, stay, view]);
   return (
     <div
       style={{
+        // The message is fixed to the view: a transform keeps it in this box.
+        ...(stay ? { transform: "translateZ(0)" } : {}),
         width,
         maxWidth: "100%",
         height,
@@ -263,6 +306,30 @@ export const CapacityEditing: Story = {
   args: { ...CapacityLocked.args, messages: [...CAPACITY_CHANGES, UNLOCKED] },
 };
 export const CapacityEditingLight: Story = { ...CapacityEditing, ...light };
+
+// A drag on a locked plan (059/FR-011) and a move written without a dialog (059/FR-013).
+export const ReleaseLockedHint: Story = {
+  args: { ...ReleaseLocked.args, unfold: true, lockedDrag: true },
+};
+export const ReleaseLockedHintLight: Story = { ...ReleaseLockedHint, ...light };
+export const CapacityLockedHint: Story = {
+  args: { ...CapacityLocked.args, lockedDrag: true },
+};
+export const CapacityLockedHintLight: Story = { ...CapacityLockedHint, ...light };
+
+const MOVED: PlannerHostMessage = { type: "moved", group: "g0", id: 105, sprint: "Sprint 3" };
+export const ReleaseMoved: Story = {
+  args: { messages: [...RELEASE_DATES, UNLOCKED, MOVED], width: 700, unfold: true, stay: true },
+};
+export const ReleaseMovedLight: Story = { ...ReleaseMoved, ...light };
+export const CapacityMoved: Story = {
+  args: {
+    ...CapacityEditing.args,
+    messages: [...CAPACITY_CHANGES, UNLOCKED, { ...MOVED, id: 1211, sprint: "Sprint 43" }],
+    stay: true,
+  },
+};
+export const CapacityMovedLight: Story = { ...CapacityMoved, ...light };
 
 // The Members capacity view (045), in the Capacity planner's panel with its header and switch.
 const MEMBERS = CAPACITY_BY_TEAM_TASK_HOURS.map((m) =>

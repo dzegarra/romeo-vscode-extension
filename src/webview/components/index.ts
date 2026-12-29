@@ -256,6 +256,7 @@ export {
   type LinkCardProps,
   type LinkEndInfo,
 } from "./LinkCard/LinkCard.tsx";
+export { LockedHint, type LockedHintProps } from "./LockedHint/LockedHint.tsx";
 export {
   AXIS_DATE_H,
   AXIS_ROW_H,
@@ -380,6 +381,7 @@ export {
 } from "./EstimateCard/EstimateCard.tsx";
 export { ActivityBar, activityMeterOf, type ActivityBarModel } from "./ActivityBar/ActivityBar.tsx";
 export { EditLockButton, type EditLockButtonProps } from "./EditLockButton/EditLockButton.tsx";
+export { Toast, type ToastMessage, type ToastProps } from "./Toast/Toast.tsx";
 export { DaysOffCalendar, type DaysOffCalendarProps } from "./DaysOffCalendar/DaysOffCalendar.tsx";
 export { SharedCapacity, type SharedCapacityProps } from "./SharedCapacity/SharedCapacity.tsx";
 export { SharedCapacityLegend } from "./SharedCapacity/SharedCapacityLegend.tsx";

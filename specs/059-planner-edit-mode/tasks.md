@@ -50,8 +50,8 @@
 
 **Independent Test**: locked, drag a card: the hint shows; its button unlocks; the same drag then works.
 
-- [ ] T013 [P] [US3] [UI:new] New `LockedHint` in `src/webview/components/LockedHint/`: kit Popover on a point (as `LinkCard`), "The plan is locked" and "Edit plan"; stays inside the panel; closes on Escape, outside press or 4 s (not while hovered or focused); announced, takes no focus (FR-011). Reference: board panel 4. Self-check: ui-check
-- [ ] T014 [US3] [UI:new] `onLockedDrag(point)` in `usePlannerDrag.ts` and `useCapacityDrag.ts`: when the reason is the lock, follow the pointer to the drag threshold, call it and swallow the click; a running dialog or write stays silent; a drop checks the lock again (plan "Locked drag", "Lock during a drag"). Show `LockedHint` in `App.tsx` (pass the handlers while locked too) and `CapacityPlanner.tsx`; close it when the lock changes; capacity bars unchanged (FR-012). Browser tests: items, Features and Capacity cards, no write; a click without drag as today. Depends on T013. Reference: board panel 4. Self-check: ui-check
+- [x] T013 [P] [US3] [UI:new] New `LockedHint` in `src/webview/components/LockedHint/`: kit Popover on a point (as `LinkCard`), "The plan is locked" and "Edit plan"; stays inside the panel; closes on Escape, outside press or 4 s (not while hovered or focused); announced, takes no focus (FR-011). Reference: board panel 4. Self-check: ui-check
+- [x] T014 [US3] [UI:new] `onLockedDrag(point)` in `usePlannerDrag.ts` and `useCapacityDrag.ts`: when the reason is the lock, follow the pointer to the drag threshold, call it and swallow the click; a running dialog or write stays silent; a drop checks the lock again (plan "Locked drag", "Lock during a drag"). Show `LockedHint` in `App.tsx` (pass the handlers while locked too) and `CapacityPlanner.tsx`; close it when the lock changes; capacity bars unchanged (FR-012). Browser tests: items, Features and Capacity cards, no write; a click without drag as today. Depends on T013. Reference: board panel 4. Self-check: ui-check
 
 **Checkpoint**: every drag on a locked plan says why. Commit.
 
@@ -61,9 +61,9 @@
 
 **Independent Test**: editing, move a not-started item without Tasks: the message shows; "Undo" puts it back.
 
-- [ ] T015 [P] [US4] `moved { group, id, sprint }` in `src/webview/plannerProtocol.ts`; `src/store/plannerWriter.ts` sends it after a complete write that skipped the dialog; `src/extension.ts` routes it to the panel that asked. None for a confirmed, failed or refused move, or for estimate and capacity edits. Tests in `plannerWriter.test.ts`.
-- [ ] T016 [P] [US4] [UI:new] New `Toast` in `src/webview/components/Toast/` on Base UI's toast (not `sonner`, plan Decisions), Popover surface, one at a time, "Undo", 8 s, paused on hover and focus; in the catalogue. Reference: board panel 5. Self-check: ui-check
-- [ ] T017 [US4] [UI:new] Handle `moved` in `usePlannerWrite.ts` and show the `Toast` above the footer in both pages (FR-013): "Undo" sends the `undo` of Changes; it goes on lock, replacement or Undo. Browser test. Depends on T015, T016. Reference: board panel 5. Self-check: ui-check
+- [x] T015 [P] [US4] `moved { group, id, sprint }` in `src/webview/plannerProtocol.ts`; `src/store/plannerWriter.ts` sends it after a complete write that skipped the dialog; `src/extension.ts` routes it to the panel that asked. None for a confirmed, failed or refused move, or for estimate and capacity edits. Tests in `plannerWriter.test.ts`.
+- [x] T016 [P] [US4] [UI:new] New `Toast` in `src/webview/components/Toast/` on Base UI's toast (not `sonner`, plan Decisions), Popover surface, one at a time, "Undo", 8 s, paused on hover and focus; in the catalogue. Reference: board panel 5. Self-check: ui-check
+- [x] T017 [US4] [UI:new] Handle `moved` in `usePlannerWrite.ts` and show the `Toast` above the footer in both pages (FR-013): "Undo" sends the `undo` of Changes; it goes on lock, replacement or Undo. Browser test. Depends on T015, T016. Reference: board panel 5. Self-check: ui-check
 
 **Checkpoint**: a move without a dialog can be undone from its message. Commit.
 

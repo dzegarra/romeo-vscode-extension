@@ -2178,10 +2178,13 @@ export function activate(context: vscode.ExtensionContext): void {
     personOf: (key) => plannerStore.personOf(key),
     reload: () => plannerStore.load(),
     applyLinkEdit: (edit) => plannerStore.applyLinkEdit(edit),
-    // The dialog and a refusal go to the panel that asked; the progress, the pending marks, the changes and the
-    // closing of a dialog to both.
+    // The dialog, a refusal and `moved` go to the panel that asked; the progress, the pending marks, the changes
+    // and the closing of a dialog to both.
     post: (m) => {
-      if (
+      // `moved` comes after the write: the other panel may have been refused meanwhile, so the writer's owner counts.
+      if (m.type === "moved")
+        (dialogs.current === "capacity" ? capacityPanel : plannerPanel).send(m);
+      else if (
         (m.type === "moveDialog" && m.dialog !== null) ||
         m.type === "error" ||
         m.type === "linkOffers"

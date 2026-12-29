@@ -11,7 +11,7 @@ import {
 } from "react";
 import type { PeopleDrop } from "../components/PeopleBoard/PeopleBoard.tsx";
 import { dropOutcome, type DropItem, type DropLane, type DropOutcome } from "./capacityDrop.ts";
-import { edgeScroll } from "./usePlannerDrag.ts";
+import { edgeScroll, followLockedPress } from "./usePlannerDrag.ts";
 import type { CapacityMode } from "../../core/planner/people/settings.ts";
 
 const DRAG_THRESHOLD = 4;
@@ -19,6 +19,10 @@ const DRAG_THRESHOLD = 4;
 export interface CapacityDragOptions {
   /** Unlocked, no dialog and no write running. */
   enabled: boolean;
+  /** Not enabled because of the lock: a drag of a card says so through `onLockedDrag` (059/FR-011). */
+  locked?: boolean;
+  /** A card was dragged, or dropped, on a locked plan: the pointer's place in the viewport. */
+  onLockedDrag?: (point: { x: number; y: number }) => void;
   /** The scrolling area. */
   area: RefObject<HTMLElement | null>;
   mode: CapacityMode | undefined;
@@ -79,7 +83,14 @@ export function useCapacityDrag(options: CapacityDragOptions): CapacityDrag {
 
   const onDragStart = useCallback((id: number, event: PointerEvent<HTMLElement>): void => {
     const found = latest.current.itemOf(id);
-    if (!latest.current.enabled || !found) return;
+    if (!found) return;
+    if (!latest.current.enabled) {
+      if (latest.current.locked)
+        stop.current = followLockedPress(event, (point) => {
+          if (latest.current.locked) latest.current.onLockedDrag?.(point);
+        });
+      return;
+    }
     const card = event.currentTarget.getBoundingClientRect();
     const grab = { x: event.clientX - card.left, y: event.clientY - card.top };
     const press = { x: event.clientX, y: event.clientY };
@@ -166,6 +177,11 @@ export function useCapacityDrag(options: CapacityDragOptions): CapacityDrag {
       finish();
       if (!wasStarted) return;
       swallowClick();
+      // The plan may have locked while the card was in the hand: nothing is written.
+      if (!latest.current.enabled) {
+        if (latest.current.locked) latest.current.onLockedDrag?.(pointer);
+        return;
+      }
       if (result.kind === "assign") latest.current.onAssign(id, result.person, result.sprint);
       else if (result.kind === "move") latest.current.onMove(id, result.team, result.sprint);
     };

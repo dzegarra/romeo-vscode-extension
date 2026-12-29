@@ -21,6 +21,8 @@ export interface WriteState {
   groups: readonly ChangeGroup[];
   /** The move that waits for `confirmMove` or `cancelMove`. */
   dialog: MoveDialogData | null;
+  /** The last move written without the dialog, while its message shows (059/FR-013). */
+  moved: { group: string; id: number; sprint: string } | null;
 }
 
 export interface PlannerWrite extends WriteState {
@@ -39,6 +41,8 @@ export interface PlannerWrite extends WriteState {
   confirm: () => void;
   cancel: () => void;
   undo: (group: string) => void;
+  /** The message of `moved` went. */
+  dismissMoved: () => void;
 }
 
 const NONE: ReadonlySet<number> = new Set();
@@ -54,6 +58,7 @@ export function usePlannerWrite(send: (message: PlannerMessage) => void): Planne
     pending: NONE,
     groups: [],
     dialog: null,
+    moved: null,
   });
 
   const onHost = useCallback((m: PlannerHostMessage): boolean => {
@@ -62,6 +67,7 @@ export function usePlannerWrite(send: (message: PlannerMessage) => void): Planne
         setState((s) => ({
           ...s,
           locked: m.locked,
+          ...(m.locked ? { moved: null } : {}),
           ...(m.remainingMinutes === undefined ? {} : { minutesLeft: m.remainingMinutes }),
         }));
         return true;
@@ -84,6 +90,11 @@ export function usePlannerWrite(send: (message: PlannerMessage) => void): Planne
         return true;
       case "moveDialog":
         setState((s) => ({ ...s, dialog: m.dialog }));
+        return true;
+      case "moved":
+        setState((s) =>
+          s.locked ? s : { ...s, moved: { group: m.group, id: m.id, sprint: m.sprint } },
+        );
         return true;
       default:
         return false;
@@ -109,6 +120,10 @@ export function usePlannerWrite(send: (message: PlannerMessage) => void): Planne
       setState((s) => ({ ...s, dialog: null }));
       send({ type: "cancelMove" });
     },
-    undo: (group) => send({ type: "undo", group }),
+    undo: (group) => {
+      setState((s) => (s.moved?.group === group ? { ...s, moved: null } : s));
+      send({ type: "undo", group });
+    },
+    dismissMoved: () => setState((s) => ({ ...s, moved: null })),
   };
 }

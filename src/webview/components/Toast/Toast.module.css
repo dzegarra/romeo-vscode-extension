@@ -1,0 +1,52 @@
+/* Above the panel footer; the caller gives `bottom`. Only the message takes the pointer. */
+.viewport {
+  position: fixed;
+  z-index: 50;
+  right: var(--space-3);
+  left: var(--space-3);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+/* The Popover surface: no border, `--popover`, `--shadow-pop`. */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-radius: var(--menu-radius);
+  background: var(--popover);
+  box-shadow: var(--shadow-pop);
+  color: var(--fg);
+  font: 400 var(--text-body-size) / var(--text-body-line) var(--font-sans);
+  pointer-events: auto;
+  transition:
+    opacity var(--duration-base) var(--ease-ui-out),
+    translate var(--duration-base) var(--ease-ui-out);
+}
+.toast > svg {
+  flex: none;
+  color: var(--success);
+}
+.toast[data-starting-style],
+.toast[data-ending-style] {
+  opacity: 0;
+  translate: 0 var(--space-2);
+}
+.toast:focus-visible {
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: var(--ring-width);
+}
+.message {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    transition: none;
+  }
+}

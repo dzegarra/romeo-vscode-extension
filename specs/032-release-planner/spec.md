@@ -69,7 +69,7 @@ With **Edit plan** on, the lead drags a PBI or Bug along its lane. The drop targ
 
 **Acceptance Scenarios**:
 
-1. **Given** the planner is locked, **Then** no card can be dragged.
+1. **Given** the planner is locked, **Then** no card moves, and dragging one shows the locked hint (059/FR-011).
 2. **Given** the pointer is over a date where the lane's team has no sprint (a gap, or a projected sprint), **Then** the drop is refused with the reason, and nothing is written.
 3. **Given** someone else changed the PBI after it was read, **When** it is dropped, **Then** the write is refused by the revision test and the error says so.
 
