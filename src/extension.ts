@@ -1253,11 +1253,7 @@ export function activate(context: vscode.ExtensionContext): void {
       detailsPanels.update([id]);
       const org = connection.ready?.connection.org;
       if (!org) return;
-      const urls = imageRequests.next(
-        id,
-        detailsModel(detailsStore.inputs(id), undefined, detailsSettings()),
-        org,
-      );
+      const urls = imageRequests.next(id, detailsStore.inputs(id), org);
       if (urls.length > 0) void detailsStore.loadImages(id, urls);
     }),
     detailsPanels.onDidChangeVisibleIds((ids) => void detailsStore.refresh(ids)),

@@ -1,4 +1,4 @@
-import { imageSources } from "../core/details/images";
+import { richTextImages } from "../core/details/richTextParts";
 import type { DetailsInputs } from "../core/details/inputs";
 import { buildDetailsViewModel } from "../core/details/viewModel";
 import type { DetailsViewModel } from "../webview/detailsProtocol";
@@ -45,19 +45,21 @@ export function detailsModel(
 }
 
 /**
- * The image URLs to ask the store for: the organization images of the model's rich text that
+ * The image URLs to ask the store for: the organization images of the item's rich text that
  * still have no data URI, each URL once per id (a failed download is not asked again, so a
  * store emit never starts a loop).
  */
 export class ImageRequests {
   private readonly asked = new Map<number, Set<string>>();
 
-  next(id: number, model: DetailsViewModel, org: string): string[] {
+  next(id: number, inputs: DetailsInputs | undefined, org: string): string[] {
     const asked = this.asked.get(id) ?? new Set<string>();
-    const urls = model.richText
-      .flatMap((r) => imageSources(r.html, org))
-      .filter((u) => !u.startsWith("data:") && !asked.has(u));
-    const fresh = [...new Set(urls)];
+    const item = inputs?.item;
+    if (!item) return [];
+    const have = inputs.images ?? {};
+    const fresh = richTextImages(item.fields, inputs.fieldMeta, org).filter(
+      (u) => !Object.hasOwn(have, u) && !asked.has(u),
+    );
     for (const u of fresh) asked.add(u);
     if (fresh.length > 0) this.asked.set(id, asked);
     return fresh;

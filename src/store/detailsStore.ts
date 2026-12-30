@@ -1014,7 +1014,6 @@ export class DetailsStore {
     const type = str(w, "System.WorkItemType");
     const item = { ...w, project, type, state: str(w, "System.State") };
     const card = this.deps.card(id);
-    const images = this.images.get(id);
     const [process, followed, fieldMeta, form] = await Promise.all([
       this.process(connection, project),
       this.deps.followedTeam(connection, project).catch(() => undefined),
@@ -1040,6 +1039,8 @@ export class DetailsStore {
     const addRefused = this.addRefused.get(id);
     const activity = this.activities.get(id);
     const me = this.deps.me?.();
+    // Read last: images can arrive while the reads above are in flight.
+    const images = this.images.get(id);
     return {
       ...(Object.keys(taskPending).length > 0 ? { taskPending } : {}),
       ...(Object.keys(taskRefused).length > 0 ? { taskRefused } : {}),
