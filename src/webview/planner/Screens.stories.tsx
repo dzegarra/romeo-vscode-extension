@@ -14,6 +14,7 @@ import {
   THREE_CADENCES,
   TODAY,
   TWO_CADENCES,
+  twoWeeks,
 } from "./fixtures.ts";
 import {
   CAPACITY_BY_PERSON,
@@ -23,6 +24,7 @@ import {
   CAPACITY_OFF,
 } from "./capacityFixtures.ts";
 import { SHARED_DATA } from "./sharedFixtures.ts";
+import { ONE } from "../components/SprintDialog/fixtures.ts";
 import { SYNC_ROWS } from "../components/SyncDialog/syncFixtures.stories.ts";
 import { largeCapacityFixture } from "./largeFixture.ts";
 import type { PlannerHostMessage } from "../plannerProtocol.ts";
@@ -247,6 +249,87 @@ export const Dropping: Story = {
     messages: [...ONE_CADENCE, { type: "lockState", locked: false, remainingMinutes: 9 }],
   },
 };
+
+/** Creating sprints (040), at the planner's 700 px: the button on a hovered projected sprint of the header. */
+const creatable = [
+  ...TWO_CADENCES,
+  { type: "lockState", locked: false, remainingMinutes: 9 } as const,
+];
+/** The dialog of the two-week cadence of this plan: its projected sprints, under its release. */
+const next = twoWeeks.sprints.filter((sprint) => sprint.projected);
+const last = twoWeeks.sprints.filter((sprint) => !sprint.projected).at(-1);
+const parent = "Project\\Release 3";
+const sprintDialog: PlannerHostMessage = {
+  type: "sprintDialog",
+  dialog: {
+    cadence: twoWeeks.key,
+    from: next[0]?.start ?? 0,
+    count: 1,
+    min: 1,
+    drafts: next.map(({ name, start, end }) => ({
+      start,
+      end,
+      iterations: [
+        { name, parent, teams: twoWeeks.teams, after: `${parent}\\${last?.name ?? ""}` },
+      ],
+    })),
+    context: {
+      ...ONE.context,
+      usual: {},
+      previousEnd: last?.end ?? 0,
+      previousLabel: last?.name ?? "",
+      labels: next.map((sprint) => sprint.name),
+    },
+  },
+};
+/** Shows the end of the release, where the projected sprints are. */
+const toTheEnd = async (canvasElement: HTMLElement): Promise<void> => {
+  await new Promise((r) => setTimeout(r, 300));
+  canvasElement.querySelector<HTMLElement>(".pl-scroll")?.scrollTo({ left: 10_000 });
+};
+export const CreateSprintButton: Story = {
+  args: { width: 700, messages: creatable },
+  play: async ({ canvasElement }) => {
+    await toTheEnd(canvasElement);
+    // Holds the hover look, which a screenshot cannot.
+    canvasElement
+      .querySelector('button[aria-label="Create Sprint 5…"]')
+      ?.closest("[title]")
+      ?.setAttribute("data-force", "hover");
+  },
+};
+export const CreateSprintButtonLight: Story = {
+  ...CreateSprintButton,
+  globals: { theme: "light" },
+};
+
+/** The dialog the button opens. */
+export const CreateSprintDialog: Story = {
+  args: {
+    width: 700,
+    messages: [...creatable, sprintDialog],
+  },
+};
+export const CreateSprintDialogLight: Story = {
+  ...CreateSprintDialog,
+  globals: { theme: "light" },
+};
+
+/** While the writes run: the footer counts them and the cells being made show it. */
+export const CreatingSprints: Story = {
+  args: { width: 700, messages: [...creatable, sprintDialog] },
+  play: async ({ canvasElement }) => {
+    await new Promise((r) => setTimeout(r, 300));
+    document.querySelector<HTMLButtonElement>('[data-testid="create-sprints"]')?.click();
+    for (const data of [
+      { type: "sprintDialog", dialog: null },
+      { type: "writeProgress", group: "g1", done: 1, total: 3, what: "sprints" },
+    ])
+      window.dispatchEvent(new MessageEvent("message", { data }));
+    await toTheEnd(canvasElement);
+  },
+};
+export const CreatingSprintsLight: Story = { ...CreatingSprints, globals: { theme: "light" } };
 
 // The Capacity planner (035): its own panel, the page booted with `view: "capacity"`; 740 px as the approved boards.
 

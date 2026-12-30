@@ -4,6 +4,7 @@ import type { SprintCell, SprintCellSprint, SprintRow } from "../../../core/boar
 import type { Precision, TimeScale } from "../../../core/board/timeScale.ts";
 import { workingDaysBetween, type Day } from "../../../core/planner/dates.ts";
 import { cx } from "../cx.ts";
+import { Spinner } from "../Spinner/Spinner.tsx";
 import s from "./BoardAxis.module.css";
 import { cellText, daysLeftText, GAP_TEXT_MIN } from "./cellText.ts";
 import { CHAR_W, CHIP_PAD, monthOf, pinLabels, placeLabels, withMonth } from "./labelPlacement.ts";
@@ -26,6 +27,8 @@ export type AxisRange =
   | { kind: "mark"; day: Day; text: string; title?: string }
   /** The cells of a row (`SprintRow.key`) the range touches turn blue (`ok`) or red (`no`): a drag over them. A gap too. */
   | { kind: "highlight"; row: string; from: Day; to: Day; tone: AxisTone }
+  /** The sprint cells of a row the range touches are being created: no hatch, a solid bracket, the name and a spinner. */
+  | { kind: "creating"; row: string; from: Day; to: Day }
   /** An extra row under the sprint rows: `render` draws what is in the range, given its box. */
   | {
       kind: "custom";
@@ -50,7 +53,22 @@ export interface BoardAxisProps {
   /** Where now is (`nowPosition`): the line. */
   now?: number;
   ranges?: readonly AxisRange[];
+  /**
+   * A control of a board over a sprint cell (a button that covers it). On hover and focus the cell's `mark` takes the
+   * place of its dates, beside the name; with `busy`, always. `title` replaces the tooltip. Undefined: the cell as usual.
+   */
+  cellAction?: (row: SprintRow, cell: SprintCellSprint) => CellAction | undefined;
 }
+
+export interface CellAction {
+  content?: ReactNode;
+  mark: ReactNode;
+  busy?: boolean;
+  title?: string;
+}
+
+/** Room the spinner of a creating cell takes from its name, px. */
+const SPIN_W = 20;
 
 /** Height of a lane of sprint cells at a precision. */
 export const laneHeight = (precision: Precision): number =>
@@ -76,6 +94,8 @@ function Cell({
   today,
   tall,
   tone,
+  creating,
+  action,
 }: {
   cell: SprintCellSprint;
   left: number;
@@ -83,6 +103,8 @@ function Cell({
   today: Day | undefined;
   tall: boolean;
   tone: AxisTone | undefined;
+  creating: boolean;
+  action: CellAction | undefined;
 }) {
   const range = rangeText(cell.start, cell.end);
   const title = cell.projected
@@ -94,26 +116,40 @@ function Cell({
     ...(daysLeft > 0 ? { left: daysLeftText(daysLeft) } : {}),
   });
   const short = text.short !== undefined;
+  const made = creating ? cellText(cell, width - SPIN_W, { tall }) : undefined;
   return (
     <div
       className={cx(
         s.h,
         cell.current && s.c,
-        cell.projected && s.p,
-        cell.projected && s.hatch,
+        cell.projected && !creating && s.p,
+        cell.projected && !creating && s.hatch,
+        action && s.a,
+        action?.busy && s.busy,
         tone && s[tone],
       )}
-      title={title}
+      title={action?.title ?? title}
       {...(tone ? { "data-tone": tone } : {})}
       style={{ left, width }}
     >
-      <span className={cx(s.t, text.stacked && s.stack)}>
-        {text.name !== undefined && <span className={s.n}>{text.name}</span>}
-        {short && <span className={s.n}>{text.short}</span>}
-        {text.range !== undefined && <span>{text.range}</span>}
-        {text.left !== undefined && <span>{text.left}</span>}
-        {text.end !== undefined && <span className={s.e}>{text.end}</span>}
-      </span>
+      {made ? (
+        <span className={s.t}>
+          <span className={s.n}>{made.name ?? made.short}</span>
+          <span className={s.sp}>
+            <Spinner size={12} label={`Creating ${cell.label || "the sprint"}`} />
+          </span>
+        </span>
+      ) : (
+        <span className={cx(s.t, text.stacked && s.stack)}>
+          {text.name !== undefined && <span className={s.n}>{text.name}</span>}
+          {short && <span className={s.n}>{text.short}</span>}
+          {text.range !== undefined && <span>{text.range}</span>}
+          {text.left !== undefined && <span>{text.left}</span>}
+          {text.end !== undefined && <span className={s.e}>{text.end}</span>}
+          {action && <span className={s.act}>{action.mark}</span>}
+        </span>
+      )}
+      {action?.content}
       <span className={s.k} />
     </div>
   );
@@ -132,6 +168,7 @@ export function BoardAxis({
   today,
   now,
   ranges = [],
+  cellAction,
 }: BoardAxisProps) {
   const { precision } = scale;
   const tall = precision === "month";
@@ -149,6 +186,9 @@ export function BoardAxis({
     const hit = highlights.find((h) => h.row === row.key && overlaps(h, cell));
     return hit?.tone;
   };
+  const creations = ranges.filter((r) => r.kind === "creating");
+  const creatingOf = (row: SprintRow, cell: SprintCell): boolean =>
+    creations.some((c) => c.row === row.key && overlaps(c, cell));
   const customs = ranges.filter((r) => r.kind === "custom");
   const dayBands = precision === "day" ? ranges.filter((r) => r.kind === "band") : [];
   const marks = ranges.filter((r) => r.kind === "mark");
@@ -213,7 +253,8 @@ export function BoardAxis({
                   if (right <= left) return null;
                   const key = `${cell.kind}|${String(cell.from)}|${String(cell.to)}`;
                   const tone = toneOf(row, cell);
-                  if (cell.kind === "sprint")
+                  if (cell.kind === "sprint") {
+                    const creating = creatingOf(row, cell);
                     return (
                       <Cell
                         key={key}
@@ -223,8 +264,11 @@ export function BoardAxis({
                         today={today}
                         tall={tall}
                         tone={tone}
+                        creating={creating}
+                        action={creating ? undefined : cellAction?.(row, cell)}
                       />
                     );
+                  }
                   return (
                     <span
                       key={key}

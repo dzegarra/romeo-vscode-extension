@@ -382,3 +382,32 @@ describe("Shared capacity messages (045)", () => {
     );
   });
 });
+
+describe("sprint messages (040)", () => {
+  it("keeps only the names and dates of the drafts", () => {
+    expect(parsePlannerMessage({ type: "openSprints", cadence: "k", start: 9 })).toEqual({
+      type: "openSprints",
+      cadence: "k",
+      start: 9,
+    });
+    const iterations = [{ name: "S 2", parent: "P", teams: ["A"], after: "P\\S 1" }];
+    expect(
+      parsePlannerMessage({ type: "createSprints", drafts: [{ start: 1, end: 2, iterations }] }),
+    ).toEqual({
+      type: "createSprints",
+      drafts: [{ start: 1, end: 2, iterations: [{ name: "S 2" }] }],
+    });
+    expect(parsePlannerMessage({ type: "cancelSprints" })).toEqual({ type: "cancelSprints" });
+  });
+
+  it("refuses anything else", () => {
+    for (const bad of [
+      { type: "openSprints", cadence: "", start: 9 },
+      { type: "openSprints", cadence: "k" },
+      { type: "createSprints", drafts: [] },
+      { type: "createSprints", drafts: [{ start: "x", iterations: [] }] },
+      { type: "createSprints", drafts: [{ iterations: [{ name: 3 }] }] },
+    ])
+      expect(parsePlannerMessage(bad)).toBeUndefined();
+  });
+});

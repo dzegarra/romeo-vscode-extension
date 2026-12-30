@@ -18,6 +18,14 @@ A team that works without sprints (Kanban, for example) can be planned beside th
 
 An iteration that long doesn't say when an item is done, so these cards get no `late` or `same` badge and don't change the Start and Target of their Feature or Epic.
 
+## Create the next sprints
+
+While you edit, point at any projected sprint in a sprint header row and click the **+** beside its name. You can create a later sprint first: the ones you skip stay projected, and you can create them afterwards. It opens a dialog with the names and dates of the new sprint, which you can change. **Next sprint** adds the one after it. Teams that share the sprint before it share the new one; each other team gets its own. An iteration that already exists with that name and those dates is only added to the teams. Warnings, such as a gap or an overlap between sprints, do not stop you; a missing or repeated name or a wrong date does.
+
+You need permission to create iterations in the project and to edit the settings of each team. Without the first, the creation stops and says so. Without the second for a team, that team is skipped, the rest go on, and the message names it. What was written stays; open the dialog again to finish.
+
+**Changes** lists the creation. **Undo** deletes the new sprints that nobody uses and takes the others it added off the teams. It keeps a sprint that has work items, iterations below it or team capacity, or that was changed since, and says why. It never moves a work item.
+
 ## Move a PBI or Bug
 
 Drag a card along its lane. The sprint under the pointer is highlighted in the lane and in its header row. A dialog lists what will be written: the card and its Proposed Tasks move, started work stays. **Changes** lists every move, and **Undo** puts it back. A move with nothing else to change is written without the dialog; a message above the footer then says where the card went, with **Undo**, for 8 seconds.

@@ -11,9 +11,10 @@ The popover under the Changes button of both planners (032, port of the old Chan
 - `var(--overlay)` wide, kept in the viewport; the surface is the popover's own. Title row in the header, groups in the scrolling body, the 30-day text in the footer.
 - The page ignores `onClose` while the move dialog (Undo) is open, so using the dialog does not close the popover.
 - A group: time, title, Undo, then `#id field old → new` lines. `partly` adds a "partly applied" tag and the error; `undone` is faded with an "undone" tag and no Undo.
+- A sprint write (040, `line.sprint`) is its text alone ("created Sprint 8 (… → …)", "Sprint 8 added to Quality"): no id, field or arrow. Its group's Undo label says that unused sprints are deleted and used ones stay.
 - Undo is disabled while the plan is locked (its label says to click "Edit plan") or a write runs.
 - The group being written sits on top: `✓` per written line, `…` per waiting one, "n of m".
-- Footer: kept 30 days; Undo skips what someone changed since and never deletes work items.
+- Footer: kept 30 days; Undo skips what someone changed since and never deletes work items; undoing a sprint creation deletes only unused sprints.
 
 ## Behaviour
 

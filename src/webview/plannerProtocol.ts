@@ -21,6 +21,8 @@ import type { PageMeasureMessage, PageModelMessage } from "./protocol.ts";
 import type { KindOffer, LinkKind } from "../core/planner/linkEdits.ts";
 import type { SprintOverlap } from "../core/planner/cadences.ts";
 import type { SyncItem } from "../core/planner/sync.ts";
+import type { SprintContext, SprintDraft } from "../core/planner/sprintDrafts.ts";
+import type { SprintWrite } from "../core/planner/sprintUndo.ts";
 import type { Availability } from "../core/planner/people/availability.ts";
 import type { LoadItem } from "../core/planner/people/load.ts";
 import {
@@ -138,6 +140,11 @@ export type ChangeLine = {
     before: CapacityValue;
     after: CapacityValue;
   };
+  /**
+   * A write of a sprint creation (040/FR-012), with `id: 0`, `rev: 0`: an iteration created, or added to a team
+   * (`team` is its id; `new` has its name). Its Undo is the sprint creator's.
+   */
+  sprint?: SprintWrite;
 };
 
 /** A person's activities (hours per day) and days off in one Team Sprint capacity. */
@@ -154,6 +161,25 @@ export type ChangeGroup = {
   state: "applied" | "partly" | "undone";
   error?: string;
 };
+
+/**
+ * The sprint dialog (040): the projected sprint that starts on `from` and those that follow it, up to the next
+ * created one; `count` show, `min` cannot be left out.
+ */
+export type SprintDialogData = {
+  /** The cadence's key. */
+  cadence: string;
+  from: Day;
+  drafts: SprintDraft[];
+  count: number;
+  min: number;
+  context: SprintContext;
+  /** Opened by a drop: the move goes on after the creation (FR-016). */
+  forMove?: true;
+};
+
+/** What the page sends of a sprint draft: the host has the parents and teams. A `SprintDraft` is one. */
+export type SprintEntry = { start?: Day; end?: Day; iterations: { name: string }[] };
 
 /** What the host asks the person to confirm before it moves an item with side effects (FR-013). */
 export type MoveDialogData = {
@@ -325,7 +351,9 @@ export type PlannerHostMessage =
   | { type: "dateMismatches"; features: number; epics: number; items: SyncRow[]; changed?: true }
   | { type: "loading"; loading: boolean }
   | { type: "pending"; ids: number[] }
-  | { type: "writeProgress"; group: string; done: number; total: number }
+  | { type: "writeProgress"; group: string; done: number; total: number; what?: "sprints" }
+  /** The answer to `openSprints` (040); `null` closes the dialog. */
+  | { type: "sprintDialog"; dialog: SprintDialogData | null }
   | { type: "changes"; groups: ChangeGroup[] }
   /** A move waits for `confirmMove` or `cancelMove`; `null` closes the dialog. */
   | { type: "moveDialog"; dialog: MoveDialogData | null }
@@ -396,6 +424,11 @@ export type PlannerMessage =
   | { type: "cancelLink" }
   | { type: "confirmMove" }
   | { type: "cancelMove" }
+  /** "Create <label>…" (040/FR-001): the dialog of the cadence's projected sprint that starts then; lock-gated. */
+  | { type: "openSprints"; cadence: string; start: Day }
+  /** "Create": only names, dates and how many are taken from the page; lock-gated. */
+  | { type: "createSprints"; drafts: SprintEntry[] }
+  | { type: "cancelSprints" }
   | { type: "syncDates" }
   | { type: "confirmSync" }
   | { type: "cancelSync" }
@@ -490,6 +523,34 @@ function parseLink(raw: unknown): LinkKind | undefined {
   }
 }
 
+/** A cadence's key lists its sprints' dates; a name is checked (255 at most) by the host's own rules. */
+const MAX_CADENCE = 5000;
+const MAX_NAME = 1000;
+
+function parseSprintEntries(raw: unknown): SprintEntry[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_LIST) return undefined;
+  const out: SprintEntry[] = [];
+  for (const item of raw as unknown[]) {
+    if (typeof item !== "object" || item === null) return undefined;
+    const { start, end, iterations } = item as Record<string, unknown>;
+    if (start !== undefined && !isDay(start)) return undefined;
+    if (end !== undefined && !isDay(end)) return undefined;
+    if (!Array.isArray(iterations) || iterations.length > MAX_LIST) return undefined;
+    const names: { name: string }[] = [];
+    for (const iteration of iterations as unknown[]) {
+      const name = (iteration as { name?: unknown } | null)?.name;
+      if (typeof name !== "string" || name.length > MAX_NAME) return undefined;
+      names.push({ name });
+    }
+    out.push({
+      ...(start === undefined ? {} : { start }),
+      ...(end === undefined ? {} : { end }),
+      iterations: names,
+    });
+  }
+  return out;
+}
+
 /** The message as the contract defines it, or `undefined` for anything else. */
 export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
@@ -506,7 +567,21 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
     case "syncDates":
     case "confirmSync":
     case "cancelSync":
+    case "cancelSprints":
       return { type: o["type"] };
+    case "openSprints": {
+      const { cadence, start } = o;
+      return typeof cadence === "string" &&
+        cadence !== "" &&
+        cadence.length <= MAX_CADENCE &&
+        isDay(start)
+        ? { type: "openSprints", cadence, start }
+        : undefined;
+    }
+    case "createSprints": {
+      const drafts = parseSprintEntries(o["drafts"]);
+      return drafts ? { type: "createSprints", drafts } : undefined;
+    }
     case "setOptions": {
       const list = o["options"];
       if (!Array.isArray(list) || list.length > MAX_LIST) return undefined;

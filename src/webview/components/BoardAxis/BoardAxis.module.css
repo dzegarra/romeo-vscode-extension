@@ -60,6 +60,7 @@
   /* The name stays readable past the sticky label column while its sprint scrolls under it (the cell is its limit) */
   position: sticky;
   left: calc(var(--label-width) + var(--space-1));
+  box-sizing: border-box;
   width: fit-content;
   max-width: 100%;
   display: flex;
@@ -129,8 +130,18 @@
 .p .n {
   color: var(--fg-muted);
 }
+/* Dashes drawn by hand: a `dashed` border's gaps are too tight to read as dashes from afar. */
 .p .k {
-  border-bottom-style: dashed;
+  border-bottom: 0;
+  color: var(--fg-subtle);
+  background:
+    linear-gradient(currentColor, currentColor) right bottom / var(--space-1) 1px no-repeat,
+    repeating-linear-gradient(
+        to right,
+        currentColor 0 var(--space-1),
+        transparent var(--space-1) calc(var(--space-2) + var(--space-0\.5))
+      )
+      bottom / 100% 1px no-repeat;
 }
 .hatch {
   background: repeating-linear-gradient(
@@ -138,6 +149,39 @@
     color-mix(in oklab, var(--page, var(--bg)), var(--fg) 9%) 0 1px,
     transparent 1px var(--space-1\.5)
   );
+}
+/* A cell with a board's own control (`cellAction`): on hover and focus the mark takes the place of the dates, and the
+   bracket lights; the background stays. Focus adds the ring inside. */
+.act {
+  display: none;
+  flex: none;
+  align-self: center;
+}
+.stack .act {
+  align-self: flex-start;
+}
+.a:is(:hover, :has(:focus-visible), [data-force], .busy) .act {
+  display: inline-flex;
+}
+.a:is(:hover, :has(:focus-visible), [data-force], .busy) .t > :not(.n, .act) {
+  display: none;
+}
+.a:is(:hover, :has(:focus-visible), [data-force]) .k,
+.a:is(:hover, :has(:focus-visible), [data-force]) .k::before,
+.a:is(:hover, :has(:focus-visible), [data-force]) .k::after {
+  border-color: var(--link);
+  color: var(--link);
+}
+.a:has(:focus-visible),
+.a[data-force="focus"] {
+  outline: var(--space-0\.5) solid var(--ring);
+  outline-offset: calc(-1 * var(--space-0\.5));
+  border-radius: var(--radius-xs);
+}
+.sp {
+  display: inline-flex;
+  flex: none;
+  align-self: center;
 }
 /* A drag is over this sprint: blue where the drop is allowed, red where it is refused. */
 .ok {
@@ -147,6 +191,7 @@
 .h.ok .k::before,
 .h.ok .k::after {
   border-color: var(--link);
+  color: var(--link);
 }
 .h.no {
   background: color-mix(in oklab, var(--page, var(--bg)), var(--danger) 12%);
@@ -155,6 +200,7 @@
 .h.no .k::before,
 .h.no .k::after {
   border-color: var(--danger);
+  color: var(--danger);
 }
 .h.no .n {
   color: var(--danger);

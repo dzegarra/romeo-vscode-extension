@@ -1,0 +1,89 @@
+/* The dialog of the sprints to create (040): per sprint a column of 120 px (heading, then team badges) and two
+   for the dates, which the name fields span. */
+.list {
+  /* The body scrolls: room for the last field's border and focus ring. */
+  padding-bottom: var(--space-0\.5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.sprint {
+  display: grid;
+  grid-template-columns: calc(5 * var(--space-6)) 1fr 1fr;
+  gap: var(--space-3) var(--space-2);
+  align-items: start;
+}
+.sprint + .sprint {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--hairline-strong);
+}
+.sprint [data-slot="date-picker-group"] {
+  width: 100%;
+}
+.sprint [data-slot="date-picker-group"] > :last-child {
+  margin-left: auto;
+}
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0\.5);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.name {
+  font: 600 var(--text-title-size) / var(--text-title-line) var(--font-display);
+}
+.days {
+  color: var(--fg-muted);
+  font-size: var(--text-caption-size);
+}
+.iteration {
+  display: contents;
+}
+.wide {
+  grid-column: 2 / 4;
+  min-width: 0;
+}
+.teams {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: calc(var(--space-6) + var(--space-2));
+}
+/* A weekday that is not the usual one. */
+.warn [data-slot="field-description"] {
+  color: var(--warning-fg);
+}
+.warnings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  color: var(--warning-fg);
+  list-style: none;
+}
+.warnings li {
+  display: flex;
+  gap: var(--space-1\.5);
+}
+.warnings svg {
+  flex: none;
+  margin-top: var(--space-0\.5);
+}
+.summary {
+  flex: 1;
+  align-self: center;
+  min-width: 0;
+  margin: 0;
+  color: var(--fg-muted);
+  white-space: pre-line;
+}
+.bad {
+  color: var(--danger);
+}

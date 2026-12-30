@@ -317,6 +317,20 @@ describe("planner store: load (032 FR-015)", () => {
     expect(t.wiqls[0]).toContain("UNDER 'My Scrum project\\Release 1'");
   });
 
+  it("gives the sprint teams and reads the iteration tree again once forgotten (040)", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const trees = () => t.calls.filter((c) => /classificationnodes/.test(c.url.pathname)).length;
+    expect(t.store.sprintTeams.map((x) => x.name)).toEqual(["Team B", "Team C"]);
+    expect(t.store.sprintTeams.every((x) => x.id && x.sprints.length > 0)).toBe(true);
+    await t.store.load();
+    expect(trees()).toBe(1);
+    t.store.forgetIterations();
+    await t.store.load();
+    expect(trees()).toBe(2);
+  });
+
   it("cold: revision read then one full read; parents in batch; logged as releasePlanner", async () => {
     const t = setup();
     t.store.setVisible(true);

@@ -4,7 +4,7 @@
 
 ## Props
 
-All: `label`, `hint?`, `error?`, `disabled?`, `compact?` (24 px for toolbars; default 32 px), `hideLabel?`, `id?`, `className?`. `TextField`, `TextareaField`: native attributes and `readOnly`. `DateField` (slug `date-picker`): `value` (`Date | null`), `onValueChange`, `min?`, `max?`, `locale?`. `SearchField`: `value`, `onValueChange`, `placeholder?`, `shortcut?`. `NumberField`: `value`, `onValueChange`, `min?`, `max?`, `step?`, `prefix?`, `suffix?`.
+All: `label`, `hint?`, `error?`, `disabled?`, `compact?` (24 px for toolbars; default 32 px), `hideLabel?`, `id?`, `className?`. `TextField`, `TextareaField`: native attributes and `readOnly`. `TextField` also `keepField?` (a hidden-label field keeps its box with no message, so one that appears does not remount the input and lose the focus). `DateField` (slug `date-picker`): `value` (`Date | null`), `onValueChange`, `min?`, `max?`, `locale?`. `SearchField`: `value`, `onValueChange`, `placeholder?`, `shortcut?`. `NumberField`: `value`, `onValueChange`, `min?`, `max?`, `step?`, `prefix?`, `suffix?`.
 
 ## Rules
 

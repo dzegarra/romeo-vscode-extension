@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ChangeGroup } from "../../plannerProtocol.ts";
+import type { ChangeGroup, ChangeLine } from "../../plannerProtocol.ts";
 import { useRef, useState } from "react";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
@@ -121,6 +121,50 @@ export const Writing: Story = {
       ],
     },
   },
+};
+
+/** A sprint creation (040): its lines are sentences, with no id and no old value. */
+const sprintLine = (kind: "created" | "added", text: string, team?: string): ChangeLine => ({
+  id: 0,
+  field: "Sprint",
+  old: "",
+  new: text,
+  rev: 0,
+  sprint: {
+    kind,
+    path: "Release 1\\Sprint 8",
+    id: "00000000-0000-0000-0000-000000000008",
+    start: 20800,
+    end: 20813,
+    ...(team === undefined ? {} : { team }),
+  },
+});
+const created: ChangeGroup = {
+  id: "s1",
+  at,
+  title: "Created Sprint 8 for 2 teams",
+  state: "applied",
+  lines: [
+    sprintLine("created", "created Sprint 8 (2026-12-14 → 2026-12-25)"),
+    sprintLine("added", "Sprint 8 added to Platform", "platform"),
+    sprintLine("added", "Sprint 8 added to Quality", "quality"),
+  ],
+};
+
+export const SprintsCreated: Story = {
+  args: { subtitle: "MVP R3 · 1 change", groups: [created] },
+};
+
+/** Undo kept a sprint that is in use. */
+export const SprintsPartlyApplied: Story = {
+  args: {
+    subtitle: "MVP R3 · 1 change",
+    groups: [{ ...created, state: "partly", error: "Sprint 8 is used by 3 work items: it stays" }],
+  },
+};
+
+export const SprintsUndone: Story = {
+  args: { subtitle: "MVP R3 · 1 change", groups: [{ ...created, state: "undone" }] },
 };
 
 export const Empty: Story = { args: { subtitle: "MVP R3 · 0 changes", groups: [] } };

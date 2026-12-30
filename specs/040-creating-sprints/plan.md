@@ -64,7 +64,7 @@ docs/guide/release-planner.md, specs/README.md, specs/032-release-planner/spec.m
 
 | Component / screen           | Path              | Reference                                                          | States                                                                                       |
 | ---------------------------- | ----------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| BoardAxis: button in a cell  | variant           | old `PlannerAxis`; today's projected cell                          | wide, narrow ("+"), hover, focus, creating, locked (none)                                    |
+| BoardAxis: button in a cell  | variant           | old `PlannerAxis`; today's projected cell                          | rest, narrow, hover, focus, creating, locked (none)                                          |
 | SprintDialog                 | variant of a port | old `SprintDialog`; `Modal`, `DateField`, `TextField`, `TeamBadge` | one, several, shared and own iterations, no name, exists, warnings, blocks, opened by a drop |
 | DragLayer: "Drop to create…" | variant           | the approved drop label                                            | item, Feature, several                                                                       |
 | ChangeLogPanel: sprint lines | port              | today's capacity lines                                             | created, added, partly applied, undone                                                       |
@@ -80,11 +80,11 @@ docs/guide/release-planner.md, specs/README.md, specs/032-release-planner/spec.m
 - **Undo order**: iterations newest first. Removing a reused one from a team needs no check: it moves nothing.
 - **Sprint lines in the log**: `ChangeLine.sprint` with `id: 0`, as `capacity` has. `planUndo` skips them; `undo` of a group with sprint lines goes to the creator, by the same `owns` test the shared capacity uses. A group never mixes both kinds.
 - **Forget, then load**: after a creation or an Undo, drop the cached iteration tree and the team metadata of the cadence's teams only, then `plannerStore.load()`. `teamStore` gets `forget(team ids)`; `clear()` would read every team again. The timeline and the sidebar read the same team cache, so they see the new sprints at their next load.
-- **"Needs sprints" as a result** (FR-015): `dropTarget`, `featureDropTarget`, `shiftFeature` and `checkGroupDrop` return `needs: { cadence, upTo }` where they refuse a projected sprint today, after every other check, so other refusals keep their order. The Capacity planner and `parentDrop` turn it back into today's text.
+- **"Needs sprints" as a result** (FR-015): `dropTarget`, `featureDropTarget`, `shiftFeature` and `checkGroupDrop` return `needs: { cadence, starts }` where they refuse a projected sprint today, after every other check, so other refusals keep their order. The Capacity planner and `parentDrop` turn it back into today's text.
 - **Replaying a move** (FR-016): the writer keeps the drop request and the created sprints by position in the cadence. After the reload it calls the same drop code with the target sprint instead of the day; a Feature shift keeps its N. Rejected: replaying the pointer's day, which lands elsewhere if the dates were edited.
 - **Lock** (FR-011 of 032): `openSprints` and `createSprints` count as writes, so a locked host refuses them and each one restarts the idle time. `onLocked` closes the dialog through the writer's `cancel`. A creation that runs when the plan locks finishes, and its waiting move is dropped.
 - **Footer text**: `writeProgress` gets an optional `what`; "Creating sprints" replaces "Writing" when it is set.
-- **No layout change** (FR-001): the button is drawn inside the projected cell, over its label. Under the width of its text it shows "+".
+- **No layout change** (FR-001): the button is drawn inside the projected cell, over its texts; on hover and focus "+" takes the place of the dates.
 
 ## Data
 
@@ -107,8 +107,8 @@ sprint?: { kind: "created" | "added"; path: string; id: string; start: Day; end:
 
 ## Messages
 
-- Page → host: `openSprints { cadence, count }`, `createSprints { drafts }`, `cancelSprints`.
-- Host → page: `sprintDialog { drafts, count, min, context, forMove? } | null`: `drafts` holds every projected sprint, `count` how many show, `min` how many cannot be left out.
+- Page → host: `openSprints { cadence, start }`, `createSprints { drafts }`, `cancelSprints`.
+- Host → page: `sprintDialog { drafts, count, min, context, forMove? } | null`: `drafts` holds the projected sprint clicked (`from`) and those after it up to the next created one, `count` how many show, `min` how many cannot be left out.
 - `writeProgress` gets `what?: "sprints"`.
 
 ## Checks

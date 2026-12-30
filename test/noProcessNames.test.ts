@@ -86,6 +86,9 @@ const UI_COPY = new Set([
   "`Open PR${pr}`",
   // 013's Branches button (story 2): the adjective of a branch to create, not a work item state.
   '"New branch"',
+  // 040's sprint dialog: the adjective of a sprint to create, not a work item state.
+  '"New sprint"',
+  "`New sprint ${String(index + 1)}`",
   // 017's menu titles (core/menu/catalog.ts): the verbs "open" and "review", not work item states.
   '"Open PR in Azure DevOps"',
   '"Open last CI run"',

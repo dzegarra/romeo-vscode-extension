@@ -43,7 +43,8 @@ export function makeGateway(
           ? step.body
           : JSON.stringify(step.body);
     return Promise.resolve(
-      new Response(body as BodyInit, {
+      // A 204 takes no body, not even an empty one.
+      new Response(step.status === 204 ? null : (body as BodyInit), {
         status: step.status ?? 200,
         // An object body is JSON: say so, as the server does (a string is sent as given).
         headers:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeGateway } from "../../../test/support/fakeGateway";
+import { makeGateway, sentBody } from "../../../test/support/fakeGateway";
 import {
   PROJECT_SLUGS,
   cardSettingsAnswer,
@@ -9,10 +9,12 @@ import {
 } from "../../../test/fixtures";
 import type { CapacityAnswer } from "../../core/answers";
 import {
+  addTeamIteration,
   areaItemPaths,
   areaTree,
   cardSettings,
   isNoTeamWritePermission,
+  removeTeamIteration,
   teamCapacity,
   updateMemberCapacity,
   type AreaNode,
@@ -206,5 +208,41 @@ describe("updateMemberCapacity (API-TEAM-23)", () => {
     );
     expect(isNoTeamWritePermission(e)).toBe(true);
     expect(isNoTeamWritePermission(new Error("x"))).toBe(false);
+  });
+});
+
+describe("a team's sprint writes (API-TEAM-25)", () => {
+  const url = "/o/My%20Project/My%20Team/_apis/work/teamsettings/iterations";
+  const denied = {
+    status: 500,
+    body: {
+      message: "TF400491: User has no team write permissions.",
+      typeKey: "TeamSecurityException",
+    },
+  };
+
+  it("posts the identifier and answers the sprint", async () => {
+    const sprint = { id: "g1", name: "Sprint 9", path: "My Project\\Sprint 9", attributes: {} };
+    const { gateway, calls } = makeGateway([{ status: 201, body: sprint }]);
+    expect(await addTeamIteration(gateway, "o", "My Project", "My Team", "g1")).toEqual(sprint);
+    expect(calls[0]!.init.method).toBe("POST");
+    expect(calls[0]!.url.pathname).toBe(url);
+    expect(sentBody(calls[0]!.init)).toEqual({ id: "g1" });
+  });
+
+  it("removes by identifier (204)", async () => {
+    const { gateway, calls } = makeGateway([{ status: 204 }]);
+    await removeTeamIteration(gateway, "o", "My Project", "My Team", "g1");
+    expect(calls[0]!.init.method).toBe("DELETE");
+    expect(calls[0]!.url.pathname).toBe(`${url}/g1`);
+  });
+
+  it("throws a permission refusal once, recognised by typeKey", async () => {
+    for (const write of [addTeamIteration, removeTeamIteration]) {
+      const { gateway, calls } = makeGateway([denied]);
+      const error = await write(gateway, "o", "p", "t", "g1").catch((e: unknown) => e);
+      expect(isNoTeamWritePermission(error)).toBe(true);
+      expect(calls).toHaveLength(1);
+    }
   });
 });

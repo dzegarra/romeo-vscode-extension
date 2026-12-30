@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import type { ChangeGroup } from "../../plannerProtocol.ts";
+import type { ChangeGroup, ChangeLine } from "../../plannerProtocol.ts";
 import { cx } from "../cx.ts";
 import { Button } from "../Button/Button.tsx";
 import { PopoverPanel } from "../PopoverPanel/PopoverPanel.tsx";
@@ -35,12 +35,28 @@ export interface ChangeLogPanelProps {
 }
 
 const FOOTER =
-  "Kept on this computer for 30 days. Undo writes the old values back, item by item, and skips what someone changed since: it never deletes work items.";
+  "Kept on this computer for 30 days. Undo writes the old values back, item by item, and skips what someone changed since: it never deletes work items. Undoing a sprint creation deletes unused sprints; used ones stay.";
 
 /** "10:52" in the local time of the person. */
 export function timeText(at: number): string {
   const date = new Date(at);
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+/** What a line says: a sprint write (040) is its own sentence, any other is "field: old → new". */
+function lineLabel(line: ChangeLine) {
+  if (line.sprint) return line.new;
+  return (
+    <>
+      <span className={s.field}>{line.field}:</span> {line.old} → {line.new}
+    </>
+  );
+}
+
+function undoLabel(group: ChangeGroup): string {
+  return group.lines.some((line) => line.sprint)
+    ? `Undo ${group.title}: unused sprints are deleted, used ones stay`
+    : `Undo ${group.title}: write the old values back, checking that each item was not changed since`;
 }
 
 /** The popover under the Changes button: one group per action, newest first, with the time, the lines, Undo and what failed. */
@@ -117,9 +133,7 @@ export function ChangeLogPanel({
                     variant="secondary"
                     compact
                     label={
-                      locked
-                        ? `Undo ${group.title}: click "Edit plan" first`
-                        : `Undo ${group.title}: write the old values back, checking that each item was not changed since`
+                      locked ? `Undo ${group.title}: click "Edit plan" first` : undoLabel(group)
                     }
                     disabled={locked || busy}
                     onClick={() => onUndo?.(group.id)}
@@ -131,12 +145,11 @@ export function ChangeLogPanel({
               {group.state === "undone" && <span className={s.tag}>undone</span>}
             </div>
             {group.state === "partly" && <span className={s.partial}>partly applied</span>}
-            {group.lines.map((line) => (
-              <div key={line.id} className={s.line}>
+            {group.lines.map((line, index) => (
+              // Capacity and sprint lines all have id 0.
+              <div key={`${line.id}|${index}`} className={s.line}>
                 {line.id > 0 && <span className={s.id}>#{line.id}</span>}
-                <span>
-                  <span className={s.field}>{line.field}:</span> {line.old} → {line.new}
-                </span>
+                <span>{lineLabel(line)}</span>
               </div>
             ))}
             {group.error

@@ -34,6 +34,7 @@ import {
   type PlannerModel,
   type PlannerMessage,
   type SharedEdits,
+  type SprintEntry,
 } from "../webview/plannerProtocol";
 
 // The Release planner's panel (032): ONE reused editor tab, opened by `romeo-azdo.planner.open`. It
@@ -75,6 +76,8 @@ export type PlannerWrite = Extract<
       | "estimateWrite"
       | "linkWrite"
       | "confirmMove"
+      | "openSprints"
+      | "createSprints"
       | "undo"
       | "syncDates"
       | "confirmSync"
@@ -94,6 +97,8 @@ export const isWrite = (m: PlannerMessage): m is PlannerWrite =>
   m.type === "estimateWrite" ||
   m.type === "linkWrite" ||
   m.type === "confirmMove" ||
+  m.type === "openSprints" ||
+  m.type === "createSprints" ||
   m.type === "undo" ||
   m.type === "syncDates" ||
   m.type === "confirmSync" ||
@@ -466,6 +471,13 @@ export interface SharedCapacityLike {
   undo(groupId: string): Promise<void>;
 }
 
+/** What the sprint messages need (`store/sprintCreator.ts`, 040); the answers are posted by it. */
+export interface SprintCreatorLike {
+  open(cadence: string, start: Day): Promise<void>;
+  create(drafts: readonly SprintEntry[]): Promise<void>;
+  cancel(): void;
+}
+
 /** What the feature messages need from the editor (supplied by `plannerPanelHost.ts`). */
 export interface PlannerFeatureDeps {
   store: Pick<
@@ -488,6 +500,8 @@ export interface PlannerFeatureDeps {
   ) => Promise<Release | undefined>;
   /** The writes of the page (drop, confirm, cancel, undo); absent: they are ignored. */
   writer?: PlannerWriterLike;
+  /** Creating the projected sprints (040); absent: the messages are ignored. */
+  sprints?: SprintCreatorLike;
   /** Shared capacity (045): the screen's data and Apply. Not the plan lock's: they are capacity writes. */
   shared?: SharedCapacityLike;
   setEpicColour: (id: number, colour: string) => PromiseLike<void> | void;
@@ -658,6 +672,13 @@ export function plannerFeatureHandler(
         return deps.writer?.confirm();
       case "cancelMove":
         deps.writer?.cancel();
+        return;
+      case "openSprints":
+        return deps.sprints?.open(m.cadence, m.start);
+      case "createSprints":
+        return deps.sprints?.create(m.drafts);
+      case "cancelSprints":
+        deps.sprints?.cancel();
         return;
       case "undo":
         if (deps.shared?.owns(m.group)) return deps.shared.undo(m.group);

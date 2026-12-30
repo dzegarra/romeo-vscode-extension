@@ -35,8 +35,9 @@ export type UndoOutcome =
 export function planUndo(group: ChangeGroup): UndoWrite[] {
   if (group.state === "undone") return [];
   const byId = new Map<number, ChangeLine[]>();
-  // Capacity lines (id 0, 045) are put back by the capacity writer, not by a work item PATCH.
-  for (const line of group.lines.filter((l) => !l.capacity))
+  // Capacity lines (id 0, 045) are put back by the capacity writer, sprint lines (040) by the sprint creator:
+  // neither by a work item PATCH.
+  for (const line of group.lines.filter((l) => !l.capacity && !l.sprint))
     byId.set(line.id, [...(byId.get(line.id) ?? []), line]);
   const writes: UndoWrite[] = [];
   for (const [id, lines] of byId) {

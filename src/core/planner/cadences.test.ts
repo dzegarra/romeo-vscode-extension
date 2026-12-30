@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCadences, teamOverlaps, teamSprintsInOrder } from "./cadences";
+import { buildCadences, nextLabel, teamOverlaps, teamSprintsInOrder } from "./cadences";
 import { parseDay } from "./dates";
 import type { TeamSprint } from "./release";
 
@@ -132,6 +132,37 @@ describe("buildCadences", () => {
       d("2026-02-12"),
     ]);
   });
+  it("a sprint missing between two created ones is projected, and the period stays", () => {
+    const a4 = sp("A", "A Sprint 4", "2026-02-16", "2026-02-27");
+    const row = buildCadences([a1, a2, a4], ["A"], d("2026-03-13"))[0]?.sprints;
+    expect(row?.map((s) => [s.start, s.label, !!s.projected])).toEqual([
+      [d("2026-01-05"), "A Sprint 1", false],
+      [d("2026-01-19"), "A Sprint 2", false],
+      [d("2026-02-02"), "A Sprint 3", true],
+      [d("2026-02-16"), "A Sprint 4", false],
+      [d("2026-03-02"), "A Sprint 5", true],
+    ]);
+    // Only two, one missing: the period is shared out.
+    const two = buildCadences([a2, a4], ["A"], d("2026-03-13"))[0]?.sprints;
+    expect(two?.map((s) => s.start)).toEqual(row?.slice(1).map((s) => s.start));
+  });
+  it("a break between consecutive numbers, or a number skipped with no room, stays as it is", () => {
+    const late = sp("A", "A Sprint 3", "2026-02-16", "2026-02-27");
+    expect(buildCadences([a1, a2, late], ["A"], d("2026-02-27"))[0]?.sprints).toHaveLength(3);
+    const skip = sp("A", "A Sprint 4", "2026-02-02", "2026-02-13");
+    expect(buildCadences([a1, a2, skip], ["A"], d("2026-02-13"))[0]?.sprints).toHaveLength(3);
+  });
+  it("without numbers, the room for a whole sprint says one is missing", () => {
+    const x = sp("A", "Alpha", "2026-01-05", "2026-01-16");
+    const y = sp("A", "Gamma", "2026-02-02", "2026-02-13");
+    expect(
+      buildCadences([x, y], ["A"], d("2026-02-13"))[0]?.sprints.map((s) => [s.start, s.label]),
+    ).toEqual([
+      [d("2026-01-05"), "Alpha"],
+      [d("2026-01-19"), ""],
+      [d("2026-02-02"), "Gamma"],
+    ]);
+  });
   it("no projection when the release already ends in the last sprint", () => {
     const only = buildCadences([a1, a2], ["A"], d("2026-01-30"));
     expect(only[0]?.sprints).toHaveLength(2);
@@ -252,5 +283,14 @@ describe("release-long sprint (060 FR-003)", () => {
     const [cadence] = buildCadences([long], ["K"], d("2026-03-27"));
     expect(cadence?.sprints).toHaveLength(1);
     expect(cadence?.sprints[0]?.members[0]?.wholeRelease).toBe(true);
+  });
+});
+
+describe("nextLabel", () => {
+  it("raises the final number, keeping leading zeros", () => {
+    expect(nextLabel("Sprint 007", 1)).toBe("Sprint 008");
+    expect(nextLabel("Sprint 09", 1)).toBe("Sprint 10");
+    expect(nextLabel("2026.05", 2)).toBe("2026.07");
+    expect(nextLabel("March A", 1)).toBe("");
   });
 });

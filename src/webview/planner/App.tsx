@@ -75,6 +75,8 @@ import { TeamPaletteProvider } from "../teamPalette.tsx";
 import { createPageStore, RenderCount } from "../pageStore.ts";
 import { markLinkTargets, markPlannerCards } from "../contextMenu.ts";
 import { boardArrows } from "./arrowScene.ts";
+import { createSprintAction, creatingRanges } from "./sprintCells.tsx";
+import { SprintDialog } from "../components/SprintDialog/SprintDialog.tsx";
 import { buildBoard, type Board } from "./board.ts";
 import { withOutsideMarks } from "./releaseOutside.ts";
 import { IS_MAC, ScrollStore, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
@@ -291,6 +293,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const lastProgress = useRef<{ done: number; total: number } | undefined>(undefined);
   const cancelled = useRef(false);
   const onWriteMessage = write.onHost;
+  const doneCreating = write.doneCreating;
   const drag = useMemo(() => new DragStore(), []);
   // New links (034): the line in the hand, the card the host answered with and the write that follows its choice.
   const linkStore = useMemo(() => new LinkStore(), []);
@@ -311,6 +314,8 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             flushSync(() => setMoved((n) => n + 1));
           }
           setError(undefined);
+          // The first plan after a creation ended: the sprints it made are real now.
+          if (!loadingNow.current && lastProgress.current === undefined) doneCreating();
         }
         if (page.receive(data)) return;
         const m = data as PlannerHostMessage | undefined;
@@ -376,7 +381,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             break;
         }
       },
-      [onWriteMessage, page],
+      [onWriteMessage, doneCreating, page],
     ),
   );
   useEffect(() => {
@@ -440,6 +445,12 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
     const timer = window.setTimeout(() => setHeld(new Set()), MOVE_WAIT_MS);
     return () => window.clearTimeout(timer);
   }, [waiting, held]);
+  // No plan came after a creation: its cells go back anyway.
+  useEffect(() => {
+    if (writing || !write.creating) return undefined;
+    const timer = window.setTimeout(doneCreating, MOVE_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [writing, write.creating, doneCreating]);
   const pending = useMemo(
     () => (held.size === 0 ? write.pending : new Set([...held, ...write.pending])),
     [held, write.pending],
@@ -769,6 +780,16 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   };
 
   const axis = axisPx;
+  // The button on each projected sprint (040/FR-001): only while editing, and not while a card is
+  // in the hand, when the cell is a drop target.
+  const cellAction =
+    write.locked || dragging !== undefined || draggingGroup
+      ? undefined
+      : createSprintAction(plan?.cadences ?? [], {
+          ...(write.opening === undefined ? {} : { opening: write.opening }),
+          onOpen: write.openSprints,
+        });
+  const creating = creatingRanges(plan?.cadences ?? [], write.creating);
   const [overlapFolded, toggleOverlap, unfoldOverlap] = useOverlapFold(
     plan?.overlaps ?? NO_OVERLAPS,
   );
@@ -1001,6 +1022,8 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                 pending={pending}
                 moved={moved > 0 || folding > 0}
                 beforeMotion={anchor.keep}
+                {...(cellAction ? { cellAction } : {})}
+                {...(creating.length ? { axisRanges: creating } : {})}
                 {...(dragEnabled || dragLocked
                   ? {
                       onDragStart: startDrag,
@@ -1106,6 +1129,16 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
               setSyncDialog(false);
               send({ type: "cancelSync" });
             }}
+          />
+        )}
+        {write.sprints && (
+          <SprintDialog
+            key={write.sprints.seq}
+            data={write.sprints.data}
+            {...(releasePath ? { releasePath } : {})}
+            error={write.sprints.error}
+            onCreate={write.createSprints}
+            onCancel={write.cancelSprints}
           />
         )}
         {write.dialog && (

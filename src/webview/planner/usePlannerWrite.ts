@@ -1,13 +1,17 @@
 // What the host says about a write and the lock (032 T027; old `usePlannerWrite`): the lock, the items whose write waits
 // for Azure DevOps, the progress, the change log and the dialog a move waits on. The page's messages go through `send`.
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import type { Day } from "../../core/planner/dates.ts";
 import { DEFAULT_LOCK_MINUTES } from "../../core/planner/lock.ts";
 import type {
   ChangeGroup,
   MoveDialogData,
   PlannerHostMessage,
   PlannerMessage,
+  SprintDialogData,
+  SprintEntry,
 } from "../plannerProtocol.ts";
+import type { SprintAt } from "./sprintCells.tsx";
 
 export interface WriteState {
   /** The plan is locked: nothing can be dragged (the host enforces it too). */
@@ -17,7 +21,13 @@ export interface WriteState {
   /** Items whose write waits: a pending mark on their cards. */
   pending: ReadonlySet<number>;
   /** The write that runs: the footer says "Writing · 2 of 5…". */
-  progress?: { group: string; done: number; total: number };
+  progress?: { group: string; done: number; total: number; what?: "sprints" };
+  /** The sprint dialog (040); `seq` is new with each one the host opens. */
+  sprints: { data: SprintDialogData; seq: number; error?: string } | null;
+  /** The projected sprint whose dialog is being read. */
+  opening?: SprintAt;
+  /** The sprints a running creation makes: `count` projected ones of the cadence from `start`. */
+  creating?: SprintAt & { count: number };
   groups: readonly ChangeGroup[];
   /** The move that waits for `confirmMove` or `cancelMove`. */
   dialog: MoveDialogData | null;
@@ -41,6 +51,11 @@ export interface PlannerWrite extends WriteState {
   confirm: () => void;
   cancel: () => void;
   undo: (group: string) => void;
+  openSprints: (cadence: string, start: Day) => void;
+  createSprints: (drafts: SprintEntry[]) => void;
+  cancelSprints: () => void;
+  /** The plan with the created sprints is shown. */
+  doneCreating: () => void;
   /** The message of `moved` went. */
   dismissMoved: () => void;
 }
@@ -48,7 +63,9 @@ export interface PlannerWrite extends WriteState {
 const NONE: ReadonlySet<number> = new Set();
 
 export function writeText(progress: WriteState["progress"]): string {
-  return progress ? `Writing · ${String(progress.done)} of ${String(progress.total)}…` : "";
+  if (!progress) return "";
+  const what = progress.what === "sprints" ? "Creating sprints" : "Writing";
+  return `${what} · ${String(progress.done)} of ${String(progress.total)}…`;
 }
 
 export function usePlannerWrite(send: (message: PlannerMessage) => void): PlannerWrite {
@@ -59,7 +76,11 @@ export function usePlannerWrite(send: (message: PlannerMessage) => void): Planne
     groups: [],
     dialog: null,
     moved: null,
+    sprints: null,
   });
+  /** What "Create" sent: the creation the next progress of sprints is about. */
+  const sent = useRef<WriteState["creating"]>(undefined);
+  const seq = useRef(0);
 
   const onHost = useCallback((m: PlannerHostMessage): boolean => {
     switch (m.type) {
@@ -67,7 +88,7 @@ export function usePlannerWrite(send: (message: PlannerMessage) => void): Planne
         setState((s) => ({
           ...s,
           locked: m.locked,
-          ...(m.locked ? { moved: null } : {}),
+          ...(m.locked ? { moved: null, sprints: null, opening: undefined } : {}),
           ...(m.remainingMinutes === undefined ? {} : { minutesLeft: m.remainingMinutes }),
         }));
         return true;
@@ -82,7 +103,13 @@ export function usePlannerWrite(send: (message: PlannerMessage) => void): Planne
       case "writeProgress":
         setState((s) => ({
           ...s,
-          progress: { group: m.group, done: m.done, total: m.total },
+          progress: {
+            group: m.group,
+            done: m.done,
+            total: m.total,
+            ...(m.what ? { what: m.what } : {}),
+          },
+          ...(m.what === "sprints" && sent.current ? { creating: sent.current } : {}),
         }));
         return true;
       case "changes":
@@ -96,9 +123,27 @@ export function usePlannerWrite(send: (message: PlannerMessage) => void): Planne
           s.locked ? s : { ...s, moved: { group: m.group, id: m.id, sprint: m.sprint } },
         );
         return true;
+      case "sprintDialog": {
+        const next = m.dialog ? { data: m.dialog, seq: ++seq.current } : null;
+        setState((s) => ({ ...s, sprints: next, opening: undefined }));
+        return true;
+      }
+      // The page shows it too; with the dialog open it is said there.
+      case "error":
+        setState((s) => ({
+          ...s,
+          opening: undefined,
+          ...(s.sprints ? { sprints: { ...s.sprints, error: m.message } } : {}),
+        }));
+        return false;
       default:
         return false;
     }
+  }, []);
+
+  const doneCreating = useCallback(() => {
+    sent.current = undefined;
+    setState((s) => (s.creating ? { ...s, creating: undefined } : s));
   }, []);
 
   const progress = state.progress;
@@ -124,6 +169,26 @@ export function usePlannerWrite(send: (message: PlannerMessage) => void): Planne
       setState((s) => (s.moved?.group === group ? { ...s, moved: null } : s));
       send({ type: "undo", group });
     },
+    openSprints: (cadence, start) => {
+      setState((s) => ({ ...s, opening: { cadence, start } }));
+      send({ type: "openSprints", cadence, start });
+    },
+    createSprints: (drafts) => {
+      sent.current = state.sprints
+        ? {
+            cadence: state.sprints.data.cadence,
+            start: state.sprints.data.from,
+            count: drafts.length,
+          }
+        : undefined;
+      setState((s) => (s.sprints ? { ...s, sprints: { ...s.sprints, error: undefined } } : s));
+      send({ type: "createSprints", drafts });
+    },
+    cancelSprints: () => {
+      setState((s) => ({ ...s, sprints: null }));
+      send({ type: "cancelSprints" });
+    },
+    doneCreating,
     dismissMoved: () => setState((s) => ({ ...s, moved: null })),
   };
 }

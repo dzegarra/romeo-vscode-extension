@@ -5,7 +5,13 @@ import type { Cadence } from "../../../core/planner/cadences.ts";
 import type { Day } from "../../../core/planner/dates.ts";
 import { LABEL_W } from "../../../core/planner/geometry.ts";
 import type { LaneBox } from "../../../core/planner/layout.ts";
-import { AXIS_DATE_H, BoardAxis, laneHeight, type AxisRange } from "../BoardAxis/BoardAxis.tsx";
+import {
+  AXIS_DATE_H,
+  BoardAxis,
+  laneHeight,
+  type AxisRange,
+  type BoardAxisProps,
+} from "../BoardAxis/BoardAxis.tsx";
 import { NowLine } from "../BoardAxis/NowLine.tsx";
 import { teamColour } from "../../../core/cards/teamInitials.ts";
 import { useTeamEntry } from "../../teamPalette.tsx";
@@ -41,6 +47,10 @@ export interface PlannerBoardAxisProps {
   cadenceText?: (cadence: Cadence) => string | undefined;
   /** A drag is over a lane: the cell of that team's cadence that holds `day` turns blue, or red when refused; a gap there turns red. */
   drop?: AxisDrop | readonly AxisDrop[];
+  /** More ranges of the axis (the cells being created). */
+  axisRanges?: readonly AxisRange[];
+  /** A control in a sprint cell of the axis (`BoardAxis`). */
+  cellAction?: BoardAxisProps["cellAction"];
 }
 
 /** A lane of the board: its box from the layout and what its section header says (the backdrop shows its team's sprints). */
@@ -145,6 +155,8 @@ export function PlannerBoard({
   corner,
   cadenceText,
   drop,
+  axisRanges,
+  cellAction,
 }: PlannerBoardProps) {
   // No hidden days: a day is a seventh of a week, so `scale.x(day)` is where the board has always put it.
   const scale = useMemo(
@@ -189,7 +201,8 @@ export function PlannerBoard({
           labelWidth={LABEL_W}
           {...(today === undefined ? {} : { today })}
           {...(nowAt === undefined ? {} : { now: nowAt })}
-          ranges={ranges}
+          ranges={axisRanges ? [...axisRanges, ...ranges] : ranges}
+          {...(cellAction ? { cellAction } : {})}
           dateSlot={corner}
           rowSlot={(row) => {
             const cadence = cadences.find((c) => c.key === row.key);

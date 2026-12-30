@@ -712,6 +712,23 @@ export class PlannerStore {
     return out;
   }
 
+  /** The planner teams of the plan on screen, with their ids and dated sprints (040); no request. */
+  get sprintTeams(): { name: string; id: string; workingDays: string[]; sprints: TeamSprint[] }[] {
+    const b = this.built;
+    if (!b) return [];
+    return b.people.map(({ name, id, workingDays }) => ({
+      name,
+      id,
+      workingDays,
+      sprints: b.sprints.filter((s) => s.team === name),
+    }));
+  }
+
+  /** Iterations were created or deleted (040): the next load reads the iteration tree again. */
+  forgetIterations(): void {
+    this.tree.clear();
+  }
+
   /** The Refresh button: forgets the metadata kept in memory and reads again. */
   async refresh(): Promise<void> {
     this.tree.clear();

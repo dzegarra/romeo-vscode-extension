@@ -65,6 +65,10 @@ describe("team store (003/FR-001, FR-002, FR-010, SC-002)", () => {
     store.clear();
     await store.team(key, refs[0]!, true);
     expect(calls).toHaveLength(10);
+    await store.team(key, refs[1]!, true);
+    store.forget(key, [refs[0]!.id]); // only that team is read again (040)
+    await Promise.all(refs.map((r) => store.team(key, r, true)));
+    expect(calls).toHaveLength(16);
   });
 });
 

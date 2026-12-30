@@ -1,0 +1,27 @@
+/* The button fills its sprint cell, over the texts and the bracket; nothing around it moves (040/FR-001). The cell
+   draws the hover and focus looks (BoardAxis). */
+.act {
+  display: contents;
+}
+.act button {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  outline: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+/* Looks like the small button it stands for; the whole cell takes the click. */
+.plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: var(--radius-xs);
+  background: color-mix(in oklab, var(--page, var(--bg)), var(--link) 18%);
+  color: var(--link);
+}

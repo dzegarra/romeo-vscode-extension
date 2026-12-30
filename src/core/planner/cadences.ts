@@ -1,5 +1,6 @@
 // Cadences (FR-003): planner teams whose dated sprints in the release have exactly the same start
-// and finish dates share one header row. Projected sprints run on to the release end. Pure.
+// and finish dates share one header row. Projected sprints fill what is missing between the created ones and
+// run on to the release end. Pure.
 import { mergeSprints } from "../timeline/sprintMerge";
 import { dayToIso, type Day } from "./dates";
 import { withSprintLabels, type TeamSprint } from "./release";
@@ -100,24 +101,66 @@ const keyOf = (sprints: readonly TeamSprint[]): string =>
   sprints.map((s) => `${dayToIso(s.start)}..${dayToIso(s.end)}`).join(",");
 
 const NAME_END = /^(.*?)(\d+)(\s*)$/;
-const nextLabel = (label: string, step: number): string => {
+
+/** The label with its final number raised by `step`, leading zeros kept; "" when it ends with none. */
+export function nextLabel(label: string, step: number): string {
   const m = NAME_END.exec(label);
-  return m ? `${m[1] ?? ""}${String(Number(m[2]) + step)}${m[3] ?? ""}` : "";
-};
+  if (!m) return "";
+  const [, head = "", digits = "", tail = ""] = m;
+  return `${head}${String(Number(digits) + step).padStart(digits.length, "0")}${tail}`;
+}
+
+const lengthOf = (s: CadenceSprint): number => s.end - s.start + 1;
 
 /**
- * Projected sprints of the length of the last one, at the period of the last two starts (so the weekend gap
- * is kept; the length when there is only one), while they start by `releaseEnd`.
+ * How many sprints on from `a` the created sprint `b` is: 2 when one between them is missing (040/FR-002). Their
+ * final numbers say it, or the room between them when neither name has one; never more than the dates have room for.
+ */
+function stepsBetween(a: CadenceSprint, b: CadenceSprint): number {
+  if ([...a.members, ...b.members].some((m) => m.wholeRelease)) return 1;
+  const from = NAME_END.exec(a.label);
+  const to = NAME_END.exec(b.label);
+  const days = b.start - a.start;
+  const steps =
+    from && to
+      ? from[1] === to[1]
+        ? Number(to[2]) - Number(from[2])
+        : 1
+      : from || to
+        ? 1
+        : Math.floor(days / lengthOf(a));
+  return steps > 1 && days >= steps * lengthOf(a) ? steps : 1;
+}
+
+/** Days from a start to the next: of the last two sprints with none missing between them (the weekend gap is kept). */
+function periodOf(created: readonly CadenceSprint[]): number {
+  let shared: number | undefined;
+  for (let i = created.length - 1; i > 0; i--) {
+    const a = created[i - 1] as CadenceSprint;
+    const b = created[i] as CadenceSprint;
+    const steps = stepsBetween(a, b);
+    if (steps === 1) return b.start - a.start;
+    shared ??= Math.round((b.start - a.start) / steps);
+  }
+  const last = created.at(-1);
+  return shared ?? (last ? lengthOf(last) : 1);
+}
+
+/**
+ * Projected sprints after `last`, of its length and at the cadence's period, while they start by `releaseEnd`.
+ * With `next`, the created sprint that follows: only those missing between the two.
  */
 function project(
   last: CadenceSprint,
-  before: CadenceSprint | undefined,
+  period: number,
   releaseEnd: Day,
+  next?: CadenceSprint,
 ): CadenceSprint[] {
-  const length = last.end - last.start + 1;
-  const period = before ? last.start - before.start : length;
+  const length = lengthOf(last);
+  const count = next ? stepsBetween(last, next) - 1 : Infinity;
   const out: CadenceSprint[] = [];
   for (let start = last.start + period, k = 1; start <= releaseEnd; start += period, k++) {
+    if (k > count || (next && start + length > next.start)) break;
     out.push({
       start,
       end: start + length - 1,
@@ -169,15 +212,16 @@ export function buildCadences(
         members,
       };
     });
-    const last = created.at(-1);
+    const period = periodOf(created);
     return {
       key,
       teams,
       // Nothing is projected after the release iteration (060/FR-003).
-      sprints:
-        last && !last.members.some((m) => m.wholeRelease)
-          ? [...created, ...project(last, created.at(-2), releaseEnd)]
-          : created,
+      sprints: created.flatMap((sprint, i) =>
+        sprint.members.some((m) => m.wholeRelease)
+          ? [sprint]
+          : [sprint, ...project(sprint, period, releaseEnd, created[i + 1])],
+      ),
     };
   });
 }

@@ -2,6 +2,7 @@ import { isAzdoError } from "../errors";
 import type { Gateway } from "../gateway";
 import type { IterationNode, ListAnswer, TypeCategory } from "../../core/answers";
 import type { DetailsError } from "../../core/details/inputs";
+import { dayStamp, type Day } from "../../core/planner/dates";
 import type { BatchItem } from "../batch";
 
 const enc = encodeURIComponent;
@@ -561,4 +562,95 @@ export async function linksChangedSince(
     token = a.continuationToken;
   }
   return out;
+}
+
+/**
+ * The URL of an iteration node (API-TEAM-24): `path` as a work item has it (`Project\\Release 1`),
+ * without the project segment, which the URL already has.
+ */
+function iterationNodePath(project: string, path: string): string {
+  const parts = path.split("\\").filter(Boolean);
+  if (parts[0]?.toLowerCase() === project.toLowerCase()) parts.shift();
+  return [`/${enc(project)}/_apis/wit/classificationnodes/Iterations`, ...parts.map(enc)].join("/");
+}
+
+const isMissingNode = (e: unknown): boolean =>
+  isAzdoError(e, "http") && e.typeKey === "WorkItemTrackingTreeNodeNotFoundException";
+
+/** No right to create or delete iterations: a **404** `UnauthorizedAccessException` (API-TEAM-24 f). */
+export function isNoIterationPermission(e: unknown): boolean {
+  return isAzdoError(e, "http") && e.typeKey === "UnauthorizedAccessException";
+}
+
+/**
+ * Creates the iteration `name` under `parentPath` with its dates (API-TEAM-24); its `identifier`
+ * is what a team adds. Failures throw: see `typeKey` (`ClassificationNodeDuplicateNameException`,
+ * `isNoIterationPermission`…).
+ */
+export async function createIteration(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  parentPath: string,
+  node: { name: string; start: Day; end: Day },
+): Promise<IterationNode> {
+  const created = await gateway.json<IterationNode>({
+    org,
+    method: "POST",
+    path: iterationNodePath(project, parentPath),
+    body: {
+      name: node.name,
+      attributes: { startDate: dayStamp(node.start), finishDate: dayStamp(node.end) },
+    },
+    apiVersion: "7.1",
+  });
+  if (!created?.identifier) {
+    throw new Error("Azure DevOps answered without the identifier of the new sprint.");
+  }
+  return created;
+}
+
+/** One iteration node by its path; `undefined` when it does not exist (API-TEAM-24 e). */
+export async function readIteration(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  path: string,
+): Promise<IterationNode | undefined> {
+  try {
+    return await gateway.json<IterationNode>({
+      org,
+      method: "GET",
+      path: iterationNodePath(project, path),
+      apiVersion: "7.1",
+    });
+  } catch (e) {
+    if (isMissingNode(e)) return undefined;
+    throw e;
+  }
+}
+
+/**
+ * Deletes an iteration node (API-TEAM-24 g); `deleted: false` when it was already gone. The server
+ * deletes a node in use too and moves its work items to the parent, so the caller checks first.
+ * `$reclassifyId` is never sent.
+ */
+export async function deleteIteration(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  path: string,
+): Promise<{ deleted: boolean }> {
+  try {
+    await gateway.send({
+      org,
+      method: "DELETE",
+      path: iterationNodePath(project, path),
+      apiVersion: "7.1",
+    });
+    return { deleted: true };
+  } catch (e) {
+    if (isMissingNode(e)) return { deleted: false };
+    throw e;
+  }
 }

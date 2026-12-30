@@ -153,6 +153,12 @@ export class TeamStore {
     );
   }
 
+  /** Forgets the settings, areas and sprints of these teams (040: their sprints changed). */
+  forget(p: ProjectKey, teamIds: readonly string[]): void {
+    for (const id of teamIds)
+      this.teams.clearKey(p.org, `${p.org}/${p.project}/${id}`.toLowerCase());
+  }
+
   clear(): void {
     this.mine.clear();
     this.all.clear();

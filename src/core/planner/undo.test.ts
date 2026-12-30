@@ -281,3 +281,10 @@ describe("assign and estimate lines (035)", () => {
     });
   });
 });
+
+describe("sprint lines (040)", () => {
+  it("are not undone by a work item PATCH", () => {
+    const sprint = { kind: "created" as const, path: "P\\S", id: "x", start: 1, end: 2 };
+    expect(planUndo(group([{ ...line(0, "Sprint", "", 0), sprint }]))).toEqual([]);
+  });
+});

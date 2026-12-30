@@ -209,6 +209,26 @@ describe("PlannerPanel", () => {
     expect(panels[0]?.posted.at(-1)).toEqual({ type: "lockState", locked: true });
   });
 
+  it("takes the sprint dialog messages only while unlocked, and cancelling always (040)", () => {
+    const { panel, panels, onMessage } = setup();
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    const open = { type: "openSprints", cadence: "k", start: 9 };
+    const create = { type: "createSprints", drafts: [{ iterations: [{ name: "S 2" }] }] };
+    panels[0]?.post(open);
+    panels[0]?.post(create);
+    expect(onMessage).not.toHaveBeenCalled();
+    panels[0]?.post({ type: "cancelSprints" });
+    panels[0]?.post({ type: "unlock" });
+    panels[0]?.post(open);
+    panels[0]?.post(create);
+    expect(onMessage.mock.calls.map(([m]) => (m as { type: string }).type)).toEqual([
+      "cancelSprints",
+      "openSprints",
+      "createSprints",
+    ]);
+  });
+
   const locks = (p: FakePanel | undefined) => p?.posted.filter((m) => m.type === "lockState");
 
   it("posts the minutes left after a use and at each change of minute", () => {
@@ -932,5 +952,28 @@ describe("write messages", () => {
     panel.open();
     panels[0]?.post({ type: "ready" });
     expect(panels[0]?.posted.at(-1)).toEqual({ type: "changes", groups: [] });
+  });
+});
+
+describe("sprint messages (040)", () => {
+  it("routes them to the sprint creator", async () => {
+    const sprints = {
+      open: vi.fn(async () => undefined),
+      create: vi.fn(async () => undefined),
+      cancel: vi.fn(),
+    };
+    const run = plannerFeatureHandler({
+      store: { state: {} } as never,
+      pickRelease: () => Promise.resolve(undefined),
+      setEpicColour: () => undefined,
+      openItem: () => undefined,
+      sprints,
+    });
+    await run({ type: "openSprints", cadence: "k", start: 9 });
+    await run({ type: "createSprints", drafts: [] });
+    await run({ type: "cancelSprints" });
+    expect(sprints.open).toHaveBeenCalledWith("k", 9);
+    expect(sprints.create).toHaveBeenCalledWith([]);
+    expect(sprints.cancel).toHaveBeenCalled();
   });
 });

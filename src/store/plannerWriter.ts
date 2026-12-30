@@ -148,6 +148,12 @@ export interface PlannerWriterDeps {
   writer?: (org: string) => Writer;
   now?: () => number;
   newId?: () => string;
+  /** Sprint creation (040): its groups are undone there, and `cancel` closes its dialog too. */
+  sprints?: {
+    owns(groupId: string): boolean;
+    undo(groupId: string): Promise<void>;
+    cancel(): void;
+  };
 }
 
 /** The Feature a drop lands on, as read just before. */
@@ -264,10 +270,23 @@ export class PlannerWriter {
     return this.deps.storage.get<ChangeLog>(CHANGES_KEY) ?? {};
   }
 
-  /** A group written by something else (Shared capacity, 045): recorded in the log of the release on screen. */
-  async record(group: ChangeGroup): Promise<void> {
+  /** Takes the busy flag for writes made elsewhere (040); the answer gives it back. Undefined: already busy. */
+  hold(): (() => void) | undefined {
+    if (this.busy) return undefined;
+    this.running = true;
+    return () => {
+      this.running = false;
+    };
+  }
+
+  /**
+   * A group written by something else (Shared capacity, 045; sprints, 040): recorded in the log of the release
+   * `key`, else of the one on screen.
+   */
+  async record(group: ChangeGroup, key?: string): Promise<void> {
     const release = this.deps.plan()?.release;
-    if (release) await this.save(releaseKeyOf(release), group);
+    const at = key ?? (release ? releaseKeyOf(release) : undefined);
+    if (at !== undefined) await this.save(at, group);
   }
 
   /** A group of the release on screen, by id. */
@@ -994,6 +1013,7 @@ export class PlannerWriter {
 
   /** Closes the dialog that waits, or keeps the one being prepared from opening; a write runs on. */
   cancel(): void {
+    this.deps.sprints?.cancel();
     if (this.running) this.cancelled = true;
     if (!this.awaiting) return;
     this.awaiting = undefined;
@@ -1248,6 +1268,7 @@ export class PlannerWriter {
 
   /** Puts a group back: one PATCH per item, tested against the revision of our own write (FR-014). */
   async undo(groupId: string): Promise<void> {
+    if (this.deps.sprints?.owns(groupId)) return this.deps.sprints.undo(groupId);
     if (this.busy) return this.refuse("Wait for the current move to finish.");
     const c = this.deps.connection();
     const release = this.deps.plan()?.release;

@@ -28,7 +28,8 @@ const sprints = (names: string, from: string, weeks: number, count: number, crea
   }));
 };
 
-const twoWeeks: Cadence = {
+/** The two-week cadence of the fixtures. */
+export const twoWeeks: Cadence = {
   key: "2w",
   teams: ["Team A", "Team B"],
   sprints: sprints("Sprint", "2026-11-16", 2, 6, 4),

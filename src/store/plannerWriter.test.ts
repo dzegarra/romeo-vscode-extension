@@ -115,6 +115,7 @@ function setup(
     meters?: PlannerWriterDeps["meters"];
     estimateOf?: PlannerWriterDeps["estimateOf"];
     personOf?: PlannerWriterDeps["personOf"];
+    sprints?: PlannerWriterDeps["sprints"];
   } = {},
 ) {
   const patches: Patch[] = [];
@@ -181,6 +182,7 @@ function setup(
     ...(opts.meters ? { meters: opts.meters } : {}),
     ...(opts.personOf ? { personOf: opts.personOf } : {}),
     ...(opts.estimateOf ? { estimateOf: opts.estimateOf } : {}),
+    ...(opts.sprints ? { sprints: opts.sprints } : {}),
     storage: {
       get: <T>(k: string) => store.get(k) as T | undefined,
       update: (k, v) => void store.set(k, v),
@@ -1108,5 +1110,40 @@ describe("PlannerWriter writeEstimate (035/FR-016)", () => {
     await bad.writer.writeEstimate(2, 2);
     expect(bad.posted.filter((m) => m.type === "error")).toHaveLength(2);
     expect(bad.patches).toEqual([]);
+  });
+});
+
+describe("PlannerWriter and sprint creation (040)", () => {
+  it("lends the busy flag once", async () => {
+    const { writer, posted, patches } = setup();
+    const release = writer.hold();
+    expect(writer.busy).toBe(true);
+    expect(writer.hold()).toBeUndefined();
+    await writer.drop(1, "A", 12);
+    expect(posted.at(-1)).toMatchObject({ type: "error" });
+    expect(patches).toEqual([]);
+    release?.();
+    expect(writer.busy).toBe(false);
+  });
+
+  it("records under the given release", async () => {
+    const { writer, store } = setup();
+    const line = { id: 0, field: "Sprint", old: "", new: "x", rev: 0 };
+    await writer.record({ id: "s", at: 1_000, title: "t", lines: [line], state: "applied" }, "k");
+    expect(Object.keys(store.get(CHANGES_KEY) as object)).toEqual(["k"]);
+  });
+
+  it("sends the undo of a sprint group to the creator, and cancel closes its dialog", async () => {
+    const sprints = {
+      owns: vi.fn((id: string) => id === "s"),
+      undo: vi.fn(async () => undefined),
+      cancel: vi.fn(),
+    };
+    const { writer, posted } = setup({ sprints });
+    await writer.undo("s");
+    writer.cancel();
+    expect(sprints.undo).toHaveBeenCalledWith("s");
+    expect(sprints.cancel).toHaveBeenCalled();
+    expect(posted).toEqual([]);
   });
 });

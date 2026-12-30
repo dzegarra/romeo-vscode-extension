@@ -72,6 +72,45 @@ export async function teamIterations(
   return a.value;
 }
 
+/**
+ * Adds an iteration (its node's `identifier`) to the team's sprints (API-TEAM-25); adding one the
+ * team has changes nothing. No permission: see `isNoTeamWritePermission`.
+ */
+export function addTeamIteration(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  team: string,
+  identifier: string,
+): Promise<TeamIteration> {
+  return gateway.json({
+    org,
+    method: "POST",
+    path: `${teamPath(project, team)}/teamsettings/iterations`,
+    body: { id: identifier },
+    apiVersion: "7.1",
+  });
+}
+
+/**
+ * Takes an iteration out of the team's sprints (API-TEAM-25); no error when it is already off.
+ * The iteration itself stays. No permission: see `isNoTeamWritePermission`.
+ */
+export async function removeTeamIteration(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  team: string,
+  identifier: string,
+): Promise<void> {
+  await gateway.send({
+    org,
+    method: "DELETE",
+    path: `${teamPath(project, team)}/teamsettings/iterations/${enc(identifier)}`,
+    apiVersion: "7.1",
+  });
+}
+
 export interface TeamDaysOff {
   daysOff: { start: string; end: string }[];
 }

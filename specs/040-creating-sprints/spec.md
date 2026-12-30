@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: "040" (owner, 2026-12-30): creating a cadence's projected sprints in Azure DevOps ([Release planner in parts](../README.md#release-planner-in-parts)). Port first. Owner decisions of 2026-12-30: (1) only projected sprints can be created; (2) names are suggested and can be edited; (3) a drop of one item, a Feature shift or several picked cards on a projected sprint creates what is missing, then the move goes on; the Capacity planner keeps refusing.
+**Input**: "040" (owner, 2026-12-30): creating a cadence's projected sprints in Azure DevOps ([Release planner in parts](../README.md#release-planner-in-parts)). Port first. Owner decisions of 2026-12-30: (1) only projected sprints can be created; (2) names are suggested and can be edited; (3) a drop of one item, a Feature shift or several picked cards on a projected sprint creates the sprints it needs, then the move goes on; the Capacity planner keeps refusing.
 
 Builds on 032 (cadences and projected sprints FR-003, lock FR-011, drop target FR-012, Changes and Undo FR-014), 033 (Feature shift FR-005, several cards FR-010) and 059 (edit mode).
 
@@ -22,7 +22,7 @@ Old project `vscode-azdo-workitems`, `docs/rules/8-release-planner.md` and `docs
 
 ### User Story 1 - Create the next sprints of a cadence (Priority: P1)
 
-The lead, editing the plan, clicks "Create Sprint 8…" on the first projected sprint of a cadence's header row. The dialog has the dates and a name for each new iteration filled in; the lead can change them and add the sprints that follow. "Create" makes the iterations and adds them to the teams, and the projected sprints become real ones.
+The lead, editing the plan, clicks the "+" of Sprint 8 on a projected sprint of a cadence's header row (a "+" shows on hover). The dialog has the dates and a name for each new iteration filled in; the lead can change them and add the sprints that follow. "Create" makes the iterations and adds them to the teams, and the projected sprints become real ones.
 
 **Why this priority**: work cannot be planned past the last created sprint, and today creating one takes two settings pages, one of them per team.
 
@@ -35,6 +35,7 @@ The lead, editing the plan, clicks "Create Sprint 8…" on the first projected s
 3. **Given** a last sprint called "March A", **Then** the name field is empty and "Create" waits for a name.
 4. **Given** "Sprint 8" is already in the project with dates but the teams have not picked it, **Then** the dialog takes its dates, says it exists, and "Create" only adds it to the teams.
 5. **Given** a locked plan, **Then** no header offers to create a sprint.
+6. **Given** Sprint 18 is the last created one, **When** the lead creates Sprint 20 from its header, **Then** only Sprint 20 is made, and Sprint 19 stays projected between them and can be created later.
 
 ---
 
@@ -55,25 +56,25 @@ The lead undoes the creation from Changes. Sprints nobody has used go away; one 
 
 ### User Story 3 - Drop a card on a sprint that does not exist yet (Priority: P2)
 
-The lead drags a card to a projected sprint. The label says "Drop to create the sprints up to Sprint 9…". The drop opens the dialog with every sprint missing up to that one; after "Create", the move goes on as any other.
+The lead drags a card to a projected sprint. The label says "Drop to create Sprint 9…". The drop opens the dialog with that sprint only, even when Sprint 8 is not created either; after "Create", the move goes on as any other.
 
 **Why this priority**: it saves starting again, but the button already gives a way to do it.
 
-**Independent Test**: drop a PBI on the second projected sprint of its lane: the dialog has two sprints; after creating them, the item is in the second.
+**Independent Test**: drop a PBI on the second projected sprint of its lane: the dialog has that sprint only; after creating it, the item is in it and the first is still projected.
 
 **Acceptance Scenarios**:
 
 1. **Given** the dialog opened by a drop, **When** the lead cancels, **Then** nothing is written and the card is where it was.
 2. **Given** the sprints were created and the move then asks for confirmation, **When** the lead cancels the move, **Then** the sprints stay, as their own entry in Changes.
-3. **Given** a Feature shift that puts one of its PBIs in a projected sprint, **Then** the dialog has the sprints up to the furthest one needed.
+3. **Given** a Feature shift that puts its PBIs in one or more projected sprints, **Then** the dialog has those sprints and no other.
 4. **Given** picked cards of two cadences that both need new sprints, **Then** the drop is refused and says so.
 
 ### Edge Cases
 
-- The release has no dates, or its sprints already fill it: no projected sprint, so no button.
+- The release has no dates, or its sprints already fill it with none missing: no projected sprint, so no button.
 - A team with no dated sprint in the release, or a release-long team (060): no projected sprint, so no button.
-- A header too narrow for the text at low zoom: "+" with the whole text as its tooltip.
-- A cadence whose projected label is empty (no number to raise): the button says "Create the next sprint…".
+- A header too narrow at low zoom: the name is cut to leave room for "+"; the tooltip has the whole text.
+- A cadence whose projected label is empty (no number to raise): the tooltip says "Create the next sprint".
 - An iteration with the suggested name exists with no dates, or with others than those typed: see FR-006.
 - One of the teams already has a sprint of another release on those dates: a warning (FR-007).
 - Someone creates the same iteration while the dialog is open: Azure DevOps refuses it (API-TEAM-24 b) and the creation stops (FR-011).
@@ -84,15 +85,15 @@ The lead drags a card to a projected sprint. The label says "Drop to create the 
 
 ### Dialog (US1)
 
-- **FR-001**: **Entry point**: while editing, the first projected sprint of each cadence in the Release planner has a button, "Create <label>…", which opens the dialog for that sprint. It does not change the size or position of anything (059/FR-001). The Capacity planner has none.
-- **FR-002**: **Sprints**: the dialog is about one cadence. "+ next sprint" adds the following projected one, up to the last. A sprint can never be created without those before it.
-- **FR-003**: **Iterations**: teams of the cadence that share their last sprint share the new one; each other team gets its own. A new iteration goes beside the last sprint it follows, under the same parent. The dialog lists each iteration with its teams and, when the parent is not the release, its parent.
-- **FR-004**: **Names**: the suggestion is the last sprint's own name with its final number raised by one per sprint, keeping leading zeros. With no final number the field is empty. Every name can be edited.
+- **FR-001**: **Entry point**: while editing, every projected sprint in the Release planner is a button, the whole cell, which opens the dialog for that sprint. At rest it looks like any projected sprint; on hover and keyboard focus the name stays, a "+" takes the place of the dates and the bracket takes the link colour, with no background. Its tooltip and accessible name say "Create <label>". It does not change the size or position of anything (059/FR-001). The Capacity planner has none.
+- **FR-002**: **Sprints**: the dialog is about one cadence. It starts with the sprint clicked; those projected before it are not needed. "+ next sprint" adds the following projected one, up to the next created sprint or the last, and an "x" leaves out the last one added. A sprint missing between two created ones stays projected (032/FR-003).
+- **FR-003**: **Iterations**: teams of the cadence that share the created sprint before it share the new one; each other team gets its own. A new iteration goes beside that sprint, under the same parent. The dialog lists each iteration with its teams and, when the parent is not the release, its parent.
+- **FR-004**: **Names**: the suggestion is that sprint's own name with its final number raised by one per sprint, projected ones skipped included, keeping leading zeros. With no final number the field is empty. Every name can be edited.
 - **FR-005**: **Dates**: start and end are set once per sprint, for the whole cadence; they start as the projected ones. The weekday of each and the working days (by the settings of the cadence's first team) are shown. Changing one sprint's dates does not change the others.
 - **FR-006**: **An iteration that exists**: when the suggested name is already under that parent with dates, the sprint's dates start as that iteration's. An existing iteration with the name and dates of the dialog is added to the teams, not created, and the dialog says so. With other dates, or none, it blocks, and the text gives its dates.
-- **FR-007**: **Warnings**, which never block: a start or an end on another weekday than most of the cadence's sprints in the release, naming the nearest day that fits; working days between the previous sprint and this one; an overlap with the previous sprint or with any other sprint of one of the teams, named.
-- **FR-008**: **Blocks**: no name, a name Azure DevOps does not accept (API-TEAM-24 c), the same name twice under one parent, a missing date, an end before the start, and FR-006. Each shows at its field, and "Create" is off.
-- **FR-009**: The footer of the dialog says what "Create" will do: "Creates 2 iterations and adds them to 2 teams", with "adds 1 that exists" when there is one.
+- **FR-007**: **Warnings**, which never block: a start or an end on another weekday than most of the cadence's sprints in the release, naming the nearest day that fits; working days between the previous sprint (for the first one of the dialog, the created one before it) and this one; an overlap with the previous sprint or with any other sprint of one of the teams, named.
+- **FR-008**: **Blocks**: no name, a name Azure DevOps does not accept (API-TEAM-24 c), the same name twice under one parent, a missing date, an end before the start, and FR-006. Each shows at its field, and "Create" is off. An empty name shows a muted hint, and the error once the field was left empty.
+- **FR-009**: The footer of the dialog says what "Create" will do: "Creates 2 iterations and adds them to 2 teams", with "adds 1 that exists" when there is one. While something blocks, it counts the fields to correct instead ("6 fields to correct").
 
 ### Writing (US1)
 
@@ -107,7 +108,7 @@ The lead drags a card to a projected sprint. The label says "Drop to create the 
 
 ### Drops (US3)
 
-- **FR-015**: In the Release planner, a drop of one item, a Feature shift, or several picked cards that needs projected sprints opens the dialog with every sprint of that cadence up to the furthest one needed, and none of them can be left out; "+ next sprint" still works. While dragging, the label says "Drop to create the sprints up to <label>…" and the target is not shown as refused. Every other reason to refuse still refuses, before the dialog. Needing sprints in more than one cadence refuses the drop.
+- **FR-015**: In the Release planner, a drop of one item, a Feature shift, or several picked cards that needs projected sprints opens the dialog with the projected sprints it needs and no other, and none of them can be left out; "+ next sprint" still works. While dragging, the label says "Drop to create <label>…", naming each sprint when the move needs several (near the panel's edge it lines up with the card's right edge) and the target is not shown as refused. Every other reason to refuse still refuses, before the dialog. Needing sprints in more than one cadence refuses the drop.
 - **FR-016**: After a creation that reached every sprint and team the move needs, the move is planned again on the new sprints, with its own checks, dialog and group in Changes. It goes to the sprints created in place of the projected ones, even if their dates were changed in the dialog. After any other result the move is dropped and the message says so.
 - **FR-017**: A drop on a Feature card that would need a projected sprint in another lane (033/FR-008), and every drop in the Capacity planner, are refused as today.
 

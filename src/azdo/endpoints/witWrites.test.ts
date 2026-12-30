@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { isErrorAnswer, workItemUpdatesAnswer, writeAnswer } from "../../../test/fixtures";
 import { makeGateway, sentBody } from "../../../test/support/fakeGateway";
+import { parseDay } from "../../core/planner/dates";
 import {
   addDependency,
   createChild,
+  createIteration,
+  deleteIteration,
+  isNoIterationPermission,
+  readIteration,
   updateAssignee,
   updateField,
   updateState,
@@ -387,5 +392,85 @@ describe("updateField (API-WI-24)", () => {
       ok: false,
       error: { kind: "refused", message: "TF51535: Cannot find field Custom.Nope." },
     });
+  });
+});
+
+describe("iteration nodes (API-TEAM-24)", () => {
+  const base = "/o/My%20Project/_apis/wit/classificationnodes/Iterations";
+  const node = { name: "Sprint 9", start: parseDay("2027-01-04")!, end: parseDay("2027-01-15")! };
+  const created = {
+    id: 7,
+    identifier: "g1",
+    name: "Sprint 9",
+    path: "\\My Project\\Iteration\\Release 1\\Sprint 9",
+    hasChildren: false,
+  };
+  const failure = (status: number, typeKey: string) => ({
+    status,
+    body: { message: typeKey, typeKey },
+  });
+  const missing = failure(404, "WorkItemTrackingTreeNodeNotFoundException");
+  const denied = failure(404, "UnauthorizedAccessException");
+
+  it("creates under the parent, without the project segment, with UTC midnights", async () => {
+    const { gateway, calls } = makeGateway([{ status: 201, body: created }]);
+    expect(
+      await createIteration(gateway, "o", "My Project", "My Project\\Release 1", node),
+    ).toEqual(created);
+    expect(calls[0]!.init.method).toBe("POST");
+    expect(calls[0]!.url.pathname).toBe(`${base}/Release%201`);
+    expect(sentBody(calls[0]!.init)).toEqual({
+      name: "Sprint 9",
+      attributes: { startDate: "2027-01-04T00:00:00Z", finishDate: "2027-01-15T00:00:00Z" },
+    });
+  });
+
+  it("creates right under the project's root", async () => {
+    const { gateway, calls } = makeGateway([{ status: 201, body: created }]);
+    await createIteration(gateway, "o", "My Project", "My Project", node);
+    expect(calls[0]!.url.pathname).toBe(base);
+  });
+
+  it("keeps the typeKey of a refusal", async () => {
+    for (const [status, typeKey] of [
+      [409, "ClassificationNodeDuplicateNameException"],
+      [404, "UnauthorizedAccessException"],
+    ] as const) {
+      const { gateway } = makeGateway([failure(status, typeKey)]);
+      await expect(createIteration(gateway, "o", "p", "p", node)).rejects.toMatchObject({
+        status,
+        typeKey,
+      });
+    }
+  });
+
+  it("reads a node by path; a missing one is undefined", async () => {
+    const a = makeGateway([{ body: created }]);
+    expect(await readIteration(a.gateway, "o", "My Project", "My Project\\R 1\\S 9")).toEqual(
+      created,
+    );
+    expect(a.calls[0]!.url.pathname).toBe(`${base}/R%201/S%209`);
+    const b = makeGateway([missing]);
+    expect(await readIteration(b.gateway, "o", "p", "p\\S")).toBeUndefined();
+  });
+
+  it("deletes without $reclassifyId; already gone is deleted: false", async () => {
+    const a = makeGateway([{ status: 204 }]);
+    expect(await deleteIteration(a.gateway, "o", "My Project", "My Project\\S 9")).toEqual({
+      deleted: true,
+    });
+    expect(a.calls[0]!.init.method).toBe("DELETE");
+    expect(a.calls[0]!.url.pathname).toBe(`${base}/S%209`);
+    expect([...a.calls[0]!.url.searchParams.keys()]).toEqual(["api-version"]);
+    const b = makeGateway([missing]);
+    expect(await deleteIteration(b.gateway, "o", "p", "p\\S")).toEqual({ deleted: false });
+  });
+
+  it("does not take a permission 404 for a missing node", async () => {
+    for (const call of [readIteration, deleteIteration]) {
+      const { gateway } = makeGateway([denied]);
+      const error = await call(gateway, "o", "p", "p\\S").catch((e: unknown) => e);
+      expect(isNoIterationPermission(error)).toBe(true);
+    }
   });
 });

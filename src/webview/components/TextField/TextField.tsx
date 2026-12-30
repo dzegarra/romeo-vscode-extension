@@ -31,6 +31,8 @@ export interface TextFieldProps
     Common,
     Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "id" | "className" | "disabled"> {
   readOnly?: boolean;
+  /** Keeps the field's box with a hidden label and no message, so a message that comes and goes does not remount the input. */
+  keepField?: boolean;
 }
 
 /** Single-line text over baby-ui `input`: label, hint, error, disabled, read-only. */
@@ -43,6 +45,7 @@ export function TextField({
   hideLabel,
   id: idProp,
   className,
+  keepField,
   ...rest
 }: TextFieldProps) {
   const id = useFieldId(idProp);
@@ -59,7 +62,7 @@ export function TextField({
       className={cn(TEXT, compact && XS, rest.readOnly && "bg-foreground/[0.04]", className)}
     />
   );
-  return hideLabel && !hint && !error ? (
+  return hideLabel && !hint && !error && !keepField ? (
     control
   ) : (
     <Field label={hideLabel ? null : label} hint={hint} error={error} disabled={disabled} id={id}>

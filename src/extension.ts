@@ -123,6 +123,8 @@ import { samePath } from "./core/sprints/paths";
 import { PlannerWriter } from "./store/plannerWriter";
 import { CapacityWriter } from "./store/capacityWriter";
 import { SharedCapacity } from "./store/sharedCapacity";
+import { SprintCreator } from "./store/sprintCreator";
+import type { PlannerHostMessage } from "./webview/plannerProtocol";
 import {
   PlannerPanel,
   dialogOwner,
@@ -2110,6 +2112,19 @@ export function activate(context: vscode.ExtensionContext): void {
   });
   // The planner panel whose write the writer is running (035): its dialog and refusals go there.
   let writeFrom: "release" | "capacity" = "release";
+  // The dialogs, a refusal and `moved` go to the panel that asked; the progress, the pending marks, the changes
+  // and the closing of a dialog to both.
+  const postFromWrite = (m: PlannerHostMessage): void => {
+    // `moved` comes after the write: the other panel may have been refused meanwhile, so the writer's owner counts.
+    if (m.type === "moved") (dialogs.current === "capacity" ? capacityPanel : plannerPanel).send(m);
+    else if (
+      ((m.type === "moveDialog" || m.type === "sprintDialog") && m.dialog !== null) ||
+      m.type === "error" ||
+      m.type === "linkOffers"
+    )
+      (writeFrom === "capacity" ? capacityPanel : plannerPanel).send(m);
+    else for (const panel of [plannerPanel, capacityPanel]) panel.send(m);
+  };
   // The page's writes (drop, confirm, cancel, undo): one at a time; the host checks every drop again.
   const plannerWriter = new PlannerWriter({
     gateway,
@@ -2174,22 +2189,29 @@ export function activate(context: vscode.ExtensionContext): void {
     personOf: (key) => plannerStore.personOf(key),
     reload: () => plannerStore.load(),
     applyLinkEdit: (edit) => plannerStore.applyLinkEdit(edit),
-    // The dialog, a refusal and `moved` go to the panel that asked; the progress, the pending marks, the changes
-    // and the closing of a dialog to both.
-    post: (m) => {
-      // `moved` comes after the write: the other panel may have been refused meanwhile, so the writer's owner counts.
-      if (m.type === "moved")
-        (dialogs.current === "capacity" ? capacityPanel : plannerPanel).send(m);
-      else if (
-        (m.type === "moveDialog" && m.dialog !== null) ||
-        m.type === "error" ||
-        m.type === "linkOffers"
-      )
-        (writeFrom === "capacity" ? capacityPanel : plannerPanel).send(m);
-      else for (const panel of [plannerPanel, capacityPanel]) panel.send(m);
+    post: postFromWrite,
+    sprints: {
+      owns: (id) => sprintCreator.owns(id),
+      undo: (id) => sprintCreator.undo(id),
+      cancel: () => sprintCreator.cancel(),
     },
   });
   const dialogs = dialogOwner<"release" | "capacity">(plannerWriter);
+  // Creating the projected sprints (040): the writer lends its busy flag and its change log.
+  const sprintCreator = new SprintCreator({
+    gateway,
+    connection: () => connection.ready?.connection,
+    plan: () => plannerStore.state.plan,
+    teams: () => plannerStore.sprintTeams,
+    writer: plannerWriter,
+    forget: (ids) => {
+      const c = connection.ready?.connection;
+      if (c) teams.forget({ org: c.org, project: c.project, projectId: c.projectId }, ids);
+      plannerStore.forgetIterations();
+    },
+    reload: () => plannerStore.load(),
+    post: postFromWrite,
+  });
   // Shared capacity (045): its writes are Team Sprint capacity writes, apart from the plan lock.
   const sharedCapacity = new SharedCapacity({
     base: () => plannerStore.sharedBase(),
@@ -2246,6 +2268,7 @@ export function activate(context: vscode.ExtensionContext): void {
     store: plannerStore,
     writer: plannerWriter,
     shared: sharedCapacity,
+    sprints: sprintCreator,
     post: (m) => {
       plannerPanel.send(m);
       capacityPanel.send(m);
