@@ -1,13 +1,16 @@
 // What the host says about a write and the lock (032 T027; old `usePlannerWrite`): the lock, the items whose write waits
-// for Azure DevOps, the progress, the change log and the dialog a move waits on. The page's messages go through `send`.
+// for Azure DevOps, the progress, the change log and the dialogs a move waits on. The page's messages go through `send`.
 import { useCallback, useRef, useState } from "react";
 import type { Day } from "../../core/planner/dates.ts";
+import type { ReleaseChoices } from "../../core/planner/releaseMove.ts";
+import type { ReleaseParts } from "../components/ReleaseMoveDialog/ReleaseMoveDialog.tsx";
 import { DEFAULT_LOCK_MINUTES } from "../../core/planner/lock.ts";
 import type {
   ChangeGroup,
   MoveDialogData,
   PlannerHostMessage,
   PlannerMessage,
+  ReleaseDialogData,
   SprintDialogData,
   SprintEntry,
 } from "../plannerProtocol.ts";
@@ -21,7 +24,16 @@ export interface WriteState {
   /** Items whose write waits: a pending mark on their cards. */
   pending: ReadonlySet<number>;
   /** The write that runs: the footer says "Writing · 2 of 5…". */
-  progress?: { group: string; done: number; total: number; what?: "sprints" };
+  progress?: { group: string; done: number; total: number; what?: "sprints" | "move" | "split" };
+  /** The move dialog of another release (041). */
+  release: {
+    data: ReleaseDialogData;
+    seq: number;
+    parts?: ReleaseParts;
+    /** "Move" was sent: the host reads again, then closes the dialog or answers. */
+    checking?: boolean;
+    error?: string;
+  } | null;
   /** The sprint dialog (040); `seq` is new with each one the host opens. */
   sprints: { data: SprintDialogData; seq: number; error?: string } | null;
   /** The projected sprint whose dialog is being read. */
@@ -58,13 +70,23 @@ export interface PlannerWrite extends WriteState {
   doneCreating: () => void;
   /** The message of `moved` went. */
   dismissMoved: () => void;
+  releaseTarget: (path: string) => void;
+  confirmRelease: (choices: ReleaseChoices, signature: string) => void;
+  retryRelease: () => void;
+  /** Closes the release dialog, or stops its write after the current item. */
+  cancelRelease: () => void;
 }
 
 const NONE: ReadonlySet<number> = new Set();
 
 export function writeText(progress: WriteState["progress"]): string {
   if (!progress) return "";
-  const what = progress.what === "sprints" ? "Creating sprints" : "Writing";
+  const what = {
+    sprints: "Creating sprints",
+    move: "Moving",
+    split: "Splitting",
+    write: "Writing",
+  }[progress.what ?? "write"];
   return `${what} · ${String(progress.done)} of ${String(progress.total)}…`;
 }
 
@@ -77,6 +99,7 @@ export function usePlannerWrite(send: (message: PlannerMessage) => void): Planne
     dialog: null,
     moved: null,
     sprints: null,
+    release: null,
   });
   /** What "Create" sent: the creation the next progress of sprints is about. */
   const sent = useRef<WriteState["creating"]>(undefined);
@@ -88,7 +111,7 @@ export function usePlannerWrite(send: (message: PlannerMessage) => void): Planne
         setState((s) => ({
           ...s,
           locked: m.locked,
-          ...(m.locked ? { moved: null, sprints: null, opening: undefined } : {}),
+          ...(m.locked ? { moved: null, sprints: null, release: null, opening: undefined } : {}),
           ...(m.remainingMinutes === undefined ? {} : { minutesLeft: m.remainingMinutes }),
         }));
         return true;
@@ -128,12 +151,42 @@ export function usePlannerWrite(send: (message: PlannerMessage) => void): Planne
         setState((s) => ({ ...s, sprints: next, opening: undefined }));
         return true;
       }
+      case "releaseDialog": {
+        const data = m.dialog;
+        setState((s) => {
+          if (!data) return { ...s, release: null };
+          // The same dialog read again keeps what was answered; the page keeps the lead's choices.
+          const same =
+            s.release?.data.mode === data.mode &&
+            s.release.data.family.rootId === data.family.rootId;
+          return {
+            ...s,
+            release: {
+              data,
+              seq: same ? s.release!.seq : ++seq.current,
+              ...(same && s.release!.parts ? { parts: s.release!.parts } : {}),
+            },
+          };
+        });
+        return true;
+      }
+      case "releaseParts": {
+        const parts: ReleaseParts =
+          "error" in m
+            ? { target: m.target, error: m.error }
+            : { target: m.target, candidates: m.candidates };
+        setState((s) => (s.release ? { ...s, release: { ...s.release, parts } } : s));
+        return true;
+      }
       // The page shows it too; with the dialog open it is said there.
       case "error":
         setState((s) => ({
           ...s,
           opening: undefined,
           ...(s.sprints ? { sprints: { ...s.sprints, error: m.message } } : {}),
+          ...(s.release?.checking
+            ? { release: { ...s.release, checking: false, error: m.message } }
+            : {}),
         }));
         return false;
       default:
@@ -194,5 +247,23 @@ export function usePlannerWrite(send: (message: PlannerMessage) => void): Planne
     },
     doneCreating,
     dismissMoved: () => setState((s) => ({ ...s, moved: null })),
+    releaseTarget: (path) => {
+      // Asked again after an error: the dialog waits for the new answer.
+      setState((s) =>
+        s.release ? { ...s, release: { ...s.release, parts: undefined, error: undefined } } : s,
+      );
+      send({ type: "releaseTarget", path });
+    },
+    confirmRelease: (choices, signature) => {
+      setState((s) =>
+        s.release ? { ...s, release: { ...s.release, checking: true, error: undefined } } : s,
+      );
+      send({ type: "confirmRelease", choices, signature });
+    },
+    retryRelease: () => send({ type: "retryRelease" }),
+    cancelRelease: () => {
+      setState((s) => ({ ...s, release: null }));
+      send({ type: "cancelRelease" });
+    },
   };
 }

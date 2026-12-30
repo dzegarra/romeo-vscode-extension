@@ -24,6 +24,8 @@ export interface TimelineFooterProps {
   line?: ReactNode;
   /** Tints the strip; the line shows, crossfaded in, unless a load or write is in progress. */
   editing?: boolean;
+  /** Given: "Cancel" beside the loading line, for a write that can be stopped (041/FR-012). */
+  onCancel?: () => void;
 }
 
 /** Whole team: the owner after an asleep badge, "(you)" or the first name. */
@@ -46,6 +48,7 @@ export function TimelineFooter({
   busy = true,
   line,
   editing = false,
+  onCancel,
 }: TimelineFooterProps) {
   const loading = footer?.loading ?? "";
   const asleep = footer?.asleep ?? [];
@@ -60,6 +63,11 @@ export function TimelineFooter({
           {busy && <Spinner size={12} />}
           {loading}
         </span>
+      )}
+      {loading !== "" && onCancel && (
+        <Button variant="link" compact onClick={onCancel}>
+          Cancel
+        </Button>
       )}
       {teamLoading !== "" && teamLoading !== loading && (
         <span className={s.load} role="status">

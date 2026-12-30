@@ -183,6 +183,8 @@ export interface LoadedPlan {
   levels: PlannerLevels;
   model: PlannerModel;
   cadences: Cadence[];
+  /** Every dated sprint of the planner teams, of any release (041/FR-013). */
+  sprints: TeamSprint[];
   /** The teams drawn, in order. */
   teams: string[];
   /** The teams' team fields, areas and default values: what a parent drop checks (033/FR-007). */
@@ -1524,6 +1526,7 @@ export class PlannerStore {
       levels: b.levels,
       model,
       cadences,
+      sprints: b.sprints,
       teams: b.teams.map((t) => t.name),
       owners: b.teams.map(({ name, field, areas, defaultValue }) => ({
         name,

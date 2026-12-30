@@ -35,7 +35,7 @@ const literals = (source: string): string[] =>
 const sources = (): string[] =>
   ["", "people"].flatMap((sub) =>
     readdirSync(join(dir, sub))
-      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .filter((f) => /\.tsx?$/.test(f) && !/(\.test|Fixture)\.tsx?$/.test(f))
       .map((f) => join(sub, f)),
   );
 

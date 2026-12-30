@@ -124,6 +124,7 @@ import { PlannerWriter } from "./store/plannerWriter";
 import { CapacityWriter } from "./store/capacityWriter";
 import { SharedCapacity } from "./store/sharedCapacity";
 import { SprintCreator } from "./store/sprintCreator";
+import { ReleaseMover } from "./store/releaseMover";
 import type { PlannerHostMessage } from "./webview/plannerProtocol";
 import {
   PlannerPanel,
@@ -145,6 +146,7 @@ import {
 import { registerCapacityPlannerCommand, registerPlannerCommand } from "./commands/planner";
 import { registerPlannerLinkCommands } from "./commands/plannerLinks";
 import { registerPlannerAssignCommand } from "./commands/plannerAssign";
+import { registerPlannerReleaseCommands } from "./commands/plannerRelease";
 import { GlossaryStore } from "./store/glossaryStore";
 import { GlossaryPanel } from "./views/glossaryPanel";
 import { createGlossaryPanel } from "./views/glossaryPanelHost";
@@ -2125,23 +2127,30 @@ export function activate(context: vscode.ExtensionContext): void {
       (writeFrom === "capacity" ? capacityPanel : plannerPanel).send(m);
     else for (const panel of [plannerPanel, capacityPanel]) panel.send(m);
   };
+  const plannerProcess = async () => {
+    const c = connection.ready?.connection;
+    if (!c) throw new Error("Not connected.");
+    return withDefaultFeature("releasePlanner", () =>
+      processes.processModel({
+        org: c.org,
+        project: c.project,
+        templateTypeId: c.templateTypeId,
+      }),
+    );
+  };
+  // The date lines of a move (033/FR-003, 041/FR-013): children read by the store.
+  const plannerDates = {
+    gateway,
+    readMissing: (ids: readonly number[]) => plannerStore.readMissingChildren(ids),
+    childrenRead: (id: number) => plannerStore.childrenRead(id),
+  };
   // The page's writes (drop, confirm, cancel, undo): one at a time; the host checks every drop again.
   const plannerWriter = new PlannerWriter({
     gateway,
     writer: writerOf,
     connection: () => connection.ready?.connection,
     plan: () => plannerStore.state.plan,
-    process: async () => {
-      const c = connection.ready?.connection;
-      if (!c) throw new Error("Not connected.");
-      return withDefaultFeature("releasePlanner", () =>
-        processes.processModel({
-          org: c.org,
-          project: c.project,
-          templateTypeId: c.templateTypeId,
-        }),
-      );
-    },
+    process: plannerProcess,
     teamDays: async (name, sprintPath) => {
       const c = connection.ready?.connection;
       if (!c) return undefined;
@@ -2154,12 +2163,7 @@ export function activate(context: vscode.ExtensionContext): void {
       const daysOff = sprint ? await teams.teamDaysOff(k, team, sprint.id) : [];
       return { workingDays: team.workingDays, daysOff };
     },
-    // The date lines of a move (033/FR-003): children read by the store.
-    dates: {
-      gateway,
-      readMissing: (ids) => plannerStore.readMissingChildren(ids),
-      childrenRead: (id) => plannerStore.childrenRead(id),
-    },
+    dates: plannerDates,
     storage: context.globalState,
     // The capacity setting of the project and its estimate field (the setting's, else the Effort role's): assign and estimate writes (035).
     capacity: () => {
@@ -2211,6 +2215,22 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     reload: () => plannerStore.load(),
     post: postFromWrite,
+  });
+  // Moving to another release (041): the Release planner's only, so its dialog and refusals go there, whoever
+  // the writer works for; the progress, the pending marks and the changes go to both panels.
+  const releaseMover = new ReleaseMover({
+    gateway,
+    connection: () => connection.ready?.connection,
+    plan: () => plannerStore.state.plan,
+    process: plannerProcess,
+    writer: plannerWriter,
+    dates: plannerDates,
+    reload: () => plannerStore.load(),
+    post: (m) => {
+      if (m.type === "releaseDialog" || m.type === "releaseParts" || m.type === "error")
+        plannerPanel.send(m);
+      else for (const panel of [plannerPanel, capacityPanel]) panel.send(m);
+    },
   });
   // Shared capacity (045): its writes are Team Sprint capacity writes, apart from the plan lock.
   const sharedCapacity = new SharedCapacity({
@@ -2269,6 +2289,7 @@ export function activate(context: vscode.ExtensionContext): void {
     writer: plannerWriter,
     shared: sharedCapacity,
     sprints: sprintCreator,
+    releases: releaseMover,
     post: (m) => {
       plannerPanel.send(m);
       capacityPanel.send(m);
@@ -2323,8 +2344,11 @@ export function activate(context: vscode.ExtensionContext): void {
       },
       lockAfterMinutes: plannerLockMinutes,
       onLocked: () => {
-        // The sprint dialog is only the Release planner's, whoever the writer works for (040).
-        if (from === "release") sprintCreator.cancel();
+        // The sprint and release dialogs are only the Release planner's, whoever the writer works for (040, 041).
+        if (from === "release") {
+          sprintCreator.cancel();
+          releaseMover.close();
+        }
         dialogs.locked(from);
       },
       notice: (text) => void vscode.window.showInformationMessage(text),
@@ -2403,6 +2427,11 @@ export function activate(context: vscode.ExtensionContext): void {
     items: () => plannerStore.state.plan?.model.items ?? [],
     editing: () => plannerPanel.isOpen && !plannerPanel.locked,
     write: (edit) => plannerWriter.writeLink(edit),
+  });
+  // Move to another release on a Feature or Epic card (041/FR-001).
+  registerPlannerReleaseCommands(context, {
+    use: () => plannerPanel.use(),
+    open: (id, mode) => releaseMover.open(id, mode),
   });
   // Assign to… on a planner card (035/FR-015, FR-019): people of the planner teams, ranked by the capacity reads.
   registerPlannerAssignCommand(context, {

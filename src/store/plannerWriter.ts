@@ -267,7 +267,7 @@ export class PlannerWriter {
   }
 
   /** A read of the planner: what comes lands in the shared layer, so the writer tests the rev it read. */
-  private async read(org: string, ids: readonly number[], shape: BatchShape): Promise<BatchItem[]> {
+  async read(org: string, ids: readonly number[], shape: BatchShape): Promise<BatchItem[]> {
     const items = await readWorkItems(this.deps.gateway, org, ids, shape);
     const reader = readerFor(org, this.deps.gateway);
     for (const item of items) landItem(reader, item, this.now());
@@ -275,7 +275,7 @@ export class PlannerWriter {
   }
 
   /** One PATCH through the writer: it adds `test /rev`, rolls back and notifies a refusal. */
-  private async patch(
+  async patch(
     org: string,
     id: number,
     ops: readonly { op: string; path: string; value?: unknown }[],

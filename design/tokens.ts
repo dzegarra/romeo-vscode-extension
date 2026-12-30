@@ -93,6 +93,7 @@ export const SPACING = [
   { name: "panel-pad", value: "var(--space-4)", usage: "Padding of a panel (8 in the sidebar: SidebarView sets it)." },
   { name: "overlay", value: "320px", usage: "Width of a popover or options panel (tooltip, pickers, options, change log); clamp it with min(…, calc(100vw - …))." },
   { name: "dialog", value: "520px", usage: "Width of a dialog (confirm, days off, move, sync, capacity settings)." },
+  { name: "dialog-wide", value: "640px", usage: "Width of a dialog with two columns (move to another release); clamp it like dialog." },
   { name: "sheet", value: "760px", usage: "Width of a legend sheet." },
   { name: "menu-min", value: "200px", usage: "Minimum width of a menu." },
   { name: "bar-h", value: "36px", usage: "Minimum height of a footer bar." },

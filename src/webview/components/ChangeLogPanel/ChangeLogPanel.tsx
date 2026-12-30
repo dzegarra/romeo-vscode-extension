@@ -43,12 +43,26 @@ export function timeText(at: number): string {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-/** What a line says: a sprint write (040) is its own sentence, any other is "field: old → new". */
+/**
+ * The parts of a line: a muted label and what follows it. A sprint write (040) is its own sentence, with no
+ * label; a copy (041) is what was created, its title and its original; any other is a field's old and new value.
+ */
+function lineParts(line: ChangeLine): { label?: string; value: string } {
+  if (line.sprint) return { value: line.new };
+  if (line.created)
+    return {
+      label: `${line.field} ${line.created.type}`,
+      value: `${line.new}, split from #${String(line.created.from)}`,
+    };
+  return { label: line.field, value: `${line.old} → ${line.new}` };
+}
+
 function lineLabel(line: ChangeLine) {
-  if (line.sprint) return line.new;
+  const { label, value } = lineParts(line);
   return (
     <>
-      <span className={s.field}>{line.field}:</span> {line.old} → {line.new}
+      {label !== undefined && <span className={s.field}>{label}: </span>}
+      {value}
     </>
   );
 }

@@ -312,6 +312,8 @@ describe("planner store: load (032 FR-015)", () => {
     expect(plan.model.stats.requirements).toBeGreaterThan(0);
     expect(plan.snapshot.items.some((i) => i.lane === "Team C" && i.span)).toBe(true);
     expect(plan.snapshot.cadences.length).toBeGreaterThan(0);
+    // Every dated sprint of the planner teams, of any release (041/FR-013).
+    expect(plan.sprints).toEqual(t.store.sprintTeams.flatMap((x) => x.sprints));
     expect(t.store.state.unread).toEqual([]);
     expect(t.wiqls).toHaveLength(1);
     expect(t.wiqls[0]).toContain("UNDER 'My Scrum project\\Release 1'");

@@ -54,6 +54,7 @@
   font-weight: 600;
 }
 .undo {
+  flex: none;
   margin-left: auto;
 }
 .tag {
@@ -73,6 +74,10 @@
   display: flex;
   gap: var(--space-1\.5);
   font: 400 var(--text-id-size) / var(--text-id-line) var(--font-mono);
+}
+.line > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .id {
   flex: none;
@@ -102,7 +107,7 @@
   color: var(--fg-muted);
 }
 
-/* The field name apart from the values: muted, with its colon. */
+/* The label (a field, or what was created) apart from the values: muted, with its colon. */
 .field {
   color: var(--fg-muted);
 }

@@ -100,14 +100,14 @@ The lead undoes the group from Changes: every item gets back its iteration, pare
 
 ### Parts (US1, US2)
 
-- **FR-006**: A part is needed for the Epic of a Feature that moves or is split, and for each Feature that is split. For the Epic being moved, a part is optional (FR-005). The dialog has one row for each: "joins #id title", "new copy", or "moves itself".
+- **FR-006**: A part is needed for the Epic of a Feature that moves or is split, and for each Feature that is split. An Epic that is not in the release shown, or is already in the target, needs none: the Feature or its copy stays under it, and its dates are left alone. For the Epic being moved, a part is optional (FR-005). The dialog has one row for each: "joins #id title", "new copy", or "moves itself".
 - **FR-007**: **Suggestion**: among the items of the same type and team field value, in the target or below it, neither finished nor Removed: the one with a Related link to the original; if none, the one with the same title, ignoring case, spaces and one `[tag]` at the start or the end. When several qualify equally, none is suggested and the lead must choose. When none qualifies, the suggestion is a new copy, or, for the Epic being moved, that it moves itself.
 - **FR-008**: The lead can change each row: another item of the same type in the target or below it, or a new copy.
 - **FR-009**: **A copy** gets the original's type, title, team field value, tags and parent (for a Feature, its Epic's part), the target as its iteration, the description "Split from #id", a Related link to the original, and the values of the fields its type always requires (API-PROCX-20). It starts in the type's first state. Its title can be edited in the dialog. The titles of existing items are never changed.
 
 ### Dialogs
 
-- **FR-010**: **Move dialog**: the parts, what moves by level, the Tasks, the dates, what stays and why, and "Writes 19 items, creates 1 · one group in Changes". Amber: a Feature split because of started work (naming it), and what stays under an item that moves. Red, not blocking: a PBI that stays and waits for one that moves, when the target starts after its sprint. When the target has no dates, that line says the order is unknown.
+- **FR-010**: **Move dialog**: the parts, what moves by level, the Tasks, the dates, what stays and why, and "Writes 19 items, creates 1 · one group in Changes". Amber: a Feature split because of started work (naming it), and what stays under an item that moves. Red, not blocking: a PBI that stays and waits for one that moves, when the target starts after its sprint. When the target has no dates, that line is amber and says the order is unknown.
 - **FR-011**: **Split dialog**: the Feature's PBIs and Bugs with a tick box, none ticked at first; those that cannot go are disabled with the reason ("Active · stays"). Below, the two trees of the result, FR-010's red lines, and "Creates 2 items, moves 2 PBIs and 3 Tasks", with the process's own level names.
 
 ### Writing
@@ -136,7 +136,7 @@ The lead undoes the group from Changes: every item gets back its iteration, pare
 
 - **SC-001**: A lead moves a Feature with any number of PBIs to another release with one menu choice, one pick and one confirmation when the suggestions are right.
 - **SC-002**: After a move or a split, no started or finished item has changed iteration or parent.
-- **SC-003**: After a move or a split, no Feature it moved or created is under an Epic of the release it left, unless that Epic is the one the lead chose.
+- **SC-003**: After a move or a split, no Feature it moved or created is under an Epic whose iteration is in the release it left, unless that Epic is the one the lead chose.
 - **SC-004**: Splitting the same Feature twice into the same target creates one copy.
 - **SC-005**: Undo leaves every item it touched as it was before, except the copies and what someone else changed since, and it names each exception.
 - **SC-006**: It works on the four system processes and an inherited one, with releases that hold sprints and with sprints alone; no type, state, title or iteration naming is assumed.

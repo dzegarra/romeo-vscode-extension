@@ -19,6 +19,7 @@ import {
   type LinkKind,
 } from "../core/planner/linkEdits";
 import type { Release, ReleaseNode } from "../core/planner/release";
+import type { ReleaseChoices } from "../core/planner/releaseMove";
 import type { PlannerOptions, PlannerState, PlannerStore } from "../store/plannerStore";
 import { PageChannel } from "./pageChannel";
 import type { ViewMeasures } from "./viewMeasures";
@@ -62,7 +63,10 @@ export interface PlannerPanelLike {
   dispose(): void;
 }
 
-/** The messages that change Azure DevOps: refused while locked, and a use of the lock. */
+/**
+ * The messages that change Azure DevOps (and the pick of a release target, 041): refused while locked, and a use
+ * of the lock.
+ */
 export type PlannerWrite = Extract<
   PlannerMessage,
   {
@@ -81,7 +85,10 @@ export type PlannerWrite = Extract<
       | "undo"
       | "syncDates"
       | "confirmSync"
-      | "writeShared";
+      | "writeShared"
+      | "releaseTarget"
+      | "confirmRelease"
+      | "retryRelease";
   }
 >;
 /** What reaches the handlers: the page's own `ready`, `lock` and `unlock` stay in the panel. */
@@ -102,7 +109,10 @@ export const isWrite = (m: PlannerMessage): m is PlannerWrite =>
   m.type === "undo" ||
   m.type === "syncDates" ||
   m.type === "confirmSync" ||
-  m.type === "writeShared";
+  m.type === "writeShared" ||
+  m.type === "releaseTarget" ||
+  m.type === "confirmRelease" ||
+  m.type === "retryRelease";
 
 /** PLANNER-157: why a work item asked for is not drawn. */
 export const NOT_ON_BOARD = (id: number): string =>
@@ -202,6 +212,13 @@ export class PlannerPanel implements Disposable {
 
   get locked(): boolean {
     return this.editLock.locked;
+  }
+
+  /** A use of the lock from outside the page (a menu command): false while locked or closed, nothing restarts. */
+  use(): boolean {
+    if (!this.panel || this.locked) return false;
+    this.arm(false);
+    return true;
   }
 
   /** Shows the one tab (created once, then brought forward); `id`: an item to find on the board. */
@@ -478,6 +495,14 @@ export interface SprintCreatorLike {
   cancel(): void;
 }
 
+/** What the release messages need (`store/releaseMover.ts`, 041); the answers are posted by it. */
+export interface ReleaseMoverLike {
+  target(path: string): Promise<void>;
+  confirm(choices: ReleaseChoices, signature: string): Promise<void>;
+  cancel(): void;
+  retry(): Promise<void>;
+}
+
 /** What the feature messages need from the editor (supplied by `plannerPanelHost.ts`). */
 export interface PlannerFeatureDeps {
   store: Pick<
@@ -502,6 +527,8 @@ export interface PlannerFeatureDeps {
   writer?: PlannerWriterLike;
   /** Creating the projected sprints (040); absent: the messages are ignored. */
   sprints?: SprintCreatorLike;
+  /** Moving to another release (041); absent: the messages are ignored. */
+  releases?: ReleaseMoverLike;
   /** Shared capacity (045): the screen's data and Apply. Not the plan lock's: they are capacity writes. */
   shared?: SharedCapacityLike;
   setEpicColour: (id: number, colour: string) => PromiseLike<void> | void;
@@ -680,6 +707,15 @@ export function plannerFeatureHandler(
       case "cancelSprints":
         deps.sprints?.cancel();
         return;
+      case "releaseTarget":
+        return deps.releases?.target(m.path);
+      case "confirmRelease":
+        return deps.releases?.confirm(m.choices, m.signature);
+      case "cancelRelease":
+        deps.releases?.cancel();
+        return;
+      case "retryRelease":
+        return deps.releases?.retry();
       case "undo":
         if (deps.shared?.owns(m.group)) return deps.shared.undo(m.group);
         return deps.writer?.undo(m.group);

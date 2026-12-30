@@ -10,7 +10,7 @@ The pure rules of the old `plannerRelease.ts` are ported to `src/core/planner`, 
 
 ## Technical Context
 
-**Primary Dependencies**: nothing new.
+**Primary Dependencies**: `cmdk` (with Radix), which baby-ui's `combobox` needs.
 
 **Storage**: the change log (`globalState`) gets a new kind of line. Nothing in the dialog is kept.
 
@@ -50,7 +50,7 @@ src/commands/plannerRelease.ts      # new: the two commands (+ test)
 src/views/plannerPanel.ts, src/extension.ts, package.json
 src/webview/plannerProtocol.ts, src/webview/contextMenu.ts
 src/webview/components/
-├── TargetPicker/                   # new folder: iteration tree in a PickerPopover
+├── TargetPicker/                   # new folder: iteration tree in a combobox
 ├── PartRow/                        # new folder: "joins", "new copy", "moves itself"
 ├── ReleaseMoveDialog/              # new folder, port
 ├── SplitDialog/                    # new folder, port
@@ -118,7 +118,7 @@ created?: { type: string; from: number };
 
 - Commands `romeo-azdo.planner.moveToRelease` and `romeo-azdo.planner.splitToRelease`, on the card's context menu only.
 - Host → page: `releaseDialog { mode, family, targets, changed? } | null`, `releaseParts { target, candidates } | { target, error }`.
-- Page → host: `releaseTarget { path }`, `confirmRelease { choices, signature }`, `cancelRelease` (closes the dialog, or stops the write after the current item).
+- Page → host: `releaseTarget { path }`, `confirmRelease { choices, signature }`, `cancelRelease` (closes the dialog, or stops the write after the current item), `retryRelease` (reads the family again after items that could not be read).
 - `writeProgress.what` also takes `"move"` and `"split"`.
 
 ## Checks

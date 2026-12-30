@@ -393,6 +393,12 @@ export {
   type TeamLinksMenuProps,
 } from "./StructureMatrix/TeamLinksMenu.tsx";
 export { SprintDialog, type SprintDialogProps } from "./SprintDialog/SprintDialog.tsx";
+export { TargetPicker, type TargetPickerProps } from "./TargetPicker/TargetPicker.tsx";
+export { PartRow, type PartRowProps } from "./PartRow/PartRow.tsx";
+export {
+  ReleaseMoveDialog,
+  type ReleaseMoveDialogProps,
+} from "./ReleaseMoveDialog/ReleaseMoveDialog.tsx";
 export {
   CreateSprintButton,
   type CreateSprintButtonProps,

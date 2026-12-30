@@ -1,5 +1,6 @@
 import { linkPackageMenus } from "../planner/linkMenu";
 import { assignPackageMenus } from "../planner/people/assignMenu";
+import { releasePackageMenus } from "../planner/releaseMenu";
 import { flagKey, menuContext, type MenuFlag, type MenuFlags, type MenuTarget } from "./target";
 
 // Every action of the right-click menu, once (017 FR-002). The `webview/context` menus, the
@@ -542,6 +543,7 @@ export function packageMenus(): {
 } {
   const links = linkPackageMenus();
   const assign = assignPackageMenus();
+  const release = releasePackageMenus();
   return {
     commands: [
       ...ACTION_CATALOG.map(({ command, title }) => ({ command, title, category: "Romeo" })),
@@ -553,6 +555,7 @@ export function packageMenus(): {
       })),
       ...links.commands,
       ...assign.commands,
+      ...release.commands,
     ],
     palette: [
       ...ACTION_CATALOG.filter((e) => !e.palette).map(({ command }) => ({
@@ -562,6 +565,7 @@ export function packageMenus(): {
       ...MENU_HEADERS.map(({ command }) => ({ command, when: "false" })),
       ...links.palette,
       ...assign.palette,
+      ...release.palette,
     ],
     context: [
       ...MENU_HEADERS.map(({ command, clauses }) => ({
@@ -581,6 +585,7 @@ export function packageMenus(): {
       })),
       ...links.context,
       ...assign.context,
+      ...release.context,
     ],
     submenus: SUBMENUS.map(({ id, label }) => ({ id: submenuCommandId(id), label })),
     submenuMenus: Object.fromEntries(

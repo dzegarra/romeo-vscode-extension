@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { linkPackageMenus } from "../planner/linkMenu";
 import { assignPackageMenus } from "../planner/people/assignMenu";
+import { releasePackageMenus } from "../planner/releaseMenu";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -75,7 +76,8 @@ describe("package.json", () => {
       ACTION_CATALOG.length +
         MENU_HEADERS.length +
         linkPackageMenus().commands.length +
-        assignPackageMenus().commands.length,
+        assignPackageMenus().commands.length +
+        releasePackageMenus().commands.length,
     );
     const hidden = new Set(palette.map((p) => p.command));
     for (const e of ACTION_CATALOG)

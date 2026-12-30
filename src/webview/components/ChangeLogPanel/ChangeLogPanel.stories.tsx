@@ -7,11 +7,14 @@ import { Button } from "../Button/Button.tsx";
 import { ChangeLogPanel, type ChangeLogPanelProps } from "./ChangeLogPanel.tsx";
 
 /** The Changes button and its popover, open: the panel is shown on its real surface, under its trigger. */
-function Open(props: Omit<ChangeLogPanelProps, "open" | "anchor" | "onClose">) {
+function Open({
+  width = 600,
+  ...props
+}: Omit<ChangeLogPanelProps, "open" | "anchor" | "onClose"> & { width?: number }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(true);
   return (
-    <div style={{ width: 600, height: 520, display: "flex", justifyContent: "flex-end" }}>
+    <div style={{ width, height: 520, display: "flex", justifyContent: "flex-end" }}>
       <div>
         <Button
           ref={trigger}
@@ -165,6 +168,59 @@ export const SprintsPartlyApplied: Story = {
 
 export const SprintsUndone: Story = {
   args: { subtitle: "MVP R3 · 1 change", groups: [{ ...created, state: "undone" }] },
+};
+
+/** A move to another release (041): the copy created first, then each item's iteration, parent and dates. */
+const moveLine = (id: number, field: string, old: string, value: string): ChangeLine => ({
+  id,
+  field,
+  old,
+  new: value,
+  rev: 5,
+});
+const copy: ChangeLine = {
+  id: 70210,
+  field: "Created",
+  old: "",
+  new: "Customer accounts",
+  rev: 1,
+  created: { type: "Epic", from: 60100 },
+};
+const moved: ChangeGroup = {
+  id: "m1",
+  at,
+  title: "Moved Sign in with a passkey to Release 9",
+  state: "applied",
+  lines: [
+    copy,
+    moveLine(60301, "System.IterationPath", "Shop\\Release 8", "Shop\\Release 9"),
+    moveLine(60301, "System.Parent", "60100", "70210"),
+    moveLine(60301, "Microsoft.VSTS.Scheduling.StartDate", "2026-12-14", ""),
+    moveLine(60301, "Microsoft.VSTS.Scheduling.TargetDate", "2027-01-08", ""),
+    moveLine(68120, "System.IterationPath", "Shop\\Release 8\\Sprint 2", "Shop\\Release 9"),
+  ],
+};
+
+export const MovedToRelease: Story = {
+  args: { subtitle: "Release 8 · 1 change", groups: [moved] },
+  render: (args) => <Open {...args} width={700} />,
+};
+
+/** A write failed part way: what was written stays in the group. */
+export const MovedPartlyApplied: Story = {
+  args: {
+    subtitle: "Release 8 · 1 change",
+    groups: [
+      {
+        ...moved,
+        state: "partly",
+        lines: moved.lines.slice(0, 3),
+        error:
+          "Updating #68120 failed: it was changed by someone else meanwhile. 2 of 3 written (see Changes: Undo puts them back).",
+      },
+    ],
+  },
+  render: (args) => <Open {...args} width={700} />,
 };
 
 export const Empty: Story = { args: { subtitle: "MVP R3 · 0 changes", groups: [] } };

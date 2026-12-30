@@ -4,12 +4,14 @@ import type { WorkItem } from "../core/myWork/model";
 import type { ProcessModel } from "../core/process/model";
 import { classify } from "../core/process/stateCategory";
 import { samePath, pathIsUnder } from "../core/sprints/paths";
-import { datesEnabled } from "../core/planner/dateFields";
+import { dateFieldsOf, datesEnabled } from "../core/planner/dateFields";
 import { derivedDates, type DerivedItem } from "../core/planner/derivedDates";
 import { syncItems, type SyncItem, type SyncSource } from "../core/planner/sync";
 import { plannerLevelOfType } from "../core/planner/levels";
 import type { MoveDates } from "../core/planner/move";
 import type { TeamSprint } from "../core/planner/release";
+import type { ItemLevel } from "../core/planner/items";
+import type { ReleaseDates } from "../core/planner/releaseMove";
 import type { Connection } from "./connectionStore";
 import type { LoadedPlan } from "./plannerStore";
 
@@ -365,4 +367,71 @@ export async function readSyncItems(
     sources.map((x) => derivedDates(x.id, ctx)),
     setting,
   );
+}
+
+/**
+ * The date inputs of a release move (041/FR-013): the family's Features and Epics read fresh with their date fields,
+ * and all their children. The plan takes the moved items out of their parents (releaseMove.ts). Undefined unless
+ * both date fields are set.
+ */
+export async function readReleaseDates(
+  deps: PlannerDatesDeps,
+  c: Connection,
+  loaded: LoadedPlan,
+  process: ProcessModel,
+  family: readonly { id: number; type: string; level: string }[],
+): Promise<ReleaseDates | undefined> {
+  const setting = loaded.dateFields;
+  const range = loaded.model.range;
+  const fields = [...loaded.typeFieldTypes.keys()].flatMap((type) => {
+    const names = dateFieldsOf(loaded.typeFieldTypes, type, setting);
+    return names ? [{ type, ...names }] : [];
+  });
+  const names = fields[0];
+  if (!names || !range) return undefined;
+  // Groups first: a card the plan does not hold is added as its group's child before its own children.
+  const wanted = [
+    ...family.filter((i) => i.level === "group"),
+    ...family.filter((i) => i.level === "card"),
+  ];
+  if (wanted.length === 0) return undefined;
+  const ids = wanted.map((i) => i.id);
+  const kids = await deps.readMissing(ids);
+  // A group's cards outside the family (a Feature moved on its own has siblings) need their children too.
+  const siblings = wanted
+    .filter((i) => i.level === "group")
+    .flatMap((g) => kids.get(g.id) ?? [])
+    .filter(
+      (w) => plannerLevelOfType(loaded.levels, text(w.fields["System.WorkItemType"])) === "card",
+    )
+    .map((w) => w.id)
+    .filter((id) => !kids.has(id));
+  if (siblings.length > 0)
+    for (const [id, list] of await deps.readMissing(siblings)) kids.set(id, list);
+  const fresh = await readWorkItems(deps.gateway, c.org, ids, {
+    fields: ["System.WorkItemType", names.start, names.target],
+  });
+  const freshOf = new Map(fresh.map((w) => [w.id, w]));
+  if (ids.some((id) => !freshOf.has(id))) return undefined;
+
+  const items = buildItems(loaded, process, loaded.sprints, range, kids);
+  for (const { id, type, level } of wanted) {
+    const w = freshOf.get(id) as NonNullable<ReturnType<typeof freshOf.get>>;
+    const children = kids.get(id)?.map((k) => k.id);
+    items.set(id, {
+      ...(items.get(id) ?? { id, type, level: level as ItemLevel }),
+      ...(children ? { childIds: children } : {}),
+      start: w.fields[names.start],
+      target: w.fields[names.target],
+    });
+  }
+  return {
+    start: names.start,
+    target: names.target,
+    types: fields.map((f) => f.type),
+    range,
+    teams: loaded.owners,
+    sprints: loaded.sprints,
+    items: [...items.values()],
+  };
 }

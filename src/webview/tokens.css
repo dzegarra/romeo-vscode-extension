@@ -71,6 +71,7 @@
   --panel-pad: var(--space-4);
   --overlay: 320px;
   --dialog: 520px;
+  --dialog-wide: 640px;
   --sheet: 760px;
   --menu-min: 200px;
   --bar-h: 36px;

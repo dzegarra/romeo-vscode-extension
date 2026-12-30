@@ -79,6 +79,7 @@ import { SprintChip } from "./SprintChip/SprintChip.tsx";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./Table/Table.tsx";
 import { Toast } from "./Toast/Toast.tsx";
 import { TeamBadge } from "./TeamBadge/TeamBadge.tsx";
+import { TargetPicker } from "./TargetPicker/TargetPicker.tsx";
 import { DateField } from "./TextField/DateField.tsx";
 import { NumberField, SearchField, TextareaField, TextField } from "./TextField/TextField.tsx";
 import { ZzBadge } from "./ZzBadge/ZzBadge.tsx";
@@ -1098,6 +1099,9 @@ export const Board: Story = {
 
 // ---------------------------------------------------------------- Forms
 
+const PICK_ROWS = [
+  { path: "Project\\Release 2", name: "Release 2", depth: 1, past: false, pickable: true },
+];
 const HOURS = [
   { value: "4", label: "4 hours" },
   { value: "6", label: "6 hours" },
@@ -1239,6 +1243,16 @@ function FormsWide() {
                 error="Pick a value."
               />,
               <Select key="4" label="Hours" hideLabel compact options={HOURS} value="8" disabled />,
+              null,
+            ],
+          ],
+          [
+            "Search and pick",
+            [
+              <TargetPicker key="1" targets={PICK_ROWS} />,
+              <TargetPicker key="2" targets={PICK_ROWS} value={PICK_ROWS[0]!.path} />,
+              null,
+              <TargetPicker key="4" targets={PICK_ROWS} value={PICK_ROWS[0]!.path} disabled />,
               null,
             ],
           ],

@@ -538,6 +538,30 @@ describe("plannerFooter", () => {
   });
 });
 
+describe("release messages (041)", () => {
+  const choices = { target: "P\\R2", parts: { 3: { join: 9 }, 4: "itself" } };
+
+  it("refuses a target and a confirm while locked; cancel always goes through", () => {
+    const { panel, panels, onMessage } = setup({ plan: plan([1]) });
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    expect(panel.use()).toBe(false);
+    panels[0]?.post({ type: "releaseTarget", path: "P\\R2" });
+    panels[0]?.post({ type: "confirmRelease", choices, signature: "s" });
+    panels[0]?.post({ type: "cancelRelease" });
+    panels[0]?.post({ type: "retryRelease" });
+    expect(onMessage.mock.calls).toEqual([[{ type: "cancelRelease" }]]);
+    panels[0]?.post({ type: "unlock" });
+    expect(panel.use()).toBe(true);
+    panels[0]?.post({ type: "confirmRelease", choices, signature: "s" });
+    expect(onMessage).toHaveBeenLastCalledWith({
+      type: "confirmRelease",
+      choices,
+      signature: "s",
+    });
+  });
+});
+
 describe("plannerFeatureHandler", () => {
   function handler(pick?: unknown) {
     const store = {

@@ -41,7 +41,7 @@ export interface SyncItem {
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-function shortDay(day: number | undefined): string {
+export function shortDay(day: number | undefined): string {
   if (day === undefined) return "–";
   const date = new Date(day * 86_400_000);
   return `${MONTHS[date.getUTCMonth()]} ${String(date.getUTCDate())}`;

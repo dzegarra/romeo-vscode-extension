@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { MENU_FLAGS, flagKey, parseMenuTarget } from "../core/menu/target";
-import { markLinkTargets, markMenuTargets, markPlannerCards, NO_TARGET } from "./contextMenu";
+import {
+  markLinkTargets,
+  markMenuTargets,
+  markPlannerCards,
+  markReleaseCards,
+  NO_TARGET,
+} from "./contextMenu";
 
 // A minimal stand-in for the DOM: the unit tests run in Node. The browser tests of the pages
 // check the real elements (T015).
@@ -158,5 +164,20 @@ describe("markPlannerCards (035 Assign to…)", () => {
     expect(ctx(a)["plannerCardIds"]).toBe("7,8");
     expect(ctx(b)["plannerCardIds"]).toBe("9");
     expect(ctx(a)["pbiMode"]).toBe(false);
+  });
+});
+
+describe("markReleaseCards (041 Move to another release…)", () => {
+  it("writes a Feature or Epic card's level and whether it is finished", () => {
+    const epic = el({ id: "3", planLevel: "group", planFinished: "false" });
+    const done = el({ id: "4", planLevel: "card", planFinished: "true" });
+    markReleaseCards(rootOf({ "[data-plan-level]": [epic, done] }), true);
+    expect(ctx(epic)).toEqual({
+      plannerParent: "group",
+      plannerParentId: 3,
+      plannerFinished: false,
+      planEditing: true,
+    });
+    expect(ctx(done)["plannerFinished"]).toBe(true);
   });
 });

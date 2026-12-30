@@ -9,6 +9,7 @@ import {
 } from "../core/menu/target";
 import { linkMenuContext } from "../core/planner/linkEdits";
 import { assignMenuContext } from "../core/planner/people/assignMenu";
+import { releaseMenuContext } from "../core/planner/releaseMenu";
 import type { MenuFlagsMap } from "./menuFlagsMessage";
 
 // VS Code's own right-click menu in the webview (004 T014, 017 FR-001): an element carries
@@ -128,6 +129,21 @@ export function markPlannerCards(
     const text = JSON.stringify(
       assignMenuContext(ids, { planEditing: state.planEditing, pbiMode: state.pbiMode }),
     );
+    if (el.dataset["vscodeContext"] !== text) el.dataset["vscodeContext"] = text;
+  }
+}
+
+/**
+ * Gives every Feature and Epic card of the Release planner its menu context for Move to another release
+ * (041/FR-001), from the `data-plan-*` attributes the card writes. The command checks the same keys again.
+ */
+export function markReleaseCards(root: ParentNode, planEditing: boolean): void {
+  for (const el of root.querySelectorAll<HTMLElement>("[data-plan-level]")) {
+    const id = Number(el.dataset["id"]);
+    const level = el.dataset["planLevel"];
+    if (!id || (level !== "card" && level !== "group")) continue;
+    const finished = el.dataset["planFinished"] === "true";
+    const text = JSON.stringify(releaseMenuContext({ id, level, finished }, planEditing));
     if (el.dataset["vscodeContext"] !== text) el.dataset["vscodeContext"] = text;
   }
 }

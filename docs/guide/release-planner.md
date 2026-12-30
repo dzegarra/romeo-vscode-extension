@@ -36,6 +36,21 @@ Drag a card along its lane. The sprint under the pointer is highlighted in the l
 
 Drag a Feature card along its lane. Its unstarted PBIs and Bugs of that lane's team move by as many of the team's sprints as you dragged, with their Proposed Tasks. Started work stays and is listed in the dialog. Other lanes' cards do not change. The whole drag is refused, with the reason, if one PBI would land past the team's last sprint, created or projected. A shift into projected sprints [creates them first](#create-the-next-sprints).
 
+## Move a Feature or an Epic to another release
+
+While you edit, right-click a Feature or Epic card that is not finished and choose **Move to another release…**. Pick the target: any iteration of the project outside the release shown, a past one too. Nothing is chosen for you.
+
+The dialog then lists what moves, what stays and why, the dates that change, and how many items are written and created. Unstarted PBIs and Bugs go, with their Proposed Tasks. Started and finished work never changes release:
+
+- A Feature with finished work moves, and the finished PBIs keep their sprint under it.
+- A Feature with started work is split instead: its unstarted PBIs and Bugs go to its part in the target, and the Feature stays with the rest.
+
+**In (target)** says what stands there for each Epic and Feature that stays behind. The planner suggests an item with a Related link to the original, or else one with the same title and team. You can pick another item of the same type or **New copy**, and edit the copy's title. If several fit equally well, you have to choose. An Epic you move goes itself when it has no item there. A Feature whose Epic is not in the release shown stays under that Epic.
+
+Red lines name work that stays and waits for something that moves later than its sprint. They do not stop you. If a child item cannot be read, the move is blocked, since it would leave that item behind.
+
+**Move** reads everything again first. If something changed meanwhile, nothing is written and the dialog shows the new plan. The footer counts the items, and **Cancel** there stops after the current one; what was written stays. **Changes** lists the move as one group.
+
 ## Keep Feature and Epic dates in step
 
 Give the reference names of the date fields (not their display names) in `romeo-azdo.planner.dateFields`, for example `{ "start": "Microsoft.VSTS.Scheduling.StartDate", "target": "Microsoft.VSTS.Scheduling.TargetDate" }`. Empty (the default), the planner never writes dates.
