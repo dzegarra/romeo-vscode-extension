@@ -6,6 +6,7 @@ import type { ChangeGroup, PlannerHostMessage } from "../webview/plannerProtocol
 import type { Connection } from "./connectionStore";
 import type { LoadedPlan } from "./plannerStore";
 import { CHANGES_KEY, PlannerWriter, type PlannerWriterDeps } from "./plannerWriter";
+import type { MadeSprint, WaitingMove } from "./sprintCreator";
 
 // The data layers are shared by organization: each test starts with none.
 beforeEach(() => resetRegistry());
@@ -18,6 +19,7 @@ const process: ProcessModel = {
       states: [
         { name: "New", category: "Proposed" },
         { name: "Doing", category: "InProgress" },
+        { name: "Done", category: "Completed" },
       ],
     },
     {
@@ -116,6 +118,8 @@ function setup(
     estimateOf?: PlannerWriterDeps["estimateOf"];
     personOf?: PlannerWriterDeps["personOf"];
     sprints?: PlannerWriterDeps["sprints"];
+    /** Items the reads do not answer. */
+    unreadable?: number[];
   } = {},
 ) {
   const patches: Patch[] = [];
@@ -138,33 +142,35 @@ function setup(
     }));
     return {
       body: {
-        value: ids.map((id) => ({
-          id,
-          rev: id === 1 ? 5 : id * 10,
-          fields: {
-            "System.WorkItemType": id === 1 ? "Req" : "Job",
-            "System.State": id === 1 ? "New" : "Open",
-            "System.IterationPath": FROM,
-            "System.Title": `t${String(id)}`,
-            ...opts.fields?.(id),
-          },
-          ...(id === 1
-            ? {
-                relations: [
-                  ...rel,
-                  ...(opts.parent === undefined
-                    ? []
-                    : [
-                        {
-                          rel: "System.LinkTypes.Hierarchy-Reverse",
-                          url: `https://x/_apis/wit/workItems/${String(opts.parent)}`,
-                        },
-                      ]),
-                ],
-              }
-            : {}),
-          url: "",
-        })),
+        value: ids
+          .filter((id) => !opts.unreadable?.includes(id))
+          .map((id) => ({
+            id,
+            rev: id === 1 ? 5 : id * 10,
+            fields: {
+              "System.WorkItemType": id === 1 ? "Req" : "Job",
+              "System.State": id === 1 ? "New" : "Open",
+              "System.IterationPath": FROM,
+              "System.Title": `t${String(id)}`,
+              ...opts.fields?.(id),
+            },
+            ...(id === 1
+              ? {
+                  relations: [
+                    ...rel,
+                    ...(opts.parent === undefined
+                      ? []
+                      : [
+                          {
+                            rel: "System.LinkTypes.Hierarchy-Reverse",
+                            url: `https://x/_apis/wit/workItems/${String(opts.parent)}`,
+                          },
+                        ]),
+                  ],
+                }
+              : {}),
+            url: "",
+          })),
       },
     };
   });
@@ -1133,17 +1139,220 @@ describe("PlannerWriter and sprint creation (040)", () => {
     expect(Object.keys(store.get(CHANGES_KEY) as object)).toEqual(["k"]);
   });
 
-  it("sends the undo of a sprint group to the creator, and cancel closes its dialog", async () => {
+  it("sends the undo of a sprint group to the creator", async () => {
     const sprints = {
+      openForMove: vi.fn(async () => undefined),
       owns: vi.fn((id: string) => id === "s"),
       undo: vi.fn(async () => undefined),
-      cancel: vi.fn(),
     };
     const { writer, posted } = setup({ sprints });
     await writer.undo("s");
-    writer.cancel();
     expect(sprints.undo).toHaveBeenCalledWith("s");
-    expect(sprints.cancel).toHaveBeenCalled();
     expect(posted).toEqual([]);
+  });
+});
+
+describe("PlannerWriter drops into projected sprints (040/FR-015, FR-016)", () => {
+  const path = (n: number): string => `P\\R\\Sprint ${String(n)}`;
+  const real = (n: number, start: number, end: number) => ({
+    start,
+    end,
+    label: `Sprint ${String(n)}`,
+    members: [sprint(`Sprint ${String(n)}`, path(n), start, end)],
+  });
+  const soon = (n: number, start: number) => ({
+    start,
+    end: start + 9,
+    label: `Sprint ${String(n)}`,
+    members: [],
+    projected: true,
+  });
+  const planOf = (...sprints: unknown[]): LoadedPlan => {
+    const items = [1, 5].map((id) => ({
+      id,
+      outside: false,
+      level: "requirement",
+      parentId: 20,
+      team: "A",
+      type: "Req",
+      state: "New",
+      iterationPath: path(1),
+    }));
+    return {
+      ...withFeature,
+      cadences: [{ key: "k", teams: ["A"], sprints }],
+      snapshot: {
+        items: [
+          { id: 1, level: "requirement", lane: "A", iterationPath: path(1) },
+          { id: 5, level: "requirement", lane: "A", iterationPath: path(3) },
+          { id: 20, level: "card", lane: "A", title: "Feat", iterationPath: "" },
+        ],
+      },
+      model: { items: [{ id: 20, outside: false, level: "card" }, ...items] },
+    } as unknown as LoadedPlan;
+  };
+  // Sprint 2 (days 10..19) and Sprint 4 (30..39) are not created; 1 and 3 are.
+  const before = planOf(real(1, 0, 9), soon(2, 10), real(3, 20, 29), soon(4, 30));
+  // Sprint 2 was created with other dates than the projected ones.
+  const after = planOf(real(1, 0, 9), real(2, 12, 17), real(3, 20, 29), soon(4, 30));
+  const made = (n: number, start: number): MadeSprint => ({
+    team: "A",
+    start,
+    path: path(n),
+    name: `Sprint ${String(n)}`,
+  });
+  const fields = (id: number) => ({
+    "System.WorkItemType": "Req",
+    "System.State": "New",
+    "System.IterationPath": path(id === 5 ? 3 : 1),
+  });
+  const run = (over: Parameters<typeof setup>[0] = {}) => {
+    const asked: WaitingMove[] = [];
+    const opts: NonNullable<Parameters<typeof setup>[0]> = {
+      plan: before,
+      fields,
+      sprints: {
+        openForMove: async (move) => void asked.push(move),
+        owns: () => false,
+        undo: async () => undefined,
+      },
+      ...over,
+    };
+    const t = setup(opts);
+    const errors = (): string[] => t.posted.flatMap((m) => (m.type === "error" ? [m.message] : []));
+    /** The creation and the reload, then the replay. */
+    const goOn = async (
+      sprints: MadeSprint[],
+      reloaded: LoadedPlan = after,
+      dropped = false,
+    ): Promise<void> => {
+      opts.plan = reloaded;
+      await asked[0]?.go(sprints, () => dropped);
+    };
+    return { ...t, asked, errors, goOn };
+  };
+  const written = (patches: Patch[]): unknown[] =>
+    patches.map((p) => [
+      p.id,
+      (p.body as { path: string; value: unknown }[]).find(
+        (o) => o.path === "/fields/System.IterationPath",
+      )?.value,
+    ]);
+
+  it("one item: asks for the sprint, then moves to the one created, whatever its dates", async () => {
+    const t = run();
+    await t.writer.drop(1, "A", 12);
+    expect(t.asked[0]?.needs).toEqual({ cadence: "k", starts: [10] });
+    expect(t.asked[0]?.lands).toEqual([{ team: "A", start: 10 }]);
+    expect(t.writer.busy).toBe(false);
+    expect(types(t.posted)).toEqual([]);
+    // Far from where it was projected.
+    await t.goOn([made(2, 10)], planOf(real(1, 0, 9), real(3, 20, 29), real(2, 50, 59)));
+    expect(written(t.patches)).toEqual([[1, path(2)]]);
+    expect(t.posted.at(-1)).toMatchObject({ type: "moved", id: 1, sprint: "Sprint 2" });
+    expect(t.asked).toHaveLength(1);
+  });
+
+  it("a Feature shift: the sprints it lands in, then its own dialog; cancel there writes nothing", async () => {
+    const t = run();
+    await t.writer.dropFeature(20, "A", 3, 12);
+    expect(t.asked[0]?.needs).toEqual({ cadence: "k", starts: [10, 30] });
+    await t.goOn(
+      [made(2, 10), made(4, 30)],
+      planOf(real(1, 0, 9), real(2, 12, 17), real(3, 20, 29), real(4, 30, 39)),
+    );
+    expect(t.posted.at(-1)).toMatchObject({ type: "moveDialog", dialog: { itemId: 20 } });
+    expect(t.patches).toEqual([]);
+    t.writer.cancel();
+    await t.writer.confirm();
+    expect(t.patches).toEqual([]);
+
+    const again = run();
+    await again.writer.dropFeature(20, "A", 3, 12);
+    await again.goOn(
+      [made(2, 10), made(4, 30)],
+      planOf(real(1, 0, 9), real(2, 12, 17), real(3, 20, 29), real(4, 30, 39)),
+    );
+    await again.writer.confirm();
+    expect(written(again.patches)).toEqual([
+      [1, path(2)],
+      [5, path(4)],
+    ]);
+    expect(again.writer.changes()).toHaveLength(1);
+  });
+
+  it("several cards: asks once, then the dialog with the created sprint", async () => {
+    const t = run({ fields: (id) => ({ ...fields(id), "System.IterationPath": path(1) }) });
+    await t.writer.dropSeveral([1, 5], 12);
+    expect(t.asked[0]?.lands).toEqual([
+      { team: "A", start: 10 },
+      { team: "A", start: 10 },
+    ]);
+    await t.goOn([made(2, 10)]);
+    expect(t.posted.at(-1)).toMatchObject({ type: "moveDialog" });
+    await t.writer.confirm();
+    expect(written(t.patches)).toEqual([
+      [1, path(2)],
+      [5, path(2)],
+    ]);
+  });
+
+  it("every other reason refuses before the sprint dialog", async () => {
+    const t = run({ unreadable: [1] });
+    await t.writer.drop(1, "A", 12);
+    await t.writer.dropFeature(20, "A", 3, 12);
+    await t.writer.dropSeveral([1, 5], 12);
+    expect(t.errors()).toHaveLength(3);
+    expect(t.asked).toEqual([]);
+  });
+
+  it("a lock during the reads opens nothing", async () => {
+    const t = run();
+    for (const drop of [
+      () => t.writer.drop(1, "A", 12),
+      () => t.writer.dropFeature(20, "A", 3, 12),
+      () => t.writer.dropSeveral([1], 12),
+    ]) {
+      const running = drop();
+      t.writer.cancel();
+      await running;
+    }
+    expect(t.asked).toEqual([]);
+    expect(t.errors()).toEqual([]);
+  });
+
+  it("drops the move when the plan has not the sprint, is another release, or locked", async () => {
+    const other = { ...after, release: { kind: "node", path: "P\\Other" } } as LoadedPlan;
+    const cases: [LoadedPlan, boolean, string][] = [
+      [before, false, "the new sprints are not on the plan."],
+      [other, false, "another release or project is on screen."],
+      [after, true, "the plan was locked."],
+    ];
+    for (const [reloaded, dropped, why] of cases) {
+      const t = run();
+      await t.writer.drop(1, "A", 12);
+      await t.goOn([made(2, 10)], reloaded, dropped);
+      expect(t.errors()).toEqual([`The move was not made: ${why}`]);
+      expect(t.patches).toEqual([]);
+    }
+  });
+
+  it("never asks a second time: a move that now needs another sprint is dropped", async () => {
+    let moved = false;
+    // Item 5 has started: only item 1 moves, to Sprint 2; then it is in Sprint 3 and would land in Sprint 4.
+    const t = run({
+      fields: (id) => ({
+        ...fields(id),
+        ...(id === 5 ? { "System.State": "Doing" } : {}),
+        ...(moved && id === 1 ? { "System.IterationPath": path(3) } : {}),
+      }),
+    });
+    await t.writer.dropFeature(20, "A", 3, 12);
+    moved = true;
+    await t.goOn([made(2, 10)]);
+    expect(t.errors()).toEqual([
+      "The move was not made: it now needs other sprints that are not created yet.",
+    ]);
+    expect(t.asked).toHaveLength(1);
   });
 });

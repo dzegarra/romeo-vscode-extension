@@ -83,6 +83,16 @@ describe("dropTarget", () => {
     expect(r.refused).toMatch(/not created/);
     expect(r.label).toContain("Sprint 4");
   });
+  it("asks for a projected sprint of a cadence, after the other checks", () => {
+    const creatable = sprints.map((s) =>
+      s.projected ? { ...s, path: "", cadence: { key: "c", start: s.start } } : s,
+    );
+    const r = at(D + 45, { sprints: creatable });
+    expect(r.refused).toBeUndefined();
+    expect(r.needs).toEqual({ cadence: "c", starts: [D + 42] });
+    expect(at(D + 45, { sprints: creatable, outside: true }).refused).toMatch(/of the plan/);
+    expect(at(D + 15, { sprints: creatable }).needs).toBeUndefined();
+  });
   it("refuses the sprint the item is in", () => {
     expect(at(D + 3).refused).toMatch(/already in Sprint 1/);
     expect(
@@ -126,5 +136,16 @@ describe("featureDropTarget", () => {
   });
   it("refuses a projected sprint", () => {
     expect(at(D + 1, D + 43).refused).toMatch(/not created yet/i);
+  });
+  it("asks for a projected sprint of a cadence, unless the shift is refused", () => {
+    const creatable = all.map((s) =>
+      s.projected ? { ...s, cadence: { key: "c", start: s.start } } : s,
+    );
+    const r = at(D + 1, D + 43, { sprints: creatable });
+    expect(r.refused).toBeUndefined();
+    expect(r.needs).toEqual({ cadence: "c", starts: [D + 42] });
+    const same = at(D + 43, D + 44, { sprints: creatable });
+    expect(same.refused).toMatch(/another sprint/i);
+    expect(same.needs).toBeUndefined();
   });
 });

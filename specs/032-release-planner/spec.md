@@ -70,7 +70,7 @@ With **Edit plan** on, the lead drags a PBI or Bug along its lane. The drop targ
 **Acceptance Scenarios**:
 
 1. **Given** the planner is locked, **Then** no card moves, and dragging one shows the locked hint (059/FR-011).
-2. **Given** the pointer is over a date where the lane's team has no sprint (a gap, or a projected sprint), **Then** the drop is refused with the reason, and nothing is written.
+2. **Given** the pointer is over a date where the lane's team has no sprint, created or projected, **Then** the drop is refused with the reason, and nothing is written. A projected sprint offers to create it (040/FR-015).
 3. **Given** someone else changed the PBI after it was read, **When** it is dropped, **Then** the write is refused by the revision test and the error says so.
 
 ### Edge Cases
@@ -107,7 +107,7 @@ With **Edit plan** on, the lead drags a PBI or Bug along its lane. The drop targ
 ### Moving a PBI
 
 - **FR-011**: **Lock**: the plan is locked until **Edit plan**, and the host refuses every write while it is. It locks on **Done**, when the planner is hidden or closed, and after `lockAfterMinutes` without a use (anything that writes or leads to a write: a drop, an answer to a dialog, an edit, a sync, an undo). Locking closes a dialog that waits and writes nothing; a write already running finishes, and a capacity edit still waiting in a planner being hidden is written (059/FR-008).
-- **FR-012**: **Drop target**: the sprint of the lane's team whose dates contain the pointer's day (snap). The lane highlights that sprint's days and its header row highlights its header; the label is "Drop: <sprint> · N wd" (working days from the team's settings, API-TEAM-4). A drop is refused (PLANNER-72): no sprint of that team there (a gap, a projected sprint), the sprint the item is in already, an item loaded only for a link. A card cannot change lane (it would change its area).
+- **FR-012**: **Drop target**: the sprint of the lane's team whose dates contain the pointer's day (snap). The lane highlights that sprint's days and its header row highlights its header; the label is "Drop: <sprint> · N wd" (working days from the team's settings, API-TEAM-4). On a projected sprint of the lane the drop creates it first (040/FR-015). A drop is refused (PLANNER-72): no sprint of that team there, created or projected, the sprint the item is in already, an item loaded only for a link. A card cannot change lane (it would change its area).
 - **FR-013**: **Writes**: `System.IterationPath` of the PBI or Bug = the team's sprint, then that of each child Task in the Proposed category (the others stay and are listed), one PATCH each with the revision test (constitution III). Feature and Epic dates are not written (later spec). PLANNER-73, 76, 79–81, 91–94 as in the old project.
 - **FR-014**: **Changes and Undo**: PLANNER-77 and 78, kept per release (node path or range) for 30 days.
 

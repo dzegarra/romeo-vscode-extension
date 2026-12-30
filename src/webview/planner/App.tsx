@@ -288,6 +288,8 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const [syncing, setSyncing] = useState(false);
   const [stopped, setStopped] = useState<{ done: number; total: number } | undefined>();
   const write = usePlannerWrite(send);
+  // What the last drop was about, for the dialog it may open (040/FR-015).
+  const [moving, setMoving] = useState<string>();
   // What the message handler needs at once, before the next draw (059/FR-007, FR-010).
   const locked = useRef(true);
   const lastProgress = useRef<{ done: number; total: number } | undefined>(undefined);
@@ -539,6 +541,8 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
           : undefined;
     },
     sprintsOf: (lane) => board?.laneModels[lane]?.sprints ?? [],
+    cadenceOf: (lane) => plan?.cadences.find((c) => c.teams.includes(lane))?.key,
+    items: () => board?.byId.values() ?? [],
     releaseStart: board?.start ?? 0,
     pxPerWeek,
     picked: picks.picked,
@@ -546,9 +550,16 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
       const item = board?.byId.get(id);
       return (item?.level === "requirement" || item?.level === "bug") && !!item.lane;
     },
-    onDrop: write.drop,
-    onDropFeature: write.dropFeature,
+    onDrop: (id, lane, day) => {
+      setMoving(board?.byId.get(id)?.title);
+      write.drop(id, lane, day);
+    },
+    onDropFeature: (featureId, lane, grabDay, day) => {
+      setMoving(board?.byId.get(featureId)?.title);
+      write.dropFeature(featureId, lane, grabDay, day);
+    },
     onDropSeveral: (ids, day) => {
+      setMoving(undefined);
       // Once they move together, they are no longer picked.
       clearPicks();
       write.dropSeveral(ids, day);
@@ -1136,6 +1147,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             key={write.sprints.seq}
             data={write.sprints.data}
             {...(releasePath ? { releasePath } : {})}
+            {...(moving ? { moving } : {})}
             error={write.sprints.error}
             onCreate={write.createSprints}
             onCancel={write.cancelSprints}

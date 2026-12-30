@@ -174,6 +174,8 @@ export type SprintDialogData = {
   count: number;
   min: number;
   context: SprintContext;
+  /** Per draft, the start its projected sprint has on the board. */
+  starts?: Day[];
   /** Opened by a drop: the move goes on after the creation (FR-016). */
   forMove?: true;
 };

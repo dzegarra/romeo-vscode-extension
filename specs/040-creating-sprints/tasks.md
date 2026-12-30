@@ -41,10 +41,10 @@
 
 **Goal**: the drop creates the missing sprints, then the move goes on. **Independent Test**: spec US3.
 
-- [ ] T011 [US3] `needs: { cadence, starts }` (only the projected sprints the move lands in) in src/core/planner/drop.ts, featureShift.ts and multiMove.ts, after every other check; two cadences refuse; Capacity planner and parentDrop.ts keep today's text (FR-015, FR-017, plan Decisions). Tests.
-- [ ] T012 [US3] Drop → creator → replay in src/store/plannerWriter.ts and sprintCreator.ts, views/plannerPanel.ts: `min` and `forMove` in `sprintDialog`; after a full creation re-plan on the created sprints (a Feature shift keeps N), else drop the move and say so; lock and cancel write nothing more (FR-016, US3 scenarios 1-2, plan Decisions). Tests. Depends on T011.
-- [ ] T013 [US3] [UI:variant] "Drop to create <label>…" (each sprint named when several) in src/webview/components/DragLayer/ and src/webview/planner/usePlannerDrag.ts (item, Feature, several; not shown as refused); the dialog opened by a drop cannot leave out needed sprints (FR-015). Reference: T001's board, the approved drop label, look only: its "up to" wording is not used. Depends on T001, T012. Self-check: ui-check
-- [ ] T014 [US3] Edit in place: specs/032-release-planner/spec.md (FR-012, US3 scenario 2), specs/033-feature-moves-dates/spec.md (FR-005, FR-010, "Left out here"), specs/README.md, the drop part of docs/guide/release-planner.md (spec Assumptions).
+- [x] T011 [US3] `needs: { cadence, starts }` (only the projected sprints the move lands in) in src/core/planner/drop.ts, featureShift.ts and multiMove.ts, after every other check; two cadences refuse; Capacity planner and parentDrop.ts keep today's text (FR-015, FR-017, plan Decisions). Tests.
+- [x] T012 [US3] Drop → creator → replay in src/store/plannerWriter.ts and sprintCreator.ts, views/plannerPanel.ts: `min` and `forMove` in `sprintDialog`; after a full creation re-plan on the created sprints (a Feature shift keeps N), else drop the move and say so; lock and cancel write nothing more (FR-016, US3 scenarios 1-2, plan Decisions). Tests. Depends on T011.
+- [x] T013 [US3] [UI:variant] "Drop to create <label>…" (each sprint named when several) in src/webview/components/DragLayer/ and src/webview/planner/usePlannerDrag.ts (item, Feature, several; not shown as refused); the dialog opened by a drop cannot leave out needed sprints (FR-015). Reference: T001's board, the approved drop label, look only: its "up to" wording is not used. Depends on T001, T012. Self-check: ui-check
+- [x] T014 [US3] Edit in place: specs/032-release-planner/spec.md (FR-012, US3 scenario 2), specs/033-feature-moves-dates/spec.md (FR-005, FR-010, "Left out here"), specs/README.md, the drop part of docs/guide/release-planner.md (spec Assumptions).
 
 **Checkpoint**: plan Check 5 passes.
 

@@ -303,6 +303,36 @@ export const CreateSprintButtonLight: Story = {
   globals: { theme: "light" },
 };
 
+/** A card held over a projected sprint: an allowed drop that says what it creates (040/FR-015). */
+export const DropCreatesSprint: Story = {
+  args: { width: 700, height: 700, messages: creatable, opened: [100, 101] },
+  play: async ({ canvasElement }) => {
+    await toTheEnd(canvasElement);
+    const area = canvasElement.querySelector<HTMLElement>(".pl-scroll");
+    const target = canvasElement
+      .querySelector('button[aria-label="Create Sprint 5…"]')
+      ?.getBoundingClientRect();
+    area?.scrollTo({ left: 0 });
+    await new Promise((r) => setTimeout(r, 200));
+    const card = canvasElement.querySelector<HTMLElement>('[data-tip="item"][data-id="104"]');
+    if (!target || !card) return;
+    const from = card.getBoundingClientRect();
+    const move = (type: string, on: EventTarget, x: number, y: number) =>
+      on.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y }),
+      );
+    move("pointerdown", card, from.left + 10, from.top + 6);
+    move("pointermove", window, from.left + 30, from.top + 6);
+    area?.scrollTo({ left: 10_000 });
+    await new Promise((r) => setTimeout(r, 200));
+    move("pointermove", window, target.left + target.width / 2, from.top + 6);
+  },
+};
+export const DropCreatesSprintLight: Story = {
+  ...DropCreatesSprint,
+  globals: { theme: "light" },
+};
+
 /** The dialog the button opens. */
 export const CreateSprintDialog: Story = {
   args: {

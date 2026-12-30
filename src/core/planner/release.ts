@@ -17,6 +17,11 @@ export interface TeamSprint {
   start: Day;
   end: Day;
   projected?: true;
+  /**
+   * Projected only: the `Cadence.key` and the start of its projected sprint there (040/FR-015). Absent: a move
+   * into it is refused.
+   */
+  cadence?: { key: string; start: Day };
   /** The release iteration as the one sprint of a release-long team (060/FR-001); set by `sprintsInRelease`. */
   wholeRelease?: true;
 }

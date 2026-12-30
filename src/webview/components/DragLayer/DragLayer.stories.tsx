@@ -8,6 +8,7 @@ import type { TeamSprint } from "../../../core/planner/release.ts";
 import { PlannerBoard } from "../PlannerBoard/PlannerBoard.tsx";
 import { fixture, TODAY, START, END } from "../TeamsBoard/teamsFixture.ts";
 import {
+  DragGhost,
   DragLayer,
   dropAxis,
   dropLanes,
@@ -34,14 +35,16 @@ function Board({
   view,
   ghost,
   start = START,
+  width = 600,
 }: {
   view: DropView;
   ghost: DragLayerProps["ghost"];
   /** The first day of the board: later, to bring a late sprint into a narrow window. */
   start?: Day;
+  width?: number;
 }) {
   return (
-    <div style={{ width: 600, overflowX: "hidden", border: "1px solid var(--hairline)" }}>
+    <div style={{ width, overflowX: "hidden", border: "1px solid var(--hairline)" }}>
       <PlannerBoard
         cadences={cadences}
         releaseStart={start}
@@ -97,28 +100,6 @@ export const Allowed: Story = {
       }}
     />
   ),
-};
-
-/** Over a sprint that is not created yet: red, with the reason. */
-export const Projected: Story = {
-  args: Allowed.args ?? {},
-  render: () => {
-    const projected = sprintsOf(lane?.name ?? "").findIndex((s) => s.projected);
-    const i = projected < 0 ? 3 : projected;
-    return (
-      <Board
-        start={before(i)}
-        ghost={ghostAt}
-        view={{
-          ...base,
-          zone: sprintDays(i),
-          headerDay: sprint(i)?.start ?? START,
-          refused: true,
-          text: `${sprint(i)?.label ?? ""} does not exist yet.`,
-        }}
-      />
-    );
-  },
 };
 
 /** Where no sprint of the team is, or the sprint it is in: red, the card goes back. */
@@ -188,18 +169,6 @@ export const FeatureRefused: Story = {
   ),
 };
 
-/** A Feature card over a sprint that is not created yet: red, the reason. */
-export const FeatureProjected: Story = {
-  args: Allowed.args ?? {},
-  render: () => {
-    const projected = sprintsOf(lane?.name ?? "").findIndex((x) => x.projected);
-    const i = projected < 0 ? 3 : projected;
-    return (
-      <Board start={before(i)} ghost={featureGhost} view={featureView(sprint(i)?.start ?? START)} />
-    );
-  },
-};
-
 /** A Feature card dragged out of its own lane: red, "A card cannot change lane". */
 export const FeatureOtherLane: Story = {
   args: Allowed.args ?? {},
@@ -262,3 +231,69 @@ export const GroupRefused: Story = {
     />
   ),
 };
+
+// Drops that create sprints (040/FR-015), at the planner's 700 px: the look of an allowed drop, other words.
+const light = { globals: { theme: "light" } };
+const firstProjected = Math.max(
+  0,
+  sprintsOf(lane?.name ?? "").findIndex((x) => x.projected),
+);
+const createView = (text: string): DropView => ({
+  ...base,
+  zone: sprintDays(firstProjected),
+  headerDay: sprint(firstProjected)?.start ?? START,
+  refused: false,
+  text,
+});
+const create = (text: string, ghost: DragLayerProps["ghost"]): Story => ({
+  args: Allowed.args ?? {},
+  render: () => (
+    <Board width={700} start={before(firstProjected)} ghost={ghost} view={createView(text)} />
+  ),
+});
+const named = (i: number) => sprint(i)?.label ?? "";
+const oneText = `Drop to create ${named(firstProjected)}\u2026`;
+
+/** One item over a sprint that does not exist yet. */
+export const CreateSprint: Story = create(oneText, ghostAt);
+export const CreateSprintLight: Story = { ...CreateSprint, ...light };
+
+/** A Feature card whose items land in two sprints not created yet: both are named. */
+export const CreateForFeature: Story = create(
+  `Drop to create ${named(firstProjected)} and ${named(firstProjected + 1)}\u2026`,
+  featureGhost,
+);
+export const CreateForFeatureLight: Story = { ...CreateForFeature, ...light };
+
+/** A sprint with no name to suggest. */
+export const CreateNoName: Story = create("Drop to create the next sprint\u2026", ghostAt);
+export const CreateNoNameLight: Story = { ...CreateNoName, ...light };
+
+/** Picked cards of two lanes: each lane's target sprint in blue, "+2" on the card. */
+export const CreateForSeveral: Story = {
+  args: Allowed.args ?? {},
+  render: () => (
+    <Board
+      width={700}
+      start={before(firstProjected)}
+      ghost={groupGhost}
+      view={{ ...createView(oneText), lanes: lanesAt(firstProjected) }}
+    />
+  ),
+};
+export const CreateForSeveralLight: Story = { ...CreateForSeveral, ...light };
+
+/** Near the panel's right edge the label lines up with the card's right edge, so it is not cut. */
+export const CreateNearEdge: Story = {
+  args: Allowed.args ?? {},
+  render: () => {
+    const view = createView(oneText);
+    return (
+      <div style={{ position: "relative", width: 700, overflow: "hidden" }}>
+        <Board width={700} start={before(firstProjected)} ghost={undefined} view={view} />
+        <DragGhost ghost={{ ...ghostAt, left: 580, width: 110 }} view={view} />
+      </div>
+    );
+  },
+};
+export const CreateNearEdgeLight: Story = { ...CreateNearEdge, ...light };

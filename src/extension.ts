@@ -2191,9 +2191,9 @@ export function activate(context: vscode.ExtensionContext): void {
     applyLinkEdit: (edit) => plannerStore.applyLinkEdit(edit),
     post: postFromWrite,
     sprints: {
+      openForMove: (move) => sprintCreator.openForMove(move),
       owns: (id) => sprintCreator.owns(id),
       undo: (id) => sprintCreator.undo(id),
-      cancel: () => sprintCreator.cancel(),
     },
   });
   const dialogs = dialogOwner<"release" | "capacity">(plannerWriter);
@@ -2322,7 +2322,11 @@ export function activate(context: vscode.ExtensionContext): void {
           : undefined;
       },
       lockAfterMinutes: plannerLockMinutes,
-      onLocked: () => dialogs.locked(from),
+      onLocked: () => {
+        // The sprint dialog is only the Release planner's, whoever the writer works for (040).
+        if (from === "release") sprintCreator.cancel();
+        dialogs.locked(from);
+      },
       notice: (text) => void vscode.window.showInformationMessage(text),
       onMessage: (m: PlannerRouted) => {
         if (isWrite(m) || m.type === "cancelMove") writeFrom = from;

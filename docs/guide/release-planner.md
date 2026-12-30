@@ -20,7 +20,9 @@ An iteration that long doesn't say when an item is done, so these cards get no `
 
 ## Create the next sprints
 
-While you edit, point at any projected sprint in a sprint header row and click the **+** beside its name. You can create a later sprint first: the ones you skip stay projected, and you can create them afterwards. It opens a dialog with the names and dates of the new sprint, which you can change. **Next sprint** adds the one after it. Teams that share the sprint before it share the new one; each other team gets its own. An iteration that already exists with that name and those dates is only added to the teams. Warnings, such as a gap or an overlap between sprints, do not stop you; a missing or repeated name or a wrong date does.
+While you edit, click any projected sprint in a sprint header row; a **+** takes the place of its dates when you point at it. You can create a later sprint first: the ones you skip stay projected, and you can create them afterwards. It opens a dialog with the names and dates of the new sprint, which you can change. **Next sprint** adds the one after it. Teams that share the sprint before it share the new one; each other team gets its own. An iteration that already exists with that name and those dates is only added to the teams. Warnings, such as a gap or an overlap between sprints, do not stop you; a missing or repeated name or a wrong date does.
+
+You can also drop a card on a projected sprint: one card, a Feature shift or several picked cards. The label says **Drop to create …**, and the dialog opens with the sprints the move needs, which you cannot leave out. After **Create**, the move goes on as usual. **Cancel** writes nothing and the card stays. If the creation does not reach every sprint and team the move needs, the move is dropped and the message says so. A drop that needs new sprints in two cadences is refused, and so is a drop on a Feature card in another lane that needs a projected sprint. The Capacity planner does not create sprints.
 
 You need permission to create iterations in the project and to edit the settings of each team. Without the first, the creation stops and says so. Without the second for a team, that team is skipped, the rest go on, and the message names it. What was written stays; open the dialog again to finish.
 
@@ -32,7 +34,7 @@ Drag a card along its lane. The sprint under the pointer is highlighted in the l
 
 ## Move a Feature
 
-Drag a Feature card along its lane. Its unstarted PBIs and Bugs of that lane's team move by as many of the team's sprints as you dragged, with their Proposed Tasks. Started work stays and is listed in the dialog. Other lanes' cards do not change. The whole drag is refused, with the reason, if one PBI would land in a projected sprint or past the team's last created sprint.
+Drag a Feature card along its lane. Its unstarted PBIs and Bugs of that lane's team move by as many of the team's sprints as you dragged, with their Proposed Tasks. Started work stays and is listed in the dialog. Other lanes' cards do not change. The whole drag is refused, with the reason, if one PBI would land past the team's last sprint, created or projected. A shift into projected sprints [creates them first](#create-the-next-sprints).
 
 ## Keep Feature and Epic dates in step
 
@@ -48,7 +50,7 @@ Drop a PBI or Bug on a Feature card to make that Feature its parent; the sprint 
 
 ## Move several cards
 
-Shift + click picks PBI, Bug and "No sprint" cards, in any lane; a ring marks them. Drag one to drag them all ("+N"). Each goes to the sprint of its own team that holds the day you drop on. If one cannot land, the whole drop is refused and names it. The dialog is always shown. A plain click on the empty board, Esc or another release clears the picks.
+Shift + click picks PBI, Bug and "No sprint" cards, in any lane; a ring marks them. Drag one to drag them all ("+N"). Each goes to the sprint of its own team that holds the day you drop on; projected sprints are [created first](#create-the-next-sprints). If one cannot land, the whole drop is refused and names it. The dialog is always shown. A plain click on the empty board, Esc or another release clears the picks.
 
 ## Draw a link
 

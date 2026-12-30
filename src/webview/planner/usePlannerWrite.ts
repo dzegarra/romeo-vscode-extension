@@ -26,8 +26,8 @@ export interface WriteState {
   sprints: { data: SprintDialogData; seq: number; error?: string } | null;
   /** The projected sprint whose dialog is being read. */
   opening?: SprintAt;
-  /** The sprints a running creation makes: `count` projected ones of the cadence from `start`. */
-  creating?: SprintAt & { count: number };
+  /** The sprints a running creation makes: `count` projected ones of the cadence from `start`, or those of `starts`. */
+  creating?: SprintAt & { count: number; starts?: Day[] };
   groups: readonly ChangeGroup[];
   /** The move that waits for `confirmMove` or `cancelMove`. */
   dialog: MoveDialogData | null;
@@ -179,6 +179,10 @@ export function usePlannerWrite(send: (message: PlannerMessage) => void): Planne
             cadence: state.sprints.data.cadence,
             start: state.sprints.data.from,
             count: drafts.length,
+            // A drop's sprints may not be adjacent.
+            ...(state.sprints.data.starts
+              ? { starts: state.sprints.data.starts.slice(0, drafts.length) }
+              : {}),
           }
         : undefined;
       setState((s) => (s.sprints ? { ...s, sprints: { ...s.sprints, error: undefined } } : s));

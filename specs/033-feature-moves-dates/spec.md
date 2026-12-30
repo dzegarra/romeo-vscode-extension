@@ -16,7 +16,7 @@ Old project `vscode-azdo-workitems`, `docs/rules/8-release-planner.md` and `docs
 - Webview (`src/views/planner/webview/`): `plannerPicks.ts`, `usePlannerPicks.ts`, the Feature, parent and several-card parts of `plannerDrag.ts` and `usePlannerDrag.ts`, and the components `SyncBar`, `SyncDialog`, `DragLayer`, `PlanCardItem` (picked ring, "+N").
 - Tests: the `.test.ts(x)` next to each of them.
 
-Left out here: everything of People (the drop on a person, PLANNER-193; capacity lines in the dialogs, PLANNER-80's amber line), "Assign to…" on the picked cards (FLOW-ASSIGN-6, with People, 035), a drop on a projected sprint that creates sprints (PLANNER-104, with 040), the next release keeping dates (PLANNER-107, with 041), the Dependency options' dates (PLANNER-118, with 043), the UX Feature (constitution I).
+Left out here: everything of People (the drop on a person, PLANNER-193; capacity lines in the dialogs, PLANNER-80's amber line), "Assign to…" on the picked cards (FLOW-ASSIGN-6, with People, 035), the next release keeping dates (PLANNER-107, with 041), the Dependency options' dates (PLANNER-118, with 043), the UX Feature (constitution I).
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -31,7 +31,7 @@ With **Edit plan** on, the lead drags a Feature card (open or folded) along its 
 **Acceptance Scenarios**:
 
 1. **Given** a Feature with PBIs in two lanes, **When** its card in Team A's lane is dragged, **Then** only Team A's PBIs move; Team C's card does not change.
-2. **Given** a shift that would put one PBI past the team's last created sprint, **Then** the whole drag is refused with that PBI and the reason, while dragging and on drop.
+2. **Given** a shift that would put one PBI past the team's last sprint, created or projected, **Then** the whole drag is refused with that PBI and the reason, while dragging and on drop.
 
 ---
 
@@ -103,8 +103,8 @@ Shift + click picks PBI and Bug cards and "No sprint" chips (a ring), in any lan
 
 ### Feature drag
 
-- **FR-005**: **Shift** (PLANNER-87): while editing, a Feature card of a lane is dragged along it. The shift is the number of the lane team's sprints between the sprint under the grab point and the sprint under the pointer; the lane highlights that target sprint and its header row's header (032/FR-012), and the Feature's box stretches dashed with its new end. Its PBIs and Bugs of that team in the Proposed category move by the shift, each with its Proposed Tasks; the others stay and are listed. Epic cards are not dragged.
-- **FR-006**: **Refused** (PLANNER-88): the whole drag, naming the PBI and the reason, when one would land in a projected sprint or past the team's last created sprint, or when nothing would move. The webview shows the reason while dragging; the host checks again.
+- **FR-005**: **Shift** (PLANNER-87): while editing, a Feature card of a lane is dragged along it. The shift is the number of the lane team's sprints between the sprint under the grab point and the sprint under the pointer; the lane highlights that target sprint and its header row's header (032/FR-012), and the Feature's box stretches dashed with its new end. Projected sprints count; a shift that needs them creates them first (040/FR-015). Its PBIs and Bugs of that team in the Proposed category move by the shift, each with its Proposed Tasks; the others stay and are listed. Epic cards are not dragged.
+- **FR-006**: **Refused** (PLANNER-88): the whole drag, naming the PBI and the reason, when one would land past the team's last sprint, created or projected, or when nothing would move. The webview shows the reason while dragging; the host checks again.
 
 ### Drop on a Feature
 
@@ -114,7 +114,7 @@ Shift + click picks PBI and Bug cards and "No sprint" chips (a ring), in any lan
 ### Pick several
 
 - **FR-009**: **Pick** (PLANNER-181): Shift + click picks or lets go a PBI or Bug card or a "No sprint" chip, without selecting text. A plain click, a click on the empty board, Esc or another release clears the picks; a reload keeps those still on the plan. The context menu of a picked card acts on that card only.
-- **FR-010**: **Move several** (PLANNER-182, owner decision 2): dragging a picked card drags every picked one ("+N", their places dashed). Each goes to the sprint of its own team that holds the drop day; one already there stays; if one cannot land (no sprint of its team that day, a projected sprint), the whole drop is refused with its reason. Each involved lane and header row highlights its own target sprint. The dialog is always shown: every move, the Proposed Tasks, the started ones, the dates (FR-003) and the links that would be in the wrong order (032's order lines). Dropped on a Feature, FR-007 and FR-008 apply to each.
+- **FR-010**: **Move several** (PLANNER-182, owner decision 2): dragging a picked card drags every picked one ("+N", their places dashed). Each goes to the sprint of its own team that holds the drop day; one already there stays; if one cannot land (no sprint of its team that day, created or projected), the whole drop is refused with its reason; projected sprints are created first (040/FR-015). Each involved lane and header row highlights its own target sprint. The dialog is always shown: every move, the Proposed Tasks, the started ones, the dates (FR-003) and the links that would be in the wrong order (032's order lines). Dropped on a Feature, FR-007 and FR-008 apply to each.
 - **FR-011**: Each drag, drop or sync of this spec is one group in Changes, with partial groups and Undo as 032/FR-014 (PLANNER-78, 79).
 
 ### Request cost

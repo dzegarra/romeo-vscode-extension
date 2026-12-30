@@ -49,6 +49,10 @@
   font: 500 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
 }
+.label[data-flip] {
+  right: 0;
+  left: auto;
+}
 .ok {
   border: 1px solid var(--accent-line);
   background: var(--raised);

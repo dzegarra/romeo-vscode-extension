@@ -47,7 +47,8 @@ import {
   type ParentDropItem,
   type ParentDropTask,
 } from "../core/planner/parentDrop";
-import { checkGroupDrop, type GroupItem } from "../core/planner/multiMove";
+import { checkGroupDrop, type GroupDrop, type GroupItem } from "../core/planner/multiMove";
+import { notCreated, type SprintNeeds } from "../core/planner/needs";
 import {
   checkLinkEnds,
   checkNewLink,
@@ -82,6 +83,7 @@ import type {
 } from "../webview/plannerProtocol";
 import type { Connection } from "./connectionStore";
 import type { LoadedPlan } from "./plannerStore";
+import { MOVE_LOCKED, type SprintSlot, type WaitingMove } from "./sprintCreator";
 import {
   readMoveDates,
   readParentDropManyDates,
@@ -148,11 +150,14 @@ export interface PlannerWriterDeps {
   writer?: (org: string) => Writer;
   now?: () => number;
   newId?: () => string;
-  /** Sprint creation (040): its groups are undone there, and `cancel` closes its dialog too. */
+  /**
+   * Sprint creation (040): its groups are undone there, and a drop into
+   * projected sprints asks it to create them first (FR-015). Absent: such a drop is refused.
+   */
   sprints?: {
+    openForMove(move: WaitingMove): Promise<void>;
     owns(groupId: string): boolean;
     undo(groupId: string): Promise<void>;
-    cancel(): void;
   };
 }
 
@@ -171,6 +176,35 @@ const idOf = (url: string): number | undefined => {
   const n = Number(/(\d+)\/?$/.exec(url)?.[1]);
   return Number.isSafeInteger(n) && n > 0 ? n : undefined;
 };
+
+const OTHER_PLAN = "The move was not made: another release or project is on screen.";
+const NOT_IN_PLAN = "The move was not made: the new sprints are not on the plan.";
+const NEEDS_MORE = "The move was not made: it now needs other sprints that are not created yet.";
+
+/** A move planned again after its sprints were created (040/FR-016). */
+interface Replay {
+  /** The sprints of the drop, the needed ones replaced by those created: the dates are still the old ones. */
+  sprints: TeamSprint[];
+  /** The plan locked since "Create". */
+  dropped: () => boolean;
+}
+
+/** Why picked cards do not move; a sprint still to create refuses when it cannot be asked for. */
+function groupRefusal(group: GroupDrop, canCreate: boolean): string | undefined {
+  const uncreated =
+    !canCreate && group.needs ? group.moves.find((m) => m.sprint.projected) : undefined;
+  return uncreated
+    ? `#${String(uncreated.item.id)}: ${notCreated(uncreated.sprint.name)}`
+    : group.refusal;
+}
+
+/** The plan's sprint of the same iteration: what is written and shown takes its dates. */
+function asPlanned(current: readonly TeamSprint[], sprint: TeamSprint): TeamSprint {
+  const found = current.find(
+    (s) => !s.projected && s.team === sprint.team && samePath(s.path, sprint.path),
+  );
+  return found ?? sprint;
+}
 
 /** The key of a release in the change log. */
 export function releaseKeyOf(release: Release): string {
@@ -191,6 +225,7 @@ export function planSprints(plan: LoadedPlan): TeamSprint[] {
             start: s.start,
             end: s.end,
             projected: true as const,
+            cadence: { key: c.key, start: s.start },
           }))
         : s.members,
     ),
@@ -306,8 +341,57 @@ export class PlannerWriter {
     this.deps.post({ type: "error", message });
   }
 
+  /**
+   * The move that waits for its sprints: planned again by `again` on the reloaded plan, only for the same
+   * connection and release, with each needed projected sprint of `sprints` replaced by the one created.
+   */
+  private waitFor(
+    drop: { connection: Connection; release: Release; sprints: readonly TeamSprint[] },
+    needs: SprintNeeds,
+    lands: readonly SprintSlot[],
+    again: (replay: Replay) => Promise<void>,
+  ): WaitingMove {
+    const { org, project } = drop.connection;
+    const key = releaseKeyOf(drop.release);
+    return {
+      needs,
+      lands,
+      go: async (made, dropped) => {
+        const c = this.deps.connection();
+        const loaded = this.deps.plan();
+        const release = loaded?.release;
+        if (!c || c.org !== org || c.project !== project || !release)
+          return this.refuse(OTHER_PLAN);
+        if (releaseKeyOf(release) !== key) return this.refuse(OTHER_PLAN);
+        const current = planSprints(loaded);
+        const landed = lands.map((slot) =>
+          made.find((m) => m.team === slot.team && m.start === slot.start),
+        );
+        const onPlan = (m: (typeof landed)[number]): boolean =>
+          current.some((s) => !s.projected && s.team === m?.team && samePath(s.path, m.path));
+        if (!landed.every(onPlan)) return this.refuse(NOT_IN_PLAN);
+        const sprints = drop.sprints.map((old): TeamSprint => {
+          const created = landed.find(
+            (m) => old.projected && m?.team === old.team && m.start === old.cadence?.start,
+          );
+          if (!created) return old;
+          const { team, start, end } = old;
+          return { team, path: created.path, name: created.name, start, end };
+        });
+        await again({ sprints, dropped });
+      },
+    };
+  }
+
+  /** A replay whose plan locked while it read: said, and nothing more is done. */
+  private lockedOut(replay: Replay | undefined): boolean {
+    if (!replay?.dropped()) return false;
+    this.refuse(MOVE_LOCKED);
+    return true;
+  }
+
   /** A drop of the page: checked again here on the plan on screen, then written or put to the dialog. */
-  async drop(id: number, lane: string, day: Day): Promise<void> {
+  async drop(id: number, lane: string, day: Day, replay?: Replay): Promise<void> {
     if (this.busy) return this.refuse("Wait for the current move to finish.");
     const c = this.deps.connection();
     const loaded = this.deps.plan();
@@ -317,9 +401,10 @@ export class PlannerWriter {
     if (item.level !== "requirement" && item.level !== "bug")
       return this.refuse("Only requirements and bugs can be moved.");
     const outside = loaded.model.items.find((i) => i.id === id)?.outside;
+    const current = planSprints(loaded);
     const input = {
       lane,
-      sprints: planSprints(loaded),
+      sprints: replay?.sprints ?? current,
       day,
       item,
       ...(outside ? { outside } : {}),
@@ -330,16 +415,21 @@ export class PlannerWriter {
       if (days) target = dropTarget({ ...input, ...days });
     }
     if (target.refused || !target.sprint) return this.refuse(target.refused ?? "Not a sprint.");
+    const { needs } = target;
+    if (needs && (replay || !this.deps.sprints))
+      return this.refuse(replay ? NEEDS_MORE : notCreated(target.sprint.name));
+    let toCreate: WaitingMove | undefined;
     let moved: { group: string; id: number; sprint: string } | undefined;
     this.running = true;
     try {
       const process = await this.deps.process();
       const fresh = await this.readMove(c, loaded, id);
       if (!fresh) return this.refuse(`#${String(id)} could not be read.`);
-      const sprint = target.sprint;
-      const dates = this.deps.dates
-        ? await readMoveDates(this.deps.dates, c, loaded, process, planSprints(loaded), id)
-        : undefined;
+      const sprint = asPlanned(current, target.sprint);
+      const dates =
+        this.deps.dates && !needs
+          ? await readMoveDates(this.deps.dates, c, loaded, process, current, id)
+          : undefined;
       const plan = planMove({
         process,
         item: fresh.item,
@@ -354,11 +444,18 @@ export class PlannerWriter {
       });
       if (plan.refusal || plan.steps.length === 0)
         return this.refuse(plan.refusal ?? "Nothing to write.");
+      if (this.lockedOut(replay)) return;
       const moves = plan.steps
         .filter((s) => s.line.field === ITERATION_FIELD)
         .map((s) => ({ id: s.line.id, path: s.line.new }));
       const key = releaseKeyOf(release);
-      if (plan.needsDialog && plan.dialog) {
+      if (needs) {
+        if (this.cancelled) return;
+        const slot = { team: lane, start: needs.starts[0] as Day };
+        const asked = { connection: c, release, sprints: input.sprints };
+        // The dialog opens below, once the busy flag is back.
+        toCreate = this.waitFor(asked, needs, [slot], (next) => this.drop(id, lane, day, next));
+      } else if (plan.needsDialog && plan.dialog) {
         if (this.cancelled) return;
         this.awaiting = { plan, key, moves };
         const dialog: MoveDialogData = {
@@ -368,9 +465,10 @@ export class PlannerWriter {
         };
         this.deps.post({ type: "moveDialog", dialog });
         return;
+      } else {
+        const group = await this.execute({ plan, key, moves });
+        if (group !== undefined) moved = { group, id, sprint: sprint.name };
       }
-      const group = await this.execute({ plan, key, moves });
-      if (group !== undefined) moved = { group, id, sprint: sprint.name };
     } catch (e) {
       this.refuse(messageOf(e));
     } finally {
@@ -378,13 +476,20 @@ export class PlannerWriter {
     }
     // Only now: an Undo clicked before the reload ends would be refused as busy (059/FR-013).
     if (moved) this.deps.post({ type: "moved", ...moved });
+    if (toCreate) await this.deps.sprints?.openForMove(toCreate);
   }
 
   /**
    * A Feature card dragged N sprints (033/FR-005): N is worked out here from the days, the Feature's lane items and
    * their Tasks are read fresh (batches of 200), and the shift is planned again; what the page allowed wrongly is refused.
    */
-  async dropFeature(featureId: number, lane: string, grabDay: Day, day: Day): Promise<void> {
+  async dropFeature(
+    featureId: number,
+    lane: string,
+    grabDay: Day,
+    day: Day,
+    replay?: Replay,
+  ): Promise<void> {
     if (this.busy) return this.refuse("Wait for the current move to finish.");
     const c = this.deps.connection();
     const loaded = this.deps.plan();
@@ -393,9 +498,11 @@ export class PlannerWriter {
     if (!c || !loaded || !release || !feature) return this.refuse("That item is not on the board.");
     if (feature.level !== "card")
       return this.refuse("Only a card-level item can be moved this way.");
-    const sprints = planSprints(loaded);
+    const current = planSprints(loaded);
+    const sprints = replay?.sprints ?? current;
     const by = shiftBy(sprints, lane, grabDay, day);
     if (by === undefined) return this.refuse("Drop the card on a sprint of this lane.");
+    let toCreate: WaitingMove | undefined;
     this.running = true;
     try {
       const process = await this.deps.process();
@@ -411,37 +518,45 @@ export class PlannerWriter {
         tasks: fresh.tasks,
       });
       if (shift.refused) return this.refuse(shift.refused);
+      const { needs } = shift;
+      const uncreated = needs && shift.moves.find((m) => m.to.projected);
+      if (uncreated && (replay || !this.deps.sprints))
+        return this.refuse(
+          replay
+            ? NEEDS_MORE
+            : `#${String(uncreated.id)} would land in ${uncreated.to.name}, which is not created yet.`,
+        );
       const first = shift.moves.find((m) => !m.task);
       const dates =
-        this.deps.dates && first
-          ? await readMoveDates(this.deps.dates, c, loaded, process, sprints, first.id)
+        this.deps.dates && first && !needs
+          ? await readMoveDates(this.deps.dates, c, loaded, process, current, first.id)
           : undefined;
       const plan = planFeatureShift({
-        shift,
+        shift: {
+          ...shift,
+          moves: shift.moves.map((m) => ({ ...m, to: asPlanned(current, m.to) })),
+        },
         read: fresh.read,
         featureTitle: feature.title,
         ...(dates ? { dates } : {}),
       });
       if (plan.refusal || !plan.dialog) return this.refuse(plan.refusal ?? "Nothing to write.");
-      const moves = plan.steps
-        .filter((s) => s.line.field === ITERATION_FIELD)
-        .map((s) => ({ id: s.line.id, path: s.line.new }));
-      if (this.cancelled) return;
-      this.awaiting = { plan, key: releaseKeyOf(release), moves };
-      this.deps.post({
-        type: "moveDialog",
-        dialog: {
-          itemId: plan.dialog.itemId,
-          title: plan.dialog.title,
-          lines: plan.dialog.lines,
-          staying: plan.dialog.staying,
-        },
-      });
+      if (this.lockedOut(replay)) return;
+      if (needs) {
+        if (this.cancelled) return;
+        const lands = shift.moves.flatMap((m) =>
+          m.to.projected && m.to.cadence ? [{ team: lane, start: m.to.cadence.start }] : [],
+        );
+        toCreate = this.waitFor({ connection: c, release, sprints }, needs, lands, (next) =>
+          this.dropFeature(featureId, lane, grabDay, day, next),
+        );
+      } else await this.ask(plan, releaseKeyOf(release));
     } catch (e) {
       this.refuse(messageOf(e));
     } finally {
       this.running = false;
     }
+    if (toCreate) await this.deps.sprints?.openForMove(toCreate);
   }
 
   /**
@@ -727,14 +842,16 @@ export class PlannerWriter {
    * Several picked cards dropped on a day (033/FR-010): the sprint of each is found again here (`checkGroupDrop`) on
    * a fresh read of the items and their Tasks (two batched reads), one refusal refuses all, then the dialog asks.
    */
-  async dropSeveral(ids: readonly number[], day: Day): Promise<void> {
+  async dropSeveral(ids: readonly number[], day: Day, replay?: Replay): Promise<void> {
     if (this.busy) return this.refuse("Wait for the current move to finish.");
     const c = this.deps.connection();
     const loaded = this.deps.plan();
     const release = loaded?.release;
     if (!c || !loaded || !release || ids.length === 0)
       return this.refuse("That item is not on the board.");
-    const sprints = planSprints(loaded);
+    const current = planSprints(loaded);
+    const sprints = replay?.sprints ?? current;
+    const canCreate = !replay && this.deps.sprints !== undefined;
     const known = new Map<number, GroupItem>();
     for (const id of ids) {
       const item = loaded.snapshot.items.find((i) => i.id === id);
@@ -745,8 +862,10 @@ export class PlannerWriter {
         return this.refuse(`#${String(id)}: Only requirements and bugs can be moved.`);
       known.set(id, { id, lane: item.lane, iterationPath: item.iterationPath });
     }
-    const early = checkGroupDrop(ids, known, sprints, day).refusal;
-    if (early) return this.refuse(early);
+    const early = checkGroupDrop(ids, known, sprints, day);
+    const earlyRefusal = replay && early.needs ? NEEDS_MORE : groupRefusal(early, canCreate);
+    if (earlyRefusal) return this.refuse(earlyRefusal);
+    let toCreate: WaitingMove | undefined;
     this.running = true;
     try {
       const process = await this.deps.process();
@@ -760,8 +879,11 @@ export class PlannerWriter {
         ]),
       );
       const group = checkGroupDrop(ids, fresh, sprints, day);
-      if (group.refusal) return this.refuse(group.refusal);
-      const moves = group.moves.map(({ item, sprint }) => {
+      const { needs } = group;
+      const refusal = replay && needs ? NEEDS_MORE : groupRefusal(group, canCreate);
+      if (refusal) return this.refuse(refusal);
+      const moves = group.moves.map(({ item, sprint: located }) => {
+        const sprint = asPlanned(current, located);
         const read = reads.get(item.id) as { item: MoveItem; tasks: MoveTask[] };
         return {
           process,
@@ -775,27 +897,41 @@ export class PlannerWriter {
           ...(loaded.levels.task?.name ? { childName: loaded.levels.task.name } : {}),
         };
       });
-      const dates = this.deps.dates
-        ? await readSeveralDates(
-            this.deps.dates,
-            c,
-            loaded,
-            process,
-            sprints,
-            moves.map((m) => m.item.id),
-          )
-        : undefined;
+      const dates =
+        this.deps.dates && !needs
+          ? await readSeveralDates(
+              this.deps.dates,
+              c,
+              loaded,
+              process,
+              current,
+              moves.map((m) => m.item.id),
+            )
+          : undefined;
       const plan = planSeveral({
         moves,
         stays: group.stays.map((s) => ({ id: s.id, why: "already in that sprint" })),
         ...(dates ? { dates } : {}),
       });
-      await this.ask(plan, releaseKeyOf(release));
+      if (this.lockedOut(replay)) return;
+      if (needs) {
+        if (plan.refusal) return this.refuse(plan.refusal);
+        if (this.cancelled) return;
+        const lands = group.moves.flatMap(({ item, sprint }) =>
+          sprint.projected && sprint.cadence
+            ? [{ team: item.lane, start: sprint.cadence.start }]
+            : [],
+        );
+        toCreate = this.waitFor({ connection: c, release, sprints }, needs, lands, (next) =>
+          this.dropSeveral(ids, day, next),
+        );
+      } else await this.ask(plan, releaseKeyOf(release));
     } catch (e) {
       this.refuse(messageOf(e));
     } finally {
       this.running = false;
     }
+    if (toCreate) await this.deps.sprints?.openForMove(toCreate);
   }
 
   /** The picked items and their child Tasks, read just before the move: two batched reads for all of them. */
@@ -1013,7 +1149,6 @@ export class PlannerWriter {
 
   /** Closes the dialog that waits, or keeps the one being prepared from opening; a write runs on. */
   cancel(): void {
-    this.deps.sprints?.cancel();
     if (this.running) this.cancelled = true;
     if (!this.awaiting) return;
     this.awaiting = undefined;

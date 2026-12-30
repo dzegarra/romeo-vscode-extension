@@ -27,6 +27,9 @@ export interface UsualWeekdays {
   end?: number;
 }
 
+/** A created sprint that lies between two sprints of the dialog. */
+export type SprintBefore = { label: string; start: Day; end: Day; teams: string[] };
+
 /** What the checks need besides the drafts. */
 export type SprintContext = {
   siblings: SiblingIteration[];
@@ -35,6 +38,8 @@ export type SprintContext = {
   previousEnd: Day;
   /** That sprint's name. */
   previousLabel: string;
+  /** By draft, for one after the first with a created sprint since the draft before it. */
+  previous?: Record<number, SprintBefore>;
   /** Per draft, the projected sprint's name in the cadence; empty when there is no number to raise. */
   labels: string[];
   /** The teams' other sprints: not the cadence's own up to the one before the first draft. */
@@ -117,46 +122,63 @@ export function existingIteration(
   );
 }
 
-/** What a dialog can create: a projected sprint and those that follow it, up to the next created one. */
-export interface SprintRun {
-  /** The created sprint before it: the new ones take its name, parent and teams. */
+/** The created sprint a new one follows: it takes its name, parent and teams. */
+export interface SprintAnchor {
   after: CadenceSprint;
-  /** How many sprints on from `after` the first one is; over 1 when it skips projected ones. */
+  /** How many sprints on from `after` the new one is; over 1 when it skips projected ones. */
   steps: number;
-  sprints: CadenceSprint[];
 }
 
-/** The run from the projected sprint that starts on `from`, or undefined when the cadence has none there. */
-export function sprintRun(cadence: Cadence, from: Day): SprintRun | undefined {
-  const all = cadence.sprints;
-  const first = all.findIndex((s) => s.projected && s.start === from);
-  let before = first - 1;
-  while (all[before]?.projected) before--;
-  const after = all[before];
-  if (first < 0 || !after) return undefined;
-  const next = all.findIndex((s, i) => i > first && !s.projected);
-  return {
-    after,
-    steps: first - before,
-    sprints: all.slice(first, next < 0 ? undefined : next),
-  };
+/** What a dialog can create: projected sprints, and those that follow the last, up to the next created one. */
+export interface SprintRun {
+  /** The created sprint before the first one. */
+  after: CadenceSprint;
+  sprints: CadenceSprint[];
+  /** Per sprint. */
+  anchors: SprintAnchor[];
 }
 
 /**
- * One draft per sprint of the run. Teams that share the sprint before it share the new iteration.
+ * The run from the projected sprints that start on `from` (one, or those a move needs, which may not be
+ * adjacent), or undefined when the cadence has none on one of them.
+ */
+export function sprintRun(cadence: Cadence, from: Day | readonly Day[]): SprintRun | undefined {
+  const all = cadence.sprints;
+  const starts = typeof from === "number" ? [from] : [...from].sort((a, b) => a - b);
+  const wanted = starts.map((start) => all.findIndex((s) => s.projected && s.start === start));
+  const last = wanted.at(-1);
+  if (last === undefined || wanted.some((i) => i < 0)) return undefined;
+  const next = all.findIndex((s, i) => i > last && !s.projected);
+  for (let i = last + 1; i < (next < 0 ? all.length : next); i++) wanted.push(i);
+  const sprints: CadenceSprint[] = [];
+  const anchors: SprintAnchor[] = [];
+  for (const i of wanted) {
+    let before = i - 1;
+    while (all[before]?.projected) before--;
+    const after = all[before];
+    if (!after) return undefined;
+    sprints.push(all[i] as CadenceSprint);
+    anchors.push({ after, steps: i - before });
+  }
+  return { after: (anchors[0] as SprintAnchor).after, sprints, anchors };
+}
+
+/**
+ * One draft per sprint of the run. Teams that share the created sprint before it share the new iteration.
  * A sprint whose suggested name exists with dates starts with those dates.
  */
 export function sprintDrafts(run: SprintRun, siblings: readonly SiblingIteration[]): SprintDraft[] {
-  const groups = new Map<string, { name: string; path: string; teams: string[] }>();
-  for (const m of run.after.members) {
-    const key = m.path.toLowerCase();
-    const group = groups.get(key) ?? { name: m.name.trim(), path: m.path, teams: [] };
-    group.teams.push(m.team);
-    groups.set(key, group);
-  }
   return run.sprints.map((sprint, k) => {
+    const { after, steps } = run.anchors[k] as SprintAnchor;
+    const groups = new Map<string, { name: string; path: string; teams: string[] }>();
+    for (const m of after.members) {
+      const key = m.path.toLowerCase();
+      const group = groups.get(key) ?? { name: m.name.trim(), path: m.path, teams: [] };
+      group.teams.push(m.team);
+      groups.set(key, group);
+    }
     const iterations = [...groups.values()].map((g): IterationDraft => ({
-      name: nextLabel(g.name, run.steps + k),
+      name: nextLabel(g.name, steps),
       parent: parentOf(g.path),
       teams: [...g.teams],
       after: g.path,
@@ -234,7 +256,7 @@ function workingSpan(
 function neighbourWarnings(
   draft: SprintDraft,
   context: SprintContext,
-  previous: { end: Day | undefined; label: string },
+  previous: { end: Day | undefined; label: string; start?: Day; teams?: string[] },
 ): SprintIssue[] {
   const out: SprintIssue[] = [];
   const { start, end } = draft;
@@ -260,6 +282,13 @@ function neighbourWarnings(
   if (start === undefined || end === undefined || end < start) return out;
   for (const other of context.others) {
     if (start > other.end || end < other.start) continue;
+    // The created sprint compared with above is not named twice.
+    if (
+      previous.teams?.includes(other.team) &&
+      other.start === previous.start &&
+      other.end === previous.end
+    )
+      continue;
     out.push({
       field: other.start <= start ? "start" : "end",
       text: `${other.team} already has ${other.label} on ${rangeText(other.start, other.end)}.`,
@@ -315,9 +344,10 @@ export function checkSprints(
       );
     });
     const previous =
-      index === 0
+      context.previous?.[index] ??
+      (index === 0
         ? { end: context.previousEnd, label: context.previousLabel }
-        : { end: endOf(drafts[index - 1]), label: context.labels[index - 1] ?? "" };
+        : { end: endOf(drafts[index - 1]), label: context.labels[index - 1] ?? "" });
     return {
       warnings: [
         ...weekdayWarnings(draft, context),

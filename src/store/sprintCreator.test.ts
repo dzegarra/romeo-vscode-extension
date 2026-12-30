@@ -5,7 +5,12 @@ import { checkSprints } from "../core/planner/sprintDrafts";
 import type { ChangeGroup, PlannerHostMessage, SprintDialogData } from "../webview/plannerProtocol";
 import type { Connection } from "./connectionStore";
 import type { LoadedPlan } from "./plannerStore";
-import { SprintCreator, type SprintCreatorDeps, type SprintTeam } from "./sprintCreator";
+import {
+  SprintCreator,
+  type SprintCreatorDeps,
+  type SprintTeam,
+  type WaitingMove,
+} from "./sprintCreator";
 
 const day = (iso: string): number => parseDay(iso) as number;
 const connection = { org: "o", project: "P", projectId: "pid" } as Connection;
@@ -167,7 +172,7 @@ function server() {
   return Object.assign(state, { gateway, calls, make: dates });
 }
 
-function setup(s = server()) {
+function setup(s = server(), loaded: LoadedPlan = plan) {
   const log = new Map<string, ChangeGroup>();
   const posted: PlannerHostMessage[] = [];
   let busy = false;
@@ -176,7 +181,7 @@ function setup(s = server()) {
   const deps: SprintCreatorDeps = {
     gateway: s.gateway,
     connection: () => connection,
-    plan: () => plan,
+    plan: () => loaded,
     teams: () => teams,
     writer: {
       get busy() {
@@ -450,5 +455,185 @@ describe("undo (040/FR-013, FR-014)", () => {
     expect(group?.error).toBe(
       "You need permission to edit B's settings: Sprint 2 stays in its sprints.",
     );
+  });
+});
+
+describe("creating for a drop (040/FR-015, FR-016)", () => {
+  const SECOND = day("2027-02-01");
+  const NOT_REACHED = "The move was not made: not every sprint it needs was created.";
+  const LOCKED = "The move was not made: the plan was locked.";
+  const waiting = (starts: number[], teamNames = ["A"]) => ({
+    needs: { cadence: "k", starts },
+    lands: teamNames.flatMap((team) => starts.map((start) => ({ team, start }))),
+    go: vi.fn<WaitingMove["go"]>(async () => undefined),
+  });
+  const createAll = async (t: ReturnType<typeof setup>): Promise<void> => {
+    const d = t.dialog() as SprintDialogData;
+    await t.creator.create(d.drafts.slice(0, d.count));
+  };
+
+  it("shows the needed sprints only, none to be left out, and hands over what was made", async () => {
+    const t = setup();
+    const move = waiting([SECOND]);
+    let free = false;
+    move.go.mockImplementation(async () => {
+      const done = t.hold.hold();
+      free = done !== undefined;
+      done?.();
+    });
+    await t.creator.openForMove(move);
+    const d = t.dialog() as SprintDialogData;
+    expect(d).toMatchObject({ count: 1, min: 1, forMove: true, from: SECOND });
+    expect(d.drafts.map((x) => x.iterations[0]?.name)).toEqual(["Sprint 3"]);
+    // Other dates than projected: the slot is still the projected one.
+    await t.creator.create([
+      { start: day("2027-02-03"), end: day("2027-02-10"), iterations: [{ name: "Mine" }] },
+    ]);
+    expect(move.go).toHaveBeenCalledOnce();
+    expect(move.go.mock.calls[0]?.[0]).toContainEqual({
+      team: "A",
+      start: SECOND,
+      path: "P\\R\\Mine",
+      name: "Mine",
+    });
+    expect(free).toBe(true);
+    expect(t.reload).toHaveBeenCalledOnce();
+    expect(t.errors()).toEqual([]);
+  });
+
+  it("needs that are not adjacent: the ones between are not in the dialog", async () => {
+    const [k] = plan.cadences;
+    const gap = {
+      ...plan,
+      cadences: [
+        {
+          ...k,
+          sprints: [
+            ...(k?.sprints ?? []),
+            {
+              start: day("2027-02-15"),
+              end: day("2027-02-26"),
+              label: "Sprint 4",
+              members: ["A", "B"].map((team) => ({
+                ...last(team),
+                path: "P\\R\\Sprint 4",
+                name: "Sprint 4",
+                start: day("2027-02-15"),
+                end: day("2027-02-26"),
+              })),
+            },
+            projected(5, "2027-03-01", "2027-03-12"),
+            projected(6, "2027-03-15", "2027-03-26"),
+          ],
+        },
+      ],
+    } as unknown as LoadedPlan;
+    const t = setup(server(), gap);
+    await t.creator.openForMove(waiting([FIRST, day("2027-03-01")]));
+    const d = t.dialog() as SprintDialogData;
+    expect(d.drafts.map((x) => x.iterations[0]?.name)).toEqual([
+      "Sprint 2",
+      "Sprint 5",
+      "Sprint 6",
+    ]);
+    expect(d).toMatchObject({ count: 2, min: 2 });
+    expect(d.context.labels).toEqual(["Sprint 2", "Sprint 5", "Sprint 6"]);
+    expect(d.context.previous).toMatchObject({ 1: { label: "Sprint 4" } });
+    await t.creator.create(d.drafts.slice(0, 1));
+    expect(t.errors()).toEqual(["The sprint dialog is out of date: open it again."]);
+    expect(t.s.writes).toEqual([]);
+  });
+
+  it("cancel forgets the move, silently; so does opening another dialog", async () => {
+    const t = setup();
+    const move = waiting([FIRST]);
+    await t.creator.openForMove(move);
+    t.creator.cancel();
+    expect(t.dialog()).toBeNull();
+    await t.creator.openForMove(move);
+    await t.create(1);
+    expect(move.go).not.toHaveBeenCalled();
+    expect(t.errors()).toEqual([]);
+  });
+
+  it("goes on when only a team it does not need is denied", async () => {
+    const t = setup();
+    t.s.fail = (method, path) =>
+      method === "POST" && path.includes("id-B") ? error(500, "TeamSecurityException") : undefined;
+    const move = waiting([FIRST]);
+    await t.creator.openForMove(move);
+    await createAll(t);
+    expect(move.go).toHaveBeenCalledOnce();
+    expect(t.errors()).toEqual([
+      "You need permission to edit B's settings: its sprints were not added.",
+    ]);
+  });
+
+  it("is dropped when a needed team is denied: one post with both lines", async () => {
+    const t = setup();
+    t.s.fail = (method, path) =>
+      method === "POST" && path.includes("id-A") ? error(500, "TeamSecurityException") : undefined;
+    const move = waiting([FIRST]);
+    await t.creator.openForMove(move);
+    await createAll(t);
+    expect(move.go).not.toHaveBeenCalled();
+    const denied = "You need permission to edit A's settings: its sprints were not added.";
+    expect(t.errors()).toEqual([`${denied}\n${NOT_REACHED}`]);
+    expect([...t.log.values()].at(-1)?.error).toBe(denied);
+  });
+
+  it("is dropped by a failure half way, and goes on when what it needs was reached before", async () => {
+    const failSecond = (t: ReturnType<typeof setup>): void => {
+      t.s.fail = (method, path, body) =>
+        method === "POST" &&
+        path.includes("classificationnodes") &&
+        (body as { name: string }).name === "Sprint 3"
+          ? error(400, "Boom")
+          : undefined;
+    };
+    const both = setup();
+    failSecond(both);
+    const needsBoth = waiting([FIRST, SECOND]);
+    await both.creator.openForMove(needsBoth);
+    await createAll(both);
+    expect(needsBoth.go).not.toHaveBeenCalled();
+    expect(both.errors()).toHaveLength(1);
+    expect(both.errors()[0]).toContain("Creating Sprint 3 failed");
+    expect(both.errors()[0]).toContain(NOT_REACHED);
+
+    const one = setup();
+    failSecond(one);
+    const needsFirst = waiting([FIRST]);
+    await one.creator.openForMove(needsFirst);
+    const d = one.dialog() as SprintDialogData;
+    await one.creator.create(d.drafts);
+    expect(needsFirst.go).toHaveBeenCalledOnce();
+  });
+
+  it("a lock while creating lets the creation finish and drops the move", async () => {
+    const t = setup();
+    t.s.fail = (method) => {
+      if (method === "POST") t.creator.cancel();
+      return undefined;
+    };
+    const move = waiting([FIRST]);
+    await t.creator.openForMove(move);
+    await createAll(t);
+    expect(t.s.writes).toHaveLength(3);
+    expect(move.go).not.toHaveBeenCalled();
+    expect(t.errors()).toEqual([LOCKED]);
+  });
+
+  it("a lock during the reload drops the move too", async () => {
+    const t = setup();
+    t.reload.mockImplementation(async () => {
+      t.creator.cancel();
+      return undefined;
+    });
+    const move = waiting([FIRST]);
+    await t.creator.openForMove(move);
+    await createAll(t);
+    expect(move.go).not.toHaveBeenCalled();
+    expect(t.errors()).toEqual([LOCKED]);
   });
 });

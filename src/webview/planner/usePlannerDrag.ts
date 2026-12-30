@@ -9,13 +9,16 @@ import {
   type PointerEvent,
   type RefObject,
 } from "react";
-import type { CadenceSprint } from "../../core/planner/cadences.ts";
+import { teamSprintsInOrder, type CadenceSprint } from "../../core/planner/cadences.ts";
 import type { Day } from "../../core/planner/dates.ts";
 import { dayUnder } from "../../core/planner/geometry.ts";
 import { dropTarget, featureDropTarget, sprintAtDay } from "../../core/planner/drop.ts";
+import { landingOf, movesWithFeature } from "../../core/planner/featureShift.ts";
 import { checkGroupDrop, type GroupItem } from "../../core/planner/multiMove.ts";
+import { needsOf, type SprintNeeds } from "../../core/planner/needs.ts";
 import { groupOf } from "../../core/planner/picks.ts";
 import { cadenceSlots } from "../../core/planner/slots.ts";
+import { listed } from "../../core/planner/sprintDrafts.ts";
 import type { TeamSprint } from "../../core/planner/release.ts";
 import type { DragGhostBox, DropView } from "../components/DragLayer/DragLayer.tsx";
 import type { PlanItem } from "../plannerProtocol.ts";
@@ -88,7 +91,12 @@ export function useDragValue<T>(store: DragStore, select: (store: DragStore) => 
 /** What a sprint's path ends with: the page knows sprints by name, so the item's iteration is compared by its last name. */
 const lastName = (path: string): string => path.trim().split("\\").pop() ?? "";
 
-const teamSprints = (lane: string, sprints: readonly CadenceSprint[]): TeamSprint[] =>
+/** With the lane's cadence (`Cadence.key`), a drop may ask for its projected sprints (040/FR-015). */
+const teamSprints = (
+  lane: string,
+  sprints: readonly CadenceSprint[],
+  cadence?: string,
+): TeamSprint[] =>
   sprints.map((s) => ({
     team: lane,
     // The page has the names, not the paths: "already there" compares the name with the item's last name.
@@ -97,7 +105,44 @@ const teamSprints = (lane: string, sprints: readonly CadenceSprint[]): TeamSprin
     start: s.start,
     end: s.end,
     ...(s.projected ? { projected: true as const } : {}),
+    ...(s.projected && cadence !== undefined ? { cadence: { key: cadence, start: s.start } } : {}),
   }));
+
+/** "Drop to create Sprint 8 and Sprint 9…": the projected sprints a drop needs, numbered when one has no name. */
+function createText({ starts }: SprintNeeds, sprints: readonly TeamSprint[]): string {
+  const names = starts.map(
+    (start) => sprints.find((s) => s.projected && s.start === start)?.name ?? "",
+  );
+  if (names.every(Boolean)) return `Drop to create ${listed(names)}\u2026`;
+  return names.length > 1
+    ? `Drop to create the next ${String(names.length)} sprints\u2026`
+    : "Drop to create the next sprint\u2026";
+}
+
+/**
+ * What the items of a dragged Feature card need, `by` sprints on: not only the sprint under the pointer. The same
+ * rules as the host's `shiftFeature`, on the plan's items.
+ */
+function featureShiftNeeds(
+  items: NonNullable<DropQuery["shifting"]>,
+  sprints: readonly TeamSprint[],
+  by: number,
+  lane: string,
+): { refused?: string; needs?: SprintNeeds } {
+  const ordered = teamSprintsInOrder(sprints);
+  const landed: TeamSprint[] = [];
+  for (const item of items) {
+    const name = lastName(item.iterationPath);
+    const at = ordered.findIndex((s) => !s.projected && s.name === name);
+    const proposed = item.category === "Proposed";
+    const landing = landingOf(ordered, { id: item.id, proposed, at }, by, lane);
+    if ("refused" in landing) return landing;
+    if ("to" in landing) landed.push(landing.to);
+  }
+  // One lane is in one cadence: "several" cannot happen.
+  const needs = needsOf(landed);
+  return typeof needs === "object" ? { needs } : {};
+}
 
 export interface DropQuery {
   /** The item, from the plan. */
@@ -109,6 +154,10 @@ export interface DropQuery {
   grabDay?: Day;
   /** The team's sprints of each lane. */
   sprintsOf: (lane: string) => readonly CadenceSprint[];
+  /** The `Cadence.key` of a lane. Without it, a drop on a projected sprint is refused. */
+  cadenceOf?: (lane: string) => string | undefined;
+  /** A Feature card is in the hand: its requirements and bugs of the lane. */
+  shifting?: readonly Pick<PlanItem, "id" | "iterationPath" | "category">[];
   releaseStart: Day;
   pxPerWeek: number;
   /** Picked cards dragged together (033 FR-010): their ids, the dragged one first, and each one's lane and sprint. */
@@ -222,18 +271,16 @@ function groupSprintView(query: DropQuery, base: DropView, day: Day): DropView {
       items.set(id, { id, lane: item.lane, iterationPath: lastName(item.iterationPath) });
   }
   const names = [...new Set([...items.values()].map((i) => i.lane))];
-  const check = checkGroupDrop(
-    ids,
-    items,
-    names.flatMap((name) => teamSprints(name, query.sprintsOf(name))),
-    day,
+  const all = names.flatMap((name) =>
+    teamSprints(name, query.sprintsOf(name), query.cadenceOf?.(name)),
   );
+  const check = checkGroupDrop(ids, items, all, day);
   const refused = check.refusal !== undefined;
   const lanes = names.map((name) => {
     const sprints = query.sprintsOf(name);
     const target = dropTarget({
       lane: name,
-      sprints: teamSprints(name, sprints),
+      sprints: teamSprints(name, sprints, query.cadenceOf?.(name)),
       day,
       item: { lane: name, iterationPath: "" },
     });
@@ -250,9 +297,11 @@ function groupSprintView(query: DropQuery, base: DropView, day: Day): DropView {
   const sprintNames = [...new Set(check.moves.map((m) => m.sprint.name))];
   const text =
     check.refusal ??
-    `Drop: ${sprintNames.length === 1 ? `${sprintNames[0] ?? ""} \u00b7 ` : ""}${String(ids.length)} items${
-      check.stays.length ? ` (${String(check.stays.length)} already there)` : ""
-    }`;
+    (check.needs
+      ? createText(check.needs, all)
+      : `Drop: ${sprintNames.length === 1 ? `${sprintNames[0] ?? ""} \u00b7 ` : ""}${String(ids.length)} items${
+          check.stays.length ? ` (${String(check.stays.length)} already there)` : ""
+        }`);
   return { ...base, refused, text, lanes };
 }
 
@@ -277,21 +326,28 @@ export function dropViewAt(
     if (view) return query.group ? groupParentView(query, featureId, name, day, view) : view;
   }
   const sprints = query.sprintsOf(name);
+  const mine = teamSprints(name, sprints, query.cadenceOf?.(name));
   const result =
     query.grabDay === undefined
       ? dropTarget({
           lane: name,
-          sprints: teamSprints(name, sprints),
+          sprints: mine,
           day,
           item: { lane: query.item.lane, iterationPath: lastName(query.item.iterationPath) },
         })
       : featureDropTarget({
           lane: name,
-          sprints: teamSprints(name, sprints),
+          sprints: mine,
           grabDay: query.grabDay,
           day,
           feature: { lane: query.item.lane ?? "" },
         });
+  let refused = result.refused;
+  let needs = result.needs;
+  // A Feature shift needs where its items land, which is not the sprint under the pointer.
+  if (refused === undefined && "by" in result && typeof result.by === "number") {
+    ({ refused, needs } = featureShiftNeeds(query.shifting ?? [], mine, result.by, name));
+  }
   const gap = result.highlight
     ? undefined
     : cadenceSlots(sprints).gaps.find((g) => day >= g.from && day < g.to);
@@ -301,8 +357,8 @@ export function dropViewAt(
     day,
     ...(zone ? { zone: { from: zone.from, to: zone.to } } : {}),
     headerDay: result.highlight?.from ?? day,
-    refused: result.refused !== undefined,
-    text: result.refused ?? result.label ?? "",
+    refused: refused !== undefined,
+    text: refused ?? (needs ? createText(needs, mine) : (result.label ?? "")),
   };
   return query.group && query.grabDay === undefined ? groupSprintView(query, view, day) : view;
 }
@@ -319,6 +375,9 @@ export interface PlannerDragOptions {
   /** The plan's item, to know its lane and sprint. */
   itemOf: (id: number) => (DropQuery["item"] & { title: string }) | undefined;
   sprintsOf: DropQuery["sprintsOf"];
+  cadenceOf?: DropQuery["cadenceOf"];
+  /** The plan's items: those a dragged Feature card shifts are picked at the grab. */
+  items?: () => Iterable<PlanItem>;
   releaseStart: Day;
   pxPerWeek: number;
   /** The cards picked with Shift + click. */
@@ -448,6 +507,12 @@ export function usePlannerDrag(
               return movable ? movable(other) : latest.current.itemOf(other) !== undefined;
             })
           : undefined;
+      const shifting =
+        featureLane === undefined
+          ? undefined
+          : [...(latest.current.items?.() ?? [])].filter(
+              (i) => movesWithFeature(i, id) && i.lane === featureLane,
+            );
       const card = event.currentTarget.getBoundingClientRect();
       const grab = { x: event.clientX - card.left, y: event.clientY - card.top };
       const press = { x: event.clientX, y: event.clientY };
@@ -465,7 +530,9 @@ export function usePlannerDrag(
               ? { group: { ids: group, itemOf: (other: number) => latest.current.itemOf(other) } }
               : {}),
             ...(grabDay === undefined ? {} : { grabDay }),
+            ...(shifting ? { shifting } : {}),
             sprintsOf: o.sprintsOf,
+            ...(o.cadenceOf ? { cadenceOf: o.cadenceOf } : {}),
             releaseStart: o.releaseStart,
             pxPerWeek: o.pxPerWeek,
           },

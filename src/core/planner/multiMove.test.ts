@@ -69,4 +69,22 @@ describe("checkGroupDrop", () => {
   it("counts an id once", () => {
     expect(drop([1, 1], D + 14).moves).toHaveLength(1);
   });
+  it("asks for the projected sprints of one cadence, each once", () => {
+    const projected = (keys: Record<string, string>) =>
+      sprints.map((s) =>
+        keys[s.name]
+          ? { ...s, projected: true as const, cadence: { key: keys[s.name]!, start: s.start } }
+          : s,
+      );
+    const r = drop([1, 3, 2], D + 25, projected({ W2: "w" }));
+    expect(r.refusal).toBeUndefined();
+    expect(r.needs).toEqual({ cadence: "w", starts: [D + 21] });
+    expect(r.moves.map((m) => m.item.id)).toEqual([1, 2]);
+    const two = drop([1, 2], D + 25, projected({ A2: "a", W2: "w" }));
+    expect(two.refusal).toMatch(/more than one cadence/);
+    expect(two.moves).toEqual([]);
+    expect(two.needs).toBeUndefined();
+    // Another refusal comes first.
+    expect(drop([2, 99], D + 25, projected({ W2: "w" })).refusal).toMatch(/^#99/);
+  });
 });

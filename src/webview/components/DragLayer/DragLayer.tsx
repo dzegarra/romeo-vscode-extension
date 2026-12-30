@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from "react";
 import type { Day } from "../../../core/planner/dates.ts";
 import { LABEL_W, dayX } from "../../../core/planner/geometry.ts";
 import { SIZES } from "../../../core/planner/layout.ts";
@@ -64,10 +64,17 @@ export interface DragLayerProps {
 }
 
 /** The label above the card: where it goes, or why it cannot. */
-export function DragLabel({ view }: { view: Pick<DropView, "refused" | "text"> }): ReactNode {
+export function DragLabel({
+  view,
+  ref,
+}: {
+  view: Pick<DropView, "refused" | "text">;
+  ref?: Ref<HTMLSpanElement>;
+}): ReactNode {
   if (view.text === "") return null;
   return (
     <span
+      ref={ref}
       className={cx(s.label, view.refused ? s.no : s.ok)}
       role={view.refused ? "status" : undefined}
     >
@@ -78,13 +85,23 @@ export function DragLabel({ view }: { view: Pick<DropView, "refused" | "text"> }
 
 /** The card that follows the pointer, with the label above it. */
 export function DragGhost({ ghost, view }: { ghost: DragGhostBox; view?: DropView | undefined }) {
+  const box = useRef<HTMLDivElement>(null);
+  const label = useRef<HTMLSpanElement>(null);
+  // A label the panel's right edge would cut lines up with the card's right edge. Set before paint: no jump.
+  useLayoutEffect(() => {
+    const el = label.current;
+    const panel = box.current?.offsetParent;
+    if (!el || !panel) return;
+    el.toggleAttribute("data-flip", ghost.left + el.offsetWidth > panel.clientWidth);
+  });
   return (
     <div
+      ref={box}
       className={cx(s.ghost, ghost.feature && s.ghostFeature)}
       style={{ left: ghost.left, top: ghost.top, width: ghost.width }}
       data-testid="drag-ghost"
     >
-      {view && <DragLabel view={view} />}
+      {view && <DragLabel ref={label} view={view} />}
       {ghost.title}
       {ghost.count !== undefined && ghost.count > 0 && (
         <span className={s.count} aria-label={`${String(ghost.count + 1)} work items`}>
@@ -97,7 +114,7 @@ export function DragGhost({ ghost, view }: { ghost: DragGhostBox; view?: DropVie
 
 /**
  * What a drag shows over the board (032 T027, board "Release planner drop target"): the days of the lane's own sprint
- * dashed in blue, or in red where the drop is refused (a gap, a projected sprint, the sprint it is in already). The
+ * dashed in blue, or in red where the drop is refused (a gap, the sprint it is in already). The
  * header of that sprint turns the same colour: `dropAxis` gives the board the axis part. Positioned as a child of the
  * board's lanes.
  */

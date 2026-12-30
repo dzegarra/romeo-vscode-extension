@@ -150,6 +150,33 @@ describe("shiftFeature rules", () => {
     expect(run(0, [req(10, "New", 1)]).refused).toBe("Drop the card on another sprint.");
   });
 
+  it("asks for the projected sprints it lands in only, after every other check", () => {
+    const creatable = [1, 2, 3, 4, 5, 6].map((n) => {
+      const s = sp("A", n, n > 2);
+      return s.projected ? { ...s, path: "", cadence: { key: "c", start: s.start } } : s;
+    });
+    const shift = (items: ShiftItem[]) =>
+      shiftFeature({
+        process,
+        featureId: 1,
+        lane: "A",
+        by: 3,
+        sprints: creatable,
+        items,
+        tasks: [job(100, 10)],
+      });
+    const r = shift([req(10, "New", 2), req(11, "New", 2), req(12, "New", 1)]);
+    expect(r.refused).toBeUndefined();
+    // A 3 is skipped over: not asked for.
+    expect(r.needs).toEqual({ cadence: "c", starts: [D + 42, D + 56] });
+    expect(r.moves).toHaveLength(4);
+    const past = shift([req(10, "New", 1), { ...req(11, "New", 2), iterationPath: "" }]);
+    expect(past.needs?.starts).toEqual([D + 42]);
+    const refused = shift([req(10, "Doing", 1)]);
+    expect(refused.refused).toMatch(/nothing to shift/);
+    expect(refused.needs).toBeUndefined();
+  });
+
   it("refuses when nothing would move", () => {
     expect(run(1, [req(10, "Doing", 1), req(11, "New", undefined)]).refused).toMatch(
       /nothing to shift/,

@@ -4,6 +4,7 @@ import type { DateRange } from "../sprints/workingDays";
 import { samePath } from "../sprints/paths";
 import { cadenceSlots } from "./slots";
 import { workingDaysBetween, type Day } from "./dates";
+import { needsOf, notCreated, type SprintNeeds } from "./needs";
 import { shiftBy } from "./featureShift";
 import type { TeamSprint } from "./release";
 import type { DropTarget, PlanItem } from "../../webview/plannerProtocol";
@@ -28,6 +29,8 @@ export interface DropResult extends DropTarget {
   highlight?: { from: Day; to: Day };
   /** "Drop: <sprint> · N wd"; none when there is no sprint. */
   label?: string;
+  /** Not refused, but these projected sprints have to be created first (040/FR-015). */
+  needs?: SprintNeeds;
 }
 
 /**
@@ -66,7 +69,10 @@ export function dropTarget(input: DropInput): DropResult {
   if (input.outside) return refused("Only the items of the plan can be moved.");
   if (item.lane !== lane) return refused("A card cannot change lane: it would change its area.");
   if (!sprint) return refused("There is no sprint there.");
-  if (sprint.projected) return refused(`${sprint.name} is not created yet.`);
+  if (sprint.projected) {
+    const needs = needsOf([sprint]);
+    return typeof needs === "object" ? { ...base, needs } : refused(notCreated(sprint.name));
+  }
   if (item.iterationPath.trim() && samePath(sprint.path, item.iterationPath.trim())) {
     return refused(`It is already in ${sprint.name}.`);
   }
@@ -96,8 +102,9 @@ const plural = (n: number): string => `${String(n)} sprint${n === 1 ? "" : "s"}`
 
 /**
  * Where a dragged Feature card would land (FR-005): the sprint of the lane's team under the pointer, and how many
- * sprints that is from the one under the grab. Refuses what the page can know (another lane, no sprint, a projected
- * sprint, no shift); the host checks the items again (`shiftFeature`). Pure.
+ * sprints that is from the one under the grab. Refuses what the page can know (another lane, no sprint, no shift, a
+ * projected sprint that cannot be created); the host checks the items again (`shiftFeature`), and only it knows
+ * every sprint the items land in: `needs` here is the sprint under the pointer. Pure.
  */
 export function featureDropTarget(input: FeatureDropInput): FeatureDropResult {
   const { lane } = input;
@@ -114,13 +121,15 @@ export function featureDropTarget(input: FeatureDropInput): FeatureDropResult {
     return refused("A card cannot change lane: it would change its area.");
   }
   if (!sprint) return refused("There is no sprint there.");
-  if (sprint.projected) return refused(`${sprint.name} is not created yet.`);
+  const needs = needsOf([sprint]);
+  if (sprint.projected && typeof needs !== "object") return refused(notCreated(sprint.name));
   const by = shiftBy(input.sprints, lane, input.grabDay, input.day);
   if (by === undefined) return refused("There is no sprint there.");
   if (by === 0) return { ...refused("Drop the card on another sprint."), by };
   return {
     ...base,
     by,
+    ...(typeof needs === "object" ? { needs } : {}),
     label: `Shift ${by > 0 ? "+" : "\u2212"}${plural(Math.abs(by))} \u00b7 ${sprint.name}`,
   };
 }

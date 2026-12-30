@@ -39,15 +39,19 @@ export function createSprintAction(
   };
 }
 
-/** `count` projected sprints of the cadence from the one that starts on `start`, as the cells being created. */
+/** The projected sprints of the cadence being created: those of `starts`, or `count` from the one on `start`. */
 export function creatingRanges(
   cadences: readonly Cadence[],
-  creating: (SprintAt & { count: number }) | undefined,
+  creating: (SprintAt & { count: number; starts?: readonly Day[] }) | undefined,
 ): AxisRange[] {
   const cadence = cadences.find((c) => c.key === creating?.cadence);
   if (!cadence || !creating) return [];
   return cadence.sprints
-    .filter((s) => s.projected && s.start >= creating.start)
+    .filter(
+      (s) =>
+        s.projected &&
+        (creating.starts ? creating.starts.includes(s.start) : s.start >= creating.start),
+    )
     .slice(0, creating.count)
     .map((s) => ({ kind: "creating", row: cadence.key, from: s.start, to: s.start + 1 }));
 }

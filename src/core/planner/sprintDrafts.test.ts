@@ -128,6 +128,39 @@ describe("drafts", () => {
     expect(sprintRun(skipped, d("2027-01-20"))).toBeUndefined();
   });
 
+  it("sprints a move needs, not adjacent: each follows the created sprint before it", () => {
+    const cadence = cadenceOf(
+      [
+        sp("A", "P\\R1\\Sprint 07", "2026-12-23", "2027-01-05"),
+        sp("B", "P\\R1\\Sprint 07", "2026-12-23", "2027-01-05"),
+        sp("A", "P\\R2\\Sprint 9", "2027-01-20", "2027-02-02"),
+        sp("B", "P\\R2\\Sprint 9", "2027-01-20", "2027-02-02"),
+      ],
+      ["A", "B"],
+      "2027-03-02",
+    );
+    const run = sprintRun(cadence, [d("2027-02-17"), d("2027-01-06")]) as SprintRun;
+    // Sprint 10 (Feb 3) is projected and not needed: it is left out.
+    expect(
+      sprintDrafts(run, []).map((x) => x.iterations.map((i) => `${i.parent} ${i.name}`)),
+    ).toEqual([["P\\R1 Sprint 08"], ["P\\R2 Sprint 11"]]);
+    expect(sprintRun(cadence, [d("2027-01-06"), d("2027-01-20")])).toBeUndefined();
+  });
+
+  it("warns against the created sprint between two drafts, naming it once", () => {
+    const previous = {
+      1: { label: "Sprint 9", start: d("2027-01-20"), end: d("2027-02-02"), teams: ["A"] },
+    };
+    const others = [{ team: "A", label: "Sprint 9", start: d("2027-01-20"), end: d("2027-02-02") }];
+    const [, second] = checkSprints(
+      [draft("2027-01-06", "2027-01-19"), draft("2027-02-01", "2027-02-16", "Sprint 10")],
+      context({ previous, others }),
+    );
+    expect(texts(second?.warnings).filter((t) => t.includes("Sprint 9"))).toEqual([
+      "Overlaps Sprint 9, which ends on Feb 2.",
+    ]);
+  });
+
   it("weekdays: the usual ones of the cadence", () => {
     expect(weekdayName(d("2026-12-23"))).toBe("Wednesday");
     expect(usualWeekdays(shared.sprints)).toEqual({ start: 3, end: 2 });

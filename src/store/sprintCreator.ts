@@ -19,6 +19,7 @@ import type { IterationNode } from "../core/answers";
 import type { Cadence } from "../core/planner/cadences";
 import { newGroup, withLine } from "../core/planner/changes";
 import { nearestDay, type Day } from "../core/planner/dates";
+import type { SprintNeeds } from "../core/planner/needs";
 import { quote } from "../core/planner/query";
 import type { TeamSprint } from "../core/planner/release";
 import {
@@ -28,10 +29,12 @@ import {
   sprintRun,
   usualWeekdays,
   type SiblingIteration,
+  type SprintBefore,
   type SprintContext,
   type SprintDraft,
   type SprintRun,
   type SprintStep,
+  existingIteration,
 } from "../core/planner/sprintDrafts";
 import {
   decideSprintUndo,
@@ -60,6 +63,10 @@ const FEATURE = "releasePlanner";
 const NO_CREATE = "You need permission to create iterations in this project.";
 const NO_DELETE = "You need permission to delete iterations in this project.";
 const STALE = "The sprint dialog is out of date: open it again.";
+
+const NOT_ON_BOARD = "That sprint is not on the board.";
+const NOT_REACHED = "The move was not made: not every sprint it needs was created.";
+export const MOVE_LOCKED = "The move was not made: the plan was locked.";
 
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const sameId = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
@@ -96,6 +103,30 @@ export interface SprintCreatorDeps {
   newId?: () => string;
 }
 
+/** A team's projected sprint, by the start it had on the board. */
+export interface SprintSlot {
+  team: string;
+  start: Day;
+}
+
+/** The iteration that took the place of a projected sprint of a team. */
+export interface MadeSprint extends SprintSlot {
+  path: string;
+  name: string;
+}
+
+/** A drop that waits for its sprints (FR-016). */
+export interface WaitingMove {
+  needs: SprintNeeds;
+  /** Where the move lands: every one has to be created (or found) and added to its team. */
+  lands: readonly SprintSlot[];
+  /** Called after the plan was read again, with the busy flag free. `dropped`: the plan locked meanwhile. */
+  go(made: readonly MadeSprint[], dropped: () => boolean): Promise<void>;
+}
+
+const sameSlot = (a: SprintSlot, b: SprintSlot): boolean =>
+  a.team === b.team && a.start === b.start;
+
 /** The dialog on screen: what was read to open it. */
 interface Session {
   connection: Connection;
@@ -106,6 +137,11 @@ interface Session {
   teams: readonly SprintTeam[];
   /** The cadence's teams, by name. */
   cadenceTeams: readonly string[];
+  /** Per draft, the start of its projected sprint. */
+  starts: Day[];
+  /** The sprints that cannot be left out. */
+  min: number;
+  move?: WaitingMove;
 }
 
 function findNode(
@@ -126,7 +162,7 @@ const itemPathOf = (node: IterationNode, fallback: string): string =>
 /** The iterations under the parents of the sprint the new ones follow. */
 function siblingsOf(root: IterationNode, run: SprintRun): SiblingIteration[] {
   const parents = new Map<string, string>();
-  for (const m of run.after.members) {
+  for (const m of run.anchors.flatMap((a) => a.after.members)) {
     const parent = m.path.slice(0, m.path.lastIndexOf("\\"));
     parents.set(parent.toLowerCase(), parent);
   }
@@ -159,10 +195,17 @@ function contextOf(
       .flatMap((s) => s.members.map((m) => `${m.team}\n${m.path.toLowerCase()}`)),
   );
   // A sprint on a parent of the new ones (the release iteration) holds them: not an overlap.
-  const paths = run.after.members.map((m) => m.path.toLowerCase());
+  const paths = run.anchors.flatMap((a) => a.after.members.map((m) => m.path.toLowerCase()));
   const isParent = (path: string): boolean =>
     paths.some((p) => p.startsWith(`${path.toLowerCase()}\\`));
+  const previous: Record<number, SprintBefore> = {};
+  for (const [k, { after }] of run.anchors.entries()) {
+    if (k === 0 || after === run.anchors[k - 1]?.after) continue;
+    const { label, start, end, members } = after;
+    previous[k] = { label, start, end, teams: members.map((m) => m.team) };
+  }
   return {
+    ...(Object.keys(previous).length > 0 ? { previous } : {}),
     siblings,
     usual: usualWeekdays(cadence.sprints),
     previousEnd: run.after.end,
@@ -182,6 +225,8 @@ export class SprintCreator {
   /** Raised by each open and cancel: an older read does not open a dialog. */
   private generation = 0;
   private seq = 0;
+  /** The move of the "Create" that runs; cleared by `cancel`. */
+  private moving: WaitingMove | undefined;
 
   constructor(private readonly deps: SprintCreatorDeps) {}
 
@@ -196,17 +241,24 @@ export class SprintCreator {
 
   /** The dialog for the cadence's projected sprint that starts on `start`: one read, the iteration tree. */
   async open(cadenceKey: string, start: Day): Promise<void> {
+    await this.show(cadenceKey, start);
+  }
+
+  /** The dialog for the sprints a drop needs (FR-015); the move goes on after "Create". */
+  async openForMove(move: WaitingMove): Promise<void> {
+    await this.show(move.needs.cadence, move.needs.starts[0] as Day, move);
+  }
+
+  private async show(cadenceKey: string, start: Day, move?: WaitingMove): Promise<void> {
     if (this.deps.writer.busy) return this.refuse("Wait for the current move to finish.");
     const c = this.deps.connection();
     const loaded = this.deps.plan();
     const cadence = loaded?.cadences.find((x) => x.key === cadenceKey);
-    const run = cadence && sprintRun(cadence, start);
-    if (!c || !loaded?.release || !cadence || !run)
-      return this.refuse("That sprint is not on the board.");
+    const run = cadence && sprintRun(cadence, move ? move.needs.starts : start);
+    if (!c || !loaded?.release || !cadence || !run) return this.refuse(NOT_ON_BOARD);
     const all = this.deps.teams();
     const teams = cadence.teams.flatMap((name) => all.find((t) => t.name === name) ?? []);
-    if (teams.length !== cadence.teams.length)
-      return this.refuse("That sprint is not on the board.");
+    if (teams.length !== cadence.teams.length) return this.refuse(NOT_ON_BOARD);
     const key = releaseKeyOf(loaded.release);
     const generation = ++this.generation;
     try {
@@ -224,6 +276,9 @@ export class SprintCreator {
         context,
         teams,
         cadenceTeams: cadence.teams,
+        starts: run.sprints.map((s) => s.start),
+        min: move ? move.needs.starts.length : 1,
+        ...(move ? { move } : {}),
       };
       this.deps.post({
         type: "sprintDialog",
@@ -231,9 +286,10 @@ export class SprintCreator {
           cadence: cadenceKey,
           from: start,
           drafts,
-          count: 1,
-          min: 1,
+          count: this.session.min,
+          min: this.session.min,
           context,
+          ...(move ? { starts: this.session.starts, forMove: true as const } : {}),
         },
       });
     } catch (e) {
@@ -241,9 +297,13 @@ export class SprintCreator {
     }
   }
 
-  /** Closes the dialog, or keeps the one being read from opening; a creation that runs goes on. */
+  /**
+   * Closes the dialog, or keeps the one being read from opening. A creation that runs goes on, but a move
+   * that waits for it does not.
+   */
   cancel(): void {
     this.generation++;
+    this.moving = undefined;
     if (this.session) this.close();
   }
 
@@ -261,6 +321,7 @@ export class SprintCreator {
       c.org !== session.connection.org ||
       c.project !== session.connection.project ||
       releaseKeyOf(release) !== session.key ||
+      entries.length < session.min ||
       entries.length > session.drafts.length ||
       entries.some((e, i) => e.iterations.length !== session.drafts[i]?.iterations.length)
     ) {
@@ -283,15 +344,38 @@ export class SprintCreator {
       return this.refuse(plan.refusal ?? "Nothing to write.");
     const done = this.deps.writer.hold();
     if (!done) return this.refuse("Wait for the current move to finish.");
+    /** The planned path of each iteration, to the start of its projected sprint. */
+    const startOf = new Map(
+      drafts.flatMap((d, i) =>
+        d.iterations.map((iteration) => {
+          const there = existingIteration(iteration, session.context.siblings);
+          const path = `${iteration.parent}\\${there?.name ?? iteration.name.trim()}`;
+          return [path, session.starts[i] as Day] as const;
+        }),
+      ),
+    );
+    let goOn: { made: MadeSprint[]; errors: string[] } | undefined;
+    const { move } = session;
     try {
       this.close();
-      await this.write(session, plan.title, plan.steps);
+      this.moving = move;
+      goOn = await this.write(session, plan.title, plan.steps, startOf);
     } finally {
       done();
     }
+    if (!move || !goOn) return;
+    // Locked during the reload: one post, with the errors it replaces.
+    if (this.moving !== move) return this.refuse([...goOn.errors, MOVE_LOCKED].join("\n"));
+    await move.go(goOn.made, () => this.moving !== move);
   }
 
-  private async write(session: Session, title: string, steps: SprintStep[]): Promise<void> {
+  /** Runs the steps. Answers what was reached when the session's move can go on. */
+  private async write(
+    session: Session,
+    title: string,
+    steps: SprintStep[],
+    startOf: ReadonlyMap<string, Day>,
+  ): Promise<{ made: MadeSprint[]; errors: string[] } | undefined> {
     const { org, project } = session.connection;
     const { gateway } = this.deps;
     const now = this.deps.now?.() ?? Date.now();
@@ -302,6 +386,7 @@ export class SprintCreator {
     /** The iterations created here, by the planned path. */
     const created = new Map<string, { id: string; path: string }>();
     const denied = new Set<string>();
+    const reached: MadeSprint[] = [];
     let failure: string | undefined;
     const progress = (done: number): void =>
       this.deps.post({
@@ -341,6 +426,13 @@ export class SprintCreator {
             await withFeature(FEATURE, () =>
               addTeamIteration(gateway, org, project, team, identifier),
             );
+            const at = startOf.get(step.path) as Day;
+            reached.push({
+              team: step.team,
+              start: at,
+              path: made?.path ?? step.path,
+              name: step.name,
+            });
             await record(sprintLine(step), {
               kind: "added",
               path: made?.path ?? step.path,
@@ -374,13 +466,25 @@ export class SprintCreator {
       ),
       ...(failure ? [failure] : []),
     ];
-    if (errors.length > 0) {
-      const error = errors.join("\n");
-      if (group.lines.length > 0)
-        await this.deps.writer.record({ ...group, state: "partly", error }, session.key);
-      this.refuse(error);
-    }
+    const { move } = session;
+    const dropped = !move
+      ? undefined
+      : this.moving !== move
+        ? MOVE_LOCKED
+        : move.lands.every((slot) => reached.some((m) => sameSlot(m, slot)))
+          ? undefined
+          : NOT_REACHED;
+    if (errors.length > 0 && group.lines.length > 0)
+      await this.deps.writer.record(
+        { ...group, state: "partly", error: errors.join("\n") },
+        session.key,
+      );
+    // One post: a second would replace the first.
+    const message = [...errors, ...(dropped ? [dropped] : [])].join("\n");
+    if (message) this.refuse(message);
+    if (dropped) this.moving = undefined;
     await this.finish(session.cadenceTeams.map(idOfTeam));
+    return move && !dropped ? { made: reached, errors } : undefined;
   }
 
   /** The writes are over: the sprints are read again, and the page stops saying it writes. */
