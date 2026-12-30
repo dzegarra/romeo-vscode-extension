@@ -4,6 +4,72 @@ All notable changes to Romeo are listed here. The format follows [Keep a Changel
 
 ## Unreleased
 
+## 0.12.0 - 2026-12-30
+
+- Release workflow: publish without waiting for approval
+- Spec
+- 057: Tailwind v4 + baby-ui foundation and the style guard
+- 057: approve the catalogue design boards (T009–T012, T016)
+- Delete a feature's canvas boards once its stories exist
+- 057: catalogue wrappers over baby-ui and the Catalogue page (T013–T015, T017)
+- 057: sidebar and shared components on the catalogue (T018–T021)
+- 057: panels on the catalogue (T022–T026)
+- Docs
+- Small fixes
+- Fixes
+- 057: rest of the shared components on baby-ui (T031–T038)
+- 057: hover cards on baby-ui popover (T039–T042)
+- Fix
+- Select ellipsis fix
+- Improvement in Capacity settings
+- CapacitySettings Activity rules. Use 2 lines when the Field rule is used.
+- Fix spacing in view option popovers
+- Using baby-ui's popover everywhere
+- Lint: limit webview files to 400 lines, functions to 250
+- SharedCapacity split 1/4: shared types and constants
+- SharedCapacity split 2/4: small components
+- SharedCapacity split 3/4: bar, lane and person section
+- SharedCapacity split 4/4: board hooks
+- SharedCapacity split: lint limits apply, plan file removed
+- Small visual improvements
+- Remove warning of bundle size
+- Board consistency: spec and plan
+- 058: research phase and a new proposal on each canvas board
+- Table
+- Spec
+- T002 (a)
+- T002b: shared board axis and grid on all three boards
+- T005, T006a: role 3 decisions and the board part shells
+- Chat 2
+- T008
+- Chat 3
+- Fixed now-line
+- Many timeline fixes
+- T013d: the same fold, Today, density and zoom controls on every board
+- More fixes
+- Show unassigned cards as normal section header
+- Updated icons
+- Fix dragging slowness
+- Fix dragging cursor
+- Fix to create branches from Tasks
+- Fixed tests
+- Spec 059
+- Tasks
+- Fix for OOM error when multiple test suites are run simultaneously
+- 059: planner edit mode and locking (T002-T012)
+- 059: locked hint and "Moved" message with Undo (T013-T017)
+- 059: tinted footer instead of the amber frame in edit mode
+- Completed
+- Fix perf problem in Capacity Planner > By people
+- Improve look of the No Activity group in the capacity planner
+- Fix for bug when assigning a new person to a team sprint
+- More fixes for members capacity
+- Fix avatars in capacity planner
+- Spec
+- All works
+- Tests fixed
+- Fix windows test
+
 ## 0.11.4 (pre-release) - 2026-12-19
 
 - Capacity planner performance
