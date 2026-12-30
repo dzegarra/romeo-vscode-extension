@@ -791,7 +791,11 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     };
     t.store.rebuildCapacity();
     await vi.waitFor(() => expect(tagged()).toBe(true));
-    await new Promise((r) => setTimeout(r, 20));
+    // The plan read, then the capacity build it starts, must both end before counting (slow CI runners).
+    await vi.waitFor(() => {
+      expect(t.store.state.loading).toBe(false);
+      expect(t.store.capacityLoading).toBe(false);
+    });
     const reads = t.wiqls.length;
     t.capacity.raw = {
       [KEY]: { mode: "pbiEstimates", activityRules: [{ source: "tag", value: "b" }] },
