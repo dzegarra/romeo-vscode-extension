@@ -4,6 +4,7 @@ import { CalendarError } from "./link";
 const DAYS_AHEAD = 400;
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
+const UNTIL_SHIFT_MS = 13 * HOUR_MS;
 /** Occurrences of one series between two looks at the clock. */
 const BATCH = 500;
 
@@ -78,6 +79,7 @@ export async function calendarDaysOff(
       const start = startOf(event);
       const length = lengthOf(event, start);
       const skip = replaced.get(String(event.getFirstPropertyValue("uid")));
+      if (start.isDate) untilAsDate(event);
       const expansion = new ICAL.RecurExpansion({ component: event, dtstart: start });
       // Two days of margin: the event's time zone may be a day away from the computer's.
       const stop = addDays(window.last, 2);
@@ -147,6 +149,20 @@ function lengthOf(event: ICAL.Component, start: ICAL.Time): number {
     return Math.max(1, Math.round((Date.parse(dateOf(end)) - Date.parse(dateOf(start))) / DAY_MS));
   }
   return end.toJSDate().getTime() - start.toJSDate().getTime();
+}
+
+/**
+ * Outlook ends an all-day series with the last day's local midnight as a time, so the
+ * expansion, comparing it with dates, loses the last day. The date it names is kept instead:
+ * 13 hours later in UTC is that date for every zone from UTC−10 to UTC+13.
+ */
+function untilAsDate(event: ICAL.Component): void {
+  for (const property of event.getAllProperties("rrule")) {
+    const rule = property.getFirstValue() as ICAL.Recur;
+    if (!rule.until || rule.until.isDate) continue;
+    const shifted = new Date(rule.until.toJSDate().getTime() + UNTIL_SHIFT_MS);
+    rule.until = ICAL.Time.fromDateString(shifted.toISOString().slice(0, 10));
+  }
 }
 
 function addOccurrence(window: Window, start: ICAL.Time, length: number): void {

@@ -81,6 +81,7 @@ In the same list, below the differences, a quiet line says "Only in Azure DevOps
 - A read fails after the calendar was connected: FR-010; never "Only in Azure DevOps".
 - An event moved or deleted in the calendar: its difference goes at the next read; days already added stay in Azure DevOps.
 - A repeating event with moved or skipped occurrences: each occurrence counts on its real date.
+- A repeating all-day event that ends with a time (Outlook writes the last day's local midnight): its last day counts.
 - Two events on the same day: one calendar day off.
 - An event across two sprints, or partly past: only days from today on, cut per team sprint as 045/FR-012 does.
 - Days after a team's last sprint: not compared, since there is nowhere to write them.
@@ -152,7 +153,8 @@ In the same list, below the differences, a quiet line says "Only in Azure DevOps
 ## Assumptions
 
 - **Verified on 2026-12-31** with the private link of one personal Google calendar and three test events: a 3-day busy event has the day after its last day as its end; busy and free are told apart; a weekly event is one entry with a repeat rule; the link gives the whole history with details (1,896 events, 850 KB).
-- **Not verified**: Outlook's published links, and how either provider marks "out of office" in a link. If the mark is missing, all-day events still work and events with times are ignored (FR-006). They are checked last, with a Microsoft 365 work account on another computer; the user guide promises neither before that.
+- **Verified on 2026-12-31** with the published link ("can view all details") of one Microsoft 365 work calendar: the company allows it; every event has `X-MICROSOFT-CDO-BUSYSTATUS` (busy, out of office, tentative, free); all-day events keep plain dates; time zones have Windows names, each defined in the file; a repeating all-day event ends with a time; 327 events, 660 KB, no redirect.
+- **Not verified**: Outlook's "can view when I'm busy" level, how late Outlook publishes a change, and whether Google marks "out of office" in a link. Without the mark, all-day events still work and events with times are ignored (FR-006).
 - A company can turn these links off; its users cannot use the feature.
 - A provider may publish changes with a delay; the next read catches up.
 - The user links the calendar where they put their days off.

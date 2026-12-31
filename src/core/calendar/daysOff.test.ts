@@ -67,6 +67,42 @@ describe("calendarDaysOff", () => {
     expect(await read(text)).toContain(local);
   });
 
+  describe("an Outlook calendar", () => {
+    const localDate = (instant: string) => {
+      const date = new Date(instant);
+      return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+        .map((part) => String(part).padStart(2, "0"))
+        .join("-");
+    };
+
+    it("gives busy and out-of-office all-day dates, up to the last day of a series", async () => {
+      // Before the first zoned event, so the same in every time zone.
+      const allDay = (await read(fixture("outlook"))).filter((day) => day < "2027-02-13");
+
+      expect(allDay).toEqual([
+        "2027-01-08",
+        "2027-01-09",
+        "2027-01-10",
+        "2027-01-12",
+        "2027-01-22",
+        "2027-01-29",
+        "2027-02-05",
+        "2027-02-12",
+      ]);
+    });
+
+    it("reads Windows time zone names, skipped and moved occurrences", async () => {
+      const days = await read(fixture("outlook"));
+
+      // Each occurrence lasts two days from Monday's midnight in Central Europe: its middle
+      // instant lies in a day it covers whole, in any time zone.
+      expect(days).toContain(localDate("2027-02-15T23:00:00Z"));
+      expect(days).toContain(localDate("2027-03-08T23:00:00Z"));
+      expect(days).not.toContain(localDate("2027-02-22T23:00:00Z"));
+      expect(days).not.toContain(localDate("2027-03-01T23:00:00Z"));
+    });
+  });
+
   it("ignores all-day events marked free or tentative by the out-of-office property", async () => {
     const marked = (status: string, day: string) =>
       event(`UID:${status}`, `DTSTART;VALUE=DATE:${day}`, `X-MICROSOFT-CDO-BUSYSTATUS:${status}`);

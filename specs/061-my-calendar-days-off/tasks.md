@@ -64,7 +64,7 @@
 
 ## Phase 8: Outlook (another computer, Microsoft 365 work account; does not block the merge)
 
-- [ ] T020 Answer the plan's Outlook questions with a real published link; add a made-up Outlook file to src/core/calendar/fixtures/, fix src/core/calendar/daysOff.ts, update the spec's Assumptions and docs/guide/people-and-capacity.md
+- [x] T020 Answer the plan's Outlook questions with a real published link; add a made-up Outlook file to src/core/calendar/fixtures/, fix src/core/calendar/daysOff.ts, update the spec's Assumptions and docs/guide/people-and-capacity.md
 
 ## Dependencies & Execution Order
 
