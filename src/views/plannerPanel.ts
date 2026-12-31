@@ -4,6 +4,7 @@ import type { TeamPalette } from "../core/cards/teamColors";
 import type { ProjectCapacity } from "../core/planner/people/settings";
 import type { SharedBase as WriteBase } from "../core/planner/people/sharedWrite";
 import { Emitter } from "../core/emitter";
+import type { CalendarStore } from "../store/calendarStore";
 import { dayToIso } from "../core/planner/dates";
 import { EditLock } from "../core/planner/lock";
 import {
@@ -26,6 +27,7 @@ import type { ViewMeasures } from "./viewMeasures";
 import {
   applySharedProblem,
   parsePlannerMessage,
+  type CalendarData,
   type CapacityData,
   type ChangeGroup,
   type Day,
@@ -118,7 +120,18 @@ export const isWrite = (m: PlannerMessage): m is PlannerWrite =>
 export const NOT_ON_BOARD = (id: number): string =>
   `Work item ${id} is not on the planner's board: it is Removed, not planned in a release, planned in a release the planner cannot show, or in an area no planner team owns.`;
 
+/** The user's calendar (061), for the Capacity planner's panel. */
+export interface PlannerCalendar {
+  store: Pick<CalendarStore, "state" | "read" | "ignore" | "restore" | "onDidChange">;
+  /** The person key of the signed-in user, as the capacities have it. */
+  me: () => string | undefined;
+  /** Runs the Connect command. */
+  connect: () => void;
+}
+
 export interface PlannerPanelDeps {
+  /** Only the Capacity planner has it: without it the calendar messages do nothing. */
+  calendar?: PlannerCalendar;
   createPanel: () => PlannerPanelLike;
   /** What the page draws now. */
   plan: () => PlanSnapshot | undefined;
@@ -192,6 +205,7 @@ export class PlannerPanel implements Disposable {
   private subscriptions: Disposable[] = [];
   private pendingItem: number | undefined;
   private mismatchSeq = 0;
+  private calendarSeq = 0;
   /** Until then a `writeShared` is accepted while locked: the panel was unlocked when it was hidden. */
   private lastEditUntil = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -250,6 +264,9 @@ export class PlannerPanel implements Disposable {
       }),
       panel.onDidDispose(() => this.closed()),
     ];
+    const calendar = this.deps.calendar;
+    if (calendar)
+      this.subscriptions.push(calendar.store.onDidChange(() => void this.sendCalendar()));
     this.visibleEmitter.fire(panel.visible);
   }
 
@@ -315,6 +332,7 @@ export class PlannerPanel implements Disposable {
   /** Posts messages other than the plan (pending ids, progress, changes). */
   send(message: PlannerHostMessage): void {
     this.post(message);
+    if (message.type === "sharedData") void this.sendCalendar();
   }
 
   dispose(): void {
@@ -322,6 +340,31 @@ export class PlannerPanel implements Disposable {
     this.closed();
     panel?.dispose();
     this.visibleEmitter.dispose();
+  }
+
+  /** The calendar's state (061), never the link; an older answer than the last asked is dropped. */
+  private async sendCalendar(): Promise<void> {
+    const calendar = this.deps.calendar;
+    if (!calendar) return;
+    const seq = ++this.calendarSeq;
+    const state = await calendar.store.state().catch(() => undefined);
+    if (!state || seq !== this.calendarSeq) return;
+    const me = calendar.me();
+    let data: CalendarData;
+    // With no key there is no row of the user's: "not connected" without `me` shows nothing.
+    if (!me) data = { connected: false };
+    else if (!state.connected) data = { connected: false, me };
+    else {
+      const { days, ignored, readAt, failed } = state;
+      data = { connected: true, me, days, ignored, readAt, failed };
+    }
+    this.post({ type: "calendar", ...data });
+  }
+
+  /** Reads the calendar while the page is on screen (061/FR-011); the store says when it changed. */
+  private readCalendar(force: boolean): void {
+    if (!this.panel?.visible) return;
+    void this.deps.calendar?.store.read(force).catch(() => undefined);
   }
 
   private now(): number {
@@ -403,12 +446,29 @@ export class PlannerPanel implements Disposable {
       this.channel?.syncMeasure();
       this.postLock();
       this.update();
+      // A page is created each time the tab is shown: this is also the read on coming back.
+      void this.sendCalendar();
+      this.readCalendar(false);
       return;
     }
     if (m.type === "lock") return this.lock();
     if (m.type === "unlock") {
       this.arm(true);
       return;
+    }
+    // The calendar's messages (061): no Azure DevOps write, so no lock.
+    switch (m.type) {
+      case "calendarConnect":
+        return this.deps.calendar?.connect();
+      case "calendarRetry":
+        return this.readCalendar(true);
+      case "calendarIgnore":
+        return void this.deps.calendar?.store.ignore(m.days).catch(() => undefined);
+      case "calendarRestore":
+        return void this.deps.calendar?.store.restore(m.days).catch(() => undefined);
+      case "refresh":
+        this.readCalendar(true); // the plan is read again too, below
+        break;
     }
     if (isWrite(m)) {
       // Neither unlocks nor restarts the idle time.

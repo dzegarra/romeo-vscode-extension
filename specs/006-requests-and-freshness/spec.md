@@ -67,7 +67,7 @@ With worktrees, a developer has several windows open on the same organization an
 
 ### Functional Requirements
 
-- **FR-001**: Every request MUST go through one module that records method, shortened URL (no query values), status, duration, the feature that asked and the rate-limit headers (API-LIM-1), and nothing else (constitution VII). _Amended by 037/FR-012–FR-014 (2026-12-07): also the answer's size, cache lines with their source, and an opt-in bodies log._
+- **FR-001**: Every request to Azure DevOps MUST go through one module that records method, shortened URL (no query values), status, duration, the feature that asked and the rate-limit headers (API-LIM-1), and nothing else (constitution VII). The one request to another host, the calendar download ([061](../061-my-calendar-days-off/spec.md) FR-012), has its own module with no credentials, and records no address. _Amended by 037/FR-012–FR-014 (2026-12-07): also the answer's size, cache lines with their source, and an opt-in bodies log._
 - **FR-002**: Every entry point (view, command, poller) MUST name its feature for the record.
 - **FR-003**: Work items MUST be read with the organization-level batch (API-WI-1), at most 200 ids per request, with `errorPolicy: omit`; with `fields` when relations are not needed and with `$expand=relations` when they are (the two cannot be combined).
 - **FR-004**: At most 6 requests MAY run at the same time per organization.

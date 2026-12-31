@@ -110,7 +110,7 @@ interface CalendarDifference {
 
 ## Messages
 
-- host → page `calendar`: `{ connected: false }`, or `{ connected: true, me, days, ignored, readAt, failed }`; sent with `sharedData` and on every change.
+- host → page `calendar`: `{ connected: false, me? }` (`me` places the link on the user's own popover), or `{ connected: true, me, days, ignored, readAt, failed }`; sent with `sharedData` and on every change.
 - page → host `calendarConnect`, `calendarRetry`, `calendarIgnore { days }`, `calendarRestore { days }`. Add is the existing `writeShared`.
 - commands `romeo-azdo.connectCalendar`, `romeo-azdo.disconnectCalendar` (shown while connected). No setting.
 

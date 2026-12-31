@@ -8,11 +8,11 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Add the runtime dependency `ical.js` 2.2.1 to package.json (plan Decisions) and run `npm run notices` for THIRD_PARTY_NOTICES.md
+- [x] T001 Add the runtime dependency `ical.js` 2.2.1 to package.json (plan Decisions) and run `npm run notices` for THIRD_PARTY_NOTICES.md
 
 ## Phase 2: Design (blocks T010, T013, T014)
 
-- [ ] T002 [UI:new] Design with `/ui-design` (700 px, dark): CalendarDaysOff (row mark, list, confirmation; states of the plan's UI table) and the two variants (CapacityFooter clickable notes, DaysOffCalendar link). Owner approves; record the boards and canvas link here
+- [x] T002 [UI:new] Design with `/ui-design` (700 px, dark): CalendarDaysOff (row mark, list, confirmation; states of the plan's UI table) and the two variants (CapacityFooter clickable notes, DaysOffCalendar link). Owner approves; record the boards and canvas link here. Approved 2026-12-31: boards "Capacity planner · My calendar's days off (061)", "… · Footer notes for my calendar (061)" and "… · Compare link in Days off (061)", page Capacity planner of <https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL>. Decisions: while connected, the calendar button stays without a number when there is nothing to add; Add is confirmed inside the list; no Compare link while the plan is locked
 
 ## Phase 3: User Story 1 - Connect my calendar (P1) 🎯 MVP
 
@@ -20,15 +20,15 @@
 
 **Independent Test**: spec US1, plus plan Checks 1, 2 and 6.
 
-- [ ] T003 [P] [US1] src/core/calendar/link.ts: accept `https` and `webcal` (to `https`), and the four failure cases with their messages, none showing the link (FR-003)
-- [ ] T004 [P] [US1] src/core/calendar/daysOff.ts + fixtures/ (Google shape): text → sorted `YYYY-MM-DD`, today to 400 days ahead (FR-006; Edge Cases on repeats; plan "Filter, then expand" and "Busy or free"). The daily target in hours and the deadline are arguments; it yields between series; test: 2,000 events under 1 s
-- [ ] T005 [P] [US1] src/calendar/download.ts: FR-011 limits, FR-012 redirects followed one by one (`https` only), no `Auth`, a RequestLog line (src/azdo/requestLog.ts) with a fixed name for the address, no bodies log
-- [ ] T006 [US1] src/store/calendarStore.ts: the `romeo-azdo.calendar` secret (`CalendarConnection`, plan Data): test-then-save, read, 24 hours, re-read before download, failed automatic read counts, disconnect, change event (FR-003 to FR-005, FR-011). Depends on T003–T005
-- [ ] T007 [US1] src/commands/calendar.ts: Connect (what is kept, provider help, password input, result) and Disconnect (FR-001 to FR-003; plan "Connect in VS Code's own inputs"). Pass the daily target with `defaultHoursPerDay` (src/core/planner/people/unitConversion.ts)
-- [ ] T008 [US1] package.json (two commands, Disconnect shown by a context key) and src/extension.ts wiring. The `context.secrets.onDidChange` handler there must skip the calendar key, or every read re-reads the connection
-- [ ] T009 [US1] Messages of the plan: src/webview/plannerProtocol.ts (validated, with tests), src/views/plannerPanel.ts: `calendar` sent with `sharedData` and on change; `me` is `personKey(connection.ready.me)`; reads only while the Capacity planner is visible, and on its Refresh; connect, retry, ignore, restore (FR-011)
+- [x] T003 [P] [US1] src/core/calendar/link.ts: accept `https` and `webcal` (to `https`), and the four failure cases with their messages, none showing the link (FR-003)
+- [x] T004 [P] [US1] src/core/calendar/daysOff.ts + fixtures/ (Google shape): text → sorted `YYYY-MM-DD`, today to 400 days ahead (FR-006; Edge Cases on repeats; plan "Filter, then expand" and "Busy or free"). The daily target in hours and the deadline are arguments; it yields between series; test: 2,000 events under 1 s
+- [x] T005 [P] [US1] src/calendar/download.ts: FR-011 limits, FR-012 redirects followed one by one (`https` only), no `Auth`, a RequestLog line (src/azdo/requestLog.ts) with a fixed name for the address, no bodies log
+- [x] T006 [US1] src/store/calendarStore.ts: the `romeo-azdo.calendar` secret (`CalendarConnection`, plan Data): test-then-save, read, 24 hours, re-read before download, failed automatic read counts, disconnect, change event (FR-003 to FR-005, FR-011). Depends on T003–T005
+- [x] T007 [US1] src/commands/calendar.ts: Connect (what is kept, provider help, password input, result) and Disconnect (FR-001 to FR-003; plan "Connect in VS Code's own inputs"). Pass the daily target with `defaultHoursPerDay` (src/core/planner/people/unitConversion.ts)
+- [x] T008 [US1] package.json (two commands, Disconnect shown by a context key) and src/extension.ts wiring. The `context.secrets.onDidChange` handler there must skip the calendar key, or every read re-reads the connection
+- [x] T009 [US1] Messages of the plan: src/webview/plannerProtocol.ts (validated, with tests), src/views/plannerPanel.ts: `calendar` sent with `sharedData` and on change; `me` is `personKey(connection.ready.me)`; reads only while the Capacity planner is visible, and on its Refresh; connect, retry, ignore, restore (FR-011)
 - [ ] T010 [US1] [UI:variant] "Compare with my calendar…" in src/webview/components/DaysOffCalendar/, shown only on the user's own popover while not connected; through SharedCapacity/DaysOffButton.tsx to src/webview/planner/useCalendar.ts (new), which sends `calendarConnect` (FR-001). Reference: T002's board. Self-check: ui-check
-- [ ] T011 [US1] In the commit that stores the link (FR-013, plan Complexity Tracking): amend constitution VII in .specify/memory/constitution.md; edit in place specs/045-shared-capacity/spec.md (SC-005; FR-012 gets the link) and specs/006-*/spec.md (FR-001)
+- [x] T011 [US1] In the commit that stores the link (FR-013, plan Complexity Tracking): amend constitution VII in .specify/memory/constitution.md; edit in place specs/045-shared-capacity/spec.md (SC-005; FR-012 gets the link) and specs/006-*/spec.md (FR-001)
 
 **Checkpoint**: connect and disconnect work with a Google link
 

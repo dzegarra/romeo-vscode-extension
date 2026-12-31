@@ -40,7 +40,7 @@ Decisions (which items to show, how a state is classified, which sprint is curre
 
 ## VII. Secrets stay secret
 
-Tokens are never logged, printed, sent anywhere but Azure DevOps, or written to disk in clear text. Request logs keep method, shortened URL, status, duration, size, feature, cache source and rate-limit headers only. The one exception is an opt-in log of request and answer bodies, off by default, that warns when turned on and never holds a header ([037](../../specs/037-render-and-diagnostics/spec.md) FR-014).
+Tokens are never logged, printed, sent anywhere but Azure DevOps, or written to disk in clear text. A calendar link the user pastes ([061](../../specs/061-my-calendar-days-off/spec.md)) is a secret too: it is sent only to its own address, and never logged. Request logs keep method, shortened URL, status, duration, size, feature, cache source and rate-limit headers only. The one exception is an opt-in log of request and answer bodies, off by default, that warns when turned on and never holds a header ([037](../../specs/037-render-and-diagnostics/spec.md) FR-014).
 
 ## VIII. Specs first
 
@@ -57,4 +57,4 @@ A feature starts as a spec in `specs/<nnn>-<name>/spec.md` (user stories, functi
 - A new visual pattern needs an approved design before it is implemented.
 - Components are generic: no organization, project, team or workflow of one user built in (I).
 
-**Version**: 1.6.0 · **Ratified**: 2026-11-14 · **Amended**: 2026-12-20 (IX: controls only from the catalogue)
+**Version**: 1.7.0 · **Ratified**: 2026-11-14 · **Amended**: 2026-12-31 (VII: calendar links)
