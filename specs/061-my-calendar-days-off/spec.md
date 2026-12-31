@@ -102,7 +102,7 @@ In the same list, below the differences, a quiet line says "Only in Azure DevOps
 
 - **FR-006**: **Calendar days off**: the days of
   - an all-day event that the calendar marks busy or out of office;
-  - an event with times that the calendar marks out of office and that covers, on that day in the computer's time zone, at least the daily target of hours (`romeo-azdo.planner.dailyTarget`, 045/FR-021).
+  - an event with times that the calendar marks out of office and that covers, on that day in the computer's time zone, at least the project's daily target in hours (Capacity settings; 8 when the project has none or counts in days).
 
   Every other event is ignored, as are cancelled and tentative ones. Titles are never used to decide. The end date of an all-day event is the day after its last day; an Azure DevOps range includes its last day (API-TEAM-19).
 
