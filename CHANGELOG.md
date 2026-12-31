@@ -4,6 +4,17 @@ All notable changes to Romeo are listed here. The format follows [Keep a Changel
 
 ## Unreleased
 
+### Added
+
+- Release planner, **create sprints**: while editing, click a projected sprint to create it in Azure DevOps and add it to its teams, with suggested names and dates you can change. Dropping cards on a projected sprint, or shifting a Feature into one, creates the sprints it needs first. Undo from Changes removes the new sprints nobody uses.
+- Release planner, **Move to another release…**: right-click a Feature or an Epic to move it with its unstarted work. The dialog shows what moves, what stays and why before anything is written. A Feature with started work is split instead.
+- Release planner, **Split into another release…**: pick which PBIs and Bugs of a Feature go to another release; they move under a linked copy or an existing item there. Moves and splits can be undone from Changes.
+- Capacity planner, **compare your days off with your calendar**: run **Romeo: Connect my calendar…** and paste the private ICS link of your Google, Outlook or other calendar. Your row in Members capacity marks the days off that Azure DevOps lacks, to add or ignore. Off until you connect; the link and dates stay in VS Code's secret storage, and **Romeo: Disconnect my calendar** deletes them. See [Privacy](https://github.com/dzegarra/romeo-vscode-extension/blob/main/docs/guide/privacy.md#your-calendar).
+
+### Fixed
+
+- Images in work item descriptions and other rich text now load in the details panel.
+
 ## 0.12.0 - 2026-12-30
 
 - Release workflow: publish without waiting for approval

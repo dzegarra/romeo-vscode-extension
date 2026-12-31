@@ -63,7 +63,7 @@ Romeo brings your Azure DevOps Boards work into VS Code: the items assigned to y
 
 ## Privacy
 
-Romeo talks only to Azure DevOps and fetch your calendar details is you provide a link to an ICS file. It collects no telemetry.
+Romeo talks only to Azure DevOps, and to your calendar if you connect it with an ICS link. It collects no telemetry.
 
 ## Links
 
