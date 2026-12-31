@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { defineConfig } from "vitest/config";
 import { bundledModules } from "./scripts/bundled-modules-plugin.mts";
@@ -9,24 +8,22 @@ import tailwindcss from "@tailwindcss/vite";
 import { playwright } from "@vitest/browser-playwright";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 
-// The browser tests use CHROME_PATH, else a Chrome or Chromium installed in a usual place, else
-// Playwright's own Chromium (`npx playwright install chromium`). `--disable-lcd-text`: grey text
-// anti-aliasing on every machine, so the pixel baselines do not depend on the desktop's fontconfig
-// (Ubuntu 26.04 turns on coloured subpixel text, which changes every glyph).
-const chrome = [
-  process.env["CHROME_PATH"],
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-  "/usr/bin/chromium-browser",
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-].find((p) => p !== undefined && existsSync(p));
+// The browser tests use Playwright's own Chromium (`npx playwright install chromium`, again after a
+// Playwright update): package-lock.json pins its version, so every computer draws the same pixels. An
+// installed Chrome does not: versions 145 and 159 smooth small circles differently. CHROME_PATH
+// overrides it. `--disable-lcd-text`: grey text anti-aliasing on every machine, so the pixel baselines
+// do not depend on the desktop's fontconfig (Ubuntu 26.04 turns on coloured subpixel text, which
+// changes every glyph).
+const chrome = process.env["CHROME_PATH"];
 
 // No prewarm: Vitest would start a Chrome with every run, even one of unit tests only, or one that
 // waits for its turn (scripts/test-lock.mts).
 const chromium = {
   ...playwright({
     launchOptions: {
-      ...(chrome ? { executablePath: chrome } : {}),
+      // The full Chromium, not the "headless shell" Playwright takes by default for headless runs: the
+      // shell spaces text differently from a real Chrome.
+      ...(chrome ? { executablePath: chrome } : { channel: "chromium" }),
       args: ["--disable-lcd-text"],
     },
   }),
