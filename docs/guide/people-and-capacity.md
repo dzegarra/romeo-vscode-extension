@@ -42,7 +42,7 @@ Romeo can compare your own days off with your calendar and show the ones Azure D
 1. Run **Romeo: Connect my calendar…**, or select **Compare with my calendar…** in the **Days off…** calendar of your own row.
 2. Copy your calendar's private link in iCalendar (ICS) format. Romeo does not sign in to your calendar provider: the link is the only way to connect.
    - **Google Calendar**: Settings, your calendar, **Integrate calendar**, **Secret address in iCal format**.
-   - **Outlook**: Settings, **Calendar**, **Shared calendars**, **Publish a calendar**: choose the calendar and **Can view all details**, then copy the **ICS** link.
+   - **Outlook**: Settings, **Calendar**, **Shared calendars**, **Publish a calendar**: choose the calendar, publish it, then copy the **ICS** link.
    - **Other calendars**: look for a private or secret ICS address in the calendar's settings.
 3. Paste the link. Romeo reads it before saving it and says how many possible days off it found in the next 3 months.
 

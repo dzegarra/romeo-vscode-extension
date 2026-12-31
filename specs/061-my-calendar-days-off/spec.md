@@ -154,7 +154,9 @@ In the same list, below the differences, a quiet line says "Only in Azure DevOps
 
 - **Verified on 2026-12-31** with the private link of one personal Google calendar and three test events: a 3-day busy event has the day after its last day as its end; busy and free are told apart; a weekly event is one entry with a repeat rule; the link gives the whole history with details (1,896 events, 850 KB).
 - **Verified on 2026-12-31** with the published link ("can view all details") of one Microsoft 365 work calendar: the company allows it; every event has `X-MICROSOFT-CDO-BUSYSTATUS` (busy, out of office, tentative, free); all-day events keep plain dates; time zones have Windows names, each defined in the file; a repeating all-day event ends with a time; 327 events, 660 KB, no redirect.
-- **Not verified**: Outlook's "can view when I'm busy" level, how late Outlook publishes a change, and whether Google marks "out of office" in a link. Without the mark, all-day events still work and events with times are ignored (FR-006).
+- Outlook on the web offered no way to publish a link with fewer details: the link always gives titles and places too (FR-004 drops them).
+- Outlook published deleted events within a few minutes.
+- **Not verified**: whether Google marks "out of office" in a link. Without the mark, all-day events still work and events with times are ignored (FR-006).
 - A company can turn these links off; its users cannot use the feature.
 - A provider may publish changes with a delay; the next read catches up.
 - The user links the calendar where they put their days off.
