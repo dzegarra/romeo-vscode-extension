@@ -1,0 +1,143 @@
+/* The picker of a move (041): the trigger, the popup and its rows. Unlayered, so it wins over the kit's utility classes. */
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
+  height: calc(var(--space-6) + var(--space-2));
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised-hover);
+  box-shadow: none;
+  color: var(--fg);
+  font: 400 var(--text-body-size) / var(--text-body-line) var(--font-sans);
+}
+.trigger[data-popup-open] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.trigger:disabled {
+  color: var(--fg-subtle);
+  cursor: default;
+  opacity: 1;
+}
+.trigger:disabled * {
+  color: var(--fg-subtle);
+}
+.ask {
+  border-color: var(--warning);
+}
+.glyph {
+  display: inline-flex;
+  flex: none;
+  color: var(--fg-muted);
+}
+.popup {
+  box-sizing: border-box;
+  width: var(--anchor-width);
+  max-width: none;
+  padding: var(--space-3) 0;
+  border-radius: var(--radius-md);
+  background: var(--popover);
+  box-shadow: var(--shadow-pop);
+}
+.command {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  outline: none;
+}
+.q {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-2);
+}
+.search {
+  flex: 1;
+  min-width: 0;
+}
+.search [data-slot="command-input-wrapper"] {
+  height: var(--space-6);
+  margin: 0;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--raised-hover);
+}
+.search [data-slot="command-input"] {
+  height: 100%;
+  color: var(--fg);
+  font: 400 var(--text-body-size) / var(--text-body-line) var(--font-sans);
+}
+.search [data-slot="command-input-wrapper"]:focus-within {
+  border-color: var(--accent);
+}
+.count {
+  flex: none;
+  color: var(--fg-muted);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.list {
+  padding: 0 var(--space-3);
+}
+.list [data-slot="command-item"] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  height: var(--row);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--fg);
+  font: 400 var(--text-body-size) / var(--text-body-line) var(--font-sans);
+  cursor: pointer;
+}
+.list [data-slot="command-item"][data-selected="true"] {
+  background: var(--raised-hover);
+}
+.list [data-slot="command-item"][data-disabled="true"] {
+  color: var(--fg-subtle);
+  opacity: 1;
+  cursor: default;
+}
+.list mark {
+  border-radius: var(--radius-2xs);
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.muted {
+  color: var(--fg-muted);
+}
+.detail {
+  flex: none;
+  color: var(--fg-muted);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.tick {
+  display: inline-flex;
+  flex: none;
+  color: var(--accent);
+}
+.tick svg {
+  color: var(--accent);
+}
+.sep {
+  height: 1px;
+  margin: var(--space-1) var(--space-2);
+  background: var(--hairline);
+}
+.note {
+  margin: 0;
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  color: var(--fg-muted);
+}

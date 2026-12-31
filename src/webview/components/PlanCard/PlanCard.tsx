@@ -76,6 +76,9 @@ function PlanCardParent({
       title={`${title} · click anywhere on this card to ${open ? "fold" : "unfold"}`}
       data-id={id}
       data-tip={group ? "epic" : "feature"}
+      // What the card's right-click menu reads (041/FR-001); the "no group" card is no work item.
+      data-plan-level={id === undefined ? undefined : level}
+      data-plan-finished={id === undefined ? undefined : model.category === "Completed"}
       data-drop-target={model.dropTarget}
       data-nopan={pressable ? "" : undefined}
       onPointerDown={

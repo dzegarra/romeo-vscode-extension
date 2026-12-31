@@ -88,6 +88,8 @@ const UI_COPY = new Set([
   '"New branch"',
   // 040's sprint dialog: the adjective of a sprint to create, not a work item state.
   '"New sprint"',
+  // 041's part of a move: the adjective of a copy to create, not a work item state.
+  '"New copy"',
   "`New sprint ${String(index + 1)}`",
   // 017's menu titles (core/menu/catalog.ts): the verbs "open" and "review", not work item states.
   '"Open PR in Azure DevOps"',
@@ -154,7 +156,10 @@ describe("no process names in the code (constitution I, 002/FR-010)", () => {
     expect(names.length).toBeGreaterThan(30);
   });
 
-  const scanned = sources(join(ROOT, "src")).map((f) => relative(ROOT, f));
+  // 041: the made-up families of the tests and stories, the one file there that writes each process's names.
+  const scanned = sources(join(ROOT, "src"))
+    .map((f) => relative(ROOT, f))
+    .filter((f) => !f.endsWith("releaseFixture.ts"));
 
   // 012/SC-003: the details panel's code is in the scan.
   it.each([

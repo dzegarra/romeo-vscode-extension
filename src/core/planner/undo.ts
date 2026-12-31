@@ -1,9 +1,16 @@
 // Undo of a change group: the PATCHes that put the old values back, each tested against the revision of our
 // own write, so a work item someone changed since is not written but reported as a conflict line (FR-014).
-import type { ChangeGroup, ChangeLine, RelationChange } from "../../webview/plannerProtocol";
+import type {
+  ChangeGroup,
+  ChangeLine,
+  CopyKept,
+  RelationChange,
+} from "../../webview/plannerProtocol";
+import type { ProcessModel } from "../process/model";
+import { sameName } from "../process/names";
 import { linkEditOps, reverseEdit, type LinkEdit } from "./linkEdits";
 import { sameIdentity } from "./assignPlan";
-import type { JsonPatchOp } from "./writes";
+import { setField, withRevTest, type JsonPatchOp } from "./writes";
 
 /** The PATCH of one work item. */
 export interface UndoWrite {
@@ -26,7 +33,9 @@ export type UndoOutcome =
   /** The revision test failed (412): someone changed the item after us. */
   | { id: number; result: "conflict" }
   /** Refused by the server (rule, right): its own message. */
-  | { id: number; result: "refused"; message: string };
+  | { id: number; result: "refused"; message: string }
+  /** A created copy left as it is (041/FR-015). */
+  | { id: number; result: "kept"; reason: CopyKept };
 
 /**
  * One PATCH per work item, newest write first. Per field the oldest recorded `old` is put back (an empty one
@@ -36,8 +45,8 @@ export function planUndo(group: ChangeGroup): UndoWrite[] {
   if (group.state === "undone") return [];
   const byId = new Map<number, ChangeLine[]>();
   // Capacity lines (id 0, 045) are put back by the capacity writer, sprint lines (040) by the sprint creator:
-  // neither by a work item PATCH.
-  for (const line of group.lines.filter((l) => !l.capacity && !l.sprint))
+  // neither by a work item PATCH. Created copies (041) come after all of these: `planCopyUndo`.
+  for (const line of group.lines.filter((l) => !l.capacity && !l.sprint && !l.created))
     byId.set(line.id, [...(byId.get(line.id) ?? []), line]);
   const writes: UndoWrite[] = [];
   for (const [id, lines] of byId) {
@@ -123,6 +132,66 @@ export function planUndo(group: ChangeGroup): UndoWrite[] {
   return writes.reverse();
 }
 
+/** A copy a move or a split created, to set aside once everything else is back (041/FR-015). */
+export interface CopyUndo {
+  id: number;
+  type: string;
+  /** The revision of the create. */
+  rev: number;
+}
+
+/**
+ * The copies of a group, newest first, so a copy under another copy goes before it. They are not in `planUndo`: run
+ * these after its writes, so the children have left the copies when their links are read.
+ */
+export function planCopyUndo(group: ChangeGroup): CopyUndo[] {
+  if (group.state === "undone") return [];
+  return group.lines
+    .flatMap((l) => (l.created ? [{ id: l.id, type: l.created.type, rev: l.rev }] : []))
+    .reverse();
+}
+
+/**
+ * The state a copy of this type is set to: the first of the type's Removed category (API-PROC-5). Undefined when it has
+ * none (the copy is kept, `noRemovedState`, with no read).
+ */
+export function removedStateOf(process: ProcessModel, type: string): string | undefined {
+  const info = process.types.find((t) => sameName(t.name, type));
+  return info?.states.find((s) => s.category === "Removed")?.name;
+}
+
+const CHILD = "System.LinkTypes.Hierarchy-Forward";
+
+/**
+ * What to do with a copy, from the item and its links as read just now. It is set aside only with no children and at
+ * the revision of the create (a child added or taken away does not raise it, API-WI-28); never deleted. A child in
+ * `setAside` (a copy this same undo has just set to Removed) does not count: it stays linked.
+ */
+export function copyUndoOps(
+  copy: CopyUndo,
+  fresh: { rev: number; relations: readonly { rel: string; url: string }[] },
+  removedState: string,
+  setAside: ReadonlySet<number> = new Set(),
+): { ops: JsonPatchOp[] } | { kept: CopyKept } {
+  const hasChild = fresh.relations.some(
+    (r) => r.rel === CHILD && !setAside.has(parentIdOf(r.url) ?? 0),
+  );
+  if (hasChild) return { kept: "children" };
+  if (fresh.rev !== copy.rev) return { kept: "changed" };
+  return { ops: withRevTest(copy.rev, [setField("System.State", removedState)]) };
+}
+
+const KEPT: Record<CopyKept, string> = {
+  children: "it has children",
+  changed: "it was changed since",
+  noRemovedState: "its type has no Removed state",
+};
+
+/** The line shown for a copy Undo left. */
+export function keptLine(id: number, reason: CopyKept): string {
+  return `#${id} stays: ${KEPT[reason]}`;
+}
+
 /** The line shown when an item was changed after our write. */
 export function conflictLine(id: number): string {
   return `#${id} was changed by someone else since; left as it is`;
@@ -131,26 +200,45 @@ export function conflictLine(id: number): string {
 /**
  * The group after an undo ran. Every item restored: undone. Some not: partly, keeping only the lines still
  * applied, with the conflict (or refusal) lines as the error. Nothing restored: unchanged but for the error.
+ * A copy that stays keeps the group partly and says why on its line (041/FR-015); a copy with no outcome was not
+ * set aside either.
  */
 export function afterUndo(group: ChangeGroup, outcomes: readonly UndoOutcome[]): ChangeGroup {
   const ok = new Set(outcomes.filter((o) => o.result === "ok").map((o) => o.id));
-  const problems = outcomes.flatMap((o) =>
-    o.result === "conflict"
-      ? [conflictLine(o.id)]
-      : o.result === "refused"
-        ? [`#${o.id}: ${o.message}`]
-        : [],
-  );
-  if (problems.length === 0) {
+  const copies = new Set(group.lines.flatMap((l) => (l.created ? [l.id] : [])));
+  const kept = new Map<number, CopyKept>();
+  const problems = outcomes.flatMap((o) => {
+    if (o.result === "ok") return [];
+    // A failed revision test on a copy means it was changed.
+    const reason =
+      o.result === "kept"
+        ? o.reason
+        : o.result === "conflict" && copies.has(o.id)
+          ? "changed"
+          : undefined;
+    if (reason) {
+      kept.set(o.id, reason);
+      return [keptLine(o.id, reason)];
+    }
+    return [o.result === "refused" ? `#${o.id}: ${o.message}` : conflictLine(o.id)];
+  });
+  const copyLeft = [...copies].some((id) => !ok.has(id));
+  if (problems.length === 0 && !copyLeft) {
     const { error: _error, ...rest } = group;
     return { ...rest, state: "undone" };
   }
-  const left = group.lines.filter((l) => !ok.has(l.id));
+  const left = group.lines
+    .filter((l) => !ok.has(l.id))
+    .map((l) => {
+      const reason = kept.get(l.id);
+      return l.created && reason ? { ...l, created: { ...l.created, kept: reason } } : l;
+    });
+  const changed = left.length < group.lines.length || kept.size > 0;
   return {
     ...group,
     lines: left,
-    state: left.length === group.lines.length ? group.state : "partly",
-    error: problems.join("\n"),
+    state: changed ? "partly" : group.state,
+    ...(problems.length > 0 ? { error: problems.join("\n") } : {}),
   };
 }
 

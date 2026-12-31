@@ -249,6 +249,45 @@ export async function createChild(
   }
 }
 
+export type CreateItemResult =
+  | { ok: true; id: number; rev: number }
+  | { ok: false; error: DetailsError };
+
+/**
+ * Creates an item of `type` with its fields (by reference name; `undefined` ones are left out) and
+ * all its links, such as parent and Related, in one POST (API-WI-28). A refusal of the server is
+ * `refused` with Azure DevOps' own message; sign-in, offline and throttling failures throw.
+ */
+export async function createItem(
+  gateway: Gateway,
+  org: string,
+  project: string,
+  type: string,
+  fields: Readonly<Record<string, unknown>>,
+  links: readonly { rel: string; url: string }[],
+): Promise<CreateItemResult> {
+  try {
+    const { id, rev } = await gateway.json<BatchItem>({
+      org,
+      method: "POST",
+      path: `/${enc(project)}/_apis/wit/workitems/$${enc(type)}`,
+      contentType: "application/json-patch+json",
+      body: [
+        ...Object.entries(fields)
+          .filter(([, value]) => value !== undefined)
+          .map(([refName, value]) => ({ op: "add", path: `/fields/${refName}`, value })),
+        ...links.map(({ rel, url }) => ({ op: "add", path: "/relations/-", value: { rel, url } })),
+      ],
+      apiVersion: "7.1",
+    });
+    return { ok: true, id, rev };
+  } catch (e) {
+    if (isAzdoError(e, "http"))
+      return { ok: false, error: { kind: "refused", message: e.message } };
+    throw e;
+  }
+}
+
 /**
  * Adds a dependency link on the item (API-WI-22): `test /rev` then `add /relations/-` with the
  * relation `rel` to `otherUrl`; the server adds the opposite link on the other item. 412 is a

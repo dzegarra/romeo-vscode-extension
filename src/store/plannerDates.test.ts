@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { parseDay } from "../core/planner/dates";
+import { releaseFixture, type ReleaseProcess } from "../core/planner/releaseFixture";
 import type { ProcessModel } from "../core/process/model";
-import { planSyncItems, type PlannerDatesDeps } from "./plannerDates";
+import { planSyncItems, readReleaseDates, type PlannerDatesDeps } from "./plannerDates";
+import type { Connection } from "./connectionStore";
 import type { LoadedPlan } from "./plannerStore";
 
 const d = (iso: string): number => parseDay(iso) as number;
@@ -76,4 +78,62 @@ describe("derived dates and a release-long team (060 FR-013)", () => {
     expect(JSON.stringify(item)).not.toContain("2026-03-31");
     expect(JSON.stringify(item)).not.toContain("2026-01-01");
   });
+});
+
+describe("the date inputs of a release move (041 FR-013)", () => {
+  const range = { start: d("2026-01-05"), end: d("2026-02-01") };
+
+  it.each<ReleaseProcess>(["basic", "agile", "scrum", "cmmi"])(
+    "reads the Features and Epics with their children (%s)",
+    async (slug) => {
+      const fixture = releaseFixture(slug);
+      const above = fixture.family.filter((i) => i.level === "card" || i.level === "group");
+      const fields = new Map([
+        ["My.Start", "dateTime"],
+        ["My.Target", "dateTime"],
+      ]);
+      const loaded = {
+        dateFields: { start: "My.Start", target: "My.Target" },
+        typeFieldTypes: new Map(above.map((i) => [i.type, fields])),
+        levels: { portfolio: [] },
+        owners: [],
+        sprints: [],
+        model: { range, items: [] },
+      } as unknown as LoadedPlan;
+      const childrenOf = (id: number) =>
+        fixture.items.filter((w) => w.fields["System.Parent"] === id);
+      const deps = {
+        gateway: {
+          json: () =>
+            Promise.resolve({
+              value: above.map((i) => ({
+                id: i.id,
+                rev: 1,
+                fields: { "My.Start": "2026-01-05T00:00:00Z" },
+              })),
+            }),
+        },
+        readMissing: (ids: readonly number[]) =>
+          Promise.resolve(new Map(ids.map((id) => [id, childrenOf(id)]))),
+        childrenRead: () => true,
+      } as unknown as PlannerDatesDeps;
+
+      const read = await readReleaseDates(
+        deps,
+        { org: "org" } as Connection,
+        loaded,
+        process,
+        fixture.family,
+      );
+      expect(read).toMatchObject({ start: "My.Start", target: "My.Target", range });
+      const card = read?.items.find((i) => i.id === 110);
+      expect(card?.childIds).toEqual(childrenOf(110).map((w) => w.id));
+      expect(card?.start).toBe("2026-01-05T00:00:00Z");
+
+      const off = { ...loaded, dateFields: {} };
+      expect(
+        await readReleaseDates(deps, { org: "org" } as Connection, off, process, fixture.family),
+      ).toBeUndefined();
+    },
+  );
 });

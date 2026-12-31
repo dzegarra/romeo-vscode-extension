@@ -1,7 +1,19 @@
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (plan Data)
 import { describe, expect, it } from "vitest";
 import type { ChangeGroup, ChangeLine } from "../../webview/plannerProtocol";
-import { afterUndo, assignUndoOps, conflictLine, linkUndoOps, planUndo, relationOps } from "./undo";
+import { processModelOf } from "../../../test/support/processFixtures";
+import {
+  afterUndo,
+  assignUndoOps,
+  conflictLine,
+  copyUndoOps,
+  keptLine,
+  linkUndoOps,
+  planCopyUndo,
+  planUndo,
+  relationOps,
+  removedStateOf,
+} from "./undo";
 
 const line = (id: number, field: string, old: string, rev: number): ChangeLine => ({
   id,
@@ -286,5 +298,77 @@ describe("sprint lines (040)", () => {
   it("are not undone by a work item PATCH", () => {
     const sprint = { kind: "created" as const, path: "P\\S", id: "x", start: 1, end: 2 };
     expect(planUndo(group([{ ...line(0, "Sprint", "", 0), sprint }]))).toEqual([]);
+  });
+});
+
+describe("undo of created copies (041/FR-015)", () => {
+  const copy = (id: number, type: string): ChangeLine => ({
+    id,
+    field: "Created",
+    old: "",
+    new: "Copy",
+    rev: 1,
+    created: { type, from: 1 },
+  });
+  const g = group([copy(900, "Epic"), copy(910, "Feature"), line(5, "F", "a", 4)]);
+  const child = (id: number) => ({
+    rel: "System.LinkTypes.Hierarchy-Forward",
+    url: `https://dev.azure.com/o/_apis/wit/workItems/${id}`,
+  });
+  const feature = { id: 910, type: "Feature", rev: 1 };
+
+  it("plans the other items apart from the copies, the newest copy first", () => {
+    expect(planUndo(g).map((w) => w.id)).toEqual([5]);
+    expect(planCopyUndo(g).map((c) => c.id)).toEqual([910, 900]);
+    expect(planCopyUndo({ ...g, state: "undone" })).toEqual([]);
+  });
+
+  it.each([
+    ["agile", ["Epic", "Feature"], "Removed"],
+    ["scrum", ["Epic", "Feature"], "Removed"],
+    ["basic", ["Epic", "Issue"], undefined],
+    ["cmmi", ["Epic", "Feature"], undefined],
+  ] as const)("finds the Removed state of %s", (slug, types, state) => {
+    for (const type of types) expect(removedStateOf(processModelOf(slug), type)).toBe(state);
+  });
+
+  it("sets an untouched childless copy to the Removed state, testing the create's revision", () => {
+    expect(copyUndoOps(feature, { rev: 1, relations: [] }, "Removed")).toEqual({
+      ops: [
+        { op: "test", path: "/rev", value: 1 },
+        { op: "add", path: "/fields/System.State", value: "Removed" },
+      ],
+    });
+  });
+
+  it("keeps a copy with a child or a newer revision", () => {
+    expect(copyUndoOps(feature, { rev: 1, relations: [child(7)] }, "Removed")).toEqual({
+      kept: "children",
+    });
+    expect(copyUndoOps(feature, { rev: 2, relations: [] }, "Removed")).toEqual({
+      kept: "changed",
+    });
+  });
+
+  it("does not count a child copy this undo has set aside", () => {
+    const fresh = { rev: 1, relations: [child(910)] };
+    expect(copyUndoOps(feature, fresh, "Removed", new Set([910]))).toHaveProperty("ops");
+  });
+
+  it("stays partly while a copy remains, with the reason on its line", () => {
+    const next = afterUndo(g, [
+      { id: 5, result: "ok" },
+      { id: 910, result: "kept", reason: "noRemovedState" },
+      { id: 900, result: "conflict" },
+    ]);
+    expect(next.state).toBe("partly");
+    expect(next.lines.map((l) => l.created?.kept)).toEqual(["changed", "noRemovedState"]);
+    expect(next.error).toBe(`${keptLine(910, "noRemovedState")}\n${keptLine(900, "changed")}`);
+  });
+
+  it("is partly, not undone, when the copies got no outcome, and undone once all are set aside", () => {
+    expect(afterUndo(g, [{ id: 5, result: "ok" }]).state).toBe("partly");
+    const all = [5, 910, 900].map((id) => ({ id, result: "ok" }) as const);
+    expect(afterUndo(g, all).state).toBe("undone");
   });
 });

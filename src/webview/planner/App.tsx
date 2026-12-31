@@ -73,10 +73,12 @@ import { WorkItemHoverCard } from "../components/Popover/WorkItemHover.tsx";
 import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
 import { TeamPaletteProvider } from "../teamPalette.tsx";
 import { createPageStore, RenderCount } from "../pageStore.ts";
-import { markLinkTargets, markPlannerCards } from "../contextMenu.ts";
+import { markLinkTargets, markPlannerCards, markReleaseCards } from "../contextMenu.ts";
 import { boardArrows } from "./arrowScene.ts";
 import { createSprintAction, creatingRanges } from "./sprintCells.tsx";
 import { SprintDialog } from "../components/SprintDialog/SprintDialog.tsx";
+import { ReleaseMoveDialog } from "../components/ReleaseMoveDialog/ReleaseMoveDialog.tsx";
+import { SplitDialog } from "../components/SplitDialog/SplitDialog.tsx";
 import { buildBoard, type Board } from "./board.ts";
 import { withOutsideMarks } from "./releaseOutside.ts";
 import { IS_MAC, ScrollStore, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
@@ -470,9 +472,10 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   // A sync that writes keeps its button until the write ends, locked or not (059/FR-007).
   const showSync =
     message?.dateFields === true && (!write.locked || (syncing && write.progress !== undefined));
-  const dragEnabled = !write.locked && write.dialog === null && write.progress === undefined;
+  const idle = write.dialog === null && write.release === null && write.progress === undefined;
+  const dragEnabled = !write.locked && idle;
   // A drag on a locked plan says so (059/FR-011); with a dialog or a write it stays silent.
-  const dragLocked = write.locked && write.dialog === null && write.progress === undefined;
+  const dragLocked = write.locked && idle;
   const hint = useLockedHint(write.locked);
   // Shift + click picks several cards; a click on a card, on the empty board or Esc lets them go (033 FR-009).
   const releaseKey = plan
@@ -487,6 +490,8 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const planIds = useMemo(() => new Set(board?.byId.keys() ?? []), [board]);
   const picks = usePlannerPicks(releaseKey, planIds);
   const clearPicks = picks.clear;
+  // Move to another release (041/FR-001): the menu context of the Feature and Epic cards.
+  useEffect(() => markReleaseCards(document.body, !write.locked));
   // Assign to… (035/FR-015): the cards' menu context, only offered in PBI estimates while the plan is unlocked.
   useEffect(() =>
     markPlannerCards(document.body, {
@@ -1088,6 +1093,9 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
         <TimelineFooter
           footer={{ loading: write.text || (message?.footer ?? ""), asleep: [] }}
           busy={loading || write.progress !== undefined}
+          {...(write.progress?.what === "move" || write.progress?.what === "split"
+            ? { onCancel: write.cancelRelease }
+            : {})}
           asleepShown={false}
           line={<EditingLine minutes={write.minutesLeft} />}
           editing={!write.locked}
@@ -1103,9 +1111,10 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
           locked={write.locked}
           busy={write.progress !== undefined}
           onUndo={write.undo}
+          onOpen={(id) => send({ type: "openItem", id })}
           // Undo opens the move dialog: using it is not an outside press of the popover.
           onClose={() => {
-            if (!write.dialog) setPanel(undefined);
+            if (!write.dialog && !write.release) setPanel(undefined);
           }}
         />
         <DragFloat store={drag} />
@@ -1153,6 +1162,26 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             onCancel={write.cancelSprints}
           />
         )}
+        {write.release &&
+          (() => {
+            const Dialog = write.release.data.mode === "split" ? SplitDialog : ReleaseMoveDialog;
+            return (
+              <Dialog
+                key={write.release.seq}
+                data={write.release.data}
+                parts={write.release.parts}
+                {...(write.release.checking ? { checking: true } : {})}
+                error={write.release.error}
+                typeOf={(name) =>
+                  board?.types.get(name) ?? { name, color: "var(--fg-muted)", icon: "" }
+                }
+                onTarget={write.releaseTarget}
+                onConfirm={write.confirmRelease}
+                onRetry={write.retryRelease}
+                onCancel={write.cancelRelease}
+              />
+            );
+          })()}
         {write.dialog && (
           <MoveDialog
             title={write.dialog.title}

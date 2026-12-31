@@ -5,6 +5,7 @@ import { parseDay } from "../../core/planner/dates";
 import {
   addDependency,
   createChild,
+  createItem,
   createIteration,
   deleteIteration,
   isNoIterationPermission,
@@ -191,6 +192,59 @@ describe("createChild (API-WI-18)", () => {
   it("offline failures still throw", async () => {
     const { gateway } = makeGateway([{ networkError: true }]);
     await expect(createChild(gateway, "o", "p", "Task", fields, parentUrl)).rejects.toThrow();
+  });
+});
+
+describe("createItem (API-WI-28)", () => {
+  const fields = { "System.Title": "Copy", "System.Tags": "a; b", "System.Description": undefined };
+  const links = [
+    {
+      rel: "System.LinkTypes.Hierarchy-Reverse",
+      url: "https://dev.azure.com/o/_apis/wit/workItems/12",
+    },
+    { rel: "System.LinkTypes.Related", url: "https://dev.azure.com/o/_apis/wit/workItems/14" },
+  ];
+
+  it("posts the given fields and every link in one patch", async () => {
+    const { gateway, calls } = makeGateway([fixture("child-create-200")]);
+    await createItem(gateway, "o", "My Project", "Some Type", fields, links);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.init.method).toBe("POST");
+    expect(calls[0]!.url.pathname).toBe("/o/My%20Project/_apis/wit/workitems/$Some%20Type");
+    expect((calls[0]!.init.headers as Record<string, string>)["Content-Type"]).toBe(
+      "application/json-patch+json",
+    );
+    expect(sentBody(calls[0]!.init)).toEqual([
+      { op: "add", path: "/fields/System.Title", value: "Copy" },
+      { op: "add", path: "/fields/System.Tags", value: "a; b" },
+      { op: "add", path: "/relations/-", value: links[0] },
+      { op: "add", path: "/relations/-", value: links[1] },
+    ]);
+  });
+
+  it("200 answers the id and rev", async () => {
+    const { gateway } = makeGateway([fixture("child-create-200")]);
+    expect(await createItem(gateway, "o", "p", "T", fields, links)).toEqual({
+      ok: true,
+      id: 13,
+      rev: 1,
+    });
+  });
+
+  it("a refusal carries Azure DevOps' message", async () => {
+    const { gateway } = makeGateway([fixture("rule-validation-400")]);
+    expect(await createItem(gateway, "o", "p", "T", fields, links)).toEqual({
+      ok: false,
+      error: {
+        kind: "refused",
+        message: "TF401320: Rule Error for field Due Date. Error code: Required, InvalidEmpty.",
+      },
+    });
+  });
+
+  it("offline failures still throw", async () => {
+    const { gateway } = makeGateway([{ networkError: true }]);
+    await expect(createItem(gateway, "o", "p", "T", fields, links)).rejects.toThrow();
   });
 });
 

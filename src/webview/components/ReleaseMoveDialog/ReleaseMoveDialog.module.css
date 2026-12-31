@@ -1,0 +1,117 @@
+/* "Move to another release" (041): 640 px, at least 16 px from the window's edges. Twice the class, to win over Modal's width. */
+.dialog.dialog {
+  width: min(var(--dialog-wide), calc(100vw - 2 * var(--space-4)));
+}
+.sub {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--fg-muted);
+  font: 400 var(--text-body-size) / var(--text-body-line) var(--font-sans);
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  /* The body scrolls: room for the last control's focus ring. */
+  padding-bottom: var(--space-0\.5);
+}
+.label {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--fg);
+  font: 500 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.bones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.wait {
+  margin: 0;
+  color: var(--fg-muted);
+}
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.line {
+  display: flex;
+  gap: var(--space-2);
+}
+.key {
+  flex: none;
+  width: calc(2 * var(--space-6) + var(--space-4) + var(--space-0\.5));
+  color: var(--link);
+  font: 400 var(--text-id-size) / var(--text-meta-line) var(--font-mono);
+}
+.amber,
+.amber .key {
+  color: var(--warning-fg);
+}
+.red,
+.red .key {
+  color: var(--danger);
+}
+.quiet {
+  color: var(--fg-muted);
+}
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+  color: var(--fg-muted);
+}
+.box b {
+  color: var(--fg);
+  font-weight: 500;
+}
+.changed {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in oklab, var(--warning) 30%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--warning-soft);
+  color: var(--fg-muted);
+  font: inherit;
+}
+.changed [data-slot="alert-title"] {
+  font-weight: 600;
+}
+.changed [data-slot="alert-description"] {
+  font: inherit;
+}
+.changed > svg {
+  flex: none;
+  color: var(--warning);
+}
+.summary {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--fg-muted);
+}
+.summary b {
+  color: var(--fg);
+  font-weight: 600;
+}

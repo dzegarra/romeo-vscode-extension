@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import type { ChangeGroup, ChangeLine } from "../../plannerProtocol.ts";
+import { keptLine } from "../../../core/planner/undo.ts";
 import { cx } from "../cx.ts";
 import { Button } from "../Button/Button.tsx";
 import { PopoverPanel } from "../PopoverPanel/PopoverPanel.tsx";
@@ -30,6 +31,8 @@ export interface ChangeLogPanelProps {
   writing?: WritingGroup;
   /** The page sends it as `undo` with the group id. */
   onUndo?: (group: string) => void;
+  /** The link of a copy Undo left: the page sends it as `openItem`. */
+  onOpen?: (id: number) => void;
   /** Close button, Escape, or a press outside. */
   onClose?: () => void;
 }
@@ -43,12 +46,41 @@ export function timeText(at: number): string {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-/** What a line says: a sprint write (040) is its own sentence, any other is "field: old → new". */
-function lineLabel(line: ChangeLine) {
-  if (line.sprint) return line.new;
+/**
+ * The parts of a line: a muted label and what follows it. A sprint write (040) is its own sentence, with no
+ * label; a copy (041) is what was created, its title and its original, set to Removed once its group is undone;
+ * any other is a field's old and new value.
+ */
+function lineParts(line: ChangeLine, undone: boolean): { label?: string; value: string } {
+  if (line.sprint) return { value: line.new };
+  if (line.created)
+    return {
+      label: `${line.field} ${line.created.type}`,
+      value: `${line.new}, split from #${String(line.created.from)}${undone ? " · set to Removed" : ""}`,
+    };
+  return { label: line.field, value: `${line.old} → ${line.new}` };
+}
+
+/** "stays: it has children": the words of Undo's own line, without the id. */
+function keptText(line: ChangeLine): string | undefined {
+  const kept = line.created?.kept;
+  return kept && keptLine(line.id, kept).slice(`#${String(line.id)} `.length);
+}
+
+/** The group's error lines, without those a kept copy's own line already says. */
+function errorLines(group: ChangeGroup): string[] {
+  const said = new Set(
+    group.lines.flatMap((l) => (l.created?.kept ? [keptLine(l.id, l.created.kept)] : [])),
+  );
+  return (group.error?.split("\n") ?? []).filter((text) => text.trim() !== "" && !said.has(text));
+}
+
+function lineLabel(line: ChangeLine, undone: boolean) {
+  const { label, value } = lineParts(line, undone);
   return (
     <>
-      <span className={s.field}>{line.field}:</span> {line.old} → {line.new}
+      {label !== undefined && <span className={s.field}>{label}: </span>}
+      {value}
     </>
   );
 }
@@ -69,6 +101,7 @@ export function ChangeLogPanel({
   busy,
   writing,
   onUndo,
+  onOpen,
   onClose,
 }: ChangeLogPanelProps) {
   return (
@@ -149,17 +182,24 @@ export function ChangeLogPanel({
               // Capacity and sprint lines all have id 0.
               <div key={`${line.id}|${index}`} className={s.line}>
                 {line.id > 0 && <span className={s.id}>#{line.id}</span>}
-                <span>{lineLabel(line)}</span>
+                <span>
+                  {lineLabel(line, group.state === "undone")}
+                  {line.created?.kept && (
+                    <span className={s.kept}>
+                      {keptText(line)}{" "}
+                      <Button variant="link" inline onClick={() => onOpen?.(line.id)}>
+                        Open #{line.id}
+                      </Button>
+                    </span>
+                  )}
+                </span>
               </div>
             ))}
-            {group.error
-              ?.split("\n")
-              .filter((text) => text.trim() !== "")
-              .map((text, index) => (
-                <div key={`${index}|${text}`} className={s.error} role="alert">
-                  {text}
-                </div>
-              ))}
+            {errorLines(group).map((text, index) => (
+              <div key={`${index}|${text}`} className={s.error} role="alert">
+                {text}
+              </div>
+            ))}
           </section>
         ))}
       </div>

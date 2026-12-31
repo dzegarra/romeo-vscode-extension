@@ -72,6 +72,7 @@
     "@tanstack/react-virtual": "3.14.32",
     "cacache": "20.0.4",
     "clsx": "2.1.1",
+    "cmdk": "1.1.1",
     "immer": "11.2.14",
     "jsondiffpatch": "0.7.7",
     "lucide-react": "1.89.0",
@@ -658,6 +659,16 @@
         "title": "Branch",
         "category": "Romeo",
         "enablement": "false"
+      },
+      {
+        "command": "romeo-azdo.planner.moveToRelease",
+        "title": "Move to another release…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.planner.splitToRelease",
+        "title": "Split into another release…",
+        "category": "Romeo"
       }
     ],
     "menus": {
@@ -954,6 +965,16 @@
           "command": "romeo-azdo.planner.assignTo",
           "when": "webviewId =~ /^(romeo-azdo\\.planner|romeo-azdo\\.capacityPlanner)$/ && plannerCard && planEditing && pbiMode",
           "group": "planner_card@1"
+        },
+        {
+          "command": "romeo-azdo.planner.moveToRelease",
+          "when": "webviewId == 'romeo-azdo.planner' && plannerParent && planEditing && !plannerFinished",
+          "group": "planner_card@2"
+        },
+        {
+          "command": "romeo-azdo.planner.splitToRelease",
+          "when": "webviewId == 'romeo-azdo.planner' && plannerParent == 'card' && planEditing && !plannerFinished",
+          "group": "planner_card@3"
         }
       ],
       "commandPalette": [
@@ -1155,6 +1176,14 @@
         },
         {
           "command": "romeo-azdo.menu.header.branch",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.planner.moveToRelease",
+          "when": "false"
+        },
+        {
+          "command": "romeo-azdo.planner.splitToRelease",
           "when": "false"
         }
       ],

@@ -3,6 +3,9 @@ import type {
   SharedEdits as CoreSharedEdits,
   TeamSprintRead,
 } from "../core/planner/people/memberEdits";
+import type { PartCandidate } from "../core/planner/releaseFamily";
+import type { PartChoice, ReleaseChoices, ReleaseFamily } from "../core/planner/releaseMove";
+import type { TargetRow } from "../core/planner/releaseTargets";
 import type { WorkingHours } from "../core/board/timeScale";
 import type { SharedBase, WriteKey } from "../core/planner/people/sharedWrite";
 import type {
@@ -113,6 +116,9 @@ export type DropTarget = { lane: string; sprint?: TeamSprint; refused?: string }
 /** A parent swap line (033/FR-007): `old`/`new` hold the parent ids as text; Undo resolves the relation index fresh. */
 export type RelationChange = { rel: string; oldParent?: number; newParent: number };
 
+/** Why Undo keeps a created copy: it has children, it was changed, or its type has no Removed state. */
+export type CopyKept = "children" | "changed" | "noRemovedState";
+
 export type ChangeLine = {
   id: number;
   field: string;
@@ -122,6 +128,11 @@ export type ChangeLine = {
   relation?: RelationChange;
   /** A link edit (034): what the write removed and added on the item `id`; Undo plans the opposite on a fresh read. */
   link?: { removed?: LinkKind; added?: LinkKind };
+  /**
+   * A copy this write created (041/FR-009): its type and the original's id; `rev` is that of the create. `kept`: why
+   * Undo left it (041/FR-015).
+   */
+  created?: { type: string; from: number; kept?: CopyKept };
   /** An assignee change (035/FR-015): the identities (sign-in name or display name) before and after; none: unassigned. */
   assign?: { from?: string; to?: string };
   /** An estimate edit (035/FR-016): `field` is the estimate field; none: no value. */
@@ -160,6 +171,17 @@ export type ChangeGroup = {
   lines: ChangeLine[];
   state: "applied" | "partly" | "undone";
   error?: string;
+};
+
+/**
+ * The move or split dialog (041): what `planRelease` takes on the page, and the rows of the target picker.
+ * `changed`: a fresh read on confirm gave another plan, and nothing was written.
+ */
+export type ReleaseDialogData = {
+  mode: "move" | "split";
+  family: ReleaseFamily;
+  targets: TargetRow[];
+  changed?: true;
 };
 
 /**
@@ -353,7 +375,18 @@ export type PlannerHostMessage =
   | { type: "dateMismatches"; features: number; epics: number; items: SyncRow[]; changed?: true }
   | { type: "loading"; loading: boolean }
   | { type: "pending"; ids: number[] }
-  | { type: "writeProgress"; group: string; done: number; total: number; what?: "sprints" }
+  | {
+      type: "writeProgress";
+      group: string;
+      done: number;
+      total: number;
+      what?: "sprints" | "move" | "split";
+    }
+  /** The move or split dialog (041); `null` closes it. */
+  | { type: "releaseDialog"; dialog: ReleaseDialogData | null }
+  /** The possible parts in the picked target (041/FR-008), or why they could not be read. */
+  | { type: "releaseParts"; target: string; candidates: PartCandidate[] }
+  | { type: "releaseParts"; target: string; error: string }
   /** The answer to `openSprints` (040); `null` closes the dialog. */
   | { type: "sprintDialog"; dialog: SprintDialogData | null }
   | { type: "changes"; groups: ChangeGroup[] }
@@ -431,6 +464,14 @@ export type PlannerMessage =
   /** "Create": only names, dates and how many are taken from the page; lock-gated. */
   | { type: "createSprints"; drafts: SprintEntry[] }
   | { type: "cancelSprints" }
+  /** The move dialog's target picked (041): the host answers `releaseParts`; lock-gated. */
+  | { type: "releaseTarget"; path: string }
+  /** "Move" or "Split": the choices and the signature of the plan shown; lock-gated. */
+  | { type: "confirmRelease"; choices: ReleaseChoices; signature: string }
+  /** Closes the dialog, or stops the write after the current item. */
+  | { type: "cancelRelease" }
+  /** "Try again" on a family that could not be read whole (041): the host reads the dialog again; lock-gated. */
+  | { type: "retryRelease" }
   | { type: "syncDates" }
   | { type: "confirmSync" }
   | { type: "cancelSync" }
@@ -553,6 +594,42 @@ function parseSprintEntries(raw: unknown): SprintEntry[] | undefined {
   return out;
 }
 
+/** An iteration path. */
+const MAX_PATH = 4000;
+/** The parts and ticked items of a family (up to about 500 items). */
+const MAX_FAMILY = 5000;
+/** The signature spells the whole plan out. */
+const MAX_SIGNATURE = 2_000_000;
+
+const isPath = (v: unknown): v is string =>
+  typeof v === "string" && v !== "" && v.length <= MAX_PATH;
+
+function parsePart(raw: unknown): PartChoice | undefined {
+  if (raw === "itself") return raw;
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const { join, copy } = raw as Record<string, unknown>;
+  if (isId(join)) return { join };
+  return typeof copy === "string" && copy.length <= MAX_NAME ? { copy } : undefined;
+}
+
+function parseReleaseChoices(raw: unknown): ReleaseChoices | undefined {
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const { target, parts, ticked } = raw as Record<string, unknown>;
+  if (!isPath(target) || typeof parts !== "object" || parts === null) return undefined;
+  const entries = Object.entries(parts);
+  if (entries.length > MAX_FAMILY) return undefined;
+  const out: ReleaseChoices["parts"] = {};
+  for (const [key, value] of entries) {
+    const part = parsePart(value);
+    if (!isId(Number(key)) || !part) return undefined;
+    out[Number(key)] = part;
+  }
+  if (ticked === undefined) return { target, parts: out };
+  return Array.isArray(ticked) && ticked.length <= MAX_FAMILY && ticked.every(isId)
+    ? { target, parts: out, ticked: ticked as number[] }
+    : undefined;
+}
+
 /** The message as the contract defines it, or `undefined` for anything else. */
 export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
@@ -570,7 +647,18 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
     case "confirmSync":
     case "cancelSync":
     case "cancelSprints":
+    case "cancelRelease":
+    case "retryRelease":
       return { type: o["type"] };
+    case "releaseTarget":
+      return isPath(o["path"]) ? { type: "releaseTarget", path: o["path"] } : undefined;
+    case "confirmRelease": {
+      const choices = parseReleaseChoices(o["choices"]);
+      const signature = o["signature"];
+      return choices && typeof signature === "string" && signature.length <= MAX_SIGNATURE
+        ? { type: "confirmRelease", choices, signature }
+        : undefined;
+    }
     case "openSprints": {
       const { cadence, start } = o;
       return typeof cadence === "string" &&

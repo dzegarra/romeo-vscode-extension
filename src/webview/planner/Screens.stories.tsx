@@ -27,6 +27,12 @@ import { SHARED_DATA } from "./sharedFixtures.ts";
 import { ONE } from "../components/SprintDialog/fixtures.ts";
 import { SYNC_ROWS } from "../components/SyncDialog/syncFixtures.stories.ts";
 import { largeCapacityFixture } from "./largeFixture.ts";
+import {
+  CANDIDATES,
+  FEATURE,
+  TARGET,
+} from "../components/ReleaseMoveDialog/releaseFixtures.stories.ts";
+import { EPIC_PART, SPLIT } from "../components/SplitDialog/splitFixtures.stories.ts";
 import type { PlannerHostMessage } from "../plannerProtocol.ts";
 
 // Screens: the real planner page (App) fed the host's messages, at a wide width so the board scrolls.
@@ -441,6 +447,76 @@ export const ReleaseEditing: Story = {
   args: { messages: [...RELEASE_DATES, UNLOCKED], width: 700 },
 };
 export const ReleaseEditingLight: Story = { ...ReleaseEditing, ...light };
+
+const RELEASE_DIALOG: PlannerHostMessage[] = [
+  ...RELEASE_DATES,
+  UNLOCKED,
+  { type: "releaseDialog", dialog: FEATURE },
+];
+
+/** "Move to another release…" (041): the target picked, the part suggested. */
+export const MoveToRelease: Story = {
+  args: { messages: RELEASE_DIALOG, width: 700 },
+  play: async () => {
+    const wait = () => new Promise((r) => setTimeout(r, 300));
+    await wait();
+    document.querySelector<HTMLElement>('[role="combobox"]')?.click();
+    await wait();
+    [...document.querySelectorAll<HTMLElement>("[cmdk-item]")]
+      .find((row) => row.textContent?.startsWith("Release 2"))
+      ?.click();
+    await wait();
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: { type: "releaseParts", target: TARGET, candidates: CANDIDATES },
+      }),
+    );
+  },
+};
+export const MoveToReleaseLight: Story = { ...MoveToRelease, ...light };
+
+/** "Split into another release…" (041): the target picked, two PBIs ticked. */
+export const SplitToRelease: Story = {
+  args: {
+    messages: [...RELEASE_DATES, UNLOCKED, { type: "releaseDialog", dialog: SPLIT }],
+    width: 700,
+  },
+  play: async () => {
+    const wait = () => new Promise((r) => setTimeout(r, 300));
+    await wait();
+    document.querySelector<HTMLElement>('[role="combobox"]')?.click();
+    await wait();
+    [...document.querySelectorAll<HTMLElement>("[cmdk-item]")]
+      .find((row) => row.textContent?.startsWith("Release 2"))
+      ?.click();
+    await wait();
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: { type: "releaseParts", target: TARGET, candidates: EPIC_PART },
+      }),
+    );
+    await wait();
+    for (const id of [1072, 1073]) {
+      document.querySelector<HTMLElement>(`[role="checkbox"][aria-label^="#${id} "]`)?.click();
+      await wait();
+    }
+  },
+};
+export const SplitToReleaseLight: Story = { ...SplitToRelease, ...light };
+
+/** While a move writes: the footer counts it and can stop it. */
+export const MovingToRelease: Story = {
+  args: {
+    messages: [
+      ...RELEASE_DATES,
+      UNLOCKED,
+      { type: "pending", ids: [104, 105] },
+      { type: "writeProgress", group: "g1", done: 7, total: 19, what: "move" },
+    ],
+    width: 700,
+  },
+};
+export const MovingToReleaseLight: Story = { ...MovingToRelease, ...light };
 
 const CAPACITY_CHANGES: PlannerHostMessage[] = [...CAPACITY_BY_TEAM_TASK_HOURS, CHANGES];
 

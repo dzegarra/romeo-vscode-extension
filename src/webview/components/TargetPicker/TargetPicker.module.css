@@ -1,0 +1,23 @@
+/* The target picker of a move (041). */
+.label {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--fg);
+  font: 500 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+/* A level of the tree: the gap after it is the row's, so it is taken off. */
+.indent {
+  flex: none;
+  width: calc(var(--depth) * var(--space-4));
+  margin-right: calc(-1 * var(--space-2));
+}
+.empty {
+  margin: 0;
+  padding: var(--space-2);
+  color: var(--fg-muted);
+}
+.hint {
+  margin: var(--space-1) 0 0;
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
