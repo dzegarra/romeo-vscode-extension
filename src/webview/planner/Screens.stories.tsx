@@ -16,6 +16,7 @@ import {
   TODAY,
   TWO_CADENCES,
   twoWeeks,
+  withLinks,
 } from "./fixtures.ts";
 import {
   CAPACITY_BY_PERSON,
@@ -665,6 +666,12 @@ export const FindCurrentMatch: Story = {
 };
 export const FindCurrentMatchLight: Story = { ...FindCurrentMatch, ...light };
 
+/** "Show in Release planner" on a Feature (042/FR-014): lit alone, the current match, with its "#id" chip. */
+export const ShowFeatureAlone: Story = {
+  args: { messages: [...ONE_CADENCE, { type: "focus", id: 101, chain: false }], width: 700 },
+};
+export const ShowFeatureAloneLight: Story = { ...ShowFeatureAlone, ...light };
+
 /** A badge ticked: what has it is lit. */
 export const FindBadgeTicked: Story = {
   args: { messages: ONE_CADENCE, width: 1100, find: { text: "", badges: ["late"] } },
@@ -721,3 +728,33 @@ export const FindFinished: Story = {
   },
 };
 export const FindFinishedLight: Story = { ...FindFinished, ...light };
+
+/** 104 waits for 206, planned later (wrong order); 106 and 205 wait for it. */
+const CHAINED = withLinks(ONE_CADENCE, [
+  [206, 104],
+  [104, 106],
+  [104, 205],
+]);
+/** The chain of #104 (042): the chip, its direct links lit, only its arrows at full strength. */
+export const ChainShown: Story = {
+  args: {
+    messages: CHAINED,
+    width: 700,
+    opened: [100, 101],
+    find: { text: "", badges: [], focus: { id: 104, chain: true } },
+    findCurrent: "item:104",
+  },
+};
+export const ChainShownLight: Story = { ...ChainShown, ...light };
+
+/** The chain narrowed by text: its items that match stay lit. */
+export const ChainNarrowedByText: Story = {
+  args: {
+    ...ChainShown.args,
+    messages: CHAINED,
+    width: 700,
+    find: { text: "tokenise", badges: [], focus: { id: 104, chain: true } },
+    findCurrent: "item:106",
+  },
+};
+export const ChainNarrowedByTextLight: Story = { ...ChainNarrowedByText, ...light };

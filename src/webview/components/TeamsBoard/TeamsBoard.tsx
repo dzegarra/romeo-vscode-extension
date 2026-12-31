@@ -356,7 +356,15 @@ function NoSprintLine({
                   }
                 : undefined
             }
-            onClick={onSelect ? (event) => onSelect(entry.id, event.shiftKey) : undefined}
+            onClick={
+              onSelect
+                ? (event) => {
+                    // The id badge opens the Details panel: that is not a pick nor a chain.
+                    if (!(event.target instanceof Element && event.target.closest("button")))
+                      onSelect(entry.id, event.shiftKey);
+                  }
+                : undefined
+            }
           >
             <RefBadge
               kind="item"

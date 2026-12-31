@@ -6,12 +6,12 @@ import type { CalendarState } from "../store/calendarStore";
 import type { CapacityData, PlanSnapshot, PlannerHostMessage } from "../webview/plannerProtocol";
 import type { PlannerState } from "../store/plannerStore";
 import {
-  NOT_ON_BOARD,
   dialogOwner,
   isWrite,
   PlannerPanel,
   plannerFeatureHandler,
   plannerFooter,
+  type PlannerPanelDeps,
   type PlannerPanelLike,
 } from "./plannerPanel";
 
@@ -67,13 +67,17 @@ const plan = (ids: number[]): PlanSnapshot => ({
     type: "PBI",
     category: "Proposed" as const,
     level: "requirement" as const,
+    lane: "A",
     iterationPath: "p",
     tone: "new" as const,
     badges: [],
   })),
 });
 
-function setup(state: { plan?: PlanSnapshot; loading?: boolean } = {}) {
+function setup(
+  state: { plan?: PlanSnapshot; loading?: boolean } = {},
+  show?: PlannerPanelDeps["show"],
+) {
   const panels: FakePanel[] = [];
   const onMessage = vi.fn();
   const notice = vi.fn();
@@ -94,6 +98,7 @@ function setup(state: { plan?: PlanSnapshot; loading?: boolean } = {}) {
     onMessage,
     onLocked,
     notice,
+    ...(show ? { show } : {}),
   });
   return { panel, panels, onMessage, onLocked, notice, s, capacity };
 }
@@ -399,11 +404,57 @@ describe("PlannerPanel", () => {
     expect(types(panels[0] as FakePanel)).not.toContain("model");
   });
 
-  it("says why an item asked for is not on the board (PLANNER-157)", () => {
+  it("says when an item asked for is not on the board (042/FR-016)", () => {
     const { panel, panels, notice } = setup({ plan: plan([1]) });
     panel.open(99);
     panels[0]?.post({ type: "ready" });
-    expect(notice).toHaveBeenCalledWith(NOT_ON_BOARD(99));
+    expect(notice).toHaveBeenCalledWith("Work item 99 is not on the planner's board.");
+  });
+
+  const target = { id: 2, iterationPath: "P\\R2", removed: false, planned: true, owned: true };
+  const shows = (s: { plan?: PlanSnapshot }, over: Partial<typeof target> = {}) => ({
+    readTarget: vi.fn(async () => ({ ...target, ...over })),
+    releaseFor: vi.fn(() => ({ kind: "node" as const, path: "P\\R2" })),
+    chooseRelease: vi.fn(async () => {
+      s.plan = plan([2]);
+    }),
+  });
+
+  it("sends focus for an item the plan draws, with no read (042/FR-015)", () => {
+    const show = shows({});
+    const { panel, panels } = setup({ plan: plan([1]) }, show);
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    panel.open(1);
+    expect(panels[0]?.posted.at(-1)).toEqual({ type: "focus", id: 1, chain: true });
+    expect(show.readTarget).not.toHaveBeenCalled();
+  });
+
+  it("changes the release, then sends focus on the item that stands for the one asked", async () => {
+    const state: { plan?: PlanSnapshot } = { plan: plan([1]) };
+    const show: ReturnType<typeof shows> = {
+      ...shows(state),
+      chooseRelease: vi.fn(async () => void (made.s.plan = plan([2]))),
+    };
+    const made = setup(state, show);
+    made.panel.open(7); // a task of 2
+    made.panels[0]?.post({ type: "ready" });
+    await vi.runAllTimersAsync();
+    expect(show.chooseRelease).toHaveBeenCalledWith({ kind: "node", path: "P\\R2" });
+    expect(made.panels[0]?.posted.at(-1)).toEqual({ type: "focus", id: 2, chain: true });
+    expect(made.notice).not.toHaveBeenCalled();
+  });
+
+  it("keeps the release for a Removed item and says why", async () => {
+    const show = shows({}, { removed: true });
+    const { panel, panels, notice } = setup({ plan: plan([1]) }, show);
+    panel.open(2);
+    panels[0]?.post({ type: "ready" });
+    await vi.runAllTimersAsync();
+    expect(show.chooseRelease).not.toHaveBeenCalled();
+    expect(notice).toHaveBeenCalledWith(
+      "Work item 2 is not on the planner's board: it is Removed.",
+    );
   });
 
   it("stays quiet for an item on the board and waits for a running load", () => {
@@ -415,7 +466,7 @@ describe("PlannerPanel", () => {
     panel.update();
     expect(notice).not.toHaveBeenCalled();
     panel.open(2);
-    expect(notice).toHaveBeenCalledWith(NOT_ON_BOARD(2));
+    expect(notice).toHaveBeenCalledWith("Work item 2 is not on the planner's board.");
   });
 });
 

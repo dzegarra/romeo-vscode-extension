@@ -11,6 +11,8 @@ export interface DependencyListProps {
   successors: DependencyRow[];
   /** A click on a row opens that item. */
   onOpen?: (id: number) => void;
+  /** "Show in Release planner", there with and without dependencies (042/FR-014). */
+  onShowInPlanner?: () => void;
 }
 
 /** The theme's colour and a filled circle stand in for a type the host did not send. */
@@ -138,7 +140,12 @@ function Group({
 }
 
 /** The item's predecessors and successors, with a risk mark when a predecessor ends after this item starts (012, FR-013). */
-export function DependencyList({ predecessors, successors, onOpen }: DependencyListProps) {
+export function DependencyList({
+  predecessors,
+  successors,
+  onOpen,
+  onShowInPlanner,
+}: DependencyListProps) {
   const empty = predecessors.length === 0 && successors.length === 0;
   return (
     <section className={s.box} aria-labelledby="details-deps-heading">
@@ -153,6 +160,9 @@ export function DependencyList({ predecessors, successors, onOpen }: DependencyL
           <Group label="Successors" rows={successors} onOpen={onOpen} />
         </>
       )}
+      <Button variant="secondary" block icon="link" onClick={() => onShowInPlanner?.()}>
+        Show in Release planner
+      </Button>
     </section>
   );
 }

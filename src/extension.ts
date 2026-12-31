@@ -152,7 +152,11 @@ import {
   saveCapacitySettings,
   saveEpicColour,
 } from "./views/plannerPanelHost";
-import { registerCapacityPlannerCommand, registerPlannerCommand } from "./commands/planner";
+import {
+  OPEN_PLANNER,
+  registerCapacityPlannerCommand,
+  registerPlannerCommand,
+} from "./commands/planner";
 import { registerPlannerLinkCommands } from "./commands/plannerLinks";
 import { registerPlannerAssignCommand } from "./commands/plannerAssign";
 import { registerPlannerReleaseCommands } from "./commands/plannerRelease";
@@ -1250,6 +1254,7 @@ export function activate(context: vscode.ExtensionContext): void {
       if (c && project)
         void vscode.env.openExternal(vscode.Uri.parse(workItemUrl(c.org, project, id)));
     },
+    showInPlanner: (id) => void vscode.commands.executeCommand(OPEN_PLANNER, id),
     openExternal,
     // A closed panel's data is forgotten (T023b); the images come again if it is opened again.
     closed: (ids) => {
@@ -2354,7 +2359,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const newPlannerPanel = (createPanel: () => PlannerPanelLike, from: "release" | "capacity") =>
     new PlannerPanel({
       createPanel,
-      ...(from === "capacity" ? { calendar: plannerCalendar } : {}),
+      ...(from === "capacity" ? { calendar: plannerCalendar } : { show: plannerStore }),
       measures: viewMeasures,
       plan: () => plannerStore.state.plan?.snapshot,
       loading: () => plannerStore.state.loading,

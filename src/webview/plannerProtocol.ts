@@ -401,6 +401,8 @@ export type PlannerHostMessage =
       total: number;
       what?: "sprints" | "move" | "split";
     }
+  /** Show this item, sent after the plan that draws it (042/FR-014): its chain, or lit alone. */
+  | { type: "focus"; id: number; chain: boolean }
   /** The move or split dialog (041); `null` closes it. */
   | { type: "releaseDialog"; dialog: ReleaseDialogData | null }
   /** The possible parts in the picked target (041/FR-008), or why they could not be read. */

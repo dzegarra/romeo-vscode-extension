@@ -316,6 +316,7 @@ function AppBody({ avatars, page }: { avatars: AvatarStore; page: PageStore<Deta
               predecessors={model.dependencies.predecessors}
               successors={model.dependencies.successors}
               onOpen={open}
+              onShowInPlanner={() => send({ type: "showInPlanner" })}
             />
             {fields.groups.length > 0 || fields.more.length > 0 ? (
               <FieldList

@@ -51,6 +51,25 @@ afterEach(async () => {
 const text = () => host?.textContent ?? "";
 
 describe("details page (012 T030)", () => {
+  it("posts showInPlanner from the Dependencies box, with and without dependencies (042)", async () => {
+    const h = installHarness();
+    await mount(h, DETAILS.scrum);
+    const none = { ...DETAILS.scrum.dependencies, predecessors: [], successors: [] };
+    const button = () =>
+      [...host!.querySelectorAll("button")].find(
+        (b) => b.textContent === "Show in Release planner",
+      )!;
+    await act(async () => button().click());
+    await act(async () =>
+      h.send({ type: "model", seq: 1, model: { ...DETAILS.scrum, dependencies: none } }),
+    );
+    expect(text()).toContain("No predecessors or successors.");
+    await act(async () => button().click());
+    expect(h.posted.filter((m) => (m as { type: string }).type === "showInPlanner")).toHaveLength(
+      2,
+    );
+  });
+
   it("says it is ready and shows loading until the model comes", async () => {
     const h = installHarness();
     await mount(h);

@@ -35,9 +35,9 @@
 
 **Goal**: a click lights a card's direct links; the hover card lists them and goes to them. **Independent Test**: spec US2.
 
-- [ ] T009 [US2] New `src/core/planner/chain.ts`: `chainOf(items, id)` and the hover card's `HoverChain` by 032/FR-009's dates (order, amber, red, 8 links then "+N more"); optional "more" line in `src/core/cards/hoverCard.ts` (FR-010, FR-012). Port from OLD `webview/plannerChain.ts`, `plannerTipChain.ts`, `plannerFocus.ts`. Tests.
-- [ ] T010 [US2] [UI:port] Wire the chain: plain click on `onSelect`, "Chain of #id" chip, narrowing by text and badges, the ways to end it, picks (FR-010, FR-011) in `src/webview/planner/App.tsx` and `usePlannerPicks.ts`; chain lines in `components/Popover/WorkItemHover.tsx` (own line callback, plain lines, "more") that go to the item (FR-012, FR-013). Reference: 018's chain list, OLD `usePlannerFocus.ts`. Edit 018/FR-010 and 033/FR-009 in place where they no longer hold. Stories, browser test. Depends on T007, T009. Self-check: ui-check
-- [ ] T011 [US2] Docs: the chain in `docs/guide/release-planner.md`.
+- [x] T009 [US2] New `src/core/planner/chain.ts`: `chainOf(items, id)` and the hover card's `HoverChain` by 032/FR-009's dates (order, amber, red, 8 links then "+N more"); optional "more" line in `src/core/cards/hoverCard.ts` (FR-010, FR-012). Port from OLD `webview/plannerChain.ts`, `plannerTipChain.ts`, `plannerFocus.ts`. Tests.
+- [x] T010 [US2] [UI:port] Wire the chain: plain click on `onSelect`, "Chain of #id" chip, narrowing by text and badges, the ways to end it, picks (FR-010, FR-011) in `src/webview/planner/App.tsx` and `usePlannerPicks.ts`; chain lines in `components/Popover/WorkItemHover.tsx` (own line callback, plain lines, "more") that go to the item (FR-012, FR-013). Reference: 018's chain list, OLD `usePlannerFocus.ts`. Edit 018/FR-010 and 033/FR-009 in place where they no longer hold. Stories, browser test. Depends on T007, T009. Self-check: ui-check
+- [x] T011 [US2] Docs: the chain in `docs/guide/release-planner.md`.
 
 **Checkpoint**: plan Check 3 passes.
 
@@ -45,8 +45,8 @@
 
 **Goal**: from Details, the planner opens on the item, in its release. **Independent Test**: spec US3.
 
-- [ ] T012 [US3] New `src/core/planner/show.ts` (release of an iteration; why an item is not on the board: Removed, no release, no planner area, unknown) with tests; `releaseFor` in `src/store/plannerStore.ts`; `open(id)` of `src/views/plannerPanel.ts` reads the item, replaces a Task by its parent (by task category), changes release and sends `focus { id, chain }` after the plan holds it; `showInPlanner` in `detailsProtocol.ts`, `detailsPanels.ts`, `extension.ts`; `romeo-azdo.planner.open` takes the same path and `NOT_ON_BOARD` goes (FR-014 to FR-016, FR-020, plan Messages). Tests. Depends on T010.
-- [ ] T013 [US3] [UI:port] "Show in Release planner" button in `src/webview/components/DependencyList/`, with and without dependencies; the planner page handles `focus` (chain, or lit alone with a "#id" chip); stories. Reference: OLD Dependencies card, catalogue `Button`, T001's chip. `docs/guide/work-item-details.md`. Depends on T001, T012. Self-check: ui-check
+- [x] T012 [US3] New `src/core/planner/show.ts` (release of an iteration; why an item is not on the board: Removed, no release, no planner area, unknown) with tests; `releaseFor` in `src/store/plannerStore.ts`; `open(id)` of `src/views/plannerPanel.ts` reads the item, replaces a Task by its parent (by task category), changes release and sends `focus { id, chain }` after the plan holds it; `showInPlanner` in `detailsProtocol.ts`, `detailsPanels.ts`, `extension.ts`; `romeo-azdo.planner.open` takes the same path and `NOT_ON_BOARD` goes (FR-014 to FR-016, FR-020, plan Messages). Tests. Depends on T010.
+- [x] T013 [US3] [UI:port] "Show in Release planner" button in `src/webview/components/DependencyList/`, with and without dependencies; the planner page handles `focus` (chain, or lit alone with a "#id" chip); stories. Reference: OLD Dependencies card, catalogue `Button`, T001's chip. `docs/guide/work-item-details.md`. Depends on T001, T012. Self-check: ui-check
 
 **Checkpoint**: plan Check 4 passes.
 

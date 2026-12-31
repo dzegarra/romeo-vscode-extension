@@ -1,4 +1,4 @@
-// Find on the Release planner (042/FR-001 to FR-009): what matches, what the board lights, the folds the search adds and
+// Find and the chain on the Release planner (042/FR-001 to FR-012): what matches, what the board lights, the folds the search adds and
 // the walk. The added layer (lanes and finished groups) is never saved nor sent to the host; the Epics and Features a
 // search opens are written into the page's own folds, and stay open.
 import {
@@ -27,6 +27,7 @@ import type { FindTarget } from "../../core/find/walk.ts";
 import type { FindBoxResult } from "../components/FindBox/FindBox.tsx";
 import type { TeamsBoardFind } from "../components/TeamsBoard/TeamsBoard.tsx";
 import { useFind, useFindWalk, type Find } from "../find/useFind.ts";
+import { chainOf } from "../../core/planner/chain.ts";
 import type { PlanItem } from "../plannerProtocol.ts";
 import type { Board, BoardModel } from "./board.ts";
 
@@ -35,6 +36,8 @@ export interface FindSaved {
   find?: FindState;
   /** The current match, so it stays one after a reload of the page. */
   findCurrent?: string | undefined;
+  /** The release the chain was started in: another release drops it. */
+  focusRelease?: string | undefined;
 }
 
 type Set_<T> = Dispatch<SetStateAction<ReadonlySet<T>>>;
@@ -52,6 +55,8 @@ interface Options {
   setGroupsOpen: Set_<number>;
   setUnfolded: Set_<string>;
   setFoldedLanes: Set_<string>;
+  /** The Esc that ends the chain. */
+  onEscape: () => void;
 }
 
 const NONE: ReadonlySet<string> = new Set();
@@ -79,6 +84,13 @@ const without = <T>(set: ReadonlySet<T>, value: T): ReadonlySet<T> => {
 
 export interface ReleaseFind {
   find: Find;
+  /** The chain (or the one item) shown; none when it belongs to another release. */
+  focus: FindState["focus"];
+  /** Shows the chain of a PBI or Bug (`chain`), or one item alone, of the release shown. */
+  startFocus: (focus: NonNullable<FindState["focus"]>) => void;
+  endFocus: () => void;
+  /** Opens what hides an item that a chain line goes to (042/FR-013). */
+  openFor: (id: number) => void;
   /** The folds the board is laid out with: the page's and the search's. */
   folds: FindFolds;
   /** The matches, while there are some: the arrows that name none fade. */
@@ -109,11 +121,36 @@ export function useReleaseFind({
   setGroupsOpen,
   setUnfolded,
   setFoldedLanes,
+  onEscape,
 }: Options): ReleaseFind {
   const find = useFind({
     saved: saved.find,
     onSave: useCallback((state: FindState) => onSave({ find: state }), [onSave]),
+    onEscape,
   });
+  const { setFocus } = find;
+  const [focusRelease, setFocusRelease] = useState(saved.focusRelease);
+  const stale =
+    find.state.focus !== undefined &&
+    releaseKey !== "" &&
+    focusRelease !== undefined &&
+    focusRelease !== releaseKey;
+  const state = useMemo<FindState>(
+    () => (stale ? { text: find.state.text, badges: find.state.badges } : find.state),
+    [stale, find.state],
+  );
+  useEffect(() => {
+    if (stale) setFocus(undefined);
+  }, [stale, setFocus]);
+  const startFocus = useCallback(
+    (focus: NonNullable<FindState["focus"]>): void => {
+      setFocusRelease(releaseKey);
+      onSave({ focusRelease: releaseKey });
+      setFocus(focus);
+    },
+    [releaseKey, onSave, setFocus],
+  );
+  const endFocus = useCallback((): void => setFocus(undefined), [setFocus]);
   const findBoard = useMemo<FindBoard | undefined>(
     () =>
       model && items
@@ -121,9 +158,13 @@ export function useReleaseFind({
         : undefined,
     [model, items],
   );
+  const chain = useMemo(
+    () => (items && state.focus?.chain ? chainOf(items, state.focus.id) : undefined),
+    [items, state.focus],
+  );
   const result = useMemo(
-    () => (findBoard ? findMatches(findBoard, find.state) : undefined),
-    [findBoard, find.state],
+    () => (findBoard ? findMatches(findBoard, state, chain) : undefined),
+    [findBoard, state, chain],
   );
   const badgeRows = useMemo(
     () => (findBoard ? badgeCounts(findBoard, find.state.badges) : []),
@@ -193,8 +234,38 @@ export function useReleaseFind({
     }));
   };
 
+  // Its Epic and Feature open for good; a lane or a finished group joins the search's layer. With nothing searched
+  // there is no layer to end, so they are written into the page's folds and can be folded by hand.
+  const openFor = (id: number): void => {
+    if (!findBoard) return;
+    const one = findMatches(findBoard, { text: "", badges: [], focus: { id, chain: false } });
+    if (!one) return;
+    setOpen((set) => keepParents({ open: set, groupsOpen: set }, one.open).open);
+    setGroupsOpen((set) => keepParents({ open: set, groupsOpen: set }, one.open).groupsOpen);
+    if (!result) {
+      const { lanes, done } = one.open;
+      setUnfolded((set) => mergeFolds({ ...folds, unfolded: set }, { ...NOTHING, done }).unfolded);
+      setFoldedLanes(
+        (set) => mergeFolds({ ...folds, foldedLanes: set }, { ...NOTHING, lanes }).foldedLanes,
+      );
+      return;
+    }
+    setLayer((old) => ({
+      ...old,
+      open: {
+        ...old.open,
+        lanes: new Set([...old.open.lanes, ...one.open.lanes]),
+        done: new Set([...old.open.done, ...one.open.done]),
+      },
+    }));
+  };
+
   return {
     find,
+    focus: state.focus,
+    startFocus,
+    endFocus,
+    openFor,
     folds: merged,
     hits: result && result.hits.size > 0 ? result.hits : undefined,
     badgeRows,
@@ -211,6 +282,8 @@ export function useReleaseFind({
 export interface ReleaseWalk {
   next: () => void;
   previous: () => void;
+  /** Makes a match the current one: the card a chain starts on. `reveal` brings it into view and flashes it. */
+  startAt: (token: string, reveal?: boolean) => void;
   /** For the box; none while the board is not searching. */
   result: FindBoxResult | undefined;
   /** For the board; none while nothing matched, so nothing fades. */
@@ -227,22 +300,25 @@ export function useReleaseWalk(
     () => (board && result ? findTargets(board.layout, result.hits) : []),
     [board, result],
   );
-  // The match saved before a reload of the page is current again, without scrolling.
+  // The match saved before a reload of the page is current again, without scrolling; so is the card just clicked.
   const [start, setStart] = useState(() =>
     savedCurrent ? { token: savedCurrent, reveal: false } : undefined,
   );
+  const startAt = useCallback((token: string, reveal = false) => setStart({ token, reveal }), []);
   const walk = useFindWalk({ hits: result?.hits ?? NONE, targets, reveal, start });
   const current = walk.current?.token;
   const ready = board !== undefined;
+  // Taken once: the walk goes on from there.
   useEffect(() => {
-    if (ready) setStart(undefined);
-  }, [ready]);
+    if (ready && start) setStart(undefined);
+  }, [ready, start]);
   useEffect(() => {
     if (ready && !start) onSave({ findCurrent: current });
   }, [ready, start, current, onSave]);
   return {
     next: walk.next,
     previous: walk.previous,
+    startAt,
     result: result && {
       // A match folded away by hand is not walked; with none drawn the matches are still counted.
       count: targets.length || result.hits.size,

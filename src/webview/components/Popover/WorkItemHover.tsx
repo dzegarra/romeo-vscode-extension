@@ -34,6 +34,13 @@ export interface WorkItemHoverCardProps {
   chain?: HoverChain;
   /** A click on the card's own line or on a chain line goes to that item (the Details panel). */
   onOpen?: (id: number) => void;
+  /**
+   * A click on a chain line goes to the item on the board (042/FR-013), not to the Details panel: replaces `onOpen`
+   * for the lines, their tooltips and the hints.
+   */
+  onLine?: (id: number) => void;
+  /** Chain lines that are plain text: items the board does not draw. */
+  plain?: ReadonlySet<number>;
 }
 
 const NEUTRAL: TypeInfo = { name: "Work item", color: "var(--fg-muted)", icon: "" };
@@ -44,7 +51,16 @@ const TIP = {
   self: "This item",
 } as const;
 
-function Line({ line, onOpen }: { line: HoverChainLine; onOpen?: (id: number) => void }) {
+function Line({
+  line,
+  onPick,
+  toBoard,
+}: {
+  line: HoverChainLine;
+  /** None: the line is plain text. */
+  onPick?: ((id: number) => void) | undefined;
+  toBoard: boolean;
+}) {
   const flags = useContext(MenuFlagsContext);
   const inner = (
     <>
@@ -72,7 +88,9 @@ function Line({ line, onOpen }: { line: HoverChainLine; onOpen?: (id: number) =>
       {line.held ? (
         <span className={s.lineTitle}>{line.title}</span>
       ) : (
-        <span className={cx(s.lineTitle, s.unknown)}>not in this view</span>
+        <span className={cx(s.lineTitle, s.unknown)}>
+          {toBoard ? "not on this board" : "not in this view"}
+        </span>
       )}
       <span className={s.lineTeam}>
         {line.team ? (
@@ -87,8 +105,17 @@ function Line({ line, onOpen }: { line: HoverChainLine; onOpen?: (id: number) =>
       </span>
     </>
   );
-  if (line.dir === "self" || !onOpen)
-    return <li className={cx(s.line, line.dir === "self" && s.self)}>{inner}</li>;
+  if (line.dir === "self" || !onPick)
+    return (
+      <li
+        className={cx(s.line, line.dir === "self" && s.self)}
+        {...(toBoard && line.dir !== "self"
+          ? { title: `#${String(line.id)} is not on this board` }
+          : {})}
+      >
+        {inner}
+      </li>
+    );
   return (
     <li>
       <button /* style-ok: whole-card button */
@@ -110,8 +137,12 @@ function Line({ line, onOpen }: { line: HoverChainLine; onOpen?: (id: number) =>
         )}
         data-id={line.id}
         {...(line.type ? { "data-type-name": line.type.name } : {})}
-        title={`Show #${String(line.id)} in the Details panel`}
-        onClick={() => onOpen(line.id)}
+        title={
+          toBoard
+            ? `Go to #${String(line.id)} on the board`
+            : `Show #${String(line.id)} in the Details panel`
+        }
+        onClick={() => onPick(line.id)}
       >
         {inner}
       </button>
@@ -122,6 +153,9 @@ function Line({ line, onOpen }: { line: HoverChainLine; onOpen?: (id: number) =>
 /** The body of a work item's hover card: head, title, assignee, strip, rows, then the chain (FR-010). */
 export function WorkItemHoverCard(p: WorkItemHoverCardProps) {
   const unheld = p.chain?.lines.filter((l) => !l.held).map((l) => `#${String(l.id)}`) ?? [];
+  const onPick = p.onLine ?? p.onOpen;
+  const toBoard = p.onLine !== undefined;
+  const pickable = (l: HoverChainLine): boolean => l.dir !== "self" && !p.plain?.has(l.id);
   return (
     <>
       <div className={s.head}>
@@ -175,10 +209,12 @@ export function WorkItemHoverCard(p: WorkItemHoverCardProps) {
               <Line
                 key={`${l.dir}${String(l.id)}`}
                 line={l}
-                {...(p.onOpen ? { onOpen: p.onOpen } : {})}
+                toBoard={toBoard}
+                onPick={pickable(l) ? onPick : undefined}
               />
             ))}
           </ol>
+          {p.chain.more ? <span className={s.hint}>{p.chain.more}</span> : null}
           {p.chain.notes.map((n) => (
             <span key={n} className={s.note}>
               {n}
@@ -186,13 +222,18 @@ export function WorkItemHoverCard(p: WorkItemHoverCardProps) {
           ))}
           {unheld.length ? (
             <span className={s.hint}>
-              {unheld.join(" and ")} {unheld.length === 1 ? "is" : "are"} not in this view:{" "}
+              {unheld.join(" and ")} {unheld.length === 1 ? "is" : "are"}{" "}
+              {toBoard ? "not on this board" : "not in this view"}:{" "}
               {unheld.length === 1 ? "its" : "their"} id only
             </span>
           ) : null}
         </div>
       ) : null}
-      {p.onOpen ? (
+      {toBoard ? (
+        p.chain?.lines.some(pickable) ? (
+          <span className={s.hint}>Click a line to go to it on the board</span>
+        ) : null
+      ) : p.onOpen ? (
         <span className={s.hint}>
           {p.chain
             ? "Click a line to open it in the Details panel"

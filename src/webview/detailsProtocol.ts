@@ -309,6 +309,8 @@ export type DetailsMessage =
   | { type: "back" }
   | { type: "pin" }
   | { type: "unpin" }
+  /** Opens the Release planner on the panel's item (042/FR-014). */
+  | { type: "showInPlanner" }
   /** `id`: a task of the panel's item (FR-014); absent: the panel's item. */
   | { type: "moveState"; to: string; rev: number; id?: number }
   | { type: "addTask"; title: string; taskType?: string }
@@ -350,6 +352,7 @@ export function parseDetailsMessage(raw: unknown): DetailsMessage | undefined {
     case "signIn":
     case "activityVisible":
     case "allActions":
+    case "showInPlanner":
       return { type: o["type"] };
     case "avatarsWanted":
       return parseAvatarsWanted(o);
