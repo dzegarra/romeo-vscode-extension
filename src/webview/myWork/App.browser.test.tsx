@@ -2148,7 +2148,6 @@ describe.skipIf(IN_CI)("tab baselines (010 T067, FR-015)", () => {
           // A few anti-aliased pixels on icon edges differ between machines; a real change moves thousands.
           await expect.element(host!).toMatchScreenshot(`${tab}-${width}-${theme}`, {
             comparatorName: "pixelmatch",
-            comparatorOptions: { allowedMismatchedPixels: 10 },
           });
         });
       }
