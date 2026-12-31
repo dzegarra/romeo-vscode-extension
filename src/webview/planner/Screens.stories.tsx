@@ -32,6 +32,7 @@ import {
   FEATURE,
   TARGET,
 } from "../components/ReleaseMoveDialog/releaseFixtures.stories.ts";
+import { EPIC_PART, SPLIT } from "../components/SplitDialog/splitFixtures.stories.ts";
 import type { PlannerHostMessage } from "../plannerProtocol.ts";
 
 // Screens: the real planner page (App) fed the host's messages, at a wide width so the board scrolls.
@@ -473,6 +474,35 @@ export const MoveToRelease: Story = {
   },
 };
 export const MoveToReleaseLight: Story = { ...MoveToRelease, ...light };
+
+/** "Split into another release…" (041): the target picked, two PBIs ticked. */
+export const SplitToRelease: Story = {
+  args: {
+    messages: [...RELEASE_DATES, UNLOCKED, { type: "releaseDialog", dialog: SPLIT }],
+    width: 700,
+  },
+  play: async () => {
+    const wait = () => new Promise((r) => setTimeout(r, 300));
+    await wait();
+    document.querySelector<HTMLElement>('[role="combobox"]')?.click();
+    await wait();
+    [...document.querySelectorAll<HTMLElement>("[cmdk-item]")]
+      .find((row) => row.textContent?.startsWith("Release 2"))
+      ?.click();
+    await wait();
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: { type: "releaseParts", target: TARGET, candidates: EPIC_PART },
+      }),
+    );
+    await wait();
+    for (const id of [1072, 1073]) {
+      document.querySelector<HTMLElement>(`[role="checkbox"][aria-label^="#${id} "]`)?.click();
+      await wait();
+    }
+  },
+};
+export const SplitToReleaseLight: Story = { ...SplitToRelease, ...light };
 
 /** While a move writes: the footer counts it and can stop it. */
 export const MovingToRelease: Story = {

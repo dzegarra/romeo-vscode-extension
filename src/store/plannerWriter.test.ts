@@ -108,6 +108,8 @@ function setup(
     children?: number[];
     /** Item 1 has this parent (a Hierarchy-Reverse relation after one Forward). */
     parent?: number;
+    /** Item 1 has a Related link to this item (the first relation when there are no others). */
+    related?: number;
     patch?: (id: number, n: number) => number;
     teamDays?: PlannerWriterDeps["teamDays"];
     plan?: LoadedPlan;
@@ -158,6 +160,14 @@ function setup(
               ? {
                   relations: [
                     ...rel,
+                    ...(opts.related === undefined
+                      ? []
+                      : [
+                          {
+                            rel: "System.LinkTypes.Related",
+                            url: `https://x/_apis/wit/workItems/${String(opts.related)}`,
+                          },
+                        ]),
                     ...(opts.parent === undefined
                       ? []
                       : [
@@ -557,6 +567,42 @@ describe("PlannerWriter", () => {
     });
     await writer.undo("u1");
     expect(writer.changes()[0]?.state).toBe("applied");
+    expect(posted).toContainEqual({
+      type: "error",
+      message: "#1 was changed by someone else since; left as it is",
+    });
+  });
+
+  // Our write left revision 3; item 1 is now at 5: someone edited another field since.
+  const logged = (line: Omit<ChangeGroup["lines"][number], "id" | "rev">) => ({
+    "P\\R": [
+      { id: "u1", at: 1_000, title: "t", state: "applied", lines: [{ id: 1, rev: 3, ...line }] },
+    ],
+  });
+
+  it("undoes a link although the item was edited since (034/FR-007)", async () => {
+    const { writer, patches, store } = setup({ related: 2 });
+    const added = { kind: "related" as const, a: 1, b: 2 };
+    store.set(CHANGES_KEY, logged({ field: "Link", old: "", new: "Related", link: { added } }));
+    await writer.undo("u1");
+    expect(patches).toEqual([
+      {
+        id: 1,
+        body: [
+          { op: "test", path: "/rev", value: 5 },
+          { op: "remove", path: "/relations/0" },
+        ],
+      },
+    ]);
+    expect(writer.changes()[0]?.state).toBe("undone");
+  });
+
+  it("still leaves a field when a fresh read raised the held rev since our write", async () => {
+    const { writer, patches, store, posted } = setup();
+    store.set(CHANGES_KEY, logged({ field: "System.IterationPath", old: FROM, new: TO }));
+    await writer.read("o", [1], { fields: ["System.Title"] });
+    await writer.undo("u1");
+    expect(patches).toEqual([]);
     expect(posted).toContainEqual({
       type: "error",
       message: "#1 was changed by someone else since; left as it is",

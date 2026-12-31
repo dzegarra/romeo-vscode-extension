@@ -116,6 +116,9 @@ export type DropTarget = { lane: string; sprint?: TeamSprint; refused?: string }
 /** A parent swap line (033/FR-007): `old`/`new` hold the parent ids as text; Undo resolves the relation index fresh. */
 export type RelationChange = { rel: string; oldParent?: number; newParent: number };
 
+/** Why Undo keeps a created copy: it has children, it was changed, or its type has no Removed state. */
+export type CopyKept = "children" | "changed" | "noRemovedState";
+
 export type ChangeLine = {
   id: number;
   field: string;
@@ -125,8 +128,11 @@ export type ChangeLine = {
   relation?: RelationChange;
   /** A link edit (034): what the write removed and added on the item `id`; Undo plans the opposite on a fresh read. */
   link?: { removed?: LinkKind; added?: LinkKind };
-  /** A copy this write created (041/FR-009): its type and the original's id; `rev` is that of the create. */
-  created?: { type: string; from: number };
+  /**
+   * A copy this write created (041/FR-009): its type and the original's id; `rev` is that of the create. `kept`: why
+   * Undo left it (041/FR-015).
+   */
+  created?: { type: string; from: number; kept?: CopyKept };
   /** An assignee change (035/FR-015): the identities (sign-in name or display name) before and after; none: unassigned. */
   assign?: { from?: string; to?: string };
   /** An estimate edit (035/FR-016): `field` is the estimate field; none: no value. */

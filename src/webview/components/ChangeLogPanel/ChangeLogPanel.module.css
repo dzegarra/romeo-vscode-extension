@@ -111,3 +111,9 @@
 .field {
   color: var(--fg-muted);
 }
+
+/* Why Undo left a copy (041), under its line, with the link to it. */
+.kept {
+  display: block;
+  color: var(--warning-fg);
+}

@@ -171,7 +171,7 @@ export interface ReleasePlan {
   signature: string;
 }
 
-type Fate = "moves" | "splits" | "started" | "finished" | "outside" | "unticked";
+type Fate = "moves" | "splits" | "started" | "finished" | "outside";
 
 interface Card {
   item: FamilyItem;
@@ -192,7 +192,8 @@ function fateOfCard(item: FamilyItem, pbis: FamilyItem[], isRoot: boolean, ticke
     pbis,
     going: fate === "moves" || fate === "splits" ? going : [],
   });
-  if (ticked) return card(going.length > 0 ? "splits" : "unticked");
+  // The split's Feature has its parts and trees also with nothing ticked yet.
+  if (ticked) return card("splits");
   if (item.work === "finished") return card("finished");
   if (pbis.some((p) => p.work === "started")) {
     return card(going.length > 0 ? "splits" : "started");
@@ -207,7 +208,7 @@ function fateOfCard(item: FamilyItem, pbis: FamilyItem[], isRoot: boolean, ticke
 const lastSegment = (path: string): string => path.slice(path.lastIndexOf("\\") + 1);
 
 /** "1 <type>" or "3 <level name>"; bugs are always counted by their type. */
-function counted(items: readonly FamilyItem[], levelName: string | undefined): string[] {
+export function counted(items: readonly FamilyItem[], levelName: string | undefined): string[] {
   const first = items[0];
   if (!first) return [];
   const many = levelName ?? `${first.type}s`;
@@ -328,7 +329,6 @@ export function planRelease(
     });
     if (!plan.rows.some((r) => r.selectable)) return blocked("nothingToMove");
     if (!to) return blocked("noTarget");
-    if (acting.length === 0) return blocked("nothingTicked");
   } else {
     if ((rootIsGroup ? cards.length > 0 : true) && acting.length === 0) {
       return blocked("nothingToMove");
@@ -709,6 +709,7 @@ export function planRelease(
         : partNode(epic, epicPart, thereCards);
   plan.there = epicMoves ? [node(root, "moves", thereCards)] : thereEpic ? [thereEpic] : thereCards;
 
+  if (mode === "split" && going.length === 0) return blocked("nothingTicked");
   if (unresolved) return blocked("choosePart");
   if (emptyTitle) return blocked("emptyTitle");
 
@@ -724,7 +725,7 @@ export function planRelease(
       ? `Writes ${items(counts.writes)}${
           counts.creates ? `, creates ${String(counts.creates)}` : ""
         } · one group in Changes`
-      : `${counts.creates ? `Creates ${items(counts.creates)}, moves` : "Moves"} ${andList([
+      : `Creates ${counts.creates ? items(counts.creates) : "nothing"}, moves ${andList([
           ...counted(
             going.filter((i) => i.level === "requirement"),
             levelNames.requirement,

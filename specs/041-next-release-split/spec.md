@@ -118,7 +118,7 @@ The lead undoes the group from Changes: every item gets back its iteration, pare
 
 ### Undo (US3)
 
-- **FR-015**: Newest first, by the rules of 032/FR-014: iterations, parents (against a fresh read, 033/FR-007) and dates go back; an item changed by someone else since is left and named. A copy is then set to its type's Removed state if it has no children and nobody changed it since; otherwise, or when the type has no Removed state (API-PROC-5), it stays and Changes says why, with a link. Nothing is ever deleted. An existing part that was joined only loses the children it was given.
+- **FR-015**: Newest first, by the rules of 032/FR-014: iterations, parents (against a fresh read, 033/FR-007) and dates go back; an item changed by someone else since is left and named. A copy is then set to its type's Removed state if it has no children (Removed ones do not count) and nobody changed it since; otherwise, or when the type has no Removed state (API-PROC-5), it stays and Changes says why, with a link. Nothing is ever deleted. An existing part that was joined only loses the children it was given.
 
 ### Request cost and UI
 

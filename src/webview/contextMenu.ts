@@ -134,8 +134,8 @@ export function markPlannerCards(
 }
 
 /**
- * Gives every Feature and Epic card of the Release planner its menu context for Move to another release
- * (041/FR-001), from the `data-plan-*` attributes the card writes. The command checks the same keys again.
+ * Gives every Feature and Epic card of the Release planner its menu context for Move to and Split into another
+ * release (041/FR-001), from the `data-plan-*` attributes the card writes. The command checks the same keys again.
  */
 export function markReleaseCards(root: ParentNode, planEditing: boolean): void {
   for (const el of root.querySelectorAll<HTMLElement>("[data-plan-level]")) {

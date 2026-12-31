@@ -25,7 +25,7 @@ export interface WriteState {
   pending: ReadonlySet<number>;
   /** The write that runs: the footer says "Writing · 2 of 5…". */
   progress?: { group: string; done: number; total: number; what?: "sprints" | "move" | "split" };
-  /** The move dialog of another release (041). */
+  /** The move or split dialog of another release (041). */
   release: {
     data: ReleaseDialogData;
     seq: number;

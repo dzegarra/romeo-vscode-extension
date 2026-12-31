@@ -49,7 +49,23 @@ The dialog then lists what moves, what stays and why, the dates that change, and
 
 Red lines name work that stays and waits for something that moves later than its sprint. They do not stop you. If a child item cannot be read, the move is blocked, since it would leave that item behind.
 
-**Move** reads everything again first. If something changed meanwhile, nothing is written and the dialog shows the new plan. The footer counts the items, and **Cancel** there stops after the current one; what was written stays. **Changes** lists the move as one group.
+**Move** reads everything again first. If something changed meanwhile, nothing is written and the dialog shows the new plan. The footer counts the items, and **Cancel** there stops after the current one; what was written stays. **Changes** lists the move as one group, and you can [undo it](#undo-a-move-or-a-split).
+
+## Split a Feature into another release
+
+While you edit, right-click a Feature card that is not finished and choose **Split into another release…**. Pick the target as for a move, then tick the PBIs and Bugs that go; none is ticked at first. Started and finished ones cannot be ticked, and each says why.
+
+The dialog shows the result as two trees, what stays here and what goes there. The Feature stays, and the ticked items move, with their Proposed Tasks, to its part in the target. The Epic needs a part there too if it is in the release shown. Parts are suggested and chosen as for a move, so splitting the same Feature again into the same target offers the first copy. Red lines name work that stays and waits for something you move.
+
+A new copy gets the original's type, title, team, tags and a Related link to it, and its description says which item it was split from. You can edit its title; the originals keep theirs.
+
+**Split** is off until you pick a target and tick an item. It reads everything again first, and the footer counts the items, as for a move. **Changes** lists the split as one group.
+
+## Undo a move or a split
+
+Open **Changes** and select **Undo** on the group. The items get back their iteration, parent and dates. An item that someone else changed since is left as it is and named.
+
+Nothing is deleted. A copy that has no children and that nobody changed is set to its type's Removed state. Otherwise it stays, and **Changes** says why, with a link to open it: it has children, it was changed since, or its type has no Removed state (in the Basic and CMMI processes, for example). An existing item that was joined only loses the children it was given.
 
 ## Keep Feature and Epic dates in step
 

@@ -1,6 +1,6 @@
 # ReleaseMoveDialog
 
-"Move to another release…" (041/FR-002, FR-010, FR-012), over `Modal` (640 px), `TargetPicker` and `PartRow`. A port of the old `ReleaseMoveDialog`.
+"Move to another release…" (041/FR-002, FR-010, FR-012), over `Modal` (640 px), `TargetPicker` and `PartRow`. Its frame (`ReleaseDialog.tsx`) is shared with `SplitDialog`. A port of the old `ReleaseMoveDialog`.
 
 ## Props
 

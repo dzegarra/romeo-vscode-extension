@@ -78,6 +78,7 @@ import { boardArrows } from "./arrowScene.ts";
 import { createSprintAction, creatingRanges } from "./sprintCells.tsx";
 import { SprintDialog } from "../components/SprintDialog/SprintDialog.tsx";
 import { ReleaseMoveDialog } from "../components/ReleaseMoveDialog/ReleaseMoveDialog.tsx";
+import { SplitDialog } from "../components/SplitDialog/SplitDialog.tsx";
 import { buildBoard, type Board } from "./board.ts";
 import { withOutsideMarks } from "./releaseOutside.ts";
 import { IS_MAC, ScrollStore, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
@@ -1110,6 +1111,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
           locked={write.locked}
           busy={write.progress !== undefined}
           onUndo={write.undo}
+          onOpen={(id) => send({ type: "openItem", id })}
           // Undo opens the move dialog: using it is not an outside press of the popover.
           onClose={() => {
             if (!write.dialog && !write.release) setPanel(undefined);
@@ -1160,22 +1162,26 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             onCancel={write.cancelSprints}
           />
         )}
-        {write.release?.data.mode === "move" && (
-          <ReleaseMoveDialog
-            key={write.release.seq}
-            data={write.release.data}
-            parts={write.release.parts}
-            {...(write.release.checking ? { checking: true } : {})}
-            error={write.release.error}
-            typeOf={(name) =>
-              board?.types.get(name) ?? { name, color: "var(--fg-muted)", icon: "" }
-            }
-            onTarget={write.releaseTarget}
-            onConfirm={write.confirmRelease}
-            onRetry={write.retryRelease}
-            onCancel={write.cancelRelease}
-          />
-        )}
+        {write.release &&
+          (() => {
+            const Dialog = write.release.data.mode === "split" ? SplitDialog : ReleaseMoveDialog;
+            return (
+              <Dialog
+                key={write.release.seq}
+                data={write.release.data}
+                parts={write.release.parts}
+                {...(write.release.checking ? { checking: true } : {})}
+                error={write.release.error}
+                typeOf={(name) =>
+                  board?.types.get(name) ?? { name, color: "var(--fg-muted)", icon: "" }
+                }
+                onTarget={write.releaseTarget}
+                onConfirm={write.confirmRelease}
+                onRetry={write.retryRelease}
+                onCancel={write.cancelRelease}
+              />
+            );
+          })()}
         {write.dialog && (
           <MoveDialog
             title={write.dialog.title}

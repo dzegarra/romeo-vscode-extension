@@ -25,6 +25,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   TargetPicker: { group: "Controls", height: 520, width: 600 },
   PartRow: { group: "Rows", height: 420, width: 600 },
   ReleaseMoveDialog: { group: "Controls", height: 700, width: 700 },
+  SplitDialog: { group: "Controls", height: 900, width: 700 },
   SyncDates: { group: "Controls", height: 360, width: 600 },
   SyncDialog: { group: "Controls", height: 620, width: 600 },
   CapacityFooter: { group: "Rows", height: 200, width: 800 },

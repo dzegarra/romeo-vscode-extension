@@ -189,7 +189,11 @@ function server(slug: ReleaseProcess) {
       } else if (o.op === "add" && o.path === "/relations/-") {
         const link = o.value as { rel: string; url: string };
         if (link.rel === REVERSE) item.fields["System.Parent"] = idOf(link.url);
-        else item.related.push(idOf(link.url));
+        else {
+          item.related.push(idOf(link.url));
+          // Azure DevOps shows a Related link on both ends.
+          items.get(idOf(link.url))?.related.push(id);
+        }
       }
     }
     // A link-only write keeps the revision (API-WI-25).
@@ -506,6 +510,25 @@ describe("confirming (FR-009, FR-012, FR-014)", () => {
     expect(t.s.items.get(123)?.fields["System.IterationPath"] ?? "").not.toBe(TARGET_PATH);
   });
 
+  it.each(PROCESSES)("joins the first copy on a second split (%s)", async (slug) => {
+    const t = setup(slug);
+    await (await t.ask(120, { ticked: [122] }, "split")).confirm();
+    // Another PBI of the Feature that has to wait too.
+    const moved = t.s.items.get(122)!;
+    t.s.items.set(125, {
+      rev: 1,
+      fields: { ...moved.fields, "System.IterationPath": RELEASE_PATH, "System.Parent": 120 },
+      related: [],
+    });
+    const before = t.s.writes.length;
+    const again = await t.ask(120, { ticked: [125] }, "split");
+    expect(again.plan.parts.map((p) => [p.id, p.choice])).toEqual([[120, { join: 2000 }]]);
+    await again.confirm();
+    expect(t.of("error")).toEqual([]);
+    expect(t.s.writes.slice(before).map((w) => w.method)).toEqual(["PATCH"]);
+    expect(t.s.items.get(125)!.fields["System.Parent"]).toBe(2000);
+  });
+
   it.each(PROCESSES)("clears the mover's dates in the same patch (%s)", async (slug) => {
     const t = setup(slug, true);
     const stored = "2026-01-05T00:00:00Z";
@@ -608,5 +631,125 @@ describe("confirming (FR-009, FR-012, FR-014)", () => {
     expect(t.writer.busy).toBe(false);
     await asked.confirm();
     expect(t.of("error").at(-1)?.message).toContain("out of date");
+  });
+});
+
+describe("undo (041/FR-015)", () => {
+  const fieldsOf = (t: ReturnType<typeof setup>) =>
+    new Map([...t.s.items].map(([id, i]) => [id, { ...i.fields }]));
+  /** The copies of the group, in the order created. */
+  const copiesOf = (t: ReturnType<typeof setup>) => t.groups()[0]!.lines.filter((l) => l.created);
+  const patchesOf = (t: ReturnType<typeof setup>, id: number) =>
+    t.s.writes.filter((w) => w.method === "PATCH" && w.path.endsWith(`/workitems/${id}`));
+  const batches = (t: ReturnType<typeof setup>) =>
+    t.s.calls.filter((c) => c.url.pathname.endsWith("/workitemsbatch"));
+
+  it.each(["agile", "scrum"] as const)(
+    "puts parents and dates back, then removes the copies (%s)",
+    async (slug) => {
+      const t = setup(slug, true);
+      for (const item of t.s.items.values()) item.fields["My.Start"] = "2026-01-05T00:00:00Z";
+      const before = fieldsOf(t);
+      await (await t.ask(120, { ticked: [122] }, "split")).confirm();
+      const copies = copiesOf(t).map((l) => l.id);
+      expect(copies.length).toBeGreaterThan(0);
+      await t.writer.undo("g1");
+      expect(t.of("error")).toEqual([]);
+      for (const [id, fields] of before) expect(t.s.items.get(id)!.fields).toEqual(fields);
+      for (const id of copies) expect(t.s.items.get(id)!.fields["System.State"]).toBe("Removed");
+      expect(t.s.writes.some((w) => w.method === "DELETE")).toBe(false);
+      expect(t.groups()[0]?.state).toBe("undone");
+      expect(t.of("pending").at(-2)?.ids).toEqual(expect.arrayContaining(copies));
+      expect(t.reload).toHaveBeenCalledTimes(2);
+      expect(t.writer.busy).toBe(false);
+    },
+  );
+
+  it("leaves an item changed by someone else, and keeps its copy", async () => {
+    const t = setup("agile");
+    await (await t.ask(120, { ticked: [122] }, "split")).confirm();
+    const [copy] = copiesOf(t);
+    t.s.items.get(122)!.rev = 9;
+    await t.writer.undo("g1");
+    expect(t.s.items.get(122)!.fields["System.Parent"]).toBe(copy!.id);
+    expect(patchesOf(t, copy!.id)).toEqual([]);
+    const [group] = t.groups();
+    expect(group?.state).toBe("partly");
+    expect(group?.error).toContain("#122 was changed by someone else");
+    expect(group?.error).toContain(`#${copy!.id} stays: it has children`);
+  });
+
+  it("keeps a copy changed since it was created", async () => {
+    const t = setup("agile");
+    await (await t.ask(120, { ticked: [122] }, "split")).confirm();
+    const [copy] = copiesOf(t);
+    t.s.items.get(copy!.id)!.rev = 9;
+    await t.writer.undo("g1");
+    expect(patchesOf(t, copy!.id)).toEqual([]);
+    expect(t.groups()[0]?.lines.map((l) => l.created?.kept)).toEqual(["changed"]);
+  });
+
+  it("removes a Feature copy, then the Epic copy above it", async () => {
+    const t = setup("scrum");
+    t.s.items.delete(900);
+    await (await t.ask(120, { ticked: [122] }, "split")).confirm();
+    const copies = copiesOf(t);
+    expect(copies.map((l) => l.created!.type)).toEqual(["Epic", "Feature"]);
+    await t.writer.undo("g1");
+    expect(t.of("error")).toEqual([]);
+    for (const { id } of copies) expect(t.s.items.get(id)!.fields["System.State"]).toBe("Removed");
+    expect(t.groups()[0]?.state).toBe("undone");
+  });
+
+  it.each(["basic", "cmmi"] as const)(
+    "keeps a copy whose type has no Removed state, without reading it (%s)",
+    async (slug) => {
+      const t = setup(slug);
+      await (await t.ask(120, { ticked: [122] }, "split")).confirm();
+      const [copy] = copiesOf(t);
+      const read = batches(t).length;
+      await t.writer.undo("g1");
+      expect(patchesOf(t, copy!.id)).toEqual([]);
+      expect(
+        batches(t)
+          .slice(read)
+          .flatMap((c) => sentBody<{ ids: number[] }>(c.init).ids),
+      ).not.toContain(copy!.id);
+      const [group] = t.groups();
+      expect(group?.state).toBe("partly");
+      expect(group?.lines.map((l) => [l.id, l.created?.kept])).toEqual([
+        [copy!.id, "noRemovedState"],
+      ]);
+      // Run again with only the copy left: still said, nothing written.
+      const written = t.s.writes.length;
+      await t.writer.undo("g1");
+      expect(t.s.writes).toHaveLength(written);
+      expect(t.reload).toHaveBeenCalledTimes(3);
+    },
+  );
+
+  it("finishes on a second run after a failure halfway: a Removed child does not count", async () => {
+    const t = setup("scrum");
+    t.s.items.delete(900);
+    await (await t.ask(120, { ticked: [122] }, "split")).confirm();
+    const [epic, feature] = copiesOf(t);
+    t.s.fail = (_method, id) =>
+      id === epic!.id ? { status: 400, body: { message: "No rule allows it." } } : undefined;
+    await t.writer.undo("g1");
+    expect(t.groups()[0]).toMatchObject({ state: "partly" });
+    expect(t.groups()[0]?.lines.map((l) => l.id)).toEqual([epic!.id]);
+    expect(t.s.items.get(feature!.id)!.fields["System.State"]).toBe("Removed");
+
+    t.s.fail = () => undefined;
+    // A child that cannot be read still counts.
+    t.s.hidden.add(feature!.id);
+    await t.writer.undo("g1");
+    expect(patchesOf(t, epic!.id)).toEqual([]);
+    expect(t.groups()[0]?.lines.map((l) => l.created?.kept)).toEqual(["children"]);
+
+    t.s.hidden.delete(feature!.id);
+    await t.writer.undo("g1");
+    expect(t.s.items.get(epic!.id)!.fields["System.State"]).toBe("Removed");
+    expect(t.groups()[0]?.state).toBe("undone");
   });
 });

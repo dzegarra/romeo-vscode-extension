@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ChangeGroup, ChangeLine } from "../../plannerProtocol.ts";
+import type { ChangeGroup, ChangeLine, CopyKept } from "../../plannerProtocol.ts";
 import { useRef, useState } from "react";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
@@ -222,5 +222,31 @@ export const MovedPartlyApplied: Story = {
   },
   render: (args) => <Open {...args} width={700} />,
 };
+
+/** Undo put everything back and set the copy to Removed. */
+export const CopySetToRemoved: Story = {
+  args: { subtitle: "Release 8 · 1 change", groups: [{ ...moved, state: "undone" }] },
+  render: (args) => <Open {...args} width={700} />,
+};
+
+/** After Undo only the copy is left: its line says why it stays, with a link to it. */
+const keptCopy = (kept: CopyKept, reason: string): Story => ({
+  args: {
+    subtitle: "Release 8 · 1 change",
+    groups: [
+      {
+        ...moved,
+        state: "partly",
+        lines: [{ ...copy, created: { type: "Epic", from: 60100, kept } }],
+        error: `#70210 stays: ${reason}`,
+      },
+    ],
+  },
+  render: (args) => <Open {...args} width={700} />,
+});
+
+export const CopyKeptWithChildren = keptCopy("children", "it has children");
+export const CopyKeptChanged = keptCopy("changed", "it was changed since");
+export const CopyKeptNoRemovedState = keptCopy("noRemovedState", "its type has no Removed state");
 
 export const Empty: Story = { args: { subtitle: "MVP R3 · 0 changes", groups: [] } };

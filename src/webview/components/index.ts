@@ -399,6 +399,7 @@ export {
   ReleaseMoveDialog,
   type ReleaseMoveDialogProps,
 } from "./ReleaseMoveDialog/ReleaseMoveDialog.tsx";
+export { SplitDialog, type SplitDialogProps } from "./SplitDialog/SplitDialog.tsx";
 export {
   CreateSprintButton,
   type CreateSprintButtonProps,

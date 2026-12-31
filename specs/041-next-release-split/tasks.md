@@ -10,7 +10,7 @@
 ## Phase 1: Design (blocks all view code)
 
 - [x] T001 [UI:new] Design with `/ui-design` (`ui-designer`, Opus; dark, 700 px) `TargetPicker`, `PartRow`, the move dialog and the split dialog, with every state of the plan's UI table and FR-017 (FR-002, FR-006, FR-010, FR-011); look in `baby-ui`, `shadcn`, `spectrum-ui` first; owner approves; record boards and canvas link here. Blocks T009, T010, T014.
-  - Approved 2026-12-30: "Release planner · Target picker / Part row / Move dialog / Split dialog (041)", page Explorations, https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL. Dialogs 640 px wide (new width token); the release shown is left out of the picker; "nothing to move" asks for no target; both pickers on baby-ui `combobox`. The first three boards are built and deleted (their stories are the reference); the split board stays until T014.
+  - Approved 2026-12-30: "Release planner · Target picker / Part row / Move dialog / Split dialog (041)", page Explorations, https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL. Dialogs 640 px wide (new width token); the release shown is left out of the picker; "nothing to move" asks for no target; both pickers on baby-ui `combobox`. All four boards are built and deleted: their stories are the reference.
 
 ## Phase 2: Foundational (pure rules and the create call, both actions)
 
@@ -37,8 +37,8 @@
 
 **Goal**: tick the PBIs and Bugs that go to the Feature's part. **Independent Test**: spec US2.
 
-- [ ] T013 [US2] "Split into another release…" on card-level cards only: releaseMenu.ts, commands/plannerRelease.ts, package.json, the split mode of releaseMover.ts and releaseMove.ts (`ticked`, group "Split <title> into <target>", first copy suggested on a second split) (FR-001, FR-009, FR-014). Tests. Depends on T008.
-- [ ] T014 [US2] [UI:variant] Port OLD `SplitDialog.tsx` as src/webview/components/SplitDialog/: tick boxes, disabled rows with reason, two trees, red lines, summary with the process's level names, "Split" off with nothing ticked or no target, "Splitting · 3 of 6…"; wire App.tsx; stories (FR-011, FR-012, FR-017). Reference: T001's board. Depends on T001, T009, T013. Self-check: ui-check
+- [x] T013 [US2] "Split into another release…" on card-level cards only: releaseMenu.ts, commands/plannerRelease.ts, package.json, the split mode of releaseMover.ts and releaseMove.ts (`ticked`, group "Split <title> into <target>", first copy suggested on a second split) (FR-001, FR-009, FR-014). Tests. Depends on T008.
+- [x] T014 [US2] [UI:variant] Port OLD `SplitDialog.tsx` as src/webview/components/SplitDialog/: tick boxes, disabled rows with reason, two trees, red lines, summary with the process's level names, "Split" off with nothing ticked or no target, "Splitting · 3 of 6…"; wire App.tsx; stories (FR-011, FR-012, FR-017). Reference: T001's board. Depends on T001, T009, T013. Self-check: ui-check
 
 **Checkpoint**: plan Check 3 (split part) passes.
 
@@ -46,10 +46,10 @@
 
 **Goal**: everything goes back; copies are set aside, never deleted. **Independent Test**: spec US3.
 
-- [ ] T015 [P] [US3] Undo rules in src/core/planner/undo.ts and writes.ts: children go back first; a copy is set to its type's Removed state only with no children (links read fresh) and the create's revision, else kept with its reason (has children, changed, no Removed state); the group stays "partly applied" while a copy remains (FR-015, plan Decisions). Tests.
-- [ ] T016 [US3] Undo of created lines in src/store/plannerWriter.ts: fresh reads, parents (033/FR-007) and dates back, conflicts left and named, Removed state from the process (API-PROC-5), never a delete (FR-015). Tests. Depends on T007, T015.
-- [ ] T017 [US3] [UI:port] Copy lines in ChangeLogPanel/: set to Removed, or stays with its reason and a link (FR-015). Reference: today's lines. Depends on T011, T016. Self-check: ui-check
-- [ ] T018 [US3] Split and Undo in docs/guide/release-planner.md; what is left of the 032/033 "left" lists and specs/README.md (spec Assumptions).
+- [x] T015 [P] [US3] Undo rules in src/core/planner/undo.ts and writes.ts: children go back first; a copy is set to its type's Removed state only with no children (links read fresh) and the create's revision, else kept with its reason (has children, changed, no Removed state); the group stays "partly applied" while a copy remains (FR-015, plan Decisions). Tests.
+- [x] T016 [US3] Undo of created lines in src/store/plannerWriter.ts: fresh reads, parents (033/FR-007) and dates back, conflicts left and named, Removed state from the process (API-PROC-5), never a delete (FR-015). Tests. Depends on T007, T015.
+- [x] T017 [US3] [UI:port] Copy lines in ChangeLogPanel/: set to Removed, or stays with its reason and a link (FR-015). Reference: today's lines. Depends on T011, T016. Self-check: ui-check
+- [x] T018 [US3] Split and Undo in docs/guide/release-planner.md; what is left of the 032/033 "left" lists and specs/README.md (spec Assumptions).
 
 **Checkpoint**: plan Checks 3, 4 and 6 pass.
 

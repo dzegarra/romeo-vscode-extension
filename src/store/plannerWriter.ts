@@ -3,6 +3,7 @@ import type { UpdateStateResult } from "../azdo/endpoints/wit";
 import { withFeature } from "../azdo/feature";
 import type { Gateway } from "../azdo/gateway";
 import { landItem, readerFor, toUpdateResult, writerFor } from "./data/readers";
+import { workItemKey } from "./data/collections";
 import type { Reader } from "./data/reader";
 import type { Writer } from "./data/writes";
 import { dayToIso } from "../core/planner/dates";
@@ -16,7 +17,7 @@ import {
   withLine,
   type ChangeLog,
 } from "../core/planner/changes";
-import { classify } from "../core/process/stateCategory";
+import { classify, isRemoved } from "../core/process/stateCategory";
 import { dropTarget } from "../core/planner/drop";
 import {
   shiftBy,
@@ -67,9 +68,13 @@ import {
   afterUndo,
   assignUndoOps,
   conflictLine,
+  copyUndoOps,
   linkUndoOps,
+  planCopyUndo,
   planUndo,
   relationOps,
+  removedStateOf,
+  type CopyUndo,
   type UndoOutcome,
 } from "../core/planner/undo";
 import { linesOf, pathName, type WritePlan } from "../core/planner/writes";
@@ -101,6 +106,7 @@ import type { Storage } from "./timelineStore";
 
 const FEATURE = "releasePlanner";
 export const CHANGES_KEY = "romeo-azdo.planner.changes";
+const HIERARCHY_FORWARD = "System.LinkTypes.Hierarchy-Forward";
 const CHILD_FIELDS = [
   "System.Title",
   "System.WorkItemType",
@@ -288,6 +294,11 @@ export class PlannerWriter {
     const [first, ...rest] = ops;
     const own = first?.op === "test" && first.path === "/rev";
     return toUpdateResult(await writer.write({ id, ops: own ? rest : ops }));
+  }
+
+  private heldRev(org: string, id: number): number {
+    const rows = readerFor(org, this.deps.gateway).collections.workItems;
+    return rows.get(workItemKey(org, id))?.rev ?? 0;
   }
 
   /** A write is running or a move waits for its confirmation. */
@@ -1401,7 +1412,10 @@ export class PlannerWriter {
     else await this.deps.reload();
   }
 
-  /** Puts a group back: one PATCH per item, tested against the revision of our own write (FR-014). */
+  /**
+   * Puts a group back: one PATCH per item, tested against the revision of our own write (FR-014). The copies the
+   * group created come last, newest first, and are set to Removed, never deleted (041/FR-015).
+   */
   async undo(groupId: string): Promise<void> {
     if (this.deps.sprints?.owns(groupId)) return this.deps.sprints.undo(groupId);
     if (this.busy) return this.refuse("Wait for the current move to finish.");
@@ -1412,12 +1426,13 @@ export class PlannerWriter {
     const group = this.changes().find((g) => g.id === groupId);
     if (!group) return this.refuse("That change is no longer in the log.");
     const writes = planUndo(group);
-    if (writes.length === 0) return;
+    const copies = planCopyUndo(group);
+    if (writes.length === 0 && copies.length === 0) return;
     this.running = true;
     const outcomes: UndoOutcome[] = [];
     const undone: LinkEdit[] = [];
     try {
-      this.deps.post({ type: "pending", ids: writes.map((w) => w.id) });
+      this.deps.post({ type: "pending", ids: [...writes, ...copies].map((w) => w.id) });
       for (const w of writes) {
         try {
           let ops = w.ops;
@@ -1460,6 +1475,12 @@ export class PlannerWriter {
             }
             ops = resolved;
           }
+          // The writer tests the revision of the row held, which a read may have raised since our write. Not for a
+          // link: it was resolved on the fresh read, and a later edit of the item does not block it (034/FR-007).
+          if (!w.link && this.heldRev(c.org, w.id) > w.rev) {
+            outcomes.push({ id: w.id, result: "conflict" });
+            continue;
+          }
           const result = await withFeature(FEATURE, () => this.patch(c.org, w.id, ops));
           if (result.ok && w.link) undone.push(w.link);
           outcomes.push(
@@ -1473,15 +1494,65 @@ export class PlannerWriter {
           outcomes.push({ id: w.id, result: "refused", message: messageOf(e) });
         }
       }
+      const setAside = new Set<number>();
+      for (const copy of copies) {
+        const outcome = await this.undoCopy(c.org, copy, setAside);
+        if (outcome.result === "ok") setAside.add(copy.id);
+        outcomes.push(outcome);
+      }
       const after = afterUndo(group, outcomes);
       await this.save(key, after);
       if (after.error) this.refuse(after.error);
       this.deps.post({ type: "pending", ids: [] });
-      if (writes.every((w) => w.link) && this.deps.applyLinkEdit)
+      if (copies.length === 0 && writes.every((w) => w.link) && this.deps.applyLinkEdit)
         for (const edit of undone) this.deps.applyLinkEdit(edit);
       else await this.deps.reload();
     } finally {
       this.running = false;
+    }
+  }
+
+  /**
+   * One created copy, read fresh with its links and set to its type's Removed state when it may be (041/FR-015).
+   * A child already Removed does not count, whoever set it (so an undo can be run again); one that cannot be read does.
+   */
+  private async undoCopy(
+    org: string,
+    copy: CopyUndo,
+    setAside: ReadonlySet<number>,
+  ): Promise<UndoOutcome> {
+    const { id } = copy;
+    try {
+      const process = await this.deps.process();
+      const removedState = removedStateOf(process, copy.type);
+      if (removedState === undefined) return { id, result: "kept", reason: "noRemovedState" };
+      const [now] = await this.read(org, [id], { expand: "relations" });
+      if (!now) return { id, result: "refused", message: "it could not be read." };
+      const relations = now.relations ?? [];
+      const gone = new Set(setAside);
+      const children = relations.flatMap((r) => {
+        const child = r.rel === HIERARCHY_FORWARD ? idOf(r.url) : undefined;
+        return child === undefined || gone.has(child) ? [] : [child];
+      });
+      if (children.length > 0) {
+        const read = await this.read(org, children, {
+          fields: ["System.WorkItemType", "System.State"],
+        });
+        for (const child of read) {
+          const type = String(child.fields["System.WorkItemType"]);
+          const state = String(child.fields["System.State"]);
+          if (isRemoved(classify(process, type, state))) gone.add(child.id);
+        }
+      }
+      const planned = copyUndoOps(copy, { rev: now.rev, relations }, removedState, gone);
+      if ("kept" in planned) return { id, result: "kept", reason: planned.kept };
+      const result = await withFeature(FEATURE, () => this.patch(org, id, planned.ops));
+      if (result.ok) return { id, result: "ok" };
+      return result.error.kind === "conflict"
+        ? { id, result: "conflict" }
+        : { id, result: "refused", message: result.error.message };
+    } catch (e) {
+      return { id, result: "refused", message: messageOf(e) };
     }
   }
 }

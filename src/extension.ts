@@ -2428,7 +2428,7 @@ export function activate(context: vscode.ExtensionContext): void {
     editing: () => plannerPanel.isOpen && !plannerPanel.locked,
     write: (edit) => plannerWriter.writeLink(edit),
   });
-  // Move to another release on a Feature or Epic card (041/FR-001).
+  // Move to and Split into another release on a planner card (041/FR-001).
   registerPlannerReleaseCommands(context, {
     use: () => plannerPanel.use(),
     open: (id, mode) => releaseMover.open(id, mode),

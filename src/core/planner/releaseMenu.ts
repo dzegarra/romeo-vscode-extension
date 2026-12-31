@@ -1,9 +1,12 @@
-// Move to another release on a Feature or Epic card of the Release planner (041/FR-001): the keys of
-// `data-vscode-context` the card writes and the entry of package.json (written from here by the catalogue test).
+// Move to another release (Feature or Epic card) and Split into another release (Feature card) in the Release planner
+// (041/FR-001): the keys of `data-vscode-context` the card writes and the entries of package.json (checked against
+// these by the catalogue test).
 // Pure; the host checks the lock and the plan again (constitution III).
 
 export const MOVE_TO_RELEASE_COMMAND = "romeo-azdo.planner.moveToRelease";
 export const MOVE_TO_RELEASE_TITLE = "Move to another release…";
+export const SPLIT_TO_RELEASE_COMMAND = "romeo-azdo.planner.splitToRelease";
+export const SPLIT_TO_RELEASE_TITLE = "Split into another release…";
 
 /** A Feature (`card`) or an Epic (`group`). */
 export type ReleaseCardLevel = "card" | "group";
@@ -11,6 +14,10 @@ export type ReleaseCardLevel = "card" | "group";
 /** The Release planner only (its `viewType`); not the Capacity planner. */
 export const moveToReleaseWhen = (): string =>
   "webviewId == 'romeo-azdo.planner' && plannerParent && planEditing && !plannerFinished";
+
+/** Card-level cards only: an Epic is not split as a whole. */
+export const splitToReleaseWhen = (): string =>
+  "webviewId == 'romeo-azdo.planner' && plannerParent == 'card' && planEditing && !plannerFinished";
 
 /** The context of a card: the command acts on this card alone, whatever is picked. */
 export function releaseMenuContext(
@@ -50,10 +57,15 @@ export function releasePackageMenus(): {
   return {
     commands: [
       { command: MOVE_TO_RELEASE_COMMAND, title: MOVE_TO_RELEASE_TITLE, category: "Romeo" },
+      { command: SPLIT_TO_RELEASE_COMMAND, title: SPLIT_TO_RELEASE_TITLE, category: "Romeo" },
     ],
-    palette: [{ command: MOVE_TO_RELEASE_COMMAND, when: "false" }],
+    palette: [
+      { command: MOVE_TO_RELEASE_COMMAND, when: "false" },
+      { command: SPLIT_TO_RELEASE_COMMAND, when: "false" },
+    ],
     context: [
       { command: MOVE_TO_RELEASE_COMMAND, when: moveToReleaseWhen(), group: "planner_card@2" },
+      { command: SPLIT_TO_RELEASE_COMMAND, when: splitToReleaseWhen(), group: "planner_card@3" },
     ],
   };
 }
