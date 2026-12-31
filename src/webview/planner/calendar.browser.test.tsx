@@ -50,8 +50,10 @@ const sharedData: PlannerHostMessage = { type: "sharedData", ...SHARED_DATA };
 const posted = (h: Harness, type: string) =>
   h.posted.filter((m) => (m as { type: string }).type === type) as Record<string, unknown>[];
 const buttons = () => [...document.querySelectorAll<HTMLButtonElement>("button")];
+/** By its text first: the footer note and the row's calendar button share a name, and only the note always opens. */
 const find = (name: string) =>
-  buttons().find((b) => b.getAttribute("aria-label") === name || b.textContent === name);
+  buttons().find((b) => b.textContent === name) ??
+  buttons().find((b) => b.getAttribute("aria-label") === name);
 const press = async (name: string) => {
   await vi.waitFor(() => expect(find(name), name).toBeDefined());
   await act(async () => find(name)!.click());
