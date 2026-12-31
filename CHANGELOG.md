@@ -4,6 +4,8 @@ All notable changes to Romeo are listed here. The format follows [Keep a Changel
 
 ## Unreleased
 
+## 0.13.0 (pre-release) - 2026-12-31
+
 ### Added
 
 - Release planner, **create sprints**: while editing, click a projected sprint to create it in Azure DevOps and add it to its teams, with suggested names and dates you can change. Dropping cards on a projected sprint, or shifting a Feature into one, creates the sprints it needs first. Undo from Changes removes the new sprints nobody uses.
