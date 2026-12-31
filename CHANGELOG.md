@@ -4,6 +4,10 @@ All notable changes to Romeo are listed here. The format follows [Keep a Changel
 
 ## Unreleased
 
+### Added
+
+- Release planner, **find**: press Ctrl + F (Cmd + F on macOS) and type an id, a title or a person's name, or tick badges. The matches stay lit, the rest fades, and what hid a match opens. Enter and Shift + Enter walk the matches. The new setting `romeo-azdo.planner.filterArrows` sets how the arrows of the matches are drawn.
+
 ## 0.13.0 (pre-release) - 2026-12-31
 
 ### Added

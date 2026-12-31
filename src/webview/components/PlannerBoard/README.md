@@ -4,7 +4,7 @@ The frame of the Release planner's board (032 T018): a faithful port of the old 
 
 ## Props
 
-`PlannerBoardAxisProps` (`cadences`, `releaseStart`, `releaseEnd`, `pxPerWeek`, `today?`, `now?`, `colours?`, `corner?` (the date row of the pinned column: `BoardCorner`), `cadenceText?`, `drop?`: it builds the scale and rows and draws `BoardAxis`) and `lanes` (`BoardLane`: `box` from `layoutTeams`, `title?`, `fold?`, `meta?`, `note?`), `height` (`layout.height`), `children` (the cards). Exports `axisHeight` and `boardWidth`.
+`PlannerBoardAxisProps` (`cadences`, `releaseStart`, `releaseEnd`, `pxPerWeek`, `today?`, `now?`, `colours?`, `corner?` (the date row of the pinned column: `BoardCorner`), `cadenceText?`, `drop?`: it builds the scale and rows and draws `BoardAxis`) and `lanes` (`BoardLane`: `box` from `layoutTeams`, `title?`, `fold?`, `meta?`, `note?`), `height` (`layout.height`), `children` (the cards), `finding?` (042: writes `data-finding` on the root, from which the cards' CSS fades what a search did not light). Exports `axisHeight` and `boardWidth`.
 
 ## Rules
 

@@ -132,6 +132,8 @@ export interface PlannerSettings {
   epicColours: Overrides;
   hideTitlePrefixes: boolean;
   refreshOnReturn: boolean;
+  /** `romeo-azdo.planner.filterArrows` (042/FR-009). */
+  filterArrows: "resting" | "full";
   /** `romeo-azdo.planner.dateFields` (033/FR-001): empty, the planner reads and writes no dates. */
   dateFields: DateFields;
 }
@@ -157,6 +159,8 @@ export interface PlannerOptions {
   refreshOnReturn: boolean;
   /** Draw the dotted Related lines (034); off until chosen. */
   genericLinks: boolean;
+  /** The setting only: not in the options panel, never kept (042/FR-009). */
+  filterArrows: "resting" | "full";
   /** The Capacity planner: By team or By person (035). */
   grouping: "team" | "person";
   /** Folded activity groups of the Capacity planner (051): `team|activity` keys. */
@@ -529,6 +533,7 @@ export class PlannerStore {
       hideTitlePrefixes: saved.hideTitlePrefixes ?? s.hideTitlePrefixes,
       refreshOnReturn: saved.refreshOnReturn ?? s.refreshOnReturn,
       genericLinks: saved.genericLinks ?? false,
+      filterArrows: s.filterArrows,
       grouping: saved.grouping ?? "team",
       ...(saved.foldedActivities ? { foldedActivities: saved.foldedActivities } : {}),
       ...(saved.foldedPeople ? { foldedPeople: saved.foldedPeople } : {}),

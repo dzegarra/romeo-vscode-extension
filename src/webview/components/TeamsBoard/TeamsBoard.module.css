@@ -174,3 +174,45 @@
 .progress {
   width: calc(var(--space-6) * 3);
 }
+
+/* While the board is finding (042/FR-004): frames, pills, links and meters that hold no match fade to 30 %. A "No
+ * sprint" line with a lit chip stays, and only its other chips fade. */
+[data-finding] :is(.groupRegion, .region, .noSprint, .foot):not([data-lit]),
+[data-finding] .noSprint[data-lit] .chip:not([data-lit]),
+[data-finding] :is(.pill, .progress):not([data-lit]),
+[data-finding] .empty {
+  opacity: 0.3;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.groupRegion, .region, .noSprint, .foot, .chip, .pill, .empty, .progress) {
+    transition: opacity var(--duration-fast) ease-out;
+  }
+}
+
+/* The current match (042/FR-002): a ring in the text colour, on the slot, outside the card's picked and error
+ * rings. */
+.slot[data-current] {
+  z-index: 3;
+  border-radius: var(--radius-sm);
+  outline: var(--space-0\.5) solid var(--fg);
+  outline-offset: 1px;
+}
+.slot[data-current="ringed"] {
+  outline-offset: var(--space-1);
+}
+.noSprint:has([data-current]) {
+  z-index: 3;
+  overflow: visible;
+}
+.chip[data-current]::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-0\.5));
+  border: var(--space-0\.5) solid var(--fg);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+.chip.picked[data-current]::after {
+  inset: calc(-1 * var(--space-1));
+}

@@ -56,6 +56,8 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   Progress: { group: "Primitives", height: 60 },
   CoverageBadge: { group: "Primitives", height: 70 },
   SearchBox: { group: "Controls", height: 200 },
+  FindBox: { group: "Controls", height: 560, width: 360 },
+  BadgeFilter: { group: "Controls", height: 1900, width: 360 },
   Chip: { group: "Controls", height: 70 },
   Menu: { group: "Controls", height: 300 },
   Tabs: { group: "Controls", height: 120, width: 300 },

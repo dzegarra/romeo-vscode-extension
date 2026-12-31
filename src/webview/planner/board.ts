@@ -48,6 +48,9 @@ export interface BoardInput {
   light: boolean;
 }
 
+/** What the plan alone gives: folding, unfolding and zooming keep these objects, so no card is drawn again for them. */
+export type BoardModelInput = Omit<BoardInput, "view">;
+
 /** The singular of a level name: the process names its levels in the plural. */
 export const singular = (plural: string): string =>
   /ies$/i.test(plural) ? plural.replace(/ies$/i, "y") : plural.replace(/s$/i, "");
@@ -157,9 +160,17 @@ export interface Board {
   byId: Map<number, PlanItem>;
 }
 
+export type BoardModel = Omit<Board, "layout">;
+
 /** Builds everything the board draws from the plan and what the reader chose. */
 export function buildBoard(input: BoardInput): Board | undefined {
-  const { plan, options, view, light } = input;
+  const model = buildBoardModel(input);
+  return model && layoutBoard(model, input.view);
+}
+
+/** The lanes and the card models: all but the places. */
+export function buildBoardModel(input: BoardModelInput): BoardModel | undefined {
+  const { plan, options, light } = input;
   const days = releaseDays(plan);
   if (!days) return undefined;
   const levels = plannerLevelsOf(plan);
@@ -338,28 +349,11 @@ export function buildBoard(input: BoardInput): Board | undefined {
     }
   });
 
-  const layout = layoutTeams({
-    lanes: toLayoutLanes({ lanes }).map((lane) => {
-      const model = laneModels[lane.team];
-      return model ? { ...lane, minH: laneLabelHeight(model) } : lane;
-    }),
-    releaseStart: days.start,
-    releaseEnd: days.end + 1,
-    pxPerWeek: view.pxPerWeek,
-    open: view.open,
-    unfolded: view.unfolded,
-    groupsOpen: view.groupsOpen,
-    foldedLanes: view.foldedLanes,
-    density: view.density,
-    show: { done: true, doneFeatures: false, emptyFeatures: false, bugs: true },
-  });
-
   return {
     start: days.start,
     end: days.end,
     teams,
     lanes,
-    layout,
     laneModels,
     groups,
     cards,
@@ -386,6 +380,26 @@ export function buildBoard(input: BoardInput): Board | undefined {
     types: typeInfos,
     byId: new Map(planItems.map((i) => [i.id, i])),
   };
+}
+
+/** Places the model's boxes, with what the reader folded and the zoom. */
+export function layoutBoard(model: BoardModel, view: BoardView): Board {
+  const layout = layoutTeams({
+    lanes: toLayoutLanes({ lanes: model.lanes }).map((lane) => {
+      const label = model.laneModels[lane.team];
+      return label ? { ...lane, minH: laneLabelHeight(label) } : lane;
+    }),
+    releaseStart: model.start,
+    releaseEnd: model.end + 1,
+    pxPerWeek: view.pxPerWeek,
+    open: view.open,
+    unfolded: view.unfolded,
+    groupsOpen: view.groupsOpen,
+    foldedLanes: view.foldedLanes,
+    density: view.density,
+    show: { done: true, doneFeatures: false, emptyFeatures: false, bugs: true },
+  });
+  return { ...model, layout };
 }
 
 /** The palette index of a team by its place in the plan: the lane's own hue (its folded pills). */

@@ -27,6 +27,8 @@ export interface PlanCardItemProps extends Pick<
   "onOpen" | "onSelect" | "onDragStart" | "dragLocked"
 > {
   model: PlanItemModel;
+  /** While the board is finding (042/FR-004): the card keeps its look, the others fade. */
+  lit?: boolean | undefined;
   /** The handle of a new link (034 US2): left out while locked, the card shows none. `onStart` gets the pointer down. */
   linkHandle?: { onStart: (event: ReactPointerEvent<HTMLButtonElement>, id: number) => void };
   /** A link (or a card) is being dragged: the handle hides. */
@@ -88,6 +90,7 @@ function EstimateEditorPopover({
  */
 export function PlanCardItem({
   model,
+  lit,
   onOpen,
   onSelect,
   onDragStart,
@@ -152,6 +155,7 @@ export function PlanCardItem({
       style={{ "--hue": model.hue, width: model.width } as CSSProperties}
       data-id={id}
       data-card-id={id}
+      data-lit={lit || undefined}
       data-tip="item"
       data-nopan={onDragStart && !model.pending ? "" : undefined}
       aria-selected={model.picked ? true : undefined}

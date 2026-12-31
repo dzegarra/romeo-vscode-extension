@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useRef } from "react";
+import { expect } from "storybook/test";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import {
@@ -49,6 +50,9 @@ interface StageProps {
   /** The "Generic links" option: the Related lines are drawn (default on here). */
   genericLinks?: boolean;
   sprintTag?: ArrowScene["sprintTag"];
+  lit?: ReadonlySet<string>;
+  litStrength?: "resting" | "full";
+  chain?: string;
 }
 
 function Stage({
@@ -65,6 +69,9 @@ function Stage({
   related = [],
   genericLinks = true,
   sprintTag,
+  lit,
+  litStrength,
+  chain,
 }: StageProps) {
   const scene: ArrowScene = {
     pxPerWeek: 80,
@@ -108,6 +115,9 @@ function Stage({
         inView={() => !offScreen}
         onUnfold={() => undefined}
         onGoTo={() => undefined}
+        {...(lit ? { lit } : {})}
+        {...(litStrength ? { litStrength } : {})}
+        {...(chain ? { chain } : {})}
       />
       {hover === undefined ? null : <HoverOn id={hover} />}
     </div>
@@ -340,5 +350,60 @@ export const LateAcrossCadences: Story = {
         hover={1}
       />
     );
+  },
+};
+
+const found: ReadonlySet<string> = new Set(["item:1"]);
+
+/** #4 has the long link: its whole route and both tags show. */
+const foundLong: ReadonlySet<string> = new Set(["item:4"]);
+
+/** The strength each arrow of the canvas is drawn with, in order. */
+const strengths = (canvas: HTMLElement) =>
+  Array.from(canvas.querySelectorAll("[data-arrow]"), (a) => a.getAttribute("data-strength"));
+
+/** Searching, #1 matches: its arrow stays as with no search, the others nearly disappear. */
+export const FindResting: Story = {
+  args: noArgs,
+  render: () => <Stage cards={restCards} ends={restEnds} arrows={restArrows} lit={found} />,
+  play: async ({ canvasElement }) => {
+    await expect(strengths(canvasElement).filter((v) => v === null)).toHaveLength(1);
+    await expect(strengths(canvasElement).filter((v) => v === "outside")).toHaveLength(3);
+  },
+};
+
+/** `filterArrows` set to `full`, #4 matches: its arrows are drawn as on hover. */
+export const FindFull: Story = {
+  args: noArgs,
+  render: () => (
+    <Stage
+      cards={restCards}
+      ends={restEnds}
+      arrows={restArrows}
+      lit={foundLong}
+      litStrength="full"
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(strengths(canvasElement).filter((v) => v === "lit")).toHaveLength(2);
+    await expect(strengths(canvasElement).filter((v) => v === "outside")).toHaveLength(2);
+  },
+};
+
+/** The chain of #4: only its two arrows, at full strength although the setting says resting. */
+export const Chain: Story = {
+  args: noArgs,
+  render: () => (
+    <Stage
+      cards={restCards}
+      ends={restEnds}
+      arrows={restArrows}
+      litStrength="resting"
+      chain="item:4"
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(strengths(canvasElement).filter((v) => v === "lit")).toHaveLength(2);
+    await expect(strengths(canvasElement).filter((v) => v === "outside")).toHaveLength(2);
   },
 };

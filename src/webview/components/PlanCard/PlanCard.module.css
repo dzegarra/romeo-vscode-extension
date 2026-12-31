@@ -532,3 +532,15 @@
 .outsideDone {
   color: var(--fg-muted);
 }
+
+/* While the board is finding (042/FR-004): the root carries `data-finding`, the lit cards `data-lit`. The fade is on
+ * the card's face, rings included, never on a box that holds cards. */
+[data-finding] .card:not([data-lit]) {
+  opacity: 0.3;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    transition: opacity var(--duration-fast) ease-out;
+  }
+}

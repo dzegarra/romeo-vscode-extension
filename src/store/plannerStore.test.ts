@@ -255,6 +255,7 @@ function setup(
     epicColours: {},
     hideTitlePrefixes: false,
     refreshOnReturn: true,
+    filterArrows: "resting",
     dateFields: {},
     ...over.settings,
   };

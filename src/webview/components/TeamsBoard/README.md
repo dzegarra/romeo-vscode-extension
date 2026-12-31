@@ -13,3 +13,9 @@ All of `PlannerBoardAxisProps` (`PlannerBoard`), plus `layout` (`TeamsLayout`), 
 - The layout gives the days; x comes from `geometry.ts` (`dayX`, `spanBox`). Nothing here names a level or a process type: the page passes the names.
 - Virtualization: a box is drawn only inside the render window, the visible days +- 14 rounded to 7-day buckets, and 240 px row buckets (`inWindow`).
 - In the eagle view (below 80 px a week) cards show their title alone.
+
+## Finding (042)
+
+`find?` (`TeamsBoardFind`: `lit` tokens `item:12` / `feat:3` / `epic:4`, `done` keys `done|<team>`, `current?`), given only while something matched: the board's root carries `data-finding` and everything not lit fades to 30 % (cards, "No sprint" chips, box frames, finished links, folded lanes' pills, lane progress bars). The axis and the lane labels do not fade, and no box that holds a lit card fades. The current match has a ring in the text colour on its slot, outside the picked and error rings.
+
+Each card is memoized: it is drawn again only when its model, its place or its lit or current state changes. The page's callbacks reach it through one object that never changes, so keep card models stable across folds.

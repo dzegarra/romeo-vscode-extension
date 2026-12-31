@@ -36,7 +36,9 @@ import {
   ArrowLayer,
   BoardCorner,
   BoardZoom,
+  BadgeFilter,
   Button,
+  FindBox,
   PopoverPanel,
   ChangeLogPanel,
   DragGhost,
@@ -79,7 +81,8 @@ import { createSprintAction, creatingRanges } from "./sprintCells.tsx";
 import { SprintDialog } from "../components/SprintDialog/SprintDialog.tsx";
 import { ReleaseMoveDialog } from "../components/ReleaseMoveDialog/ReleaseMoveDialog.tsx";
 import { SplitDialog } from "../components/SplitDialog/SplitDialog.tsx";
-import { buildBoard, type Board } from "./board.ts";
+import { buildBoardModel, layoutBoard, type Board } from "./board.ts";
+import { useReleaseFind, useReleaseWalk, type FindSaved } from "./useReleaseFind.ts";
 import { withOutsideMarks } from "./releaseOutside.ts";
 import { IS_MAC, ScrollStore, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
 import { usePlannerAnchor } from "./usePlannerAnchor.ts";
@@ -117,7 +120,7 @@ interface SyncState {
 type PlanMessage = PlannerModel;
 
 /** What the page keeps across a hidden tab (`vscode.setState`): the zoom, the folds and where it was scrolled. */
-interface Saved {
+interface Saved extends FindSaved {
   step: number;
   density: "compact" | "comfortable";
   open?: number[];
@@ -142,6 +145,7 @@ const DEFAULT_OPTIONS: PlanOptionValues = {
   hideTitlePrefixes: false,
   refreshOnReturn: true,
   genericLinks: false,
+  filterArrows: "resting",
 };
 
 /** The theme is light when VS Code says so on the body (the palette then shows its darker hues). */
@@ -394,30 +398,54 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
 
   const options = message?.options ?? DEFAULT_OPTIONS;
   const plan = message?.plan;
-  const board = useMemo(
+  // The models stand apart from the places, so a fold or a search leaves the card objects as they were.
+  const model = useMemo(
     () =>
       plan
-        ? buildBoard({
+        ? buildBoardModel({
             plan,
             options,
             epicColours: message?.epicColours ?? {},
             ...(message?.unread ? { unread: message.unread } : {}),
-            view: { open, unfolded, groupsOpen, foldedLanes, density, pxPerWeek },
             light,
           })
         : undefined,
-    [
-      plan,
-      options,
-      message?.epicColours,
-      open,
-      unfolded,
-      groupsOpen,
-      foldedLanes,
-      density,
-      pxPerWeek,
-      light,
-    ],
+    [plan, options, message?.epicColours, message?.unread, light],
+  );
+  const releaseKey = plan
+    ? plan.release?.kind === "node"
+      ? plan.release.path
+      : plan.release
+        ? `${String(plan.release.start)}..${String(plan.release.end)}`
+        : ""
+    : "";
+  // The search (042): what matches, and the folds with the layer it adds, which is never saved.
+  const finding = useReleaseFind({
+    model,
+    items: plan?.items,
+    releaseKey,
+    saved,
+    onSave: setSaved,
+    folds: { open, groupsOpen, unfolded, foldedLanes },
+    setOpen,
+    setGroupsOpen,
+    setUnfolded,
+    setFoldedLanes,
+  });
+  const folds = finding.folds;
+  const board = useMemo(
+    () =>
+      model
+        ? layoutBoard(model, {
+            open: folds.open,
+            unfolded: folds.unfolded,
+            groupsOpen: folds.groupsOpen,
+            foldedLanes: folds.foldedLanes,
+            density,
+            pxPerWeek,
+          })
+        : undefined,
+    [model, folds.open, folds.unfolded, folds.groupsOpen, folds.foldedLanes, density, pxPerWeek],
   );
 
   // The Release page needs the capacity reads for the marks of work assigned outside (045/FR-019).
@@ -426,10 +454,10 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   }, []);
   const cardItems = useMemo(
     () =>
-      board
-        ? withOutsideMarks(board.items, capacity, () => send({ type: "openCapacityPlanner" }))
+      model
+        ? withOutsideMarks(model.items, capacity, () => send({ type: "openCapacityPlanner" }))
         : undefined,
-    [board, capacity],
+    [model, capacity],
   );
 
   // The write is over when its progress goes (the host sends `pending` with no ids).
@@ -478,16 +506,9 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const dragLocked = write.locked && idle;
   const hint = useLockedHint(write.locked);
   // Shift + click picks several cards; a click on a card, on the empty board or Esc lets them go (033 FR-009).
-  const releaseKey = plan
-    ? plan.release?.kind === "node"
-      ? plan.release.path
-      : plan.release
-        ? `${String(plan.release.start)}..${String(plan.release.end)}`
-        : ""
-    : "";
   // The right-click menu of the links (034): written on the arrows, lines and tags after each render (windowing adds some).
   useEffect(() => markLinkTargets(document.body, !write.locked));
-  const planIds = useMemo(() => new Set(board?.byId.keys() ?? []), [board]);
+  const planIds = useMemo(() => new Set(model?.byId.keys() ?? []), [model]);
   const picks = usePlannerPicks(releaseKey, planIds);
   const clearPicks = picks.clear;
   // Move to another release (041/FR-001): the menu context of the Feature and Epic cards.
@@ -638,6 +659,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
       }),
     );
   };
+  finding.holdWith(holdView);
   // The arrows (032 T030): links read fresh with each plan, drawn from the layout's boxes of each lane's cadence.
   const arrows = useMemo(
     () => (board && plan ? boardArrows(board, plan, pxPerWeek, options.genericLinks) : undefined),
@@ -711,6 +733,21 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   };
   const visible = useVisibleDays(store, board ?? ({ start: 0 } as Board), pxPerWeek);
 
+  // The walk (042/FR-002): after the layout that opened what hid the match, from its box there. Scrolls only when it
+  // is not all in view; the card may be drawn only once the scroll has moved the window.
+  const flashing = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(flashing.current), []);
+  const walk = useReleaseWalk(finding, board, (target) => {
+    if (!arrowInView(target)) goTo(target);
+    const id = Number(target.token.split(":")[1]);
+    window.clearTimeout(flashing.current);
+    const flash = (tries: number): void => {
+      if (flashItem(id, area.current ?? document, { scroll: false }) || tries === 0) return;
+      flashing.current = window.setTimeout(() => flash(tries - 1), 50);
+    };
+    flash(30);
+  });
+
   const toggle = <T,>(set: ReadonlySet<T>, value: T): Set<T> => {
     const next = new Set(set);
     if (!next.delete(value)) next.add(value);
@@ -749,8 +786,10 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
       return next;
     };
     // The lanes keep what is folded, the groups and cards what is open.
-    if (change.level === "lanes") setFoldedLanes((s) => apply(s, change.ids, !open));
-    else if (change.level === "groups") setGroupsOpen((s) => apply(s, change.ids, open));
+    if (change.level === "lanes") {
+      if (open) setFoldedLanes((s) => apply(s, change.ids, false));
+      else for (const team of change.ids) finding.foldLane(team);
+    } else if (change.level === "groups") setGroupsOpen((s) => apply(s, change.ids, open));
     else setOpen((s) => apply(s, change.ids, open));
   };
 
@@ -855,6 +894,27 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
               send({ type: "refresh" });
             }}
             onCapacityPlanner={() => send({ type: "openCapacityPlanner" })}
+            search={
+              <>
+                <FindBox
+                  value={finding.find.typed}
+                  onChange={finding.find.setText}
+                  onClear={finding.find.clear}
+                  onEscape={finding.find.escape}
+                  onNext={walk.next}
+                  onPrevious={walk.previous}
+                  inputRef={finding.find.inputRef}
+                  result={walk.result}
+                  disabled={!board}
+                />
+                <BadgeFilter
+                  rows={finding.badgeRows}
+                  ticked={finding.find.state.badges}
+                  onToggle={finding.toggleBadge}
+                  disabled={!board}
+                />
+              </>
+            }
             density={density === "compact" ? "compact" : "normal"}
             onDensity={(value) => {
               const next = value === "compact" ? "compact" : "comfortable";
@@ -1013,7 +1073,8 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                 labels={board.labels}
                 onToggleLane={(team) => {
                   animateFold();
-                  setFoldedLanes((s) => toggle(s, team));
+                  if (folds.foldedLanes.has(team)) setFoldedLanes((s) => toggle(s, team));
+                  else finding.foldLane(team);
                 }}
                 onToggleGroup={(id) => {
                   hold(`group:${String(id)}`);
@@ -1027,7 +1088,8 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                 }}
                 onToggleDone={(key) => {
                   animateFold();
-                  setUnfolded((s) => toggle(s, key));
+                  if (folds.unfolded.has(key)) finding.foldDone(key);
+                  else setUnfolded((s) => toggle(s, key));
                 }}
                 onOpen={(id) => send({ type: "openItem", id })}
                 onSelect={(id, shift) => {
@@ -1036,6 +1098,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                 }}
                 picked={picks.picked}
                 pending={pending}
+                find={walk.board}
                 moved={moved > 0 || folding > 0}
                 beforeMotion={anchor.keep}
                 {...(cellAction ? { cellAction } : {})}
@@ -1072,6 +1135,9 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                           onUnfold={unfoldArrow}
                           hidden={moved > 0 || folding > 0}
                           editing={!write.locked}
+                          {...(finding.hits
+                            ? { lit: finding.hits, litStrength: options.filterArrows }
+                            : {})}
                         />
                       ),
                     }

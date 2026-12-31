@@ -457,6 +457,7 @@ export function plannerSettings(): PlannerSettings {
     ) as Overrides,
     hideTitlePrefixes: c.get<boolean>("planner.hideTitlePrefixes") !== false,
     refreshOnReturn: c.get<boolean>("planner.refreshOnReturn") !== false,
+    filterArrows: c.get<unknown>("planner.filterArrows") === "full" ? "full" : "resting",
     dateFields: plannerDateFields(c.get<Record<string, unknown>>("planner.dateFields")),
   };
 }

@@ -2314,6 +2314,21 @@
             "order": 6,
             "markdownDescription": "When you come back to the planner (its tab or the VS Code window), it checks with a few small requests whether the plan changed in Azure DevOps and reads it again only then. Off: refresh by hand only."
           },
+          "romeo-azdo.planner.filterArrows": {
+            "type": "string",
+            "enum": [
+              "resting",
+              "full"
+            ],
+            "enumDescriptions": [
+              "As with no search: faint until a card is hovered.",
+              "As on hover: full strength, with the whole route of a long link."
+            ],
+            "default": "resting",
+            "scope": "window",
+            "order": 9,
+            "markdownDescription": "How the planner draws the arrows that touch a match while a search or a badge is on. The arrows that touch no match fade."
+          },
           "romeo-azdo.planner.dateFields": {
             "type": "object",
             "properties": {

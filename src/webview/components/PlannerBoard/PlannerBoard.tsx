@@ -74,6 +74,8 @@ export interface PlannerBoardProps extends PlannerBoardAxisProps {
   children?: ReactNode;
   /** The board's root element (the move animation reads its boxes). */
   rootRef?: Ref<HTMLDivElement>;
+  /** A search is on (042/FR-004): `data-finding` on the root, from which the cards' CSS fades. */
+  finding?: boolean;
 }
 
 /** Height of the sticky axis: a lane per cadence (taller at month precision) and the date row. */
@@ -145,6 +147,7 @@ export function PlannerBoard({
   height,
   children,
   rootRef,
+  finding,
   cadences,
   releaseStart,
   releaseEnd,
@@ -193,7 +196,7 @@ export function PlannerBoard({
     width: boardWidth(releaseStart, releaseEnd, pxPerWeek),
   } as CSSProperties;
   return (
-    <div className={s.board} style={vars} ref={rootRef}>
+    <div className={s.board} style={vars} ref={rootRef} data-finding={finding || undefined}>
       <div className={s.axis}>
         <BoardAxis
           scale={scale}

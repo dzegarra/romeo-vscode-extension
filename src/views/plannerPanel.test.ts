@@ -481,6 +481,7 @@ describe("plan message extras", () => {
         hideTitlePrefixes: false,
         refreshOnReturn: true,
         genericLinks: false,
+        filterArrows: "resting",
       }),
       epicColours: () => ({ "10": "#ff0000" }),
       unread: () => [{ team: "C", reason: "Not a team of this project." }],

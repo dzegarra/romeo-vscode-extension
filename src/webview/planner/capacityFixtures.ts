@@ -124,6 +124,7 @@ export const CAPACITY_OPTIONS: PlanOptionValues = {
   hideTitlePrefixes: false,
   refreshOnReturn: true,
   genericLinks: false,
+  filterArrows: "resting",
 };
 
 const snapshot: PlanSnapshot = {

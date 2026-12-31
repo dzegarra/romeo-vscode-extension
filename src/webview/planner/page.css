@@ -53,6 +53,26 @@ body {
   font: 400 var(--text-body-size) / var(--text-body-line) var(--font-sans);
 }
 
+/* A card reached from a search or a tag (flash.ts): an accent ring that fades out. */
+.pl-scroll [data-flash] {
+  outline: 2px solid var(--accent); /* style-ok: hairline */
+  outline-offset: 2px; /* style-ok: hairline */
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pl-scroll [data-flash] {
+    animation: pl-flash-ring 1.5s ease-out 1;
+  }
+}
+@keyframes pl-flash-ring {
+  0%,
+  30% {
+    outline-color: var(--accent);
+  }
+  100% {
+    outline-color: transparent;
+  }
+}
+
 /* The card in the hand (032 T027): above everything, never under the pointer. */
 .pl-float {
   position: fixed;

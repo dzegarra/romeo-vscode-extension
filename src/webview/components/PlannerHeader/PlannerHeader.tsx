@@ -47,6 +47,11 @@ export interface PlannerHeaderProps {
   zoom?: ReactNode;
   /** The "N dates to sync" button (`SyncDates`), just before the lock. */
   dates?: ReactNode;
+  /**
+   * The search (`FindBox` and `BadgeFilter`), between the planner tools and the dates (042). With it, Capacity
+   * planner and Changes are icon buttons in two rows, and one row starts at 1530 px of header.
+   */
+  search?: ReactNode;
   /** The legend's button and panel (a slot: `PlannerLegend`). */
   legend?: ReactNode;
   /** The options' button and panel, always last (a slot: `PlannerOptions`). */
@@ -69,7 +74,7 @@ export interface PlannerHeaderProps {
 
 /**
  * The head of the Release planner, in the DOM and on screen: the title and release menu; "Up to date" and the
- * view tools; Capacity planner and Changes; the dates button and the lock. Two rows, or one in a panel wide
+ * view tools; Capacity planner, Changes and the search; the dates button and the lock. Two rows, or one in a panel wide
  * enough for everything (059 FR-006).
  */
 export function PlannerHeader({
@@ -87,6 +92,7 @@ export function PlannerHeader({
   onDensity,
   zoom,
   dates,
+  search,
   legend,
   options,
   onChooseRelease,
@@ -103,9 +109,10 @@ export function PlannerHeader({
       {release}
     </span>
   );
+  const searching = Boolean(search);
   return (
     <header className={s.root} aria-busy={loading}>
-      <div className={s.bar}>
+      <div className={cn(s.bar, searching && s.searching)}>
         <div className={s.row}>
           <div className={s.left}>
             <h1 className={s.title}>Release planner</h1>
@@ -170,9 +177,14 @@ export function PlannerHeader({
                 compact
                 icon="capacity-planner"
                 title="Show the Capacity planner"
+                data-tool="capacity"
                 onClick={onCapacityPlanner}
               >
-                Capacity planner
+                {searching ? (
+                  <span className={s.toolText}>Capacity planner</span>
+                ) : (
+                  "Capacity planner"
+                )}
               </Button>
             )}
             {changes > 0 && (
@@ -181,16 +193,28 @@ export function PlannerHeader({
                 compact
                 {...(logRef ? { ref: logRef } : {})}
                 expanded={logOpen === true}
-                title="What the planner wrote to Azure DevOps, with Undo"
+                title={
+                  searching
+                    ? "Changes: what the planner wrote to Azure DevOps, with Undo"
+                    : "What the planner wrote to Azure DevOps, with Undo"
+                }
                 onClick={onLog}
               >
-                Changes
+                {searching ? (
+                  <>
+                    <Glyph name="history" size={12} className={s.toolIcon} />
+                    <span className={s.toolText}>Changes</span>
+                  </>
+                ) : (
+                  "Changes"
+                )}
                 <Badge tone="count" size="sm">
                   {changes}
                 </Badge>
               </Button>
             )}
           </div>
+          {search && <div className={s.search}>{search}</div>}
           <div className={s.end}>
             {dates}
             {lock && <EditLockButton locked={lock.locked} {...(onLock ? { onLock } : {})} />}

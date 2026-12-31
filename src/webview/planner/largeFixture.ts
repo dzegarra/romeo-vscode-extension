@@ -63,6 +63,7 @@ export const LARGE_OPTIONS: PlanOptionValues = {
   hideTitlePrefixes: false,
   refreshOnReturn: true,
   genericLinks: false,
+  filterArrows: "resting",
 };
 
 export function largeCapacityFixture(seed = 1): {

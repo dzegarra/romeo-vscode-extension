@@ -254,6 +254,8 @@ export type PlanOptionValues = {
   refreshOnReturn: boolean;
   /** Draw the Related lines (034 FR-001). */
   genericLinks: boolean;
+  /** How the arrows of the matches are drawn while finding (042/FR-009): the setting, not a page option. */
+  filterArrows: "resting" | "full";
   /** The Capacity planner's grouping (035); the default is By team. */
   grouping?: "team" | "person";
   /** Folded activity groups and people of the Capacity planner (051). */

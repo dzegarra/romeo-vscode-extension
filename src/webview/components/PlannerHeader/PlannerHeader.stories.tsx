@@ -2,7 +2,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { BoardZoom } from "../BoardZoom/BoardZoom.tsx";
+import { BadgeFilter } from "../BadgeFilter/BadgeFilter.tsx";
 import { Button } from "../Button/Button.tsx";
+import { FindBox, type FindBoxProps } from "../FindBox/FindBox.tsx";
+import type { FindBadge } from "../../../core/find/query.ts";
 import { SyncDates } from "../SyncDates/SyncDates.tsx";
 import { SYNC_ROWS } from "../SyncDialog/syncFixtures.stories.ts";
 import f from "./PlannerHeaderFrame.module.css";
@@ -104,3 +107,62 @@ export const MenuOpen: Story = {
     canvasElement.querySelector<HTMLButtonElement>("button[aria-haspopup=listbox]")?.click();
   },
 };
+
+const nothing = () => undefined;
+const search = (box: Partial<FindBoxProps> = {}, ticked: FindBadge[] = []) => (
+  <>
+    <FindBox
+      value=""
+      onChange={nothing}
+      onClear={nothing}
+      onEscape={nothing}
+      onNext={nothing}
+      onPrevious={nothing}
+      {...box}
+    />
+    <BadgeFilter
+      rows={[
+        { badge: "late", count: 4 },
+        { badge: "sprint", count: 2 },
+      ]}
+      ticked={ticked}
+      onToggle={nothing}
+      {...(box.disabled ? { disabled: true } : {})}
+    />
+  </>
+);
+const chain = {
+  value: "api",
+  focus: { id: 60295, chain: true },
+  result: { count: 3, position: 2, undrawn: false },
+};
+
+/** With the search: Capacity planner and Changes are icons in two rows. */
+export const Search: Story = { args: { ...Locked.args, search: search() } };
+export const SearchLight: Story = { args: Search.args!, ...light };
+export const SearchingWithBadges: Story = {
+  args: {
+    ...editing,
+    search: search({ value: "saved", result: { count: 12, position: 3, undrawn: false } }, [
+      "late",
+      "sprint",
+    ]),
+  },
+};
+export const SearchingWithBadgesLight: Story = { args: SearchingWithBadges.args!, ...light };
+export const SearchingChain: Story = { args: { ...editing, search: search(chain) } };
+export const SearchFirstLoad: Story = {
+  args: { ...Loading.args, search: search({ disabled: true }) },
+};
+export const SearchOneRow: Story = {
+  args: { ...editing, release: LONG, search: search(chain, ["late"]) },
+  parameters: { wide: true },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 1600 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+export const SearchOneRowLight: Story = { ...SearchOneRow, ...light };

@@ -1,8 +1,17 @@
-import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import {
+  memo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import type { CadenceSprint } from "../../../core/planner/cadences.ts";
 import type { Day } from "../../../core/planner/dates.ts";
 import { inWindow, isEagle, type RenderWindow } from "../../../core/planner/geometry.ts";
+import { cardToken, groupToken, itemToken } from "../../../core/planner/find.ts";
 import type { NoSprintBox, TeamsLayout } from "../../../core/planner/layout.ts";
+import { RenderCount } from "../../pageStore.ts";
 import { cx } from "../cx.ts";
 import { Progress } from "../Progress/Progress.tsx";
 import { Button } from "../Button/Button.tsx";
@@ -11,6 +20,7 @@ import { PlanCard } from "../PlanCard/PlanCard.tsx";
 import type { PlanCardItemProps } from "../PlanCardItem/PlanCardItem.tsx";
 import type {
   PlanCardCallbacks,
+  PlanCardModel,
   PlanDensity,
   PlanItemModel,
   PlanParentModel,
@@ -23,6 +33,18 @@ import {
 import { RefBadge } from "../RefBadge/RefBadge.tsx";
 import s from "./TeamsBoard.module.css";
 import { useMoveMotion } from "./useMoveMotion.ts";
+
+/** What a search shows on the board (042/FR-004). Only given while something matched. */
+export interface TeamsBoardFind {
+  /** The matches and what contains them, as `item:12`, `feat:3`, `epic:4`. */
+  lit: ReadonlySet<string>;
+  /** The lanes with a match: their progress and their folded pills are not faded. */
+  lanes: ReadonlySet<string>;
+  /** The finished groups with a match (`done|team`): their link is not faded. */
+  done: ReadonlySet<string>;
+  /** The token of the current match: a ring. */
+  current?: string | undefined;
+}
 
 /** What a team's section header says under its name. */
 export interface TeamLabelModel {
@@ -113,6 +135,8 @@ export interface TeamsBoardProps extends Omit<PlannerBoardAxisProps, "drop"> {
   drop?: DropView;
   /** Drawn over the cards, in the pixels of the layout: the arrows (032 T030). */
   overlay?: ReactNode;
+  /** A search is on: everything but its matches and what contains them fades. */
+  find?: TeamsBoardFind | undefined;
 }
 
 /** The room a label needs (px), for `LayoutLane.minH`: padding, the badge line, name (it wraps), sub-title (it wraps at 200 px), stats, progress, lines. Only for open lanes: a folded one is a row high. */
@@ -126,7 +150,7 @@ export function laneLabelHeight(model: TeamLaneModel): number {
 }
 
 /** Under a team's name: its sub-title, its counts and days, its progress and its notes. */
-function TeamMeta({ label }: { label: TeamLabelModel }) {
+function TeamMeta({ label, lit }: { label: TeamLabelModel; lit?: boolean | undefined }) {
   const { sub, stats, progress, lines = [] } = label;
   return (
     <span className={s.meta}>
@@ -145,7 +169,7 @@ function TeamMeta({ label }: { label: TeamLabelModel }) {
       )}
       {progress && (
         <span className={s.stats} title={progress.tip}>
-          <span className={s.progress}>
+          <span className={s.progress} data-lit={lit || undefined}>
             <Progress done={progress.pct} inProgress={0} total={100} />
           </span>
           <span>
@@ -166,6 +190,107 @@ const place = (box: { x: number; y: number }): CSSProperties => ({ left: box.x, 
 const hueOf = (hue: string | undefined): CSSProperties =>
   ({ "--hue": hue ?? "var(--fg-subtle)" }) as CSSProperties;
 
+type LinkHandle = NonNullable<PlanCardItemProps["linkHandle"]>;
+
+/** The page's callbacks behind one object that never changes, so a card is not drawn again because they did. */
+interface SlotHandlers {
+  toggleGroup: (id: number) => void;
+  toggleCard: (id: number) => void;
+  open: (id: number) => void;
+  select: (id: number, shift: boolean) => void;
+  drag: NonNullable<PlanCardCallbacks["onDragStart"]>;
+  cardDrag: (id: number, lane: string, event: PointerEvent<HTMLElement>) => void;
+  link: LinkHandle;
+}
+
+interface CardSlotProps {
+  kind: "group" | "card" | "item";
+  id: number;
+  /** The lane of a card's box. */
+  lane?: string;
+  model: PlanCardModel;
+  x: number;
+  y: number;
+  flip: string;
+  lit: boolean;
+  current: boolean;
+  handlers: SlotHandlers;
+  canOpen?: boolean;
+  canSelect?: boolean;
+  canDrag?: boolean;
+  canLink?: boolean;
+  dragLocked?: boolean;
+  hideLinkHandle?: boolean | undefined;
+}
+
+function sameFields(a: object, b: object): boolean {
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.is(a[key as keyof typeof a], b[key as keyof typeof b]))
+  );
+}
+
+/** A card at its place. Drawn again only when what it shows changes: a search redraws only what it lights (042). */
+const CardSlot = memo(
+  function CardSlot({
+    kind,
+    id,
+    lane = "",
+    model,
+    x,
+    y,
+    flip,
+    lit,
+    current,
+    handlers,
+    canOpen,
+    canSelect,
+    canDrag,
+    canLink,
+    dragLocked = false,
+    hideLinkHandle,
+  }: CardSlotProps) {
+    const ringed = "picked" in model ? model.picked : "error" in model && model.error;
+    return (
+      <RenderCount id="Plan.Card">
+        <div
+          className={s.slot}
+          style={{ left: x, top: y }}
+          data-flip={flip}
+          data-current={current ? (ringed ? "ringed" : "") : undefined}
+        >
+          <PlanCard
+            model={model}
+            lit={lit}
+            {...(kind === "item"
+              ? {
+                  ...(canOpen ? { onOpen: handlers.open } : {}),
+                  ...(canSelect ? { onSelect: handlers.select } : {}),
+                  ...(canDrag ? { onDragStart: handlers.drag } : {}),
+                  ...(canLink ? { linkHandle: handlers.link } : {}),
+                  ...(hideLinkHandle ? { hideLinkHandle } : {}),
+                }
+              : {
+                  onToggle: () =>
+                    kind === "group" ? handlers.toggleGroup(id) : handlers.toggleCard(id),
+                  ...(canDrag
+                    ? {
+                        onDragStart: (_id: number, event: PointerEvent<HTMLElement>) =>
+                          handlers.cardDrag(id, lane, event),
+                      }
+                    : {}),
+                })}
+            dragLocked={dragLocked}
+          />
+        </div>
+      </RenderCount>
+    );
+  },
+  ({ model: before, ...a }, { model: after, ...b }) =>
+    sameFields(a, b) && sameFields(before, after),
+);
+
 /** The line of an open card's items with no sprint: dashed amber, the chips in rows the layout counted. */
 function NoSprintLine({
   box,
@@ -175,12 +300,14 @@ function NoSprintLine({
   onSelect,
   picked,
   draggingGroup,
+  find,
 }: {
   box: NoSprintBox;
   items: ReadonlyMap<number, PlanItemModel>;
   labels: TeamsBoardLabels;
   picked?: ReadonlySet<number> | undefined;
   draggingGroup?: readonly number[] | undefined;
+  find?: TeamsBoardFind | undefined;
 } & Pick<PlanCardCallbacks, "onOpen" | "onSelect">) {
   const size = { width: box.w, height: box.h };
   if (!box.items.length) {
@@ -200,6 +327,7 @@ function NoSprintLine({
       style={{ ...place(box), ...size }}
       data-flip={`noSprint|${box.cardKey}`}
       data-flip-size=""
+      data-lit={box.items.some((entry) => find?.lit.has(itemToken(entry.id))) || undefined}
     >
       <span className={s.noSprintLabel}>{labels.noSprint}</span>
       {box.items.map((entry, index) => {
@@ -216,6 +344,8 @@ function NoSprintLine({
             )}
             style={{ left: cell.x, top: cell.y, width: cell.w, ...hueOf(model.hue) }}
             data-id={entry.id}
+            data-lit={find?.lit.has(itemToken(entry.id)) || undefined}
+            data-current={find?.current === itemToken(entry.id) ? "" : undefined}
             title={model.title}
             aria-selected={picked?.has(entry.id) ? true : undefined}
             // Shift + press picks the chip: the browser must not extend the text selection to it.
@@ -278,11 +408,39 @@ export function TeamsBoard({
   moved = false,
   beforeMotion,
   overlay,
+  find,
   ...axis
 }: TeamsBoardProps) {
   const root = useRef<HTMLDivElement>(null);
   useMoveMotion(root, layout, moved, beforeMotion ? { beforeMeasure: beforeMotion } : {});
   const eagle = isEagle(axis.pxPerWeek);
+  const calls = useRef({
+    onToggleGroup,
+    onToggleCard,
+    onOpen,
+    onSelect,
+    onDragStart,
+    onCardDragStart,
+    linkHandle,
+  });
+  calls.current = {
+    onToggleGroup,
+    onToggleCard,
+    onOpen,
+    onSelect,
+    onDragStart,
+    onCardDragStart,
+    linkHandle,
+  };
+  const [handlers] = useState<SlotHandlers>(() => ({
+    toggleGroup: (id) => calls.current.onToggleGroup?.(id),
+    toggleCard: (id) => calls.current.onToggleCard?.(id),
+    open: (id) => calls.current.onOpen?.(id),
+    select: (id, shift) => calls.current.onSelect?.(id, shift),
+    drag: (id, event) => calls.current.onDragStart?.(id, event),
+    cardDrag: (id, lane, event) => calls.current.onCardDragStart?.(id, lane, event),
+    link: { onStart: (event, id) => calls.current.linkHandle?.onStart(event, id) },
+  }));
   const here = (y: number, h: number, from: Day, to: Day): boolean =>
     inWindow(window, { y, h, from, to });
   const boardLanes: BoardLane[] = layout.lanes.map((box) => {
@@ -295,7 +453,7 @@ export function TeamsBoard({
             title: model.label.name,
             // Folded: one line, so only a short count, and only when it fits whole.
             ...(!box.folded
-              ? { meta: <TeamMeta label={model.label} /> }
+              ? { meta: <TeamMeta label={model.label} lit={find?.lanes.has(box.name)} /> }
               : model.label.count
                 ? {
                     meta: (
@@ -326,6 +484,7 @@ export function TeamsBoard({
       height={layout.height}
       rootRef={root}
       {...(drop ? { drop: dropAxis(drop) } : {})}
+      finding={find !== undefined}
     >
       {layout.groupRegions
         .filter((box) => here(box.y, box.h, box.from, box.to))
@@ -337,6 +496,7 @@ export function TeamsBoard({
               className={s.groupRegion}
               data-flip={`groupRegion|${box.key}`}
               data-flip-size=""
+              data-lit={find?.lit.has(groupToken(Number(box.key.split("|")[0]))) || undefined}
               style={{ ...place(box), width: box.w, height: box.h, ...hueOf(model?.hue) }}
             />
           );
@@ -346,25 +506,20 @@ export function TeamsBoard({
         .map((box) => {
           const model = groups.get(box.group.id);
           if (!model) return null;
+          const token = groupToken(box.group.id);
           return (
-            <div
+            <CardSlot
               key={`group|${box.key}`}
-              className={s.slot}
-              style={place(box)}
-              data-flip={`group|${box.key}`}
-            >
-              <PlanCard
-                model={{
-                  ...model,
-                  open: box.open,
-                  width: box.w,
-                  height: box.h,
-                  density,
-                  eagle,
-                }}
-                onToggle={() => onToggleGroup?.(box.group.id)}
-              />
-            </div>
+              kind="group"
+              id={box.group.id}
+              x={box.x}
+              y={box.y}
+              flip={`group|${box.key}`}
+              model={{ ...model, open: box.open, width: box.w, height: box.h, density, eagle }}
+              lit={find?.lit.has(token) === true}
+              current={find?.current === token}
+              handlers={handlers}
+            />
           );
         })}
       {layout.regions
@@ -377,6 +532,7 @@ export function TeamsBoard({
               className={s.region}
               data-flip={`region|${box.cardKey}`}
               data-flip-size=""
+              data-lit={find?.lit.has(cardToken(Number(box.cardKey.split("|")[0]))) || undefined}
               style={{ ...place(box), width: box.w, height: box.h, ...hueOf(model?.hue) }}
             />
           );
@@ -386,33 +542,34 @@ export function TeamsBoard({
         .map((box) => {
           const model = cards.get(box.card.id);
           if (!model) return null;
+          const token = cardToken(box.card.id);
           return (
-            <div
+            <CardSlot
               key={`card|${box.key}`}
-              className={s.slot}
-              style={place(box)}
-              data-flip={`card|${box.key}`}
-            >
-              <PlanCard
-                model={{
-                  ...model,
-                  open: box.open,
-                  unplanned: box.unplanned,
-                  width: box.w,
-                  height: box.h,
-                  density,
-                  eagle,
-                  ...(drop?.parent?.id === box.card.id && drop.lane === box.lane
-                    ? { dropTarget: drop.refused ? ("refused" as const) : ("ok" as const) }
-                    : {}),
-                }}
-                onToggle={() => onToggleCard?.(box.card.id)}
-                {...(onCardDragStart
-                  ? { onDragStart: (_id, event) => onCardDragStart(box.card.id, box.lane, event) }
-                  : {})}
-                dragLocked={dragLocked}
-              />
-            </div>
+              kind="card"
+              id={box.card.id}
+              lane={box.lane}
+              x={box.x}
+              y={box.y}
+              flip={`card|${box.key}`}
+              model={{
+                ...model,
+                open: box.open,
+                unplanned: box.unplanned,
+                width: box.w,
+                height: box.h,
+                density,
+                eagle,
+                ...(drop?.parent?.id === box.card.id && drop.lane === box.lane
+                  ? { dropTarget: drop.refused ? ("refused" as const) : ("ok" as const) }
+                  : {}),
+              }}
+              lit={find?.lit.has(token) === true}
+              current={find?.current === token}
+              handlers={handlers}
+              canDrag={onCardDragStart !== undefined}
+              dragLocked={dragLocked}
+            />
           );
         })}
       {layout.foot
@@ -424,6 +581,7 @@ export function TeamsBoard({
               className={s.foot}
               style={{ ...place(box), width: box.w, height: box.h }}
               data-flip={link.key}
+              data-lit={find?.done.has(link.key) || undefined}
             >
               <Button
                 variant="raw"
@@ -443,6 +601,7 @@ export function TeamsBoard({
             className={s.pill}
             style={{ ...place(box), width: box.w, height: box.h, ...hueOf(lanes[box.lane]?.hue) }}
             data-flip={`pill|${box.lane}|${String(box.from)}`}
+            data-lit={find?.lanes.has(box.lane) || undefined}
             title={labels.running(box.count)}
           >
             {box.count}
@@ -460,6 +619,7 @@ export function TeamsBoard({
             onSelect={onSelect}
             picked={picked}
             draggingGroup={draggingGroup}
+            find={find}
           />
         ))}
       {layout.items
@@ -467,32 +627,35 @@ export function TeamsBoard({
         .map((box) => {
           const model = items.get(box.item.id);
           if (!model) return null;
+          const token = itemToken(box.item.id);
           return (
-            <div
+            <CardSlot
               key={`item|${box.cardKey}|${String(box.item.id)}`}
-              className={s.slot}
-              data-flip={`item|${String(box.item.id)}`}
-              style={place(box)}
-            >
-              <PlanCard
-                model={{
-                  ...model,
-                  width: box.w,
-                  eagle,
-                  ...(pending?.has(model.id) ? { pending: "move" as const, spinner: true } : {}),
-                  ...(draggingId === model.id || draggingGroup?.includes(model.id)
-                    ? { dragging: true }
-                    : {}),
-                  ...(picked?.has(model.id) ? { picked: true } : {}),
-                }}
-                onOpen={onOpen}
-                onSelect={onSelect}
-                {...(onDragStart ? { onDragStart } : {})}
-                dragLocked={dragLocked}
-                {...(linkHandle ? { linkHandle } : {})}
-                {...(hideLinkHandle ? { hideLinkHandle } : {})}
-              />
-            </div>
+              kind="item"
+              id={box.item.id}
+              x={box.x}
+              y={box.y}
+              flip={`item|${String(box.item.id)}`}
+              model={{
+                ...model,
+                width: box.w,
+                eagle,
+                ...(pending?.has(model.id) ? { pending: "move" as const, spinner: true } : {}),
+                ...(draggingId === model.id || draggingGroup?.includes(model.id)
+                  ? { dragging: true }
+                  : {}),
+                ...(picked?.has(model.id) ? { picked: true } : {}),
+              }}
+              lit={find?.lit.has(token) === true}
+              current={find?.current === token}
+              handlers={handlers}
+              canOpen={onOpen !== undefined}
+              canSelect={onSelect !== undefined}
+              canDrag={onDragStart !== undefined}
+              canLink={linkHandle !== undefined}
+              hideLinkHandle={hideLinkHandle}
+              dragLocked={dragLocked}
+            />
           );
         })}
       {drop &&

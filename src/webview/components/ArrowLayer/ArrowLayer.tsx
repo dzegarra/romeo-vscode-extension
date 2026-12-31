@@ -22,6 +22,15 @@ export interface ArrowLayerProps {
   onUnfold?: (unfold: NonNullable<DrawnArrow["unfold"]>) => void;
   /** The plan is unlocked: links take the right click (their menu, 034). Locked: clicks pass to the cards. */
   editing?: boolean;
+  /**
+   * A search or a badge is on: the tokens (`item:12`, `feat:3`, `epic:4`) of the lit matches. The arrows that name
+   * none fade to a tenth (042/FR-009). Keep the set's identity while it does not change: the layer is memoized.
+   */
+  lit?: ReadonlySet<string>;
+  /** How the arrows that name a lit match are drawn: as with no search (default), or as on hover. */
+  litStrength?: "resting" | "full";
+  /** The token of the card whose chain is shown (042/FR-010): only its arrows, at full strength; replaces `lit`. */
+  chain?: string;
 }
 
 const KIND_CLASS = {
@@ -33,6 +42,9 @@ const KIND_CLASS = {
 } as const;
 
 const MARKERS = ["earlier", "same", "late", "unplanned", "toUnplanned"] as const;
+
+/** How a search or a chain draws a link; none: as with neither. An attribute, so the hover's class stays. */
+type Strength = "outside" | "lit" | undefined;
 
 /**
  * The data attributes of a link element, read by `markLinkTargets` (webview/contextMenu.ts) to write its
@@ -55,6 +67,18 @@ const arrowData = (arrow: DrawnArrow) =>
   arrow.link
     ? linkData("dependency", arrow.link.from, arrow.link.to, arrow.link.from, arrow.link.to)
     : undefined;
+
+/** `data-strength` of what names these tokens: "outside" fades it, "lit" draws it as on hover. */
+function strengthOf(
+  ids: string,
+  { lit, litStrength, chain }: Pick<ArrowLayerProps, "lit" | "litStrength" | "chain">,
+): Strength {
+  if (chain === undefined && !lit) return undefined;
+  const tokens = ids.split(" ");
+  const touches = chain === undefined ? tokens.some((t) => lit?.has(t)) : tokens.includes(chain);
+  if (!touches) return "outside";
+  return chain !== undefined || litStrength === "full" ? "lit" : undefined;
+}
 
 /** The box a tag leads to, written on the tag as "x y w h". */
 const gotoOf = (element: HTMLElement): Box | undefined => {
@@ -170,12 +194,14 @@ function TagButton({
   kind,
   link,
   onGoTo,
+  strength,
 }: {
   tag: Tag;
   ids: string;
   kind: DrawnArrow["kind"];
   link?: ReturnType<typeof arrowData>;
   onGoTo?: GoTo | undefined;
+  strength?: Strength;
 }) {
   return (
     <span
@@ -187,6 +213,7 @@ function TagButton({
       )}
       style={{ left: tag.x, top: tag.y }}
       data-ids={ids}
+      data-strength={strength}
       {...link}
       data-tag-id={tag.id}
       data-team={tag.team ? "" : undefined}
@@ -240,6 +267,7 @@ function Unfolding({
   style: CSSProperties;
   title: string;
   "data-ids": string;
+  "data-strength": Strength;
   children: React.ReactNode;
 }) {
   if (!unfold || !onUnfold)
@@ -314,6 +342,9 @@ export const ArrowLayer = memo(function ArrowLayer({
   hidden = false,
   onUnfold,
   editing = false,
+  lit,
+  litStrength = "resting",
+  chain,
 }: ArrowLayerProps) {
   const root = useRef<HTMLDivElement>(null);
   const inViewRef = useRef(inView);
@@ -324,6 +355,7 @@ export const ArrowLayer = memo(function ArrowLayer({
   const near = (box: { x0: number; x1: number; y0: number; y1: number }): boolean =>
     !clip || (box.x1 >= clip.x0 && box.x0 <= clip.x1 && box.y1 >= clip.y0 && box.y0 <= clip.y1);
   const shown = arrows.filter(near);
+  const strength = (ids: string): Strength => strengthOf(ids, { lit, litStrength, chain });
   return (
     <div
       ref={root}
@@ -355,6 +387,7 @@ export const ArrowLayer = memo(function ArrowLayer({
               className={styles.related}
               d={link.d}
               data-ids={`item:${String(link.a)} item:${String(link.b)}`}
+              data-strength={strength(`item:${String(link.a)} item:${String(link.b)}`)}
             />
             <LinkHit
               on={editing}
@@ -373,6 +406,7 @@ export const ArrowLayer = memo(function ArrowLayer({
             className={cx(styles.arrow, KIND_CLASS[arrow.kind])}
             data-ids={arrow.ids}
             data-arrow={arrow.key}
+            data-strength={strength(arrow.ids)}
             data-kind={arrow.kind}
           >
             {arrow.chevron && (
@@ -447,6 +481,7 @@ export const ArrowLayer = memo(function ArrowLayer({
             style={{ left: arrow.lx, top: arrow.ly }}
             title={arrow.tip}
             data-ids={arrow.ids}
+            data-strength={strength(arrow.ids)}
           >
             {arrow.count}
           </Unfolding>
@@ -462,6 +497,7 @@ export const ArrowLayer = memo(function ArrowLayer({
             style={{ left: arrow.label.x, top: arrow.label.y }}
             title={arrow.tip}
             data-ids={arrow.ids}
+            data-strength={strength(arrow.ids)}
           >
             {arrow.label.text}
           </Unfolding>
@@ -476,6 +512,7 @@ export const ArrowLayer = memo(function ArrowLayer({
             kind={arrow.kind}
             link={arrowData(arrow)}
             onGoTo={onGoTo}
+            strength={strength(arrow.ids)}
           />
         )),
       )}
