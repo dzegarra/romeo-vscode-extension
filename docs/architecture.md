@@ -43,7 +43,7 @@ A component taken from either library must:
 src/
   extension.ts            activation: wires everything, nothing else
   azdo/                   talking to Azure DevOps
-    gateway.ts            the only module that calls fetch: auth header, retries, throttling, request log
+    gateway.ts            the only module that calls Azure DevOps: auth header, retries, throttling, request log
     diskCache.ts          answers that can no longer change, kept on disk (cacacheStore.ts); usageReport.ts: the usage report
     auth.ts               VS Code Microsoft session or PAT from SecretStorage (001)
     endpoints/            typed wrappers per API area (wit, work, core, git, pullRequests), no logic
@@ -60,9 +60,11 @@ src/
     sidebar/              the sidebar's strip, tabs, filters and their inputs (010)
     details/              the details panel's parts: header, state bar, tasks, activity, before completion, dependencies, fields (012)
     team/                 the whole team's data, shared by the timeline and the Track board (015): scope, people and teams, the query, linked PRs and CI, waiting lists, the attempt key, days off
+    calendar/             the user's calendar (061): the link's rules, the file's text to dates (ical.js), dates against capacities to differences
     freshness/            watermarks, cache policy, budget (006)
+  calendar/               download.ts: the user's calendar link (061), the only other module that calls fetch; apart from azdo/, so it never sees a token
   vscode/                 thin adapters to VS Code APIs (git extension: remotes of the first folder, `workspaceRepos()` for every open repository (013), and gitState.ts for this window's branch and worktrees; settings, secrets, the disk cache folder)
-  store/                  in-memory state + caches; emits change events (branchStore.ts: 007's facts; pullRequestStore.ts: 008's, and the project's active PR list for 009; sidebarStore.ts: 010's inputs; detailsStore.ts: 012's items, looking up `MyWorkStore` first and reading only what it lacks)
+  store/                  in-memory state + caches; emits change events (branchStore.ts: 007's facts; pullRequestStore.ts: 008's, and the project's active PR list for 009; sidebarStore.ts: 010's inputs; calendarStore.ts: 061's link, dates and ignored days, one secret; detailsStore.ts: 012's items, looking up `MyWorkStore` first and reading only what it lacks)
   commands/               command handlers (QuickPick, input boxes, notifications; sidebar.ts: `romeo-azdo.sidebar.revealWorkItem`, 010)
   views/                  webview hosts: HTML shell, CSP, message wiring; they draw nothing (myWorkView.ts; detailsPanels.ts: the reused panel and the pinned tabs, 012)
   webview/                browser code, bundled separately

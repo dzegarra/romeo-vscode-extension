@@ -52,6 +52,33 @@ export const AllStates: Story = {
   },
 };
 
+// My calendar (061 FR-008, FR-010).
+const calendar = { upToDate: true, onShowCalendarDays: () => undefined };
+const unread = {
+  calendarUnread: { since: "Dec 8" },
+  onRetryCalendar: () => undefined,
+  onReconnectCalendar: () => undefined,
+};
+export const CalendarDays: Story = { args: { ...calendar, calendarDays: 8 } };
+export const CalendarOneDay: Story = { args: { ...calendar, calendarDays: 1 } };
+export const CalendarNotRead: Story = { args: { upToDate: true, ...unread } };
+export const CalendarRetrying: Story = {
+  args: { upToDate: true, ...unread, calendarUnread: { since: "Dec 8", retrying: true } },
+};
+export const CalendarNotReadWithDays: Story = {
+  args: { ...calendar, ...unread, calendarDays: 8 },
+};
+export const CalendarWithAll: Story = {
+  args: {
+    ...calendar,
+    calendarDays: 8,
+    warnings: [{ text: "3 items assigned outside" }],
+    notes: [{ text: "No velocity yet" }],
+    unsaved: 2,
+    onShowUnsaved: () => undefined,
+  },
+};
+
 // Edit mode (059 FR-004).
 const editing = { line: <EditingLine minutes={4} />, editing: true };
 export const Editing: Story = { args: { ...editing, upToDate: true } };
@@ -75,3 +102,8 @@ export const EditingLight: Story = { ...Editing, ...light };
 export const EditingWithWarningsLight: Story = { ...EditingWithWarnings, ...light };
 export const EditingWhileWritingLight: Story = { ...EditingWhileWriting, ...light };
 export const EditingAllStatesLight: Story = { ...EditingAllStates, ...light };
+export const CalendarDaysLight: Story = { ...CalendarDays, ...light };
+export const CalendarNotReadLight: Story = { ...CalendarNotRead, ...light };
+export const CalendarRetryingLight: Story = { ...CalendarRetrying, ...light };
+export const CalendarNotReadWithDaysLight: Story = { ...CalendarNotReadWithDays, ...light };
+export const CalendarWithAllLight: Story = { ...CalendarWithAll, ...light };

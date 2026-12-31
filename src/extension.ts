@@ -1,4 +1,12 @@
 import { readCapacitySettings } from "./core/planner/people/settings";
+import { defaultHoursPerDay } from "./core/planner/people/unitConversion";
+import { downloadCalendar } from "./calendar/download";
+import {
+  CALENDAR_CONNECTED,
+  CONNECT_CALENDAR,
+  registerCalendarCommands,
+} from "./commands/calendar";
+import { CALENDAR_SECRET, CalendarStore } from "./store/calendarStore";
 import { buildTeamPalette, parseTeamColors, type TeamPalette } from "./core/cards/teamColors";
 import * as vscode from "vscode";
 import * as path from "node:path";
@@ -131,6 +139,7 @@ import {
   dialogOwner,
   plannerFeatureHandler,
   plannerFooter,
+  type PlannerCalendar,
   type PlannerPanelLike,
   isWrite,
   type PlannerRouted,
@@ -2093,6 +2102,26 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
   );
   registerTimelineCommand(context, { panel: timelinePanel });
+  // The user's calendar (061). Nothing is downloaded here: the Capacity planner asks for reads.
+  const calendarStore = new CalendarStore({
+    secrets: context.secrets,
+    download: (link) => downloadCalendar(link, { log: gateway.log }),
+    dailyTargetHours: () => {
+      const c = connection.ready?.connection;
+      return defaultHoursPerDay(
+        c ? readCapacitySettings(plannerCapacitySetting(), `${c.org}/${c.project}`) : undefined,
+      );
+    },
+  });
+  const setCalendarContext = () =>
+    void calendarStore
+      .state()
+      .then(({ connected }) =>
+        vscode.commands.executeCommand("setContext", CALENDAR_CONNECTED, connected),
+      );
+  setCalendarContext();
+  context.subscriptions.push(calendarStore, calendarStore.onDidChange(setCalendarContext));
+  registerCalendarCommands(context, { store: calendarStore });
   // The Release planner (032): one tab; its store reads only while the tab is shown. The page's
   // feature messages are wired in T013 (plan on ready, release, options, colours, open) and chat C.
   const plannerStore = new PlannerStore({
@@ -2313,9 +2342,19 @@ export function activate(context: vscode.ExtensionContext): void {
   // The Release planner and the Capacity planner (035) are two panels of one store and one writer, each with its own
   // lock. Which of them asked for the capacity reads is kept apart: the store reads while either does.
   const wantsCapacity = { release: false, capacity: false };
+  // The user's days off from their calendar (061): the Capacity planner's only.
+  const plannerCalendar: PlannerCalendar = {
+    store: calendarStore,
+    me: () => {
+      const me = connection.ready?.me;
+      return me ? personKey(me) : undefined;
+    },
+    connect: () => void vscode.commands.executeCommand(CONNECT_CALENDAR),
+  };
   const newPlannerPanel = (createPanel: () => PlannerPanelLike, from: "release" | "capacity") =>
     new PlannerPanel({
       createPanel,
+      ...(from === "capacity" ? { calendar: plannerCalendar } : {}),
       measures: viewMeasures,
       plan: () => plannerStore.state.plan?.snapshot,
       loading: () => plannerStore.state.loading,
@@ -3543,7 +3582,8 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     git.onDidChange(() => void connection.refresh()),
     vscode.workspace.onDidChangeWorkspaceFolders(() => void connection.refresh()),
-    context.secrets.onDidChange(() => {
+    context.secrets.onDidChange(({ key }) => {
+      if (key === CALENDAR_SECRET) return; // not a sign-in: nothing to read again (061)
       auth.forgetPatCache();
       void connection.refresh();
     }),

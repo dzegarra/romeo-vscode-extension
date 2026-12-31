@@ -35,6 +35,29 @@ Hold the key set in `romeo-azdo.planner.repeatModifier` (Ctrl by default; Alt or
 
 Days off are shown on the person's row as hatched bands, merged across their teams. Drag across days on the row and choose **Mark as days off** (or **Set hours…**), or click a band to change its dates or remove it. The calendar button on the row opens the release's months to add, change or remove a range the same way. Romeo cuts a range per team sprint and writes it to every team of the person. A day off found in only some of their teams is warned about ("Dec 15 only in Team A"), and the next apply copies it to the others. Parts beyond a team's last sprint are not written, and the preview says so.
 
+### Compare with your calendar
+
+Romeo can compare your own days off with your calendar and show the ones Azure DevOps lacks. It is off until you connect a calendar.
+
+1. Run **Romeo: Connect my calendar…**, or select **Compare with my calendar…** in the **Days off…** calendar of your own row.
+2. Copy your calendar's private link in iCalendar (ICS) format. Romeo does not sign in to your calendar provider: the link is the only way to connect.
+   - **Google Calendar**: Settings, your calendar, **Integrate calendar**, **Secret address in iCal format**.
+   - **Outlook**: Settings, **Calendar**, **Shared calendars**, **Publish a calendar**: choose the calendar, publish it, then copy the **ICS** link.
+   - **Other calendars**: look for a private or secret ICS address in the calendar's settings.
+3. Paste the link. Romeo reads it before saving it and says how many possible days off it found in the next 3 months.
+
+A **possible day off** is a day of an all-day event marked busy, or of an event marked out of office that covers your daily target in hours. Free, tentative and cancelled events, weekends and team days off do not count.
+
+Your row in Members capacity then marks the days that are in your calendar and not in Azure DevOps, and its calendar button opens the list:
+
+- **Add…** names the days and each team sprint it writes to, and writes them once you confirm. The plan must be unlocked, and **Undo** in **Changes** takes them back. Romeo never removes a day off this way.
+- **Ignore** hides days that are not days off, such as a conference. **Restore** brings them back.
+- **Only in Azure DevOps** lists the days off your calendar lacks. It is only information.
+
+The footer of all three views shows the number of possible days off; select it to open the list. If the calendar cannot be read, the footer says since when, with **Retry** and **Connect again…**. The last dates are used for up to 7 days.
+
+Tested with Google Calendar and Outlook (Microsoft 365). Some companies do not allow these links. See [Privacy](privacy.md#your-calendar) for what is read and kept.
+
 ### Who takes part
 
 A person takes part in a team's sprint when they have an entry there. Each team sprint header shows a count ("5 people"). Hover it to see their avatars and names, then the team's members not taking part, each with **Add** (this sprint only, or from this sprint on). **Leave** on a person's row removes them from a team from a sprint on.

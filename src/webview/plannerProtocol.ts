@@ -367,6 +367,23 @@ export interface PlannerModel {
   dateFieldProblems?: string[];
 }
 
+/**
+ * The user's calendar (061). Dates are YYYY-MM-DD; the link never reaches the page. `me` is the user's person key,
+ * the one the capacities use: absent when it is not known, and then nothing shows.
+ */
+export type CalendarData =
+  | { connected: false; me?: string }
+  | {
+      connected: true;
+      me: string;
+      days: string[];
+      ignored: string[];
+      /** Epoch ms of the last read that worked. */
+      readAt: number;
+      /** The last try did not work. */
+      failed: boolean;
+    };
+
 /** Host → page. */
 export type PlannerHostMessage =
   | PageModelMessage // the plan, whole (`model` is a `PlannerModel`)
@@ -425,6 +442,8 @@ export type PlannerHostMessage =
       failed: { key: WriteKey; message: string }[];
       capacities: TeamSprintRead[];
     }
+  /** The Capacity planner only (061): sent with `sharedData` and on every change of the connection. */
+  | ({ type: "calendar" } & CalendarData)
   /** The Capacity planner asks to see the Changes log (045): the Release planner opens it. */
   | { type: "showChanges" }
   /** A card move written without the dialog (059/FR-013): `group` is what `undo` takes. */
@@ -484,6 +503,12 @@ export type PlannerMessage =
   | { type: "sharedNeeded" }
   /** A write of the screen (051/FR-010): lock-gated; answered with `sharedWritten`. `base` is what the screen held. */
   | { type: "writeShared"; seq: number; edits: SharedEdits; base: SharedBase }
+  /** 061: `calendarConnect` runs the Connect command, `calendarRetry` reads again. Not lock-gated. */
+  | { type: "calendarConnect" }
+  | { type: "calendarRetry" }
+  /** 061/FR-009: days (YYYY-MM-DD) to hide from the differences, or to show again. */
+  | { type: "calendarIgnore"; days: string[] }
+  | { type: "calendarRestore"; days: string[] }
   /** The capacity dialog saves the settings of the project (035/FR-005); the host answers `capacitySettingsResult`. */
   | { type: "capacitySettings"; value: ProjectCapacity }
   /** An activity rule of this source is being edited: the host reads its known values (035/FR-020); `field` for a Field rule. */
@@ -504,6 +529,8 @@ export const MAX_LIST = 200;
  */
 const MAX_PERIOD_HOURS = 1000;
 const MAX_COLOUR = 32;
+/** The days of one ignore or restore (061): a few years of them. */
+export const MAX_CALENDAR_DAYS = 1000;
 const MAX_DAY = 1_000_000;
 
 const isKey = (v: unknown): v is string => typeof v === "string" && v !== "" && v.length <= MAX_ID;
@@ -649,7 +676,19 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
     case "cancelSprints":
     case "cancelRelease":
     case "retryRelease":
+    case "calendarConnect":
+    case "calendarRetry":
       return { type: o["type"] };
+    case "calendarIgnore":
+    case "calendarRestore": {
+      const days = o["days"];
+      return Array.isArray(days) &&
+        days.length > 0 &&
+        days.length <= MAX_CALENDAR_DAYS &&
+        days.every(isCalendarDay)
+        ? { type: o["type"], days: days as string[] }
+        : undefined;
+    }
     case "releaseTarget":
       return isPath(o["path"]) ? { type: "releaseTarget", path: o["path"] } : undefined;
     case "confirmRelease": {
@@ -833,6 +872,8 @@ const isDayOffDate = (v: unknown): v is string =>
   typeof v === "string" &&
   /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(v) &&
   !Number.isNaN(Date.parse(v));
+const isCalendarDay = (v: unknown): v is string =>
+  typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 

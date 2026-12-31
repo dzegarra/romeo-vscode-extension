@@ -54,6 +54,22 @@
   overflow: hidden;
   overflow-wrap: anywhere;
 }
+/* A note that can be clicked: grey as the others; the link's underline and the text colour on hover and focus. */
+.quietLink > button {
+  color: var(--fg-muted);
+  font-weight: 400;
+}
+.quietLink > button:is(:hover, :focus-visible) {
+  color: var(--fg);
+  text-decoration: underline;
+}
+.unread {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
 .unsaved {
   color: var(--danger);
 }

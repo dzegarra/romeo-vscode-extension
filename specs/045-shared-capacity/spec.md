@@ -117,7 +117,7 @@ Not every member works in every team's sprint. By team, each team sprint shows a
 ### Days off
 
 - **FR-011**: **A person's days off** = the union of their own days off over the Team Sprint capacities read (all their planner teams, sprints with dates), shown as merged date ranges on their row. A day off present in some of their teams' sprints covering that day and missing in others is warned about ("Dec 15 only in Team A") with **Copy to the other teams**, which writes the whole range to the others at once, past days and past sprints included (only that range; Save of an edited list writes from today on).
-- **FR-012**: **Enter days off by range** (approved board "Members capacity · days off"): add, change or remove a range for a person. In the person's calendar popover a click on a day toggles it (working day ↔ day off); the toggles are held in the popover until Save (Cancel and Esc drop them), then become one new list of ranges (a toggle inside a range splits it) and one days-off edit. The write cuts it into the part of each sprint of each of their planner teams it crosses (whole days, end inclusive, API-TEAM-19) and adds or removes those parts. Parts beyond a team's last existing sprint are not written and are named.
+- **FR-012**: **Enter days off by range** (approved board "Members capacity · days off"): add, change or remove a range for a person. In the person's calendar popover (on the user's own, with the link of 061/FR-001 while no calendar is connected) a click on a day toggles it (working day ↔ day off); the toggles are held in the popover until Save (Cancel and Esc drop them), then become one new list of ranges (a toggle inside a range splits it) and one days-off edit. The write cuts it into the part of each sprint of each of their planner teams it crosses (whole days, end inclusive, API-TEAM-19) and adds or removes those parts. Parts beyond a team's last existing sprint are not written and are named.
 
 ### Writes
 
@@ -161,7 +161,7 @@ Not every member works in every team's sprint. By team, each team sprint shows a
 - **SC-002**: The same change in aligned sprints of several teams is one gesture; a holiday is entered once, whatever the teams and sprints it crosses (8 entries today for 4 teams and 2 sprints).
 - **SC-003**: Each write puts exactly the values shown; nothing unchanged is written.
 - **SC-004**: No write overwrites a value someone changed in Azure DevOps after the view read it; every write can be undone.
-- **SC-005**: No person's hours or days off are stored by the extension.
+- **SC-005**: Nothing about people is stored by the extension, except the user's own calendar dates ([061](../061-my-calendar-days-off/spec.md) FR-004).
 - **SC-006**: The four system processes and an inherited one with a custom activity work; no activity name is in the code.
 
 ## Assumptions

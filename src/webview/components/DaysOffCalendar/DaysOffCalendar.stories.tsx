@@ -85,3 +85,9 @@ export const LongRelease: Story = {
     };
   })(),
 };
+
+/** The user's own calendar while none is connected (061/FR-001). */
+export const CompareLink: Story = {
+  args: { ...props(), person: "You", onCompareCalendar: () => undefined },
+};
+export const CompareLinkLight: Story = { ...CompareLink, globals: { theme: "light" } };

@@ -4,16 +4,26 @@ This guide says what Romeo contacts, what it stores on your computer, and how to
 
 ## Who Romeo talks to
 
-Romeo sends requests only to Azure DevOps:
+Romeo sends requests only to Azure DevOps, and to your own calendar if you connect it (see [Your calendar](#your-calendar)):
 
 - `dev.azure.com`, for work items, sprints, pull requests and builds.
 - `vssps.dev.azure.com`, for people's photos.
 - `analytics.dev.azure.com`, for the whole-sprint counts in sprint headers.
 - `{organization}.visualstudio.com`, only to load an image from your own organization that appears in a work item description.
 
-Your token goes only to these hosts. Links you select open in your browser. Git actions such as fetch and push use your local git, which talks to your remote as you configured it.
+Your token goes only to these Azure DevOps hosts. Links you select open in your browser. Git actions such as fetch and push use your local git, which talks to your remote as you configured it.
 
 Microsoft sign-in is handled by VS Code, not by Romeo.
+
+## Your calendar
+
+Nothing about calendars is read until you run **Romeo: Connect my calendar…** and paste the private link of your calendar.
+
+- **What the link gives**: whoever has it can read that whole calendar. Romeo downloads it, keeps only the dates that may be days off, and drops titles, descriptions, places and people at once. It never changes the calendar.
+- **Where the link goes**: to its own address, and to `https` addresses that address redirects to. No Azure DevOps token or account detail goes with it.
+- **When**: at most once every 24 hours, while the Capacity planner is visible. Also when you connect, refresh the planner or select **Retry**.
+- **What is kept**: the link, the dates and the days you ignored, in VS Code's secret storage on this computer. They are never in your settings, never synced, and the logs never show the link.
+- **How to remove it**: run **Romeo: Disconnect my calendar**. It deletes all of it at once; days off already added stay in Azure DevOps. Signing out of Azure DevOps and clearing the cache keep the calendar connected. If the link may have been seen by others, also reset it in your calendar's settings.
 
 ## Commands you configure
 

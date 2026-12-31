@@ -20,6 +20,11 @@ export interface DaysOffCalendarProps {
   onSave?: (days: string[]) => void;
   /** Cancel or Esc: the toggles are dropped. */
   onCancel?: () => void;
+  /**
+   * "Compare with my calendar…" in the title line (061/FR-001): given only for the user's own calendar while none is
+   * connected.
+   */
+  onCompareCalendar?: () => void;
 }
 
 /** How many months show at a time. */
@@ -75,6 +80,7 @@ export function DaysOffCalendar({
   initialToggled,
   onSave,
   onCancel,
+  onCompareCalendar,
 }: DaysOffCalendarProps) {
   const [toggled, setToggled] = useState<ReadonlySet<Day>>(() => new Set(initialToggled));
   const flip = (day: Day): void =>
@@ -163,8 +169,17 @@ export function DaysOffCalendar({
         }
       }}
     >
-      <div className={s.title}>
-        {person} · days off <span className={s.sub}>{span}</span>
+      <div className={s.head}>
+        <div className={s.title}>
+          {person} · days off <span className={s.sub}>{span}</span>
+        </div>
+        {onCompareCalendar && (
+          <span className={s.compare}>
+            <Button variant="link" compact onClick={onCompareCalendar}>
+              Compare with my calendar…
+            </Button>
+          </span>
+        )}
       </div>
       {firstDay !== undefined && lastMonth !== undefined && (
         <Calendar

@@ -57,6 +57,8 @@ export interface SharedBoardInput {
   activities?: readonly string[];
   /** The lead's days-off lists: a person's whole list, replacing the ones read (T012). */
   daysOff?: Readonly<Record<string, readonly DayRange[]>>;
+  /** Ranges being added to a person's list (061): shown as edited days off until the write is answered. */
+  adding?: Readonly<Record<string, readonly DayRange[]>>;
   /** The typed hours (person → "team/sprint" → activity → h/day), in place of the ones read. */
   hoursEdits?: HoursEdits["hours"];
   /** The plan's open assignees (`openWork`), by team name (060/FR-007). */
@@ -213,13 +215,16 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
         data.members?.[t]?.includes(id) === true ||
         working.has(`${id}/${teamName(t)}`),
     );
+  const heldOff: Record<string, readonly DayRange[]> = { ...input.daysOff };
+  for (const [id, ranges] of Object.entries(input.adding ?? {}))
+    heldOff[id] = mergeRanges([...(heldOff[id] ?? mergedDaysOff(caps, id)), ...ranges]);
   const edited = withEditedHours(caps, input.hoursEdits);
   const totals = totalsOf({
     capacities: edited,
     from,
     to: until,
     ...wd,
-    ...(input.daysOff ? { daysOff: input.daysOff } : {}),
+    daysOff: heldOff,
   });
   const days = workingDayList(from, until, workingDays);
   // The process's activities in order take the colours in that order; others in use follow; "" is grey.
@@ -263,7 +268,7 @@ export function buildSharedModel(input: SharedBoardInput): SharedModel {
 
   const people: PersonRow[] = personIds.map((id): PersonRow => {
     const all = teamsOfPerson(id);
-    const typedOff = input.daysOff?.[id];
+    const typedOff = heldOff[id];
     const offList: readonly DayRange[] = typedOff ?? mergedDaysOff(caps, id);
 
     // The header: one bar per working day with hours, and the card of what makes it (FR-001, FR-002).

@@ -1,6 +1,12 @@
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
 import { describe, expect, it } from "vitest";
-import { applySharedProblem, MAX_ID, MAX_LIST, parsePlannerMessage } from "./plannerProtocol";
+import {
+  applySharedProblem,
+  MAX_CALENDAR_DAYS,
+  MAX_ID,
+  MAX_LIST,
+  parsePlannerMessage,
+} from "./plannerProtocol";
 
 describe("page messages of the Release planner are validated by the host (032 T010)", () => {
   it("accepts the known messages and returns them", () => {
@@ -409,5 +415,33 @@ describe("sprint messages (040)", () => {
       { type: "createSprints", drafts: [{ iterations: [{ name: 3 }] }] },
     ])
       expect(parsePlannerMessage(bad)).toBeUndefined();
+  });
+});
+
+describe("calendar messages (061)", () => {
+  it("accepts them", () => {
+    for (const m of [
+      { type: "calendarConnect" },
+      { type: "calendarRetry" },
+      { type: "calendarIgnore", days: ["2026-12-24", "2027-01-04"] },
+      { type: "calendarRestore", days: ["2026-12-24"] },
+    ])
+      expect(parsePlannerMessage(m)).toEqual(m);
+  });
+
+  it("rejects anything but a bounded list of YYYY-MM-DD dates", () => {
+    const tooMany = Array.from({ length: MAX_CALENDAR_DAYS + 1 }, () => "2026-12-24");
+    for (const days of [
+      undefined,
+      "2026-12-24",
+      [],
+      [20000],
+      ["24/12/2026"],
+      ["2026-12-24T00:00:00Z"],
+      ["2026-13-01"],
+      tooMany,
+    ])
+      for (const type of ["calendarIgnore", "calendarRestore"])
+        expect(parsePlannerMessage({ type, days })).toBeUndefined();
   });
 });

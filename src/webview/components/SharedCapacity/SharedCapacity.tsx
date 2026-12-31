@@ -12,6 +12,7 @@ import { NowLine } from "../BoardAxis/NowLine.tsx";
 import { TeamBadge } from "../TeamBadge/TeamBadge.tsx";
 import type { Density } from "../DensityToggle/DensityToggle.tsx";
 import { ViewState } from "../ViewState/ViewState.tsx";
+import type { CalendarDaysOffData } from "../CalendarDaysOff/types.ts";
 import { unitsOf } from "../../../core/planner/people/units.ts";
 import { capacityUi } from "../../planner/capacityUiStore.ts";
 import { repeatReadout, type SharedModel } from "./model.ts";
@@ -20,6 +21,7 @@ import s from "./SharedCapacity.module.css";
 import { useBoardLayout } from "./useBoardLayout.ts";
 import { useBoardScale } from "./useBoardScale.ts";
 import { useRepeatAim } from "./useRepeatAim.ts";
+import { useOwnRow } from "./ownRow.tsx";
 import { useWheelEdit } from "./useWheelEdit.ts";
 import { useSectionHandlers } from "./useSectionHandlers.ts";
 import { PersonSection, personViewOf } from "./PersonSection.tsx";
@@ -85,6 +87,15 @@ export interface SharedCapacityProps {
   initialCalendar?: { personId: string; toggled?: Day[] };
   /** A team sprint's exact-hours card, open at first (stories). */
   initialExact?: BarAddress;
+  /** The signed-in user's person id: the row the calendar (061) belongs to. */
+  me?: string;
+  /** The differences with the user's calendar, while one is connected: their marks and list on the `me` row. */
+  calendar?: CalendarDaysOffData | undefined;
+  /** The calendar list is open (the footer note opens it); without it the view keeps it. */
+  calendarListOpen?: boolean;
+  onCalendarListOpen?: (open: boolean) => void;
+  /** No calendar connected: "Compare with my calendar…" in the `me` row's days-off calendar (061/FR-001). */
+  onCompareCalendar?: (() => void) | undefined;
   /** The repeat shown at first (stories): the key is held over this activity on this day. */
   initialAim?: { bar: BarAddress; activities: string[]; day: Day; sign?: 1 | -1 };
 }
@@ -130,6 +141,7 @@ function SharedCapacityBoard({
   initialAim,
   corner,
   density = "normal",
+  me,
   ...rest
 }: SharedCapacityProps) {
   const time = model?.units?.time ?? unitsOf(undefined).time;
@@ -192,6 +204,7 @@ function SharedCapacityBoard({
           },
     [bars !== undefined, hasSet, hasFlush, hasPreview],
   );
+  const myRow = useOwnRow(rest);
   if (state === "reading")
     return (
       <div className={s.state}>
@@ -340,6 +353,7 @@ function SharedCapacityBoard({
                   anyDrag={bandDrag !== undefined}
                   exact={own(exact?.personId) ? exact : undefined}
                   view={personView}
+                  {...(id === me ? myRow : {})}
                 />
               );
             })}

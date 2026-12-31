@@ -73,6 +73,7 @@
     "cacache": "20.0.4",
     "clsx": "2.1.1",
     "cmdk": "1.1.1",
+    "ical.js": "2.2.1",
     "immer": "11.2.14",
     "jsondiffpatch": "0.7.7",
     "lucide-react": "1.89.0",
@@ -282,6 +283,16 @@
       {
         "command": "romeo-azdo.showUsage",
         "title": "Show Azure DevOps usage",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.connectCalendar",
+        "title": "Connect my calendar…",
+        "category": "Romeo"
+      },
+      {
+        "command": "romeo-azdo.disconnectCalendar",
+        "title": "Disconnect my calendar",
         "category": "Romeo"
       },
       {
@@ -978,6 +989,10 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "romeo-azdo.disconnectCalendar",
+          "when": "romeo-azdo.calendarConnected"
+        },
         {
           "command": "romeo-azdo.worktrees.open",
           "when": "false"

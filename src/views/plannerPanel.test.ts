@@ -1,6 +1,8 @@
 import type { ProjectCapacity } from "../core/planner/people/settings";
 // oxlint-disable unicorn/no-thenable -- `then` is the name of the dependency end (034)
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Emitter } from "../core/emitter";
+import type { CalendarState } from "../store/calendarStore";
 import type { CapacityData, PlanSnapshot, PlannerHostMessage } from "../webview/plannerProtocol";
 import type { PlannerState } from "../store/plannerStore";
 import {
@@ -999,5 +1001,122 @@ describe("sprint messages (040)", () => {
     expect(sprints.open).toHaveBeenCalledWith("k", 9);
     expect(sprints.create).toHaveBeenCalledWith([]);
     expect(sprints.cancel).toHaveBeenCalled();
+  });
+});
+
+describe("the Capacity planner's calendar (061)", () => {
+  const connected = {
+    connected: true as const,
+    days: ["2027-01-04"],
+    ignored: [],
+    readAt: 1,
+    failed: false,
+  };
+
+  function calendarSetup(over: { me?: string | undefined; state?: CalendarState } = {}) {
+    const fake = new FakePanel();
+    const changed = new Emitter<void>();
+    const s = {
+      state: over.state ?? (connected as CalendarState),
+      me: "me" in over ? over.me : "id-1",
+    };
+    const store = {
+      state: vi.fn(async () => s.state),
+      read: vi.fn(async () => undefined),
+      ignore: vi.fn(async () => undefined),
+      restore: vi.fn(async () => undefined),
+      onDidChange: changed.event,
+    };
+    const connect = vi.fn();
+    const onMessage = vi.fn();
+    const panel = new PlannerPanel({
+      createPanel: () => fake,
+      calendar: { store, me: () => s.me, connect },
+      capacity: () => ({}) as CapacityData,
+      plan: () => undefined,
+      loading: () => false,
+      error: () => undefined,
+      lockAfterMinutes: () => 5,
+      onMessage,
+    });
+    panel.open();
+    const sent = () => fake.posted.filter((m) => m.type === "calendar");
+    return { panel, fake, store, connect, onMessage, changed, s, sent };
+  }
+  // Microtasks only: it holds with fake timers too.
+  const settle = async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  };
+
+  it("sends it and reads when the page is ready, and reads again when shown again", async () => {
+    const t = calendarSetup();
+    expect(t.store.read).not.toHaveBeenCalled();
+    t.fake.post({ type: "ready" });
+    await settle();
+    expect(t.sent()).toEqual([{ type: "calendar", me: "id-1", ...connected }]);
+    expect(t.store.read.mock.calls).toEqual([[false]]);
+    t.fake.show(false);
+    t.changed.fire();
+    await settle();
+    expect(t.sent()).toHaveLength(1);
+    expect(t.store.read).toHaveBeenCalledTimes(1);
+    t.fake.show(true);
+    t.fake.post({ type: "ready" });
+    expect(t.store.read).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends it again with the capacities when the user was not known yet", async () => {
+    const t = calendarSetup({ me: undefined });
+    t.fake.post({ type: "ready" });
+    await settle();
+    t.s.me = "id-1";
+    t.panel.sendCapacity();
+    await settle();
+    expect(t.sent().at(-1)).toEqual({ type: "calendar", me: "id-1", ...connected });
+    const count = t.sent().length;
+    t.panel.sendCapacity();
+    await settle();
+    expect(t.sent()).toHaveLength(count);
+  });
+
+  it("sends it with sharedData and on every change, with nothing but the contract's fields", async () => {
+    const t = calendarSetup();
+    t.fake.post({ type: "ready" });
+    await settle();
+    t.panel.send({ type: "sharedData" } as PlannerHostMessage);
+    await settle();
+    expect(t.sent()).toHaveLength(2);
+    t.s.state = { ...connected, link: "https://secret" } as CalendarState;
+    t.changed.fire();
+    await settle();
+    expect(t.sent()[2]).toEqual({ type: "calendar", me: "id-1", ...connected });
+    t.s.state = { connected: false };
+    t.changed.fire();
+    await settle();
+    expect(t.sent()[3]).toEqual({ type: "calendar", connected: false, me: "id-1" });
+  });
+
+  it("sends no dates and no key when the user's key is unknown", async () => {
+    const t = calendarSetup({ me: undefined });
+    t.fake.post({ type: "ready" });
+    await settle();
+    expect(t.sent()).toEqual([{ type: "calendar", connected: false }]);
+  });
+
+  it("forces a read on Refresh and Retry, and passes connect, ignore and restore on", () => {
+    const t = calendarSetup();
+    t.fake.post({ type: "ready" });
+    t.store.read.mockClear();
+    t.fake.post({ type: "refresh" });
+    t.fake.post({ type: "calendarRetry" });
+    expect(t.store.read.mock.calls).toEqual([[true], [true]]);
+    expect(t.onMessage).toHaveBeenCalledWith({ type: "refresh" });
+    t.fake.post({ type: "calendarConnect" });
+    t.fake.post({ type: "calendarIgnore", days: ["2027-01-04"] });
+    t.fake.post({ type: "calendarRestore", days: ["2027-01-05"] });
+    expect(t.connect).toHaveBeenCalledOnce();
+    expect(t.store.ignore).toHaveBeenCalledWith(["2027-01-04"]);
+    expect(t.store.restore).toHaveBeenCalledWith(["2027-01-05"]);
+    expect(t.onMessage).toHaveBeenCalledTimes(1);
   });
 });

@@ -14,6 +14,13 @@ export interface CapacityFooterProps {
   warnings?: readonly { text: string; title?: string }[];
   /** Grey, after the warnings: "No velocity yet". */
   notes?: readonly { text: string; title?: string }[];
+  /** Days to add from the user's calendar (061/FR-008): a quiet note that is clicked; 0: none. */
+  calendarDays?: number;
+  onShowCalendarDays?: () => void;
+  /** The calendar could not be read (061/FR-010): `since` is the last read's date, "Dec 8". */
+  calendarUnread?: { since: string; retrying?: boolean };
+  onRetryCalendar?: () => void;
+  onReconnectCalendar?: () => void;
   /** Everything is the host's latest: "Up to date" at the left, where the progress shows; the progress takes its place. */
   upToDate?: boolean;
   /** A write that failed as a whole, with Retry. */
@@ -38,6 +45,11 @@ export function CapacityFooter({
   upToDate = false,
   warnings = [],
   notes = [],
+  calendarDays = 0,
+  onShowCalendarDays,
+  calendarUnread,
+  onRetryCalendar,
+  onReconnectCalendar,
   error,
   onRetry,
   unsaved = 0,
@@ -80,6 +92,35 @@ export function CapacityFooter({
             {n.text}
           </span>
         ))}
+        {calendarDays > 0 && (
+          <span className={s.quietLink}>
+            <Button
+              variant="link"
+              compact
+              title="Show them in Members capacity"
+              onClick={onShowCalendarDays}
+            >
+              {calendarDays} possible {calendarDays === 1 ? "day" : "days"} off in your calendar
+            </Button>
+          </span>
+        )}
+        {calendarUnread && (
+          <span className={s.unread}>
+            <span role="status">Calendar not read since {calendarUnread.since}</span>
+            <Button
+              variant="link"
+              compact
+              busy={calendarUnread.retrying === true}
+              busyLabel="Reading…"
+              onClick={onRetryCalendar}
+            >
+              Retry
+            </Button>
+            <Button variant="link" compact onClick={onReconnectCalendar}>
+              Connect again…
+            </Button>
+          </span>
+        )}
         {error !== undefined && (
           <span className={s.failed} role="alert">
             <Glyph name="alert" size={14} />

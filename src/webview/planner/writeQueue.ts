@@ -16,7 +16,8 @@ export type QueueItem =
   | { kind: "hours"; personId: string; teamId: string; sprintId: string; hours: Hours }
   | { kind: "daysOff"; personId: string; ranges: DayRange[] }
   /** Copy to the other teams (045/FR-011): the range, written at once, past days included. */
-  | { kind: "copyOff"; personId: string; ranges: DayRange[] }
+  /** `adds`: days from the user's calendar (061/FR-008), shown on the row while they are written. */
+  | { kind: "copyOff"; personId: string; ranges: DayRange[]; adds?: true }
   | { kind: "join"; edit: JoinEdit }
   | { kind: "leave"; edit: LeaveEdit };
 

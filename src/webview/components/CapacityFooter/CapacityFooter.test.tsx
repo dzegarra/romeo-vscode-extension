@@ -33,3 +33,18 @@ describe("CapacityFooter edit mode", () => {
     expect(out).toContain('data-editing="true"');
   });
 });
+
+describe("CapacityFooter calendar notes", () => {
+  it("counts the possible days off, and says nothing with none", () => {
+    expect(html({ calendarDays: 1 })).toContain("1 possible day off in your calendar");
+    expect(html({ calendarDays: 8 })).toContain("8 possible days off in your calendar");
+    expect(html({ calendarDays: 0 })).not.toContain("your calendar");
+  });
+
+  it("says since when the calendar was not read, with Retry and Connect again", () => {
+    const out = html({ calendarUnread: { since: "Dec 8" } });
+    expect(out).toContain("Calendar not read since Dec 8");
+    expect(out).toContain("Retry");
+    expect(out).toContain("Connect again…");
+  });
+});

@@ -63,4 +63,17 @@ describe("DaysOffCalendar", () => {
     expect(onSave).not.toHaveBeenCalled();
     expect(cell(h, "13")).toBeTruthy();
   });
+
+  it("offers to compare only when asked to, and keeps the toggled days (061)", async () => {
+    const onCompare = vi.fn();
+    const onCancel = vi.fn();
+    const link = "Compare with my calendar…";
+    const h = await draw(<TogglesHeld onCompareCalendar={onCompare} onCancel={onCancel} />);
+    await act(async () => button(h, link)!.click());
+    expect(onCompare).toHaveBeenCalledOnce();
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(h.textContent).toContain("2 days changed");
+    await act(async () => root!.render(<TogglesHeld />));
+    expect(button(h, link)).toBeUndefined();
+  });
 });
