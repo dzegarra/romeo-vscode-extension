@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cdp } from "vitest/browser";
 import "../../tailwind.css";
 import "../../tokens.css";
@@ -85,5 +85,41 @@ describe("edit mode transition", () => {
     expect(document.getAnimations()).toHaveLength(0);
     await draw(false);
     expect(look()).toEqual(locked);
+  });
+});
+
+describe("calendar notes", () => {
+  it("answer the click, and Retry waits while it reads (061)", async () => {
+    const show = vi.fn();
+    const retry = vi.fn();
+    const reconnect = vi.fn();
+    el = document.createElement("div");
+    document.body.append(el);
+    root = createRoot(el);
+    const render = (retrying: boolean) =>
+      act(async () =>
+        root!.render(
+          <CapacityFooter
+            calendarDays={8}
+            onShowCalendarDays={show}
+            calendarUnread={{ since: "Dec 8", retrying }}
+            onRetryCalendar={retry}
+            onReconnectCalendar={reconnect}
+          />,
+        ),
+      );
+    const click = (text: string) =>
+      act(async () =>
+        [...el.querySelectorAll("button")].find((b) => b.textContent?.includes(text))!.click(),
+      );
+    await render(false);
+    await click("8 possible days off");
+    await click("Retry");
+    await click("Connect again");
+    expect([show, retry, reconnect].map((f) => f.mock.calls.length)).toEqual([1, 1, 1]);
+
+    await render(true);
+    await click("Reading");
+    expect(retry).toHaveBeenCalledOnce();
   });
 });

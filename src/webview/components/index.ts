@@ -383,6 +383,9 @@ export { EditLockButton, type EditLockButtonProps } from "./EditLockButton/EditL
 export { Toast, type ToastMessage, type ToastProps } from "./Toast/Toast.tsx";
 export { DaysOffCalendar, type DaysOffCalendarProps } from "./DaysOffCalendar/DaysOffCalendar.tsx";
 export { SharedCapacity, type SharedCapacityProps } from "./SharedCapacity/SharedCapacity.tsx";
+export { CalendarDaysOff, type CalendarDaysOffProps } from "./CalendarDaysOff/CalendarDaysOff.tsx";
+export { CalendarMarks } from "./CalendarDaysOff/CalendarMarks.tsx";
+export type { CalendarDaysOffData, CalendarSprint } from "./CalendarDaysOff/types.ts";
 export { SharedCapacityLegend } from "./SharedCapacity/SharedCapacityLegend.tsx";
 export type { SharedModel, PersonRow } from "./SharedCapacity/model.ts";
 export { StructureMark, type StructureMarkProps } from "./StructureMark/StructureMark.tsx";

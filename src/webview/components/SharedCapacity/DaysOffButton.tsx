@@ -15,6 +15,7 @@ export function DaysOffButton({
   initialToggled,
   setCalendar,
   onSave,
+  onCompareCalendar,
 }: {
   person: PersonRow;
   model: SharedModel;
@@ -22,6 +23,8 @@ export function DaysOffButton({
   initialToggled?: Day[];
   setCalendar: SectionHandlers["setCalendar"];
   onSave: SectionHandlers["toggleDaysOff"];
+  /** The user's own row with no calendar connected (061/FR-001). */
+  onCompareCalendar?: () => void;
 }) {
   return (
     <span className={s.offButton}>
@@ -30,6 +33,7 @@ export function DaysOffButton({
         onClose={() => setCalendar(undefined)}
         content={
           <DaysOffCalendar
+            {...(onCompareCalendar ? { onCompareCalendar } : {})}
             person={person.name}
             span={`${rangeText(Math.max(model.from, model.today), model.to)}, all teams`}
             months={calendarMonths({

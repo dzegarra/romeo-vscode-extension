@@ -10,32 +10,19 @@ export const DISCONNECT_CALENDAR = "romeo-azdo.disconnectCalendar";
 /** True while a calendar is connected: shows Disconnect. */
 export const CALENDAR_CONNECTED = "romeo-azdo.calendarConnected";
 
-const TITLE = "Connect my calendar";
-const PASTE = "Paste the link";
+const TITLE = "Connect my calendar with an ICS link";
+const PASTE = "Paste the ICS link";
 
 const KEPT =
   "The link gives access to your whole calendar. The extension downloads the calendar, keeps only dates, sends nothing of it anywhere and never changes it.";
 
-/** The help to find the link. The choice changes these words only, never how it is read. */
-const PROVIDERS: readonly { label: string; steps: string; settings?: string }[] = [
-  {
-    label: "Google Calendar",
-    steps:
-      "In Google Calendar's settings, choose your calendar, go to “Integrate calendar” and copy “Secret address in iCal format”.",
-    settings: "https://calendar.google.com/calendar/r/settings",
-  },
-  {
-    label: "Outlook",
-    steps:
-      "In Outlook on the web, go to Settings, Calendar, Shared calendars, publish your calendar and copy its ICS link.",
-    settings: "https://outlook.office.com/calendar/options/calendar/SharedCalendars",
-  },
-  {
-    label: "Other",
-    steps:
-      "In your calendar's settings, look for its private or secret address in iCalendar (ICS) format.",
-  },
-];
+/** Where the link is: help only, it is read the same way whoever publishes it. */
+const WHERE = [
+  "Where to find your calendar's private ICS link:",
+  "• Google Calendar: Settings, your calendar, “Integrate calendar”, “Secret address in iCal format”.",
+  "• Outlook on the web: Settings, Calendar, “Shared calendars”, publish your calendar, ICS link.",
+  "• Other calendars: look for a private or secret address in iCalendar (ICS) format.",
+].join("\n");
 
 export interface CalendarCommandDeps {
   store: Pick<CalendarStore, "connect" | "disconnect">;
@@ -43,27 +30,17 @@ export interface CalendarCommandDeps {
 }
 
 export async function connectCalendar(deps: CalendarCommandDeps): Promise<void> {
-  const provider = await vscode.window.showQuickPick([...PROVIDERS], {
-    title: TITLE,
-    placeHolder: "Where is your calendar?",
-    ignoreFocusOut: true,
-  });
-  if (!provider) return;
-
-  const open = `Go to ${provider.label} settings`;
   const answer = await vscode.window.showInformationMessage(
     TITLE,
-    { modal: true, detail: `${KEPT}\n\n${provider.steps}` },
-    ...(provider.settings ? [open, PASTE] : [PASTE]),
+    { modal: true, detail: `${KEPT}\n\n${WHERE}` },
+    PASTE,
   );
-  if (!answer) return;
-  if (answer === open && provider.settings)
-    await vscode.env.openExternal(vscode.Uri.parse(provider.settings));
+  if (answer !== PASTE) return;
 
   // Stays open while the user goes to the browser for the link.
   const link = await vscode.window.showInputBox({
     title: TITLE,
-    prompt: `Your calendar link (https or webcal). ${provider.steps}`,
+    prompt: "Your calendar's private ICS link (https or webcal)",
     password: true,
     ignoreFocusOut: true,
   });

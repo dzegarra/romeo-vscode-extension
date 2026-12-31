@@ -33,6 +33,7 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   CapacityHeader: { group: "Layout", height: 300, width: 800 },
   DaysOffCalendar: { group: "Layout", height: 520, width: 640 },
   SharedCapacity: { group: "Layout", height: 900, width: 960 },
+  CalendarDaysOff: { group: "Layout", height: 900, width: 720 },
   CapacitySettings: { group: "Controls", height: 700, width: 600 },
   LoadMeter: { group: "Controls", height: 200, width: 600 },
   ActivityBar: { group: "Controls", height: 200, width: 600 },

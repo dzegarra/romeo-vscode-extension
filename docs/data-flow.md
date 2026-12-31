@@ -21,7 +21,7 @@ flowchart LR
 
 ## 1. Host: from Azure DevOps to a view model
 
-- **Gateway** (`src/azdo/gateway.ts`): the only caller of `fetch`. Every request names its feature (006/FR-002).
+- **Gateway** (`src/azdo/gateway.ts`): the only caller of `fetch`, but for the user's calendar (`src/calendar/download.ts`, 061). Every request names its feature (006/FR-002).
 - **Shared copy** (`src/store/data/`, 036): one data layer per organization. TanStack DB collections hold work items, links, held queries, PRs, builds and runs, merged by revision. `@tanstack/query-core` holds reads that only expire (members, sprints, days off, process models). The disk cache (`cacache`) keeps answers that cannot change and the saved copy of each project, so a view draws before any read.
 - **Reader** (`reader.ts`): `want(ids, fields)` reads only the gaps. Asks made within one collect window (one macrotask, 5 ms) are merged per shape and sent in batches of 200, then every caller resolves: 50 asks of one id each cost one request (056/FR-019).
 - **View model**: a pure module in `src/core/<view>/` turns the stores' rows into a serialisable object with everything the page draws. The host rebuilds it once per microtask when its rows change. Pages hold no business logic.

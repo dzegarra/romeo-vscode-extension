@@ -81,7 +81,7 @@ Tests sit next to each module.
 - **The page compares**: it already has the capacities and the edits not yet answered, so a difference goes as soon as it is added. The host sends dates only, never the link.
 - **Add is `copyDaysOff`**: one edit with a range per run of difference days. `toggleDaysOff` would send the user's whole list and could undo a change made meanwhile.
 - **Who the user is**: `connection.ready.me`, turned into a key with the same `personKey` as the capacities. No key, or no entry in the release: nothing shows.
-- **Connect in VS Code's own inputs**: a pick (Google Calendar, Outlook, other), then a password input box as the access token has. The provider's settings address is opened in the browser.
+- **Connect in VS Code's own inputs**: a message (what is kept, where to find the ICS link), then a password input box as the access token has. No provider pick: it would look like a sign-in.
 - **Signing out of Azure DevOps and clearing the cache leave the calendar connected**; only Disconnect removes it. The privacy guide says so.
 
 ## Data
@@ -110,7 +110,7 @@ interface CalendarDifference {
 
 ## Messages
 
-- host → page `calendar`: `{ connected: false, me? }` (`me` places the link on the user's own popover), or `{ connected: true, me, days, ignored, readAt, failed }`; sent with `sharedData` and on every change.
+- host → page `calendar`: `{ connected: false, me? }` (`me` places the link on the user's own popover), or `{ connected: true, me, days, ignored, readAt, failed }`; sent when the page is ready, with `sharedData` and on every change.
 - page → host `calendarConnect`, `calendarRetry`, `calendarIgnore { days }`, `calendarRestore { days }`. Add is the existing `writeShared`.
 - commands `romeo-azdo.connectCalendar`, `romeo-azdo.disconnectCalendar` (shown while connected). No setting.
 

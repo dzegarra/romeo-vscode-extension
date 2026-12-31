@@ -1,0 +1,131 @@
+/* The mark: over the day bars, above the days-off bands. */
+.mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  border: 1px dashed var(--fg-muted);
+  background: color-mix(in oklab, transparent, var(--fg) 7%);
+  color: var(--fg);
+  cursor: pointer;
+}
+.mark:focus-visible {
+  outline: var(--space-0\.5) solid var(--ring);
+  outline-offset: calc(-1 * var(--space-0\.5));
+}
+.mark i {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--space-3) + var(--space-0\.5));
+  height: calc(var(--space-3) + var(--space-0\.5));
+  margin-top: var(--space-0\.5);
+  border-radius: var(--radius-2xs);
+  background: var(--bg);
+}
+
+/* The list's panel: 360 px, kept inside the view. */
+.panel {
+  --panel-inset: var(--space-3);
+  --panel-pad-y: var(--space-3);
+  width: min(
+    calc(var(--overlay) + var(--space-6) + var(--space-4)),
+    calc(100vw - 2 * var(--space-4))
+  );
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.head {
+  margin-bottom: calc(var(--space-1) * -1);
+  padding-bottom: var(--space-2);
+}
+.title {
+  font: 600 var(--text-title-size) / var(--text-title-line) var(--font-display);
+}
+.sub {
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+/* Room for the focus ring, which the scrolling body cuts; the header and the footer give it back. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0\.5);
+  padding-block: var(--space-1);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--row);
+}
+.row b {
+  font-weight: 600;
+}
+.count {
+  margin-left: var(--space-1);
+  color: var(--fg-muted);
+}
+.fill {
+  flex: 1;
+}
+.locked {
+  display: inline-flex;
+}
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-1) 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+  outline: none;
+}
+.question {
+  font-weight: 600;
+}
+.writes {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.write {
+  display: contents;
+}
+.days {
+  color: var(--fg-muted);
+  text-align: right;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1\.5);
+}
+.conflict {
+  margin-top: var(--space-1);
+  color: var(--warning-fg);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0\.5);
+  margin-top: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--hairline);
+}
+.quiet {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--space-6);
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}

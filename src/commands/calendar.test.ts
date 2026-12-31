@@ -1,23 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
-  pick: vi.fn(),
   input: vi.fn(),
   info: vi.fn(),
   error: vi.fn(),
-  open: vi.fn(),
 }));
 
 vi.mock("vscode", () => ({
   window: {
-    showQuickPick: h.pick,
     showInputBox: h.input,
     showInformationMessage: h.info,
     showErrorMessage: h.error,
     withProgress: (_options: unknown, task: () => unknown) => task(),
   },
-  env: { openExternal: h.open },
-  Uri: { parse: (s: string) => s },
   ProgressLocation: { Notification: 15 },
   commands: { registerCommand: vi.fn() },
 }));
@@ -40,12 +35,11 @@ const deps = () => ({
   now: () => NOW,
 });
 
-const shown = () => JSON.stringify([h.pick, h.input, h.info, h.error].map((f) => f.mock.calls));
+const shown = () => JSON.stringify([h.input, h.info, h.error].map((f) => f.mock.calls));
 
 beforeEach(() => {
   vi.resetAllMocks();
-  h.pick.mockImplementation(async (items: unknown[]) => items[0]);
-  h.info.mockResolvedValue("Paste the link");
+  h.info.mockResolvedValue("Paste the ICS link");
   h.input.mockResolvedValue(LINK);
 });
 
@@ -73,21 +67,16 @@ describe("connectCalendar (061 US1)", () => {
     );
   });
 
-  it("opens the provider's settings when asked, and offers none for another", async () => {
-    h.info.mockResolvedValueOnce("Go to Google Calendar settings");
+  it("asks for an ICS link only, with help to find it", async () => {
     await connectCalendar(deps());
-    expect(h.open).toHaveBeenCalledWith("https://calendar.google.com/calendar/r/settings");
-
-    h.info.mockClear();
-    h.pick.mockImplementation(async (items: unknown[]) => items[2]);
-    await connectCalendar(deps());
-    expect(h.info.mock.calls[0]!.slice(2)).toEqual(["Paste the link"]);
+    const [title, options, ...buttons] = h.info.mock.calls[0]!;
+    expect(title).toBe("Connect my calendar with an ICS link");
+    expect((options as { detail: string }).detail).toContain("Secret address in iCal format");
+    expect(buttons).toEqual(["Paste the ICS link"]);
   });
 
   it("reads nothing when any step is closed", async () => {
     const d = deps();
-    h.pick.mockResolvedValueOnce(undefined);
-    await connectCalendar(d);
     h.info.mockResolvedValueOnce(undefined);
     await connectCalendar(d);
     h.input.mockResolvedValueOnce(undefined);

@@ -531,3 +531,19 @@ describe("openWork", () => {
     ).toEqual({ work: [{ personId: "u9", team: "Team A" }], names: { u9: "User 9" } });
   });
 });
+
+describe("ranges being added (061)", () => {
+  it("shows them on the person's row as edited days off, beside the ones read", () => {
+    const model = buildSharedModel({
+      data: SHARED_DATA,
+      today: SHARED_TODAY,
+      releaseEnd: SHARED_RELEASE_END,
+      adding: { you: [{ start: "2026-12-18", end: "2026-12-18" }] },
+    });
+    const you = model.people.find((p) => p.id === "you")!;
+    expect(you.daysOff.map((r) => r.start)).toContain("2026-12-18");
+    expect(you.daysOff.map((r) => r.start)).toContain("2026-12-24");
+    expect(you.off.filter((o) => o.status === "edited").map((o) => o.from)).toEqual(["2026-12-18"]);
+    expect(you.off.some((o) => o.status === "removed")).toBe(false);
+  });
+});

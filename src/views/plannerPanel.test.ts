@@ -1016,7 +1016,10 @@ describe("the Capacity planner's calendar (061)", () => {
   function calendarSetup(over: { me?: string | undefined; state?: CalendarState } = {}) {
     const fake = new FakePanel();
     const changed = new Emitter<void>();
-    const s = { state: over.state ?? (connected as CalendarState) };
+    const s = {
+      state: over.state ?? (connected as CalendarState),
+      me: "me" in over ? over.me : "id-1",
+    };
     const store = {
       state: vi.fn(async () => s.state),
       read: vi.fn(async () => undefined),
@@ -1028,7 +1031,8 @@ describe("the Capacity planner's calendar (061)", () => {
     const onMessage = vi.fn();
     const panel = new PlannerPanel({
       createPanel: () => fake,
-      calendar: { store, me: () => ("me" in over ? over.me : "id-1"), connect },
+      calendar: { store, me: () => s.me, connect },
+      capacity: () => ({}) as CapacityData,
       plan: () => undefined,
       loading: () => false,
       error: () => undefined,
@@ -1059,6 +1063,20 @@ describe("the Capacity planner's calendar (061)", () => {
     t.fake.show(true);
     t.fake.post({ type: "ready" });
     expect(t.store.read).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends it again with the capacities when the user was not known yet", async () => {
+    const t = calendarSetup({ me: undefined });
+    t.fake.post({ type: "ready" });
+    await settle();
+    t.s.me = "id-1";
+    t.panel.sendCapacity();
+    await settle();
+    expect(t.sent().at(-1)).toEqual({ type: "calendar", me: "id-1", ...connected });
+    const count = t.sent().length;
+    t.panel.sendCapacity();
+    await settle();
+    expect(t.sent()).toHaveLength(count);
   });
 
   it("sends it with sharedData and on every change, with nothing but the contract's fields", async () => {

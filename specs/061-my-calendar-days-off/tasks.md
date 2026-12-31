@@ -27,7 +27,7 @@
 - [x] T007 [US1] src/commands/calendar.ts: Connect (what is kept, provider help, password input, result) and Disconnect (FR-001 to FR-003; plan "Connect in VS Code's own inputs"). Pass the daily target with `defaultHoursPerDay` (src/core/planner/people/unitConversion.ts)
 - [x] T008 [US1] package.json (two commands, Disconnect shown by a context key) and src/extension.ts wiring. The `context.secrets.onDidChange` handler there must skip the calendar key, or every read re-reads the connection
 - [x] T009 [US1] Messages of the plan: src/webview/plannerProtocol.ts (validated, with tests), src/views/plannerPanel.ts: `calendar` sent with `sharedData` and on change; `me` is `personKey(connection.ready.me)`; reads only while the Capacity planner is visible, and on its Refresh; connect, retry, ignore, restore (FR-011)
-- [ ] T010 [US1] [UI:variant] "Compare with my calendar…" in src/webview/components/DaysOffCalendar/, shown only on the user's own popover while not connected; through SharedCapacity/DaysOffButton.tsx to src/webview/planner/useCalendar.ts (new), which sends `calendarConnect` (FR-001). Reference: T002's board. Self-check: ui-check
+- [x] T010 [US1] [UI:variant] "Compare with my calendar…" in src/webview/components/DaysOffCalendar/, shown only on the user's own popover while not connected; through SharedCapacity/DaysOffButton.tsx to src/webview/planner/useCalendar.ts (new), which sends `calendarConnect` (FR-001). Reference: T002's board. Self-check: ui-check
 - [x] T011 [US1] In the commit that stores the link (FR-013, plan Complexity Tracking): amend constitution VII in .specify/memory/constitution.md; edit in place specs/045-shared-capacity/spec.md (SC-005; FR-012 gets the link) and specs/006-*/spec.md (FR-001)
 
 **Checkpoint**: connect and disconnect work with a Google link
@@ -38,10 +38,10 @@
 
 **Independent Test**: spec US2, plus plan Checks 3 and 5.
 
-- [ ] T012 [P] [US2] src/core/calendar/compare.ts: "to add" differences (FR-007, `CalendarDifference` in plan Data; Edge Cases), over the release's sprints only (not `afterRelease`); `sprints` lists every one the copy write would touch (src/core/planner/people/sharedWrite.ts), so the confirmation is true. Tests with the four processes' fixtures
-- [ ] T013 [US2] [UI:new] Implement src/webview/components/CalendarDaysOff/ (mark, list, confirmation) with every state of FR-014 as stories, including "Only in Azure DevOps" and ignored; place the mark on the user's row in SharedCapacity/PersonSection.tsx (FR-008). Depends on T002. Reference: its boards. Self-check: ui-check
-- [ ] T014 [US2] [UI:variant] Clickable quiet notes in src/webview/components/CapacityFooter/: "N possible days off in your calendar" (all three views; opens the list in Members) and "Calendar not read since <date>" with Retry and Connect again (FR-008, FR-010). Depends on T002. Reference: its board. Self-check: ui-check
-- [ ] T015 [US2] Wire useCalendar.ts and CapacityPlanner.tsx: compare, FR-010's 7 days, notes, list. Add is one `copyOff` edit with a range per run of `days` (new method in useSharedCapacity.ts beside `copyDaysOff`), so lock, conflict, Changes and Undo come with it (FR-008). Browser test. Depends on T009, T012–T014
+- [x] T012 [P] [US2] src/core/calendar/compare.ts: "to add" differences (FR-007, `CalendarDifference` in plan Data; Edge Cases), over the release's sprints only (not `afterRelease`); `sprints` lists every one the copy write would touch (src/core/planner/people/sharedWrite.ts), so the confirmation is true. Tests with the four processes' fixtures
+- [x] T013 [US2] [UI:new] Implement src/webview/components/CalendarDaysOff/ (mark, list, confirmation) with every state of FR-014 as stories, including "Only in Azure DevOps" and ignored; place the mark on the user's row in SharedCapacity/PersonSection.tsx (FR-008). Depends on T002. Reference: its boards. Self-check: ui-check
+- [x] T014 [US2] [UI:variant] Clickable quiet notes in src/webview/components/CapacityFooter/: "N possible days off in your calendar" (all three views; opens the list in Members) and "Calendar not read since <date>" with Retry and Connect again (FR-008, FR-010). Depends on T002. Reference: its board. Self-check: ui-check
+- [x] T015 [US2] Wire useCalendar.ts and CapacityPlanner.tsx: compare, FR-010's 7 days, notes, list. Add is one `copyOff` edit with a range per run of `days` (new method in useSharedCapacity.ts beside `copyDaysOff`), so lock, conflict, Changes and Undo come with it (FR-008). Browser test. Depends on T009, T012–T014
 
 **Checkpoint**: US1 and US2 work together (MVP)
 
@@ -49,17 +49,17 @@
 
 **Independent Test**: spec US3 (plan Check 4).
 
-- [ ] T016 [US3] Ignore and Restore: src/store/calendarStore.ts (ignored days, past ones deleted), src/core/calendar/compare.ts (left out), useCalendar.ts wired to T013's buttons and "N ignored" (FR-009)
+- [x] T016 [US3] Ignore and Restore: src/store/calendarStore.ts (ignored days, past ones deleted), src/core/calendar/compare.ts (left out), useCalendar.ts wired to T013's buttons and "N ignored" (FR-009)
 
 ## Phase 6: User Story 4 - Days off my calendar lacks (P3)
 
 **Independent Test**: spec US4.
 
-- [ ] T017 [US4] "Only in Azure DevOps" in src/core/calendar/compare.ts, only after a successful read in the last 24 hours, shown by T013's quiet line: no button, no mark, no footer count (FR-007, FR-010)
+- [x] T017 [US4] "Only in Azure DevOps" in src/core/calendar/compare.ts, only after a successful read in the last 24 hours, shown by T013's quiet line: no button, no mark, no footer count (FR-007, FR-010)
 
 ## Phase 7: Polish
 
-- [ ] T018 Update docs/architecture.md, docs/guide/privacy.md (also: sign-out and clearing the cache keep the calendar) and docs/guide/people-and-capacity.md (Outlook not tested); edit specs/051-capacity-planner-ux/spec.md (FR-017) for the new notes
+- [x] T018 Update docs/architecture.md, docs/guide/privacy.md (also: sign-out and clearing the cache keep the calendar) and docs/guide/people-and-capacity.md (Outlook not tested); edit specs/051-capacity-planner-ux/spec.md (FR-017) for the new notes
 - [ ] T019 `npm run check`, then plan Checks 1–6 with the owner's Google link and the test org; delete the T002 boards from the canvas
 
 ## Phase 8: Outlook (another computer, Microsoft 365 work account; does not block the merge)

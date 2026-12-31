@@ -206,6 +206,8 @@ export class PlannerPanel implements Disposable {
   private pendingItem: number | undefined;
   private mismatchSeq = 0;
   private calendarSeq = 0;
+  /** The last `calendar` sent knew the user: a page ready before the sign-in gets it again with the capacities. */
+  private calendarKnewMe = false;
   /** Until then a `writeShared` is accepted while locked: the panel was unlocked when it was hidden. */
   private lastEditUntil = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -319,6 +321,7 @@ export class PlannerPanel implements Disposable {
     const capacity = this.deps.capacity?.();
     if (capacity) {
       this.post({ type: "capacity", ...capacity });
+      if (!this.calendarKnewMe) void this.sendCalendar();
     }
   }
 
@@ -359,6 +362,7 @@ export class PlannerPanel implements Disposable {
       data = { connected: true, me, days, ignored, readAt, failed };
     }
     this.post({ type: "calendar", ...data });
+    this.calendarKnewMe = me !== undefined;
   }
 
   /** Reads the calendar while the page is on screen (061/FR-011); the store says when it changed. */

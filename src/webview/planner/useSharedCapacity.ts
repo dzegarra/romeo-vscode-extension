@@ -119,9 +119,32 @@ export interface SharedCapacityState {
   /** Writes every waiting edit now: the lock click, a view switch (the hook does the page's own events). */
   flush: () => void;
   retry: () => void;
+  /** What the calendar comparison reads (061): the data with the join and leave edits, and the days off not yet answered. */
+  held: HeldDaysOff;
+  /** Adds the ranges to the person's team sprints that lack them, as one write (061/FR-008). */
+  addDaysOffRanges: (personId: string, ranges: DayRange[]) => void;
+  /** The last add wrote no sprint: its days off changed in Azure DevOps meanwhile. */
+  addConflict: boolean;
   /** The host's `sharedData` and `sharedWritten`: true when taken. */
   onHost: (m: PlannerHostMessage) => boolean;
 }
+
+export interface HeldDaysOff {
+  data: SharedData | undefined;
+  /** A person's whole list as edited. */
+  daysOff: Readonly<Record<string, readonly DayRange[]>>;
+  /** The ranges being added, by person. */
+  adding: Readonly<Record<string, readonly DayRange[]>>;
+}
+
+type AddItem = Extract<QueueItem, { kind: "copyOff" }>;
+const NO_ADDS: ReadonlyMap<string, AddItem> = new Map();
+const isAdd = (item: QueueItem): item is AddItem => item.kind === "copyOff" && item.adds === true;
+const withoutKeys = (
+  map: ReadonlyMap<string, AddItem>,
+  keys: readonly string[],
+): ReadonlyMap<string, AddItem> =>
+  keys.some((k) => map.has(k)) ? new Map([...map].filter(([k]) => !keys.includes(k))) : map;
 
 /** The people's values in a sprint that the screen held when the edits were made (what the host compares). */
 function baseOf(data: SharedData | undefined, items: readonly QueueItem[]): SharedBase {
@@ -194,6 +217,9 @@ export function useSharedCapacity(input: {
   const marks = useCapacityUi((s) => s.marks);
   const busyKeys = useCapacityUi((s) => s.busyKeys);
   const [writeError, setWriteError] = useState<string | undefined>();
+  /** The calendar's adds sent and not yet answered, by key. */
+  const [adds, setAdds] = useState(NO_ADDS);
+  const [addConflict, setAddConflict] = useState(false);
   const latest = useRef({ data, locked, send });
   latest.current = { data, locked, send };
   /** The edits that were not saved, by key, for Retry. */
@@ -205,6 +231,12 @@ export function useSharedCapacity(input: {
   const markUnsaved = useCallback(
     (pairs: readonly (readonly [string, QueueItem])[], message: string) => {
       for (const [key, item] of pairs) unsavedItems.current.set(key, item);
+      setAdds((cur) =>
+        withoutKeys(
+          cur,
+          pairs.map(([k]) => k),
+        ),
+      );
       capacityUi
         .getState()
         .addMarks(
@@ -299,6 +331,15 @@ export function useSharedCapacity(input: {
     () => (data ? withMembership(data, membership) : undefined),
     [data, membership],
   );
+  const adding = useMemo(() => {
+    const out: Record<string, DayRange[]> = {};
+    for (const item of adds.values()) (out[item.personId] ??= []).push(...item.ranges);
+    return out;
+  }, [adds]);
+  const held = useMemo<HeldDaysOff>(
+    () => ({ data: shown, daysOff, adding }),
+    [shown, daysOff, adding],
+  );
   const lastModel = useRef<SharedModel | undefined>(undefined);
   const model = useMemo(() => {
     // Built when Members capacity is shown, in the render that shows it: the data of the view that is not shown waits.
@@ -311,6 +352,7 @@ export function useSharedCapacity(input: {
       names,
       activities: capacity?.activities ?? [],
       daysOff,
+      adding,
       hoursEdits: hours,
       work: assigned.work,
     });
@@ -326,6 +368,7 @@ export function useSharedCapacity(input: {
     names,
     capacity?.activities,
     daysOff,
+    adding,
     hours,
     assigned.work,
   ]);
@@ -522,6 +565,7 @@ export function useSharedCapacity(input: {
       const next: Record<string, BarWrite> = {};
       const drop: string[] = [];
       const anyFailed = m.failed.length > 0;
+      setAdds((cur) => withoutKeys(cur, batch.keys));
       for (const [i, item] of batch.items.entries()) {
         const key = batch.keys[i] as string;
         if (item.kind === "hours") {
@@ -564,6 +608,10 @@ export function useSharedCapacity(input: {
             unsavedItems.current.set(key, item);
             continue;
           }
+          // An add that wrote no sprint says so; a partial one does not (061/FR-008).
+          const own = (k: string): boolean => parseWriteKey(k)?.personId === item.personId;
+          if (item.adds && m.conflicts.some((c) => own(c.key)) && !m.written.some(own))
+            setAddConflict(true);
           drop.push(key);
         } else {
           // Join and leave: out of the held edits once Azure DevOps holds them; kept, with Retry, when not written.
@@ -684,6 +732,19 @@ export function useSharedCapacity(input: {
     );
     syncBusy();
   };
+  const addRanges: SharedCapacityState["addDaysOffRanges"] = (personId, ranges) => {
+    setAddConflict(false);
+    // An earlier add of the same days that was not saved gives way to this one.
+    const same = JSON.stringify(ranges);
+    for (const [key, item] of unsavedItems.current)
+      if (isAdd(item) && item.personId === personId && JSON.stringify(item.ranges) === same)
+        clearMark(key);
+    const key = `${personId}|copyOff|${String(++editCount.current)}`;
+    const item: AddItem = { kind: "copyOff", personId, ranges, adds: true };
+    setAdds((cur) => new Map(cur).set(key, item));
+    q.put(key, item, true);
+    syncBusy();
+  };
   const checkOff: SharedCapacityState["checkDaysOff"] = (personId, range) =>
     data ? checkDaysOff(data, personId, range) : { beyond: [] };
 
@@ -715,6 +776,7 @@ export function useSharedCapacity(input: {
           : item.kind === "daysOff"
             ? { ...item, ranges: heldOff.current[item.personId] ?? item.ranges }
             : item;
+      if (isAdd(now)) setAdds((cur) => new Map(cur).set(key, now));
       q.put(key, now, true);
     }
     syncBusy();
@@ -732,6 +794,9 @@ export function useSharedCapacity(input: {
   for (const k of busyKeys)
     if (!(k in writeStates) && !k.startsWith("join|") && !k.startsWith("leave|"))
       writeStates[k] = { state: "writing" };
+  // The row the calendar's days go to shows them as being written.
+  for (const [key, item] of adds)
+    if (busyKeys.has(key)) writeStates[daysOffKey(item.personId)] ??= { state: "writing" };
 
   return {
     state,
@@ -779,6 +844,9 @@ export function useSharedCapacity(input: {
       syncBusy();
     },
     retry: () => send({ type: "sharedNeeded" }),
+    held,
+    addDaysOffRanges: addRanges,
+    addConflict,
     onHost,
   };
 }

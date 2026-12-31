@@ -54,6 +54,7 @@ import { CapacitySettingsPopover } from "./CapacitySettingsPopover.tsx";
 import { useCapacityDrag } from "./useCapacityDrag.ts";
 import { attachPan } from "./usePlannerScroll.ts";
 import { capacityUi, useCapacityUi } from "./capacityUiStore.ts";
+import { useCalendar } from "./useCalendar.ts";
 import { useSharedCapacity } from "./useSharedCapacity.ts";
 import { outsideTip } from "./releaseOutside.ts";
 import { useOverlapFold } from "./overlapFold.ts";
@@ -182,6 +183,15 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     error,
     locked: write.locked,
   });
+  const calendar = useCalendar({
+    send,
+    today,
+    shared,
+    members,
+    capacity,
+    capacityBusy,
+  });
+  const onCalendar = calendar.onHost;
   // The page names people by identity id; their photos are kept by graph descriptor (016). Kept while equal: a new plan
   // with the same people draws no avatar.
   const lastPhotoKeys = useRef<Readonly<Record<string, string>>>({});
@@ -214,6 +224,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
         const m = data as PlannerHostMessage | undefined;
         if (m && onHost(m)) return;
         if (m && onShared(m)) return;
+        if (m && onCalendar(m)) return;
         switch (m?.type) {
           case "capacity":
             setCapacity(m);
@@ -234,7 +245,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
             break;
         }
       },
-      [onHost, onShared, page],
+      [onHost, onShared, onCalendar, page],
     ),
   );
   useEffect(() => {
@@ -257,7 +268,10 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   }, [picked, hostGrouping]);
   const setGrouping = (value: "team" | "person" | "members"): void => {
     // One step (056/D6): the board of the other view draws once, without holding the click.
-    if (value !== "members") send({ type: "setOptions", options: [{ name: "grouping", value }] });
+    if (value !== "members") {
+      send({ type: "setOptions", options: [{ name: "grouping", value }] });
+      calendar.setListOpen(false);
+    }
     startTransition(() => {
       setMembers(value === "members");
       if (value !== "members") setPicked(value);
@@ -646,8 +660,9 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     if (!key || !area.current) return;
     const parts = key.split("|");
     const [person, team, sprint] = parts;
+    // A copy of days off has a key of its own (`person|copyOff|n`): its row is the person's.
     const sel =
-      parts.length === 3
+      parts.length === 3 && team !== "copyOff"
         ? `[data-bar][data-person="${CSS.escape(person ?? "")}"][data-team="${CSS.escape(team ?? "")}"][data-sprint="${CSS.escape(sprint ?? "")}"]`
         : `[data-person="${CSS.escape(person ?? "")}"]`;
     area.current
@@ -768,6 +783,11 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                 // T023, T024: days off are edited on the person's row; nothing is written before Apply.
                 onChangeDaysOff={shared.changeDaysOff}
                 onCopyDaysOff={shared.copyDaysOff}
+                {...(calendar.me === undefined ? {} : { me: calendar.me })}
+                calendar={calendar.data}
+                calendarListOpen={calendar.listOpen}
+                onCalendarListOpen={calendar.setListOpen}
+                onCompareCalendar={calendar.onCompare}
                 onRemoveDaysOff={shared.removeDaysOff}
                 onToggleDaysOff={shared.toggleDaysOff}
                 onOpenMembers={onOpenMembers}
@@ -861,6 +881,14 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               ? { error: shared.writeError, onRetry: shared.retryWrite }
               : {})}
             unsaved={shared.unsaved}
+            calendarDays={calendar.days}
+            onShowCalendarDays={() => {
+              setGrouping("members");
+              calendar.setListOpen(true);
+            }}
+            {...(calendar.unread ? { calendarUnread: calendar.unread } : {})}
+            onRetryCalendar={calendar.retry}
+            onReconnectCalendar={calendar.connect}
             onShowUnsaved={showUnsaved}
             line={<EditingLine minutes={write.minutesLeft} />}
             editing={!write.locked}

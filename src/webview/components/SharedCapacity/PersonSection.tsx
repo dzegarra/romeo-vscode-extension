@@ -33,6 +33,7 @@ import { PersonDays, HeaderGrid } from "./PersonDays.tsx";
 import { OffBandView, OffEditor } from "./DaysOffBand.tsx";
 import { DayCard } from "./DayCard.tsx";
 import { DaysOffButton } from "./DaysOffButton.tsx";
+import { ownRow, type OwnRowProps } from "./ownRow.tsx";
 
 /** A person's team rows fold open and shut (only the height animates). Clipped while moving, never at rest: the exact-hours card hangs out of its row. */
 function LaneFold({ reduce, children }: { reduce: boolean; children: ReactNode }) {
@@ -54,7 +55,7 @@ function LaneFold({ reduce, children }: { reduce: boolean; children: ReactNode }
   );
 }
 
-interface SectionProps {
+interface SectionProps extends OwnRowProps {
   person: PersonRow;
   model: SharedModel;
   density: Density;
@@ -134,6 +135,7 @@ export const PersonSection = memo(
     anyDrag,
     exact,
     view,
+    ...own
   }: SectionProps) {
     const time = useContext(TimeUnit);
     const u = time.short;
@@ -173,8 +175,10 @@ export const PersonSection = memo(
         setCalendar={h.setCalendar}
         onSave={h.toggleDaysOff}
         {...(initialToggled ? { initialToggled } : {})}
+        {...(own.onCompareCalendar ? { onCompareCalendar: own.onCompareCalendar } : {})}
       />
     );
+    const mine = ownRow(own, person, daysOff, { x, locked: readOnly });
     return (
       <RenderCount id="Cap.Section">
         <SectionHeader
@@ -187,7 +191,14 @@ export const PersonSection = memo(
           // Folded, the cell has two lines (compact: the name and ▲/▽ alone); open, ▲/▽ and the
           // button are the first row's label.
           {...(density === "compact"
-            ? { foldedMeta: counts }
+            ? {
+                foldedMeta: (
+                  <>
+                    {counts}
+                    {mine.button}
+                  </>
+                ),
+              }
             : {
                 foldedLine: (
                   <span className={s.foldedLine}>
@@ -197,7 +208,7 @@ export const PersonSection = memo(
                       ))}
                     </span>
                     {counts}
-                    {daysOff}
+                    {mine.buttons}
                   </span>
                 ),
               })}
@@ -206,7 +217,7 @@ export const PersonSection = memo(
           laneLabel={
             <span className={s.dayLabel}>
               {counts}
-              {daysOff}
+              {mine.buttons}
             </span>
           }
           lane={
@@ -254,6 +265,7 @@ export const PersonSection = memo(
                     onEdge={h.pressEdge}
                   />
                 ))}
+                {mine.marks}
                 {drag && (
                   <span
                     className={s.selb}

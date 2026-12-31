@@ -180,6 +180,14 @@
   color: var(--fg-muted);
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
 }
+/* The user's own row: the calendar button before Days off…, both at the right */
+.rowButtons {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
 .offButton {
   display: flex;
   flex: none;
