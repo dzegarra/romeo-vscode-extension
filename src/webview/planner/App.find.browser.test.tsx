@@ -169,12 +169,15 @@ describe("find on the Release planner (042 US1)", () => {
     expect(status()).toBe("1 of 3");
   });
 
-  it("fades nothing when nothing matches", async () => {
-    const h = installHarness();
+  it.each([
+    ["text", { text: "qqqq", filters: [] }],
+    ["filters alone", { text: "", filters: [{ property: "tags", values: ["gone"] }] }],
+  ])("fades everything when nothing matches, by %s", async (_by, find) => {
+    const h = installHarness("dark", { step: 2, density: "compact", find });
     await mount(h);
-    await type("qqqq");
-    expect(status()).toBe("no match");
-    expect(host!.querySelector("[data-finding]")).toBeNull();
+    await until(() => expect(status()).toBe("no match"));
+    expect(host!.querySelector("[data-finding]")).not.toBeNull();
+    expect(lit()).toEqual([]);
   });
 
   it("folds again a lane it opened (scenario 2), which cannot be folded meanwhile", async () => {

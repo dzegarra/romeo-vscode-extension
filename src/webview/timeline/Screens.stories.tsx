@@ -322,7 +322,7 @@ export const FindChildRow: Story = {
 };
 export const FindChildRowLight: Story = { ...FindChildRow, ...light };
 export const FindMine: Story = { args: { model: READY, width: 700, find: "now line" } };
-/** No match: nothing fades. */
+/** No match: everything fades. */
 export const FindNoMatch: Story = { args: { model: FIND_TEAM, width: 700, find: "exprot" } };
 export const FindNoMatchLight: Story = { ...FindNoMatch, ...light };
 /** From about 870 px of header the pickers, the box and the tools are on one row. */
@@ -359,7 +359,7 @@ export const FilteredWithText: Story = {
   args: { model: FILTER_MINE, width: 700, height: 640, find: "csv rows", filters: byTag("api") },
 };
 export const FilteredWithTextLight: Story = { ...FilteredWithText, ...light };
-/** A ticked tag that nothing has: "no match", nothing fades, the button keeps its number. */
+/** A ticked tag that nothing has: "no match", everything fades, the button keeps its number. */
 export const FilteredNoMatch: Story = {
   args: { model: FILTER_MINE, width: 700, filters: byTag("gone") },
 };

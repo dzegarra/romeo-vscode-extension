@@ -333,7 +333,7 @@ export interface PeopleBoardProps {
    * are mounted; their places come from the layout, so the boxes and the overlay do not depend on what is mounted.
    */
   scroller?: HTMLElement | null;
-  /** A search is on with matches; left out: nothing fades. */
+  /** A search is on, with matches or none; left out: nothing fades. */
   find?: PeopleBoardFind | undefined;
   /** Filled with where each card is, from the layout, mounted or not: the page scrolls to one and keeps the view. */
   frameRef?: RefObject<PeopleFrame | null>;

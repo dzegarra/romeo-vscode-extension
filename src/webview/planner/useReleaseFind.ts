@@ -110,7 +110,7 @@ export interface ReleaseFind {
   openFor: (id: number) => void;
   /** The folds the board is laid out with: the page's and the search's. */
   folds: FindFolds;
-  /** The matches, while there are some: the arrows that name none fade. */
+  /** The matches, none or more, while the board is searching: the arrows that name none fade. */
   hits: ReadonlySet<string> | undefined;
   /** The board the search looks at: the filters' properties and values come from it. */
   board: FindBoard | undefined;
@@ -291,7 +291,7 @@ export function useReleaseFind({
     openMatch,
     openFor,
     folds: merged,
-    hits: result && result.hits.size > 0 ? result.hits : undefined,
+    hits: result?.hits,
     board: findBoard,
     foldLane,
     foldDone,
@@ -309,7 +309,7 @@ export interface ReleaseWalk {
   startAt: (token: string, reveal?: boolean) => void;
   /** For the box; none while the board is not searching. */
   result: SearchResult | undefined;
-  /** For the board; none while nothing matched, so nothing fades. */
+  /** For the board; none while it is not searching. With no match everything fades. */
   board: TeamsBoardFind | undefined;
 }
 
@@ -356,9 +356,6 @@ export function useReleaseWalk(
       position: walk.position,
       undrawn: result.undrawn,
     },
-    board:
-      result && result.hits.size > 0
-        ? { lit: result.lit, lanes: result.open.lanes, done: result.open.done, current }
-        : undefined,
+    board: result && { lit: result.lit, lanes: result.open.lanes, done: result.open.done, current },
   };
 }

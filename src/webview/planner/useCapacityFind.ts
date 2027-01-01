@@ -103,7 +103,7 @@ export interface CapacityFind {
   filterBoard: PeopleFindBoard | undefined;
   /** For the box; none while the board is not searching. */
   result: SearchResult | undefined;
-  /** For the board; none while nothing matched, so nothing fades. */
+  /** For the board; none while it is not searching. With no match everything fades. */
   board: PeopleBoardFind | undefined;
   /** Filled by the board: where its cards are. */
   frame: RefObject<PeopleFrame | null>;
@@ -343,14 +343,12 @@ export function useCapacityFind({
 
   const board = useMemo<PeopleBoardFind | undefined>(
     () =>
-      result && result.hits.size > 0
-        ? {
-            cards: result.cards,
-            lanes: result.lanes,
-            groups: result.groups,
-            current: current?.id,
-          }
-        : undefined,
+      result && {
+        cards: result.cards,
+        lanes: result.lanes,
+        groups: result.groups,
+        current: current?.id,
+      },
     [result, current?.id],
   );
 

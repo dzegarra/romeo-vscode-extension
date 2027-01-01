@@ -735,11 +735,10 @@ function AppBody({
   useEffect(() => {
     if (ready && !start) setSaved({ findCurrent: current });
   }, [ready, start, current, setSaved]);
-  // Nothing matched: nothing fades.
-  const lit = found && found.hits.size > 0 ? found.lit : undefined;
-
   const state = model?.state ?? "loading";
   const loading = state === "loading";
+  // Nothing matched: everything fades. The skeleton does not.
+  const lit = loading ? undefined : found?.lit;
   const filterBoard = loading ? undefined : model;
   const types = useMemo(() => (filterBoard ? findTypes(filterBoard) : undefined), [filterBoard]);
   const filters = useFilters({

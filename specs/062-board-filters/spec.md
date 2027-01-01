@@ -67,7 +67,7 @@ The same button lights the work item and Task rows, in Mine and in Whole team, b
 
 - No work item on the board yet: the button is disabled.
 - A ticked value that no item has any more: it stays listed at 0, and its property stays in use.
-- Nothing matches: nothing fades, and the box says "no match" (042/FR-004).
+- Nothing matches: everything fades, and the box says "no match" (042/FR-004).
 - A state the process hides (API-PROCX-7) but an item still has: listed last.
 - Two people with the same name: two rows, told apart by their sign-in name.
 - Tags that differ only in capitals: one value.

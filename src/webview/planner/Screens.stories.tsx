@@ -515,7 +515,7 @@ const filteredSearch = { ...capacityFiltered, find: byTag(["api"], "usage") };
 export const CapacityFilteredSearch: Story = { args: filteredSearch };
 export const CapacityFilteredSearchLight: Story = { args: filteredSearch, ...light };
 
-/** Nothing matches: the box says so and nothing fades; the button keeps its number. */
+/** Nothing matches: the box says so and everything fades; the button keeps its number. */
 const filteredNoMatch = { ...capacityFiltered, find: byTag(["gone"]) };
 export const CapacityFilteredNoMatch: Story = { args: filteredNoMatch };
 export const CapacityFilteredNoMatchLight: Story = { args: filteredNoMatch, ...light };
@@ -750,7 +750,7 @@ export const FindBadgeTicked: Story = {
 };
 export const FindBadgeTickedLight: Story = { ...FindBadgeTicked, ...light };
 
-/** Nothing matches: the box says so and nothing fades. */
+/** Nothing matches: the box says so and everything fades. */
 export const FindNoMatch: Story = {
   args: {
     messages: ONE_CADENCE,
@@ -876,7 +876,7 @@ export const FilterFolded: Story = {
 };
 export const FilterFoldedLight: Story = { ...FilterFolded, ...light };
 
-/** A ticked value no item has any more: nothing fades, the button keeps its number and the box says "no match". */
+/** A ticked value no item has any more: everything fades, the button keeps its number and the box says "no match". */
 export const FilterNoMatch: Story = {
   args: filtered([{ property: "tags", values: ["checkout"] }]),
 };

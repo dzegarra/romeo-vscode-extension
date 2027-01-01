@@ -167,6 +167,15 @@ describe("Filters on the Capacity planner", () => {
     );
   });
 
+  it("fades every card when the filters match nothing", async () => {
+    await mount();
+    await tickApi();
+    await type("search filters");
+    await until(() => expect(host!.textContent).toContain("no match"));
+    await until(() => expect(opacity(card(1204)!)).toBe("0.3"));
+    expect(host!.querySelector("[data-lit]")).toBeNull();
+  });
+
   it("has no button in Members capacity, and the filters are back after it", async () => {
     await mount();
     await tickApi();

@@ -2212,12 +2212,15 @@ describe("find on the timeline (042/FR-018)", () => {
     expect(h.saved()).toMatchObject({ find: { text: "holiday" } });
   });
 
-  it("no match: nothing fades", async () => {
+  it("no match: everything fades", async () => {
     const h = installHarness();
     await mount(h, FIND_TEAM);
     await search("exprot");
     expect(text()).toContain("no match");
-    expect(host!.querySelector("[data-finding]")).toBeNull();
+    expect(host!.querySelector("[data-finding]")).not.toBeNull();
+    expect(host!.querySelector("[data-lit]")).toBeNull();
+    const label = row("i124")!.querySelector("[data-row-label]")!.firstElementChild!;
+    await expect.poll(() => getComputedStyle(label).opacity).toBe("0.3");
   });
 
   it("the walk opens the person, then the item, and flashes the Task's row", async () => {
