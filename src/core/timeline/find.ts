@@ -4,6 +4,10 @@
 import {
   isFiltering,
   passesFilters,
+  appliedFilters,
+  fieldOrder,
+  fieldProperty,
+  withFieldTypes,
   type Filterable,
   type PropertyId,
   type TypesWith,
@@ -13,7 +17,10 @@ import { matcher, type FindState } from "../find/query.ts";
 import type { TeamBacklogModel } from "../process/model.ts";
 import type { PersonSection, Section, TimelineModel, TimelineRow } from "./types.ts";
 
-type Model = Pick<TimelineModel, "scope" | "sections" | "personSections" | "typeOrder">;
+type Model = Pick<
+  TimelineModel,
+  "scope" | "sections" | "personSections" | "typeOrder" | "addedFields"
+>;
 
 /** What is around a row: Whole team's person, the section, and the item around a Task or pull request row. */
 export interface TimelineRowPath {
@@ -116,10 +123,11 @@ export function findRows(
   typesWith?: TypesWith,
 ): TimelineFind | undefined {
   const test = matcher(state.text);
-  const filtering = state.filters.some(isFiltering);
+  const filters = appliedFilters(state.filters, model.addedFields);
+  const filtering = filters.some(isFiltering);
   if (!test && !filtering) return undefined;
-  const passes = (value: Filterable): boolean =>
-    !filtering || passesFilters(value, state.filters, typesWith);
+  const types = withFieldTypes(typesWith, model.addedFields);
+  const passes = (value: Filterable): boolean => !filtering || passesFilters(value, filters, types);
   const hits = new Set<string>();
   const lit = new Set<string>();
   for (const found of walkRows(model)) {
@@ -166,7 +174,8 @@ export function findTypes(model: Model) {
 
 /** The properties of 062/FR-002, in its order: none without a work item. */
 export function findProperties(model: Model): PropertyId[] {
-  return workItems(model).length ? ["type", "tags"] : [];
+  if (!workItems(model).length) return [];
+  return ["type", "tags", ...(model.addedFields ?? []).map((f) => fieldProperty(f.ref))];
 }
 
 /**
@@ -180,9 +189,9 @@ export function findValues(
   typesWith?: TypesWith,
 ): PropertyValues {
   return propertyValues(workItems(model), property, {
-    order: property === "type" ? model.typeOrder : undefined,
+    order: property === "type" ? model.typeOrder : fieldOrder(model.addedFields, property),
     ticked,
-    typesWith,
+    typesWith: withFieldTypes(typesWith, model.addedFields),
   });
 }
 

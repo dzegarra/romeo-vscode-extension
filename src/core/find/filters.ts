@@ -32,6 +32,8 @@ export interface FilterField {
   order?: string[];
   /** The types that have it: "None". */
   types: string[];
+  /** What More filters… calls its type: "Number", "Person", "Area"… */
+  typeName?: string;
 }
 
 export interface PersonValue {
@@ -47,6 +49,11 @@ export interface FilterValues {
   tags?: string[];
   /** By reference name; a date is a day. */
   fields?: Record<string, string | number | PersonValue>;
+  /**
+   * Added fields the item's type does not have in its own project, though the type of that name has them in
+   * another project shown: no "None" for them (FR-007).
+   */
+  lacks?: string[];
 }
 
 export interface Filterable extends FilterValues {
@@ -73,7 +80,8 @@ export const hasNone = (property: PropertyId): boolean =>
 export const typeHas = (item: Filterable, property: PropertyId, typesWith: TypesWith): boolean =>
   property === "tags" ||
   property === "assignee" ||
-  includesName(typesWith[property] ?? [], item.type);
+  (includesName(typesWith[property] ?? [], item.type) &&
+    !item.lacks?.some((ref) => fieldProperty(ref) === property));
 
 /** The item's values of a property: key and label. Empty: no value. */
 export function itemValues(item: Filterable, property: PropertyId): PersonValue[] {
@@ -166,6 +174,37 @@ function passesOne(item: Filterable, filter: Filter, typesWith: TypesWith): bool
   }
   return filter.none === true && !values.length && typeHas(item, filter.property, typesWith);
 }
+
+/** The added fields of a board, as far as filtering needs them. */
+type Added = readonly {
+  ref: string;
+  state: "reading" | "ready" | "failed";
+  types: readonly string[];
+  order?: readonly string[];
+}[];
+
+/** The filters that can be applied: one on an added field that is not "ready" fades nothing (FR-022). */
+export const appliedFilters = (filters: readonly Filter[], added: Added = []): Filter[] =>
+  filters.filter(
+    ({ property }) =>
+      !property.startsWith("field:") ||
+      added.some((f) => f.state === "ready" && fieldProperty(f.ref) === property),
+  );
+
+/** `typesWith` with the types of each added field, for its "None". */
+export const withFieldTypes = (typesWith: TypesWith = {}, added: Added = []): TypesWith =>
+  added.length
+    ? {
+        ...typesWith,
+        ...Object.fromEntries(added.map((f) => [fieldProperty(f.ref), f.types])),
+      }
+    : typesWith;
+
+/** A picklist field's own order. */
+export const fieldOrder = (
+  added: Added = [],
+  property: PropertyId,
+): readonly string[] | undefined => added.find((f) => fieldProperty(f.ref) === property)?.order;
 
 /** Properties combine with AND; with nothing filtering, every item passes. */
 export const passesFilters = (

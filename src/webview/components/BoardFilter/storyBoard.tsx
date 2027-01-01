@@ -1,12 +1,12 @@
-// The button and the chip row of the BoardFilter and FilterChips stories, over the state a board would hold.
-import { useRef, useState } from "react";
+// The BoardFilter of its stories and tests, over the state a board would hold.
+import { useState } from "react";
+import type { FilterFieldsMessage } from "../../../core/find/filterFields.ts";
 import { changeFilter, type Filter, type PropertyId } from "../../../core/find/filters.ts";
-import { FilterChips } from "../FilterChips/FilterChips.tsx";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
 import { TypeMarker } from "../TypeMarker/TypeMarker.tsx";
 import { BoardFilter, type FilterProperty, type FilterView } from "./BoardFilter.tsx";
-import { PROPERTIES, STATES, TYPES, values } from "./filterFixtures.stories.ts";
+import { NO_MORE, PROPERTIES, STATES, TYPES, values } from "./filterFixtures.stories.ts";
 
 export function lead(property: PropertyId, key: string) {
   if (property === "type") {
@@ -41,52 +41,43 @@ export interface BoardProps {
   disabled?: boolean;
   /** No item has a value of any property. */
   empty?: boolean;
-  /** Only the chip row, with its button beside it for the focus. */
-  chips?: boolean;
+  /** What More filters… offers; undefined: still being read. */
+  fields?: Pick<FilterFieldsMessage, "state" | "offered">;
+  /** The button's tooltip is drawn open. */
+  tipOpen?: boolean;
 }
 
-/** The button and the chip row over one state, as a board wires them. */
+/** The button and its panel over one state, as a board wires them. */
 export function Board({
   filters: initial = [],
   view: initialView,
   properties = PROPERTIES,
   disabled,
   empty,
-  chips = true,
+  fields,
+  tipOpen,
 }: BoardProps) {
   const [filters, setFilters] = useState<readonly Filter[]>(initial);
   const [view, setView] = useState<FilterView | null>(initialView ?? null);
-  const button = useRef<HTMLButtonElement>(null);
   const read = empty ? () => ({ rows: [] }) : values;
   const clear = (property: PropertyId) =>
     setFilters((old) => old.filter((f) => f.property !== property));
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-      <div>
-        <BoardFilter
-          ref={button}
-          properties={properties}
-          filters={filters}
-          values={read}
-          onChange={(property, change) => setFilters((old) => changeFilter(old, property, change))}
-          onClear={clear}
-          lead={lead}
-          view={view}
-          onViewChange={setView}
-          {...(disabled ? { disabled } : {})}
-        />
-      </div>
-      {chips && (
-        <FilterChips
-          properties={properties}
-          filters={filters}
-          values={read}
-          onOpen={setView}
-          onRemove={clear}
-          onClearAll={() => setFilters([])}
-          filterButton={button}
-        />
-      )}
+    <div>
+      <BoardFilter
+        properties={properties}
+        filters={filters}
+        values={read}
+        onChange={(property, change) => setFilters((old) => changeFilter(old, property, change))}
+        onClear={clear}
+        onClearAll={() => setFilters([])}
+        more={{ ...NO_MORE, fields }}
+        lead={lead}
+        view={view}
+        onViewChange={setView}
+        {...(tipOpen ? { tipOpen } : {})}
+        {...(disabled ? { disabled } : {})}
+      />
     </div>
   );
 }

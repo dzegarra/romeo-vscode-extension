@@ -108,7 +108,7 @@ describe("filters on a large Release planner (062 SC-002 to SC-004)", () => {
     expect(ticking).toBeLessThan(500);
     expect(cards().length).toBeGreaterThan(lit());
     expect(renders).toBeLessThanOrEqual(lit());
-    // Let the scroll's window settle after the chip row took its height.
+    // Let the scroll's window settle after the tick.
     await sleep(300);
     const after = drawn();
     const known = new Map(before.boxes.map((box) => [box[0], box]));

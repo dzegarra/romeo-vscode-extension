@@ -140,6 +140,8 @@ const UI_COPY = new Set([
   '`New replies in ${plural(e.count, "of your comment", "of your comments")}`',
   '"New commits"',
   '"Review requested"',
+  // 062: the tooltip of a filter whose values were not read: the verb, not a state name.
+  "`Open ${name} to retry`",
 ]);
 
 const LITERAL = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;

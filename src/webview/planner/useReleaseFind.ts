@@ -12,7 +12,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import { isFiltering, type TypesWith } from "../../core/find/filters.ts";
+import { appliedFilters, isFiltering, type TypesWith } from "../../core/find/filters.ts";
 import type { FindState } from "../../core/find/query.ts";
 import {
   findMatches,
@@ -30,7 +30,7 @@ import type { SearchResult } from "../components/SearchField/SearchMatches.tsx";
 import type { TeamsBoardFind } from "../components/TeamsBoard/TeamsBoard.tsx";
 import { useFind, useFindWalk, type Find } from "../find/useFind.ts";
 import { chainOf } from "../../core/planner/chain.ts";
-import type { PlanItem, PlanType } from "../plannerProtocol.ts";
+import type { PlanItem, PlanSnapshot, PlanType } from "../plannerProtocol.ts";
 import type { Board, BoardModel } from "./board.ts";
 
 /** The search's part of the page's saved state (042/FR-005). */
@@ -51,6 +51,7 @@ interface Options {
   /** The plan's types and which have Effort, for the values and "None" of the filters. */
   types: readonly PlanType[] | undefined;
   typesWith: TypesWith | undefined;
+  addedFields: PlanSnapshot["addedFields"];
   releaseKey: string;
   saved: FindSaved;
   onSave: (change: FindSaved) => void;
@@ -130,6 +131,7 @@ export function useReleaseFind({
   items,
   types,
   typesWith,
+  addedFields,
   releaseKey,
   saved,
   onSave,
@@ -177,9 +179,10 @@ export function useReleaseFind({
             items: new Map(items.map((item) => [item.id, item])),
             types,
             typesWith,
+            addedFields,
           }
         : undefined,
-    [model, items, types, typesWith],
+    [model, items, types, typesWith, addedFields],
   );
   const chain = useMemo(
     () => (items && state.focus?.chain ? chainOf(items, state.focus.id) : undefined),
@@ -189,7 +192,7 @@ export function useReleaseFind({
     () => (findBoard ? findMatches(findBoard, state, chain) : undefined),
     [findBoard, state, chain],
   );
-  const filtering = state.filters.some(isFiltering);
+  const filtering = appliedFilters(state.filters, addedFields).some(isFiltering);
   const key = keyOf(result, filtering);
   // `auto`: what the text or the chain opens now. `kept`: what stays until nothing is searched any more (062/FR-012):
   // what the walk opened, and what was opened while a filter was on, so that removing one closes nothing.

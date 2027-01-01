@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { processModelOf } from "../../../test/support/processFixtures";
 import type { WorkItem } from "../myWork/model";
 import { parseDay } from "./dates";
 import {
+  assigneeOf,
   effortOf,
+  filterValueOf,
   placementOf,
   teamOfItem,
   toneOfCategory,
@@ -291,4 +293,30 @@ describe("placementOf on the release iteration of a release-long team (060 FR-00
     expect(placementOf("P\\R", "A", ctx)).toBeUndefined();
     expect(placementOf("P\\R", undefined, ctx)).toBeUndefined();
   });
+});
+
+describe("filterValueOf (062 plan Data)", () => {
+  it("reads a person by the shape, yes/no as text", () => {
+    expect(
+      filterValueOf({ id: "U1", uniqueName: "a@x.test", displayName: "Ana" }, "values"),
+    ).toEqual({ key: assigneeOf({ id: "U1" })!.key, name: "Ana", signIn: "a@x.test" });
+    expect(filterValueOf(false, "values")).toBe("No");
+    expect(filterValueOf(3, "number")).toBe(3);
+    expect(filterValueOf("", "values")).toBeUndefined();
+    expect(filterValueOf(undefined, "date")).toBeUndefined();
+  });
+
+  it.each(["UTC", "Europe/Warsaw", "America/Lima", "Pacific/Auckland"])(
+    "%s: a date is the user's local day; midnight UTC keeps its UTC day",
+    (zone) => {
+      vi.stubEnv("TZ", zone);
+      const day = d("2026-03-24");
+      const local = (h: number, m: number) => new Date(2026, 2, 24, h, m).toISOString();
+      expect(filterValueOf(local(23, 30), "date")).toBe(day);
+      // East of Greenwich this is stored on the 23rd.
+      expect(filterValueOf(local(0, 0), "date")).toBe(day);
+      expect(filterValueOf("2026-03-24T00:00:00Z", "date")).toBe(day);
+      vi.unstubAllEnvs();
+    },
+  );
 });

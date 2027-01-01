@@ -1,6 +1,7 @@
 // The work items of the release planner: level, team, tone, effort and place in days. No type, state or
 // field name of a process is known here: levels, state categories and the Effort role come from the
 // process metadata (constitution I). Pure.
+import type { PersonValue, PropertyKind } from "../find/filters";
 import type { WorkItem } from "../myWork/model";
 import { keyOfUnknown } from "../avatars/descriptor";
 import { parseRelations } from "../links/parseRelations";
@@ -9,7 +10,7 @@ import { includesName } from "../process/names";
 import { classify } from "../process/stateCategory";
 import { pathIsUnder, samePath } from "../sprints/paths";
 import type { Tone } from "./colours";
-import type { Day } from "./dates";
+import { dayOfDate, parseDay, type Day } from "./dates";
 import { plannerLevelOfType, type PlannerLevels } from "./levels";
 import { sprintsInRelease, type IterationNode, type Release, type TeamSprint } from "./release";
 import { teamSprintsInOrder } from "./cadences";
@@ -188,6 +189,36 @@ export function assigneeOf(
     ...(uniqueName ? { signIn: uniqueName } : {}),
     ...(photo ? { photo } : {}),
   };
+}
+
+/**
+ * The user's local day of a date value (062/FR-008). Exactly midnight UTC is a date with no time: that day.
+ */
+function localDayOf(raw: unknown): Day | undefined {
+  if (typeof raw !== "string") return undefined;
+  const time = Date.parse(raw);
+  if (Number.isNaN(time)) return undefined;
+  return time % 86_400_000 === 0
+    ? parseDay(new Date(time).toISOString())
+    : dayOfDate(new Date(time));
+}
+
+/**
+ * The value of an added filter field (062 plan "Data"): a person by the value's shape, with the assignee's identity
+ * key; a date as its local day; yes/no as text. Undefined: no value.
+ */
+export function filterValueOf(
+  raw: unknown,
+  kind: PropertyKind,
+): string | number | PersonValue | undefined {
+  if (kind === "date") return localDayOf(raw);
+  if (typeof raw === "boolean") return raw ? "Yes" : "No";
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : undefined;
+  if (typeof raw === "string") return raw === "" ? undefined : raw;
+  const who = assigneeOf(raw);
+  if (!who) return undefined;
+  const { photo: _photo, ...person } = who;
+  return person;
 }
 
 /**

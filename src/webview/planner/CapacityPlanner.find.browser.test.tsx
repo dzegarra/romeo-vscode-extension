@@ -130,7 +130,10 @@ describe("Find on the Capacity planner", () => {
 });
 
 describe("Filters on the Capacity planner", () => {
-  const filterButton = () => button("Filter");
+  const filterButton = () =>
+    host!.querySelector<HTMLButtonElement>(
+      'button[aria-label^="Filter"][aria-haspopup="dialog"]',
+    ) ?? undefined!;
   const inDocument = (selector: string, text: string) =>
     [...document.querySelectorAll<HTMLElement>(selector)].find((el) =>
       el.textContent?.startsWith(text),
@@ -154,7 +157,9 @@ describe("Filters on the Capacity planner", () => {
     await until(() => expect(card(1215)).not.toBeNull());
     await until(() => expect(host!.textContent).toContain("1 of 1"));
     expect(card(1215)!.closest("[data-current]")).not.toBeNull();
-    await act(async () => userEvent.click(button("Clear all")));
+    await act(async () => userEvent.click(filterButton()));
+    await until(() => expect(inDocument("button", "Clear all")).toBeDefined());
+    await act(async () => userEvent.click(inDocument("button", "Clear all")));
     await until(() => expect(card(1215)).toBeNull());
     expect(host!.querySelector("[data-finding]")).toBeNull();
     expect(h.posted.filter((m) => (m as { type: string }).type === "filterTypesNeeded")).toEqual(
@@ -162,15 +167,45 @@ describe("Filters on the Capacity planner", () => {
     );
   });
 
-  it("has no button nor chips in Members capacity, and they are back after it", async () => {
+  it("has no button in Members capacity, and the filters are back after it", async () => {
     await mount();
     await tickApi();
-    const chips = () => host!.querySelector('[role="group"][aria-label="Filters"]');
-    await until(() => expect(chips()).not.toBeNull());
+    const name = () => filterButton()?.getAttribute("aria-label");
+    await until(() => expect(name()).toBe("Filter: 1 in use"));
     await act(async () => userEvent.click(button("Members capacity")));
-    await until(() => expect(chips()).toBeNull());
-    expect(filterButton()).toBeUndefined();
+    await until(() => expect(filterButton()).toBeUndefined());
     await act(async () => userEvent.click(button("By team")));
-    await until(() => expect(chips()?.textContent).toContain("Tags: api"));
+    await until(() => expect(name()).toBe("Filter: 1 in use"));
+  });
+
+  it("lists and offers only the fields that some card's type has (062/FR-002, FR-019)", async () => {
+    const field = (ref: string, types: string[]) =>
+      ({ ref, name: ref, kind: "values", types }) as const;
+    const h = await mount();
+    const card = items.find((i) => i.id === 1204)!.type;
+    const addedFields = [
+      { ...field("My.Card", [card]), state: "ready" as const },
+      { ...field("My.Other", ["No such type"]), state: "ready" as const },
+    ];
+    await act(async () =>
+      h.send(planModelMessage({ ...model, plan: { ...model.plan, items, addedFields } })),
+    );
+    await act(async () => userEvent.click(button("Filter")));
+    const rows = () =>
+      [...document.querySelectorAll("[data-property]")].map((r) => r.getAttribute("data-property"));
+    await until(() => expect(rows()).toContain("field:My.Card"));
+    expect(rows()).not.toContain("field:My.Other");
+    const named = (text: string) =>
+      [...document.querySelectorAll("button")].find((b) => b.textContent?.startsWith(text));
+    await act(async () => userEvent.click(named("More filters…")!));
+    await act(async () =>
+      h.send({
+        type: "filterFields",
+        state: "ready",
+        offered: [field("My.Two", [card]), field("My.Three", ["No such type"])],
+      }),
+    );
+    await until(() => expect(named("My.Two")).toBeDefined());
+    expect(named("My.Three")).toBeUndefined();
   });
 });

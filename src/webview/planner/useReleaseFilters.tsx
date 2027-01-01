@@ -16,6 +16,8 @@ export function useReleaseFilters(
     findValues,
     types: plan?.types,
     items: plan?.items,
+    addedFields: plan?.addedFields,
+    post: (message) => vsCodeApi().postMessage(message satisfies PlannerMessage),
     readTypes:
       plan && plan.typesWith === undefined
         ? () => vsCodeApi().postMessage({ type: "filterTypesNeeded" } satisfies PlannerMessage)

@@ -38,14 +38,22 @@ import {
   type ActivityRuleSource,
 } from "../core/planner/people/settings";
 import { classify } from "../core/process/stateCategory";
-import { isOpenCategory } from "../core/planner/items";
+import { filterValueOf, isOpenCategory } from "../core/planner/items";
 import type { Sprint } from "../core/sprints/model";
 import type { CapacityData, CapacityLoad } from "../webview/plannerProtocol";
 import { CapacityStore, type CapacityRequest } from "./capacityStore";
 import { currentFeature, withFeature } from "../azdo/feature";
+import { isAzdoError } from "../azdo/errors";
 import type { Gateway } from "../azdo/gateway";
 import type { ProjectField } from "../azdo/endpoints/wit";
 import { Emitter } from "../core/emitter";
+import {
+  filterFields,
+  offeredFields,
+  type AddedField,
+  type FilterFieldsMessage,
+} from "../core/find/filterFields";
+import type { FilterField, FilterValues } from "../core/find/filters";
 import type { WorkItem } from "../core/myWork/model";
 import { parseRelations } from "../core/links/parseRelations";
 import type { ProcessModel, TeamBacklogModel } from "../core/process/model";
@@ -93,6 +101,7 @@ import type { PlanSnapshot } from "../webview/plannerProtocol";
 import type { Connection } from "./connectionStore";
 import { QueryCache } from "./data/queryCache";
 import { FieldCatalogue } from "./fieldCatalogue";
+import type { FilterFieldsStore } from "./filterFieldsStore";
 import type { ProcessStore } from "./processStore";
 import type { TeamStore } from "./teamStore";
 import type { Storage } from "./timelineStore";
@@ -284,6 +293,8 @@ export type PlannerChange =
   | { kind: "state" }
   | { kind: "options" }
   | { kind: "capacity" }
+  /** `filterFields` changed: what More filters… offers (062). */
+  | { kind: "filterFields" }
   /** The capacity read started or ended (`capacityLoading`). */
   | { kind: "capacityLoading" };
 
@@ -314,6 +325,8 @@ export interface PlannerDeps {
   projectFields?: (org: string, project: string) => Promise<readonly ProjectField[]>;
   /** `romeo-azdo.teams.followed`: the planner teams when `planner.teams` is empty and it is set. */
   followed: () => readonly string[] | undefined;
+  /** The added filter fields (062/FR-021), shared by the boards; absent: none. */
+  filterFields?: Pick<FilterFieldsStore, "list" | "add" | "remove" | "onDidChange">;
   /** `workspaceState`. */
   storage: Storage;
   disk?: Pick<DiskCache, "readManyThrough">;
@@ -380,6 +393,22 @@ export class PlannerStore {
   private readonly catalogue: FieldCatalogue;
   private current: PlannerState = { loading: false, unread: [] };
   private visible = false;
+  /** What More filters… offers; undefined until a page asked. */
+  private offered: FilterFieldsMessage | undefined;
+  /** Every field it can offer, as last read: an add or a remove changes the offer with no request. */
+  private offerable: FilterField[] | undefined;
+  /** The filterable fields of the drawn types (062/FR-019); undefined: not read for this plan. */
+  private fieldDefs: FilterField[] | undefined;
+  /** The catalogue could not be read: the added fields are "failed" until Retry (062/FR-022). */
+  private fieldDefsFailed = false;
+  /** Added fields (lower case) whose values are in the items held. */
+  private heldFields = new Set<string>();
+  /** Added fields (lower case) whose own read failed: kept out of the batch until Retry. */
+  private readonly failedFields = new Set<string>();
+  /** Added fields last seen, to tell a change of this project from one of another. */
+  private seenAdded = "";
+  private fieldReads: Promise<void> = Promise.resolve();
+  private fieldsSub: { dispose(): void } | undefined;
   /** A filter list asked which types have Effort: later loads say it too. */
   private filterTypesAsked = false;
   /** A load was asked while hidden, or the release or options changed: read when shown. */
@@ -417,6 +446,195 @@ export class PlannerStore {
     );
     this.catalogue = new FieldCatalogue(deps.gateway, now);
     this.people = new CapacityStore(deps.gateway, now);
+    this.fieldsSub = deps.filterFields?.onDidChange(() => this.addedChanged());
+  }
+
+  /** What More filters… offers (062); undefined until a page asked. */
+  get filterFields(): FilterFieldsMessage | undefined {
+    return this.offered;
+  }
+
+  /** More filters… was opened, or Retry (062/FR-022): what failed is read again. */
+  async askFilterFields(): Promise<void> {
+    this.failedFields.clear();
+    this.fieldDefsFailed = false;
+    if (!this.fieldDefs) this.offer("loading", []);
+    const defs = await this.loadFieldDefs();
+    if (!defs) return;
+    this.offerable = defs;
+    this.offer("ready", offeredFields(defs, this.addedRefs()));
+    if (this.addedRefs().length === 0) return;
+    this.publish(); // what had failed reads again
+    await this.readAddedFields();
+  }
+
+  /** A field picked in More filters… (062/FR-020); its values are read through the store's change. */
+  async addFilterField(ref: string): Promise<void> {
+    const c = this.deps.connection();
+    const defs = await this.loadFieldDefs();
+    const field = defs?.find((f) => f.ref.toLowerCase() === ref.toLowerCase());
+    if (!c || !field) return;
+    this.failedFields.delete(field.ref.toLowerCase());
+    this.deps.filterFields?.add(c.org, [c.project], field.ref);
+  }
+
+  /** No request (062/FR-026): the next load leaves it out of the batch. */
+  removeFilterField(ref: string): void {
+    const c = this.deps.connection();
+    if (c) this.deps.filterFields?.remove(c.org, [c.project], ref);
+  }
+
+  private addedRefs(): string[] {
+    const c = this.deps.connection();
+    return c ? (this.deps.filterFields?.list(c.org, [c.project]) ?? []) : [];
+  }
+
+  private offer(state: FilterFieldsMessage["state"], offered: FilterField[]): void {
+    this.offered = { type: "filterFields", state, offered };
+    this.changed.fire({ kind: "filterFields" });
+  }
+
+  /** The added fields changed, here or on another board: an open panel gets them (062/FR-021). */
+  private addedChanged(): void {
+    if (this.addedRefs().join("\n") === this.seenAdded) return;
+    if (this.offerable) this.offer("ready", offeredFields(this.offerable, this.addedRefs()));
+    this.publish();
+    void this.readAddedFields();
+  }
+
+  /** The model again from what is held, with no request. */
+  private publish(): void {
+    if (!this.built || !this.current.plan) return;
+    this.set({ ...this.current, plan: this.assemble(this.built, this.deps.settings()) });
+  }
+
+  /** The filterable fields of the drawn types, from the catalogue (kept an hour). Rejects on a failed read. */
+  private async readFieldDefs(
+    c: Connection,
+    levels: PlannerLevels,
+    effortRef: string | undefined,
+  ): Promise<FilterField[]> {
+    const names = [
+      ...new Set([levels.requirement, levels.card, levels.group].flatMap((l) => l?.types ?? [])),
+    ];
+    const [fields, types] = await Promise.all([
+      this.catalogue.projectFields(c.org, c.project),
+      Promise.all(
+        names.map(async (name) => ({
+          name,
+          fields: await this.catalogue.typeFields(c.org, c.project, name),
+        })),
+      ),
+    ]);
+    return filterFields([{ fields, types, effortRef }]);
+  }
+
+  /** The definitions of the plan on screen, read once; undefined: no plan, or the read failed (said so). */
+  private async loadFieldDefs(): Promise<FilterField[] | undefined> {
+    const c = this.deps.connection();
+    const b = this.built;
+    if (this.fieldDefs) return this.fieldDefs;
+    if (!c || !b) {
+      this.offer("failed", []);
+      return undefined;
+    }
+    const generation = this.generation;
+    try {
+      const defs = await withFeature(FEATURE, () => this.readFieldDefs(c, b.levels, b.effortField));
+      if (generation !== this.generation) return defs;
+      this.fieldDefs = defs;
+      this.fieldDefsFailed = false;
+      return defs;
+    } catch {
+      if (generation === this.generation) {
+        this.fieldDefsFailed = true;
+        this.offer("failed", []);
+        if (this.addedRefs().length) this.publish();
+      }
+      return undefined;
+    }
+  }
+
+  /**
+   * Reads, one field at a time, the added fields the items held lack (062/FR-026): one request per 200 items. Nothing
+   * while hidden or loading (the load's batch, or the next showing, reads them).
+   */
+  private readAddedFields(): Promise<void> {
+    this.fieldReads = this.fieldReads.then(() => this.readLacking()).catch(() => undefined);
+    return this.fieldReads;
+  }
+
+  private async readLacking(): Promise<void> {
+    const c = this.deps.connection();
+    const generation = this.generation;
+    const stale = () => generation !== this.generation;
+    if (!c || !this.built || !this.visible || this.current.loading) return;
+    if (this.fieldDefsFailed || this.addedRefs().length === 0) return;
+    const had = this.fieldDefs;
+    const defs = await this.loadFieldDefs();
+    if (!defs || stale()) return;
+    if (!had) this.publish();
+    for (const added of this.addedRefs()) {
+      const key = added.toLowerCase();
+      const field = defs.find((f) => f.ref.toLowerCase() === key);
+      if (!field || this.heldFields.has(key) || this.failedFields.has(key)) continue;
+      let read: WorkItem[];
+      try {
+        const ids = this.built.items.map((w) => w.id);
+        read = await withFeature(FEATURE, () => this.rows(c.org, ids, { fields: [field.ref] }));
+      } catch {
+        if (stale()) return;
+        this.failedFields.add(key);
+        this.publish();
+        continue;
+      }
+      if (stale()) return;
+      const values = new Map(read.map((w) => [w.id, w.fields[field.ref]]));
+      this.built = {
+        ...this.built,
+        items: this.built.items.map((w) =>
+          values.has(w.id) ? { ...w, fields: { ...w.fields, [field.ref]: values.get(w.id) } } : w,
+        ),
+      };
+      this.heldFields.add(key);
+      this.publish();
+    }
+  }
+
+  /** The added fields of the model, each reading, ready or failed, and the values of the ready ones. */
+  private addedFieldsOf(b: Built): {
+    addedFields: AddedField[];
+    fieldValues: Map<number, NonNullable<FilterValues["fields"]>>;
+  } {
+    const added = this.addedRefs();
+    this.seenAdded = added.join("\n");
+    const addedFields = added.flatMap((ref): AddedField[] => {
+      const key = ref.toLowerCase();
+      if (!this.fieldDefs) {
+        const state = this.fieldDefsFailed ? ("failed" as const) : ("reading" as const);
+        return [{ ref, name: ref, kind: "values", types: [], state }];
+      }
+      // Not listed (gone from the project, or on no drawn type): not shown, still remembered.
+      const field = this.fieldDefs.find((f) => f.ref.toLowerCase() === key);
+      if (!field) return [];
+      const state = this.failedFields.has(key)
+        ? "failed"
+        : this.heldFields.has(key)
+          ? "ready"
+          : "reading";
+      return [{ ...field, state }];
+    });
+    const ready = addedFields.filter((f) => f.state === "ready");
+    const fieldValues = new Map<number, NonNullable<FilterValues["fields"]>>();
+    if (ready.length === 0) return { addedFields, fieldValues };
+    for (const w of b.items) {
+      const values = ready.flatMap((f) => {
+        const value = filterValueOf(w.fields[f.ref], f.kind);
+        return value === undefined ? [] : [[f.ref, value] as const];
+      });
+      if (values.length) fieldValues.set(w.id, Object.fromEntries(values));
+    }
+    return { addedFields, fieldValues };
   }
 
   /** The capacity read is running. */
@@ -587,6 +805,7 @@ export class PlannerStore {
     this.visible = visible;
     if (!visible) this.capacityShown = false; // a hidden page is destroyed: it asks again when shown
     if (visible && this.stale) void this.load();
+    else if (visible) void this.readAddedFields(); // one added on another board while hidden
   }
 
   async chooseRelease(release: Release | undefined): Promise<void> {
@@ -710,6 +929,7 @@ export class PlannerStore {
     this.usedIn?.release("planner");
     this.rowSub?.dispose();
     this.rowSub = undefined;
+    this.fieldsSub?.dispose();
     this.changed.dispose();
   }
 
@@ -855,6 +1075,7 @@ export class PlannerStore {
       this.watch = watch;
       this.set({ loading: false, ...(plan ? { plan } : {}), unread });
       if (plan && this.capacityShown) void this.loadCapacity();
+      if (plan) void this.readAddedFields(); // one added meanwhile, or one the batch could not carry
     } catch (e) {
       if (generation !== this.generation) return;
       this.set({ ...this.current, loading: false, error: messageOf(e) });
@@ -957,6 +1178,25 @@ export class PlannerStore {
       : { ids: [] as number[], asOf: undefined };
 
     const activityFields = this.activityRuleFields(c);
+    // The added fields join the batch (062/FR-026): only listed ones, and none whose own read failed. No added
+    // field, no read of the catalogue.
+    const added = this.addedRefs();
+    let fieldDefs: FilterField[] | undefined;
+    let fieldDefsFailed = false;
+    if (added.length) {
+      try {
+        fieldDefs = await this.readFieldDefs(c, levels, backlog.fieldRoles.effort);
+      } catch {
+        fieldDefsFailed = true;
+      }
+    }
+    const addedKeys = new Set(added.map((ref) => ref.toLowerCase()));
+    let batched = (fieldDefs ?? [])
+      .filter((f) => {
+        const key = f.ref.toLowerCase();
+        return addedKeys.has(key) && !this.failedFields.has(key);
+      })
+      .map((f) => f.ref);
     const fields = [
       ...new Set([
         ...ITEM_FIELDS,
@@ -972,7 +1212,16 @@ export class PlannerStore {
     this.readChildren = new Map(); // the items are read again: the move reads the children the plan lacks
     this.relationKids = new Map();
     this.extra.clear();
-    const items = await this.readItems(c, wiql.ids, levels, fields);
+    let items: WorkItem[];
+    try {
+      items = await this.readItems(c, wiql.ids, levels, [...new Set([...fields, ...batched])]);
+    } catch (e) {
+      // Only a refusal: offline or throttled, the same batch again would only cost more.
+      if (batched.length === 0 || !isAzdoError(e, "http") || e.status !== 400) throw e;
+      // A field Azure DevOps refuses must not break the plan: read without them, then each alone.
+      batched = [];
+      items = await this.readItems(c, wiql.ids, levels, fields);
+    }
     this.held = new Set(items.map((i) => i.id));
     const typeFieldTypes = datesEnabled(settings.dateFields)
       ? await this.readTypeFieldTypes(c, [
@@ -1005,6 +1254,9 @@ export class PlannerStore {
     };
     if (this.filterTypesAsked) built.effortTypes = await this.readEffortTypes(c, built);
     this.built = built;
+    this.fieldDefs = fieldDefs;
+    this.fieldDefsFailed = fieldDefsFailed;
+    this.heldFields = new Set(batched.map((ref) => ref.toLowerCase()));
     this.watchRows(c.org);
     const plan = this.assemble(built, settings);
     return {
@@ -1613,6 +1865,7 @@ export class PlannerStore {
         cadences,
         overlaps,
         model,
+        ...this.addedFieldsOf(b),
         ...(b.effortTypes ? { typesWith: { effort: b.effortTypes } } : {}),
       }),
       dateFields: settings.dateFields,

@@ -4,7 +4,7 @@ The tooltip of the webview, baby-ui `tooltip` (`components/ui/tooltip`, installe
 
 ## Props
 
-`text` (the content), `children` (the one focusable element it opens on), `open?` (draws it open: stories, canvas), `delay?` (ms, default 250), `align?` (`start` by default, `center` under a segment).
+`text` (the content), `children` (the one focusable element it opens on), `open?` (draws it open: stories, canvas), `disabled?` (stays closed, the child as it is), `delay?` (ms, default 250), `align?` (`start` by default, `center` under a segment).
 
 ## Behaviour
 

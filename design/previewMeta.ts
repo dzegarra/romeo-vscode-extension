@@ -58,7 +58,6 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   SearchField: { group: "Controls", height: 460, width: 300 },
   FindBox: { group: "Controls", height: 560, width: 360 },
   BoardFilter: { group: "Controls", height: 1900, width: 720 },
-  FilterChips: { group: "Controls", height: 600, width: 720 },
   Chip: { group: "Controls", height: 70 },
   Menu: { group: "Controls", height: 300 },
   Tabs: { group: "Controls", height: 120, width: 300 },

@@ -107,9 +107,17 @@ const tick = async (name: string, property = "Badges") => {
   await openProperty(property);
   await click(row(name.toLowerCase()));
 };
-const chips = () => q('[role="group"][aria-label="Filters"]');
-const chip = (text: string) =>
-  [...(chips()?.querySelectorAll("button") ?? [])].find((b) => b.textContent?.startsWith(text));
+const inList = (name: string) =>
+  [...(dialog()?.querySelectorAll("button") ?? [])].find(
+    (b) => (b.ariaLabel ?? b.textContent) === name,
+  );
+const filterName = () => filterButton().getAttribute("aria-label");
+/** The list of properties, from wherever the panel is. */
+const openList = async () => {
+  if (!dialog()) await click(filterButton());
+  const back = dialog()!.querySelector('button[aria-label="All properties"]');
+  if (back) await click(back);
+};
 
 describe("find on the Release planner (042 US1)", () => {
   it("opens and lights a PBI by its id without scrolling, walks to it, and keeps what it opened", async () => {
@@ -310,7 +318,7 @@ describe("filters on the Release planner (062 US1)", () => {
     expect(h.posted).toContainEqual({ type: "filterTypesNeeded" });
   });
 
-  it("shows chips under the header without scrolling the board or changing it (SC-003)", async () => {
+  it("filters without moving or changing the board (SC-003, FR-016)", async () => {
     const h = installHarness();
     await mount(h, 420, tagged);
     await click(q('[data-tip="epic"]'));
@@ -319,30 +327,34 @@ describe("filters on the Release planner (062 US1)", () => {
     const scroll = [area().scrollTop, area().scrollLeft];
     const before = drawn();
     const top = area().getBoundingClientRect().top;
-    expect(chips()).toBeNull();
 
     await tick("api", "Tags");
-    await until(() => expect(chips()?.textContent).toContain("Tags: api"));
-    expect(area().getBoundingClientRect().top).toBeGreaterThan(top);
+    await until(() => expect(filterName()).toBe("Filter: 1 in use"));
+    expect(area().getBoundingClientRect().top).toBe(top);
     expect([area().scrollTop, area().scrollLeft]).toEqual(scroll);
     expect(drawn()).toEqual(before);
 
-    await click(chip("Clear all"));
-    expect(chips()).toBeNull();
+    await openList();
+    await click(inList("Clear all"));
+    await until(() => expect(filterName()).toBe("Filter"));
     expect(area().getBoundingClientRect().top).toBe(top);
-    expect(filterButton().getAttribute("aria-label")).toBe("Filter");
   });
 
-  it("opens the values from a chip, and × stops filtering by the property", async () => {
+  it("names the values in the list, opens them from the row, and × stops filtering", async () => {
     const h = installHarness();
     await mount(h, 700, tagged);
     await tick("api", "Tags");
-    await act(async () => userEvent.keyboard("{Escape}"));
-    await until(() => expect(dialog()).toBeNull());
-    await click(chip("Tags"));
+    await openList();
+    const tags = () => dialog()!.querySelector<HTMLElement>('[data-property="tags"]')!;
+    expect(tags().textContent).toBe("Tagsapi");
+    expect(tags().title).toBe("Tags: api");
+    await click(tags());
     await until(() => expect(dialog()?.getAttribute("aria-label")).toBe("Filter by Tags"));
-    await click(q('button[aria-label="Stop filtering by Tags"]'));
-    expect(chips()).toBeNull();
+    await openList();
+    await click(inList("Stop filtering by Tags"));
+    expect(filterName()).toBe("Filter");
+    expect(tags().textContent).toBe("Tags");
+    expect(document.activeElement).toBe(tags());
     expect(host!.querySelector("[data-finding]")).toBeNull();
   });
 

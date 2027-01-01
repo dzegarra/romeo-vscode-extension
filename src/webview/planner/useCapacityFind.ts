@@ -10,7 +10,7 @@ import {
   useState,
   type RefObject,
 } from "react";
-import { isFiltering, type TypesWith } from "../../core/find/filters.ts";
+import { appliedFilters, isFiltering, type TypesWith } from "../../core/find/filters.ts";
 import { matcher, type FindState } from "../../core/find/query.ts";
 import { stepMatch } from "../../core/find/walk.ts";
 import {
@@ -46,6 +46,7 @@ interface Options {
   /** The plan's types and which have Effort, for the values and "None" of the filters. */
   types: PeopleFindBoard["types"];
   typesWith: TypesWith | undefined;
+  addedFields: PeopleFindBoard["addedFields"];
   grouping: "team" | "person";
   saved: CapacityFindSaved;
   onSave: (change: CapacityFindSaved) => void;
@@ -125,6 +126,7 @@ export function useCapacityFind({
   items,
   types,
   typesWith,
+  addedFields,
   grouping,
   saved,
   onSave,
@@ -143,8 +145,11 @@ export function useCapacityFind({
     [items],
   );
   const filterBoard = useMemo<PeopleFindBoard | undefined>(
-    () => (groups ? { groups, items: held, closed: CLOSED_ITEMS, types, typesWith } : undefined),
-    [groups, held, types, typesWith],
+    () =>
+      groups
+        ? { groups, items: held, closed: CLOSED_ITEMS, types, typesWith, addedFields }
+        : undefined,
+    [groups, held, types, typesWith, addedFields],
   );
   const result = useMemo(
     () => (filterBoard ? findPeople(filterBoard, find.state) : undefined),
@@ -157,7 +162,7 @@ export function useCapacityFind({
 
   // `auto`: what the text opens now. `kept`: what the walk opened, and what the text opened while a filter was on, so
   // that removing one closes nothing.
-  const filtering = find.state.filters.some(isFiltering);
+  const filtering = appliedFilters(find.state.filters, addedFields).some(isFiltering);
   const searching = filtering || matcher(find.state.text) !== undefined;
   const auto = result?.atOnce ? result : undefined;
   const [kept, setKept] = useState<Kept>(NOTHING);

@@ -32,7 +32,7 @@ Matching rows stay lit and the rest fades. Typing opens nothing: a match in a fo
 
 Select **Filter**, beside the search box, and tick values of **Type** or **Tags**. Work item and task rows that match stay lit and the rest fades. Values of one property add up; two properties, or a filter and typed text, must both match. A pull request row stays lit with its work item; one that names a task stands for that task. Pull requests that wait for your review and belong to no work item fade while a filter is on.
 
-Ticking opens nothing: a match in a folded person, section or item is counted, and the arrows or `Enter` go to it, as with the search. A chip per property shows under the header: select it to change its values, `×` to remove it, or **Clear all**. The filters stay when you switch between **Mine** and **Whole team** or change iterations, and end when the panel closes.
+Ticking opens nothing: a match in a folded person, section or item is counted, and the arrows or `Enter` go to it, as with the search. The blue number on the button counts what you filter by; point at the button to read it. In the list, each of those shows its values and `×` to remove it, and **Clear all** is at the top. **More filters…** adds other fields, such as a priority or a date, as on the Release planner (see [More filters](release-planner.md#more-filters)). The filters stay when you switch between **Mine** and **Whole team** or change iterations, and end when the panel closes.
 
 ## Zoom and adjust the view
 

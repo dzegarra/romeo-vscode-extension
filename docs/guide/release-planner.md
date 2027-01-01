@@ -32,7 +32,11 @@ While you search or filter, the arrows that touch no match fade too. `romeo-azdo
 
 What matches keeps its look, with the Epics and Features that contain it, and the rest fades. Nothing moves, and no total changes. A filter opens nothing by itself: a folded Epic, Feature or lane that holds a match stays lit, and Enter or Down in the search box opens what hides the next match. The Epics and Features opened that way stay open; lanes and finished groups fold again once there is no filter and no text left.
 
-A row above the release strip names what is filtered. Click a name to change its values, **×** to stop filtering by it, or **Clear all**. The search box's clear button and Esc leave the filters. They last until you close the planner, and choosing another release keeps them. **Show in Release planner** clears them.
+The number on the button, in blue, counts what you filter by; point at the button to read it. In the list, each of those shows its values and **×** to stop filtering by it; **Clear all** is at the top. The search box's clear button and Esc leave the filters. They last until you close the planner, and choosing another release keeps them. **Show in Release planner** clears them.
+
+### More filters
+
+**More filters…**, at the foot of the list, adds another field of your process to it: text, picklist, person, yes/no, number, date, area or iteration. A date field takes a **From** and a **To**; a number field has its values and a range. Added fields are kept for the project, for you on this machine, and show on the Release planner, the Capacity planner and the Sprint timeline. **Remove from the list**, at the foot of a field's values, takes it out and stops filtering by it. While a field cannot be read, nothing is filtered by it; **Retry** reads it again.
 
 ## The chain of a PBI or Bug
 

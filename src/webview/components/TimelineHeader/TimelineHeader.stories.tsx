@@ -8,6 +8,7 @@ import f from "./TimelineHeaderFrame.module.css";
 import { TimelineHeader } from "./TimelineHeader.tsx";
 import { BoardZoom } from "../BoardZoom/BoardZoom.tsx";
 import { BoardFilter } from "../BoardFilter/BoardFilter.tsx";
+import { NO_MORE } from "../BoardFilter/filterFixtures.stories.ts";
 import { FindBox } from "../FindBox/FindBox.tsx";
 
 const meta = {
@@ -135,6 +136,8 @@ const search = (inUse: boolean, disabled = false) => (
       values={() => ({ rows: [{ key: "api", label: "api", count: 3 }], none: 2 })}
       onChange={() => {}}
       onClear={() => {}}
+      onClearAll={() => undefined}
+      more={NO_MORE}
       disabled={disabled}
     />
   </>

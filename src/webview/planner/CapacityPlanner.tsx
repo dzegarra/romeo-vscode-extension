@@ -64,7 +64,6 @@ import type { SprintOverlap } from "../../core/planner/cadences.ts";
 const NO_OVERLAPS: readonly SprintOverlap[] = [];
 import { usePlannerWrite } from "./usePlannerWrite.ts";
 import { BoardFilter } from "../components/BoardFilter/BoardFilter.tsx";
-import { FilterChips } from "../components/FilterChips/FilterChips.tsx";
 import { FindBox } from "../components/FindBox/FindBox.tsx";
 import { peopleProperties, peopleValues } from "../../core/planner/people/find.ts";
 import { useFilters } from "../find/useFilters.tsx";
@@ -606,13 +605,14 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   );
   const toggleRow = useCallback((key: string): void => capacityUi.getState().toggleRow(key), []);
 
-  // The search and the filters (042/FR-017, 062/FR-025): Members capacity has no cards, so no box, button or chips;
+  // The search and the filters (042/FR-017, 062/FR-025): Members capacity has no cards, so no box or button;
   // they are back with the other views.
   const finding = useCapacityFind({
     groups: members || (loading && !plan) || board?.note ? undefined : board?.groups,
     items: plan?.items,
     types: plan?.types,
     typesWith: plan?.typesWith,
+    addedFields: plan?.addedFields,
     grouping,
     saved,
     onSave: setSaved,
@@ -622,7 +622,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     toggleRow,
     area,
   });
-  const filterRef = useRef<HTMLButtonElement>(null);
   const filters = useFilters({
     filters: finding.find.state.filters,
     board: finding.filterBoard,
@@ -630,6 +629,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     findValues: peopleValues,
     types: plan?.types,
     items: plan?.items,
+    addedFields: plan?.addedFields,
+    post: send,
     readTypes:
       plan && plan.typesWith === undefined ? () => send({ type: "filterTypesNeeded" }) : undefined,
   });
@@ -739,12 +740,13 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                     disabled={!board}
                   />
                   <BoardFilter
-                    ref={filterRef}
                     properties={filters.properties}
                     filters={finding.find.state.filters}
                     values={filters.values}
                     onChange={finding.find.setFilter}
                     onClear={finding.find.clearFilter}
+                    onClearAll={finding.find.clearFilters}
+                    more={filters.more}
                     lead={filters.lead}
                     view={filters.view}
                     onViewChange={filters.setView}
@@ -794,21 +796,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                 />
               </div>
             ) : null}
-            {!members && (
-              <div className="pl-chips">
-                {board && (
-                  <FilterChips
-                    properties={filters.properties}
-                    filters={finding.find.state.filters}
-                    values={filters.values}
-                    onOpen={filters.setView}
-                    onRemove={finding.find.clearFilter}
-                    onClearAll={finding.find.clearFilters}
-                    filterButton={filterRef}
-                  />
-                )}
-              </div>
-            )}
             <PopoverPanel
               open={panel === "legend" && members && !!shared.model}
               onOpenChange={() => setPanel(undefined)}

@@ -495,7 +495,7 @@ const byTag = (values: string[], text = "") => ({
 });
 
 /** A filter on the Capacity planner (062): the cards with the tag are lit, one of them behind a lit "+N more" row,
- * which stays closed; the chip row is under "How capacity is counted". */
+ * which stays closed; the button counts the filters. */
 const capacityFiltered = {
   ...capacitySearch,
   messages: tagged(CAPACITY_BY_TEAM_TASK_HOURS),
@@ -515,7 +515,7 @@ const filteredSearch = { ...capacityFiltered, find: byTag(["api"], "usage") };
 export const CapacityFilteredSearch: Story = { args: filteredSearch };
 export const CapacityFilteredSearchLight: Story = { args: filteredSearch, ...light };
 
-/** Nothing matches: the box says so, nothing fades, and the chip stays. */
+/** Nothing matches: the box says so and nothing fades; the button keeps its number. */
 const filteredNoMatch = { ...capacityFiltered, find: byTag(["gone"]) };
 export const CapacityFilteredNoMatch: Story = { args: filteredNoMatch };
 export const CapacityFilteredNoMatchLight: Story = { args: filteredNoMatch, ...light };
@@ -861,7 +861,7 @@ const filtered = (
 });
 const BY_TAGS: FindState["filters"] = [{ property: "tags", values: ["api", "web"] }];
 
-/** Filtered by two properties (062): the chips above the release strip, the count in the box. */
+/** Filtered by two properties (062): the number on the button, the count in the box. */
 export const FilterApplied: Story = {
   args: filtered([...BY_TAGS, { property: "effort", values: [], from: 1, to: 3 }]),
 };
@@ -876,7 +876,7 @@ export const FilterFolded: Story = {
 };
 export const FilterFoldedLight: Story = { ...FilterFolded, ...light };
 
-/** A ticked value no item has any more: nothing fades, the chip stays and the box says "no match". */
+/** A ticked value no item has any more: nothing fades, the button keeps its number and the box says "no match". */
 export const FilterNoMatch: Story = {
   args: filtered([{ property: "tags", values: ["checkout"] }]),
 };

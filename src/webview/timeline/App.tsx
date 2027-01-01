@@ -48,7 +48,6 @@ import {
   sectionToken,
 } from "../../core/timeline/find.ts";
 import { BoardFilter } from "../components/BoardFilter/BoardFilter.tsx";
-import { FilterChips } from "../components/FilterChips/FilterChips.tsx";
 import { useFilters } from "../find/useFilters.tsx";
 import { useFind, useFindWalk } from "../find/useFind.ts";
 import { nowPosition } from "../../core/board/timeScale.ts";
@@ -749,8 +748,9 @@ function AppBody({
     findProperties,
     findValues,
     types,
+    addedFields: model?.addedFields,
+    post: send,
   });
-  const filterRef = useRef<HTMLButtonElement>(null);
   const iterations = model?.iterations ?? [];
   const axis = model?.axis;
   const days = axis?.days.length ?? 12;
@@ -1080,12 +1080,13 @@ function AppBody({
                   }
                 />
                 <BoardFilter
-                  ref={filterRef}
                   properties={filters.properties}
                   filters={find.state.filters}
                   values={filters.values}
                   onChange={find.setFilter}
                   onClear={find.clearFilter}
+                  onClearAll={find.clearFilters}
+                  more={filters.more}
                   lead={filters.lead}
                   view={filters.view}
                   onViewChange={filters.setView}
@@ -1116,20 +1117,6 @@ function AppBody({
             loading={loading}
             refreshing={loading || model?.refreshing === true}
           />
-          {/* The last line of the header (062/FR-016). */}
-          <div className="tl-chips">
-            {filterBoard && (
-              <FilterChips
-                properties={filters.properties}
-                filters={find.state.filters}
-                values={filters.values}
-                onOpen={filters.setView}
-                onRemove={find.clearFilter}
-                onClearAll={find.clearFilters}
-                filterButton={filterRef}
-              />
-            )}
-          </div>
           <PopoverPanel
             open={panel === "legend"}
             onOpenChange={closePanel}

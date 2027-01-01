@@ -1,14 +1,31 @@
-// The filters of a board's header (062/FR-001 to FR-005): what `BoardFilter` and `FilterChips` offer, which property
-// is open, and the one read a list may need (FR-026). Shared by the boards; each says what its properties and values
-// are.
+// The filters of a board's header (062/FR-001 to FR-005, FR-019 to FR-022): what `BoardFilter` offers, what is open,
+// More filters… (its messages with the host) and the one read a list may need (FR-026). Shared by the boards; each
+// says what its properties and values are.
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { valuesOf, type Filter, type PropertyId } from "../../core/find/filters.ts";
+import type {
+  AddedField,
+  FilterFieldsMessage,
+  FilterFieldsRequest,
+} from "../../core/find/filterFields.ts";
+import {
+  fieldProperty,
+  valuesOf,
+  type Filter,
+  type FilterField,
+  type PropertyId,
+} from "../../core/find/filters.ts";
 import type { PropertyValues } from "../../core/find/filterValues.ts";
+import { includesName } from "../../core/process/names.ts";
 import { Avatar } from "../components/Avatar/Avatar.tsx";
-import type { FilterProperty, FilterView } from "../components/BoardFilter/BoardFilter.tsx";
+import type {
+  FilterMore,
+  FilterProperty,
+  FilterView,
+} from "../components/BoardFilter/BoardFilter.tsx";
 import { StateMarker } from "../components/StateMarker/StateMarker.tsx";
 import { TypeMarker } from "../components/TypeMarker/TypeMarker.tsx";
 import type { Category, TypeInfo } from "../components/types.ts";
+import { useHostMessages } from "../vscode.ts";
 
 const PROPERTIES: Partial<Record<PropertyId, Omit<FilterProperty, "id">>> = {
   type: { name: "Type", kind: "values" },
@@ -27,6 +44,7 @@ export interface Filters {
   lead: (property: PropertyId, key: string) => ReactNode;
   view: FilterView | null;
   setView: (view: FilterView | null) => void;
+  more: FilterMore;
 }
 
 interface Options<B> {
@@ -49,9 +67,17 @@ interface Options<B> {
         assignee?: { key: string; name: string; photo?: string };
       }[]
     | undefined;
+  /** The fields added with More filters…, as the host sends them with the model. */
+  addedFields?: readonly AddedField[] | undefined;
+  /** Sends the messages of More filters… to the host. */
+  post: (message: FilterFieldsRequest) => void;
   /** Given while the types that have Effort are not read: called once a list or a saved "None" needs them. */
   readTypes?: (() => void) | undefined;
 }
+
+/** A field whose types are not known yet (being read, or not read) is not left out. */
+const onSomeType = (field: FilterField, drawn: readonly string[]): boolean =>
+  !field.types.length || field.types.some((type) => includesName(drawn, type));
 
 export function useFilters<B>({
   filters,
@@ -61,18 +87,39 @@ export function useFilters<B>({
   types,
   items,
   readTypes,
+  addedFields,
+  post,
 }: Options<B>): Filters {
   const [view, setView] = useState<FilterView | null>(null);
 
+  const [fields, setFields] = useState<FilterFieldsMessage>();
+  // The types on the board, for the fields it can list (FR-002, FR-019): worked out only once there is a field.
+  const withFields = Boolean(addedFields?.length || fields?.offered.length);
+  const drawnTypes = useMemo(
+    () => (board && withFields ? findValues(board, "type", []).rows.map((row) => row.key) : []),
+    [board, withFields, findValues],
+  );
   const properties = useMemo(
     () =>
       board
         ? findProperties(
             board,
             filters.map((f) => f.property),
-          ).map((id) => ({ id, ...PROPERTIES[id]! }))
+          )
+            .filter((id) => {
+              const field = addedFields?.find((f) => fieldProperty(f.ref) === id);
+              return (
+                !field || onSomeType(field, drawnTypes) || filters.some((f) => f.property === id)
+              );
+            })
+            .map((id): FilterProperty => {
+              const field = addedFields?.find((f) => fieldProperty(f.ref) === id);
+              return field
+                ? { id, name: field.name, kind: field.kind, state: field.state }
+                : { id, ...PROPERTIES[id]! };
+            })
         : [],
-    [board, filters, findProperties],
+    [board, filters, findProperties, addedFields, drawnTypes],
   );
   const cache = useMemo(() => ({ board, found: new Map<string, PropertyValues>() }), [board]);
   const values = useCallback(
@@ -118,7 +165,41 @@ export function useFilters<B>({
         />
       );
     }
+    // A person field's values, as assignees are drawn.
+    const field = addedFields?.find((f) => fieldProperty(f.ref) === property);
+    if (field?.typeName === "Person")
+      return (
+        <Avatar
+          name={values(property).rows.find((row) => row.key === key)?.label}
+          size="sm"
+          card={false}
+        />
+      );
     return undefined;
+  };
+
+  useHostMessages(
+    useCallback((data: unknown) => {
+      const message = data as FilterFieldsMessage | undefined;
+      if (message?.type === "filterFields") setFields(message);
+    }, []),
+  );
+  // Asked each time More filters… opens; a recreated page that opens on it asks again.
+  const inMore = view === "more";
+  useEffect(() => {
+    if (inMore) post({ type: "filterFields" });
+    // Once per opening: `post` is a new function at every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inMore]);
+  const offered = useMemo(
+    () => fields && { ...fields, offered: fields.offered.filter((f) => onSomeType(f, drawnTypes)) },
+    [fields, drawnTypes],
+  );
+  const more: FilterMore = {
+    fields: offered,
+    onAdd: (ref) => post({ type: "addFilterField", ref }),
+    onRemove: (ref) => post({ type: "removeFilterField", ref }),
+    onRetry: () => post({ type: "filterFields" }),
   };
 
   // Which types have Effort is read only when needed; the board then has it.
@@ -131,5 +212,5 @@ export function useFilters<B>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needsTypes]);
 
-  return { properties, values, lead, view, setView };
+  return { properties, values, lead, view, setView, more };
 }

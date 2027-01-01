@@ -12,6 +12,7 @@ import {
   type PropertyValues,
   type ValueRow,
 } from "../../../core/find/filterValues.ts";
+import { dayToIso, parseDay } from "../../../core/planner/dates.ts";
 import { plain, type FindBadge } from "../../../core/find/query.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { PickerRow, PickerSeparator } from "../PickerPopover/PickerParts.tsx";
@@ -65,6 +66,37 @@ function RangeEnd({
   );
 }
 
+/** One end of a date range. */
+function DateEnd({
+  label,
+  value,
+  invalid,
+  onValue,
+}: {
+  label: string;
+  value: number | undefined;
+  invalid: boolean;
+  onValue: (value: number | undefined) => void;
+}) {
+  const iso = value === undefined ? "" : dayToIso(value);
+  const [text, setText] = useState(iso);
+  return (
+    <TextField
+      type="date"
+      compact
+      hideLabel
+      label={label}
+      // What is typed, while it says the value; else the value (cleared from outside).
+      value={parseDay(text) === value ? text : iso}
+      aria-invalid={invalid || undefined}
+      onChange={(event) => {
+        setText(event.target.value);
+        onValue(parseDay(event.target.value));
+      }}
+    />
+  );
+}
+
 function setEnd(old: Filter, end: "from" | "to", value: number | undefined): Filter {
   const { [end]: _, ...rest } = old;
   return value === undefined ? rest : { ...rest, [end]: value };
@@ -79,19 +111,23 @@ const toggleNone = ({ none, ...rest }: Filter): Filter => (none ? rest : { ...re
 export function FilterValueList({
   property: { id, name, kind },
   filter,
-  values: { rows, none },
+  values: { rows: found, none },
   onChange,
   lead,
 }: FilterValueListProps) {
   const [query, setQuery] = useState("");
   const [tickedAtOpen] = useState(filter.values);
+  // A date has only its range and "None" (FR-008).
+  const dated = kind === "date";
+  const rows = dated ? [] : found;
   const long = rows.length > LONG_LIST;
   const ordered = long ? tickedFirst(rows, tickedAtOpen) : rows;
   const shown = long ? searchValues(ordered, query) : ordered;
   const first = long ? shown.filter((row) => tickedAtOpen.includes(row.key)) : [];
   const rest = shown.slice(first.length);
   const showNone = none !== undefined && (!long || plain("None").includes(plain(query.trim())));
-  const ranged = kind === "number";
+  const ranged = kind !== "values";
+  const End = dated ? DateEnd : RangeEnd;
   const reversed = rangeReversed(filter);
 
   const leading = (key: string): ReactNode => {
@@ -137,16 +173,16 @@ export function FilterValueList({
         </div>
       )}
       {ranged && (
-        <div className={s.range}>
+        <div className={dated ? `${s.range} ${s.dates}` : s.range}>
           <span>From</span>
-          <RangeEnd
+          <End
             label="From"
             value={filter.from}
             invalid={reversed}
             onValue={(value) => onChange((old) => setEnd(old, "from", value))}
           />
-          <span>to</span>
-          <RangeEnd
+          <span>{dated ? "To" : "to"}</span>
+          <End
             label="To"
             value={filter.to}
             invalid={reversed}

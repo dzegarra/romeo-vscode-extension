@@ -7,7 +7,8 @@ import type {
   PlanSnapshot,
   PlanType,
 } from "../../webview/plannerProtocol";
-import type { TypesWith } from "../find/filters";
+import type { AddedField } from "../find/filterFields";
+import type { FilterValues, TypesWith } from "../find/filters";
 import type { Cadence, SprintOverlap } from "./cadences";
 import type { PlannerLevel, PlannerLevels } from "./levels";
 import type { PlannerModel } from "./model";
@@ -49,6 +50,9 @@ export function toPlanSnapshot(input: {
     states?: readonly { name: string; color?: string }[];
   }[];
   typesWith?: TypesWith;
+  /** The added filter fields (062/FR-021) and, by item id, their values. */
+  addedFields?: readonly AddedField[];
+  fieldValues?: ReadonlyMap<number, NonNullable<FilterValues["fields"]>>;
   release?: Release;
   levels: PlannerLevels;
   cadences: readonly Cadence[];
@@ -70,6 +74,7 @@ export function toPlanSnapshot(input: {
     ...(input.release ? { release: input.release } : {}),
     ...(types.length > 0 ? { types } : {}),
     ...(input.typesWith ? { typesWith: input.typesWith } : {}),
+    ...(input.addedFields?.length ? { addedFields: [...input.addedFields] } : {}),
     levels: toProtocolLevels(input.levels),
     cadences: input.cadences.map((c) => ({
       key: c.key,
@@ -96,6 +101,7 @@ export function toPlanSnapshot(input: {
       title: i.title,
       type: i.type,
       state: i.state,
+      ...(input.fieldValues?.has(i.id) ? { fields: input.fieldValues.get(i.id)! } : {}),
       ...(i.tags?.length ? { tags: [...i.tags] } : {}),
       category: categoryOf(i),
       level: i.level,

@@ -3,6 +3,7 @@ import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { BoardZoom } from "../BoardZoom/BoardZoom.tsx";
 import { BoardFilter } from "../BoardFilter/BoardFilter.tsx";
+import { NO_MORE } from "../BoardFilter/filterFixtures.stories.ts";
 import { PROPERTIES, values } from "../BoardFilter/filterFixtures.stories.ts";
 import { Button } from "../Button/Button.tsx";
 import { FindBox, type FindBoxProps } from "../FindBox/FindBox.tsx";
@@ -127,6 +128,8 @@ const search = (box: Partial<FindBoxProps> = {}, ticked: FindBadge[] = []) => (
       values={values}
       onChange={nothing}
       onClear={nothing}
+      onClearAll={() => undefined}
+      more={NO_MORE}
       {...(box.disabled ? { disabled: true } : {})}
     />
   </>

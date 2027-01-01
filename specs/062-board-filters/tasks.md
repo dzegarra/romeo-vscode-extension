@@ -10,10 +10,10 @@
 
 ## Phase 1: Design (blocks the view code)
 
-- [x] T001 [UI:variant] Design with `/ui-design` (`ui-designer`, Opus; dark, 700 px): the Filter button and its property list, the values of each kind (ticks with counts, search box, "None", number range, date range, not valid, reading, failed), More fields… with its states and the remove action, the chip row, and their place in the three headers (FR-027, FR-028, plan UI table). Start from today's header stories and `BadgeFilter`, not old boards. Approved by the owner on 2027-01-01. Blocks T008, T009, T011, T014, T018.
-  - Built, so their stories are the reference and their boards are deleted: the button, properties and values (`Controls/BoardFilter`), the chip row (`Controls/FilterChips`) and their place in the three headers (the `Layout/…Header` and filtered `Screens` stories).
-  - Board left, on the **Release planner** page of the [Sprint sidebar canvas](https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL): "Board filters · More fields and added fields (062)" (`filter-062-more-fields`), deleted after chat 3 with its `filter-062.css`.
-  - Decisions: an added field is removed with "Remove from the list", at the foot of its values only; the number on the Filter button counts the properties in use, not the ticked values; the chip row is the last line of the header on the three boards (above the release strip; under "How capacity is counted").
+- [x] T001 [UI:variant] Design with `/ui-design` (`ui-designer`, Opus; dark, 700 px): the Filter button and its property list, the values of each kind (ticks with counts, search box, "None", number range, date range, not valid, reading, failed), More filters… with its states and the remove action, the filters in use, and their place in the three headers (FR-027, FR-028, plan UI table). Start from today's header stories and `BadgeFilter`, not old boards. Approved by the owner on 2027-01-01. Blocks T008, T009, T011, T014, T018.
+  - Built, so their stories are the reference and their boards are deleted: the button, properties and values (`Controls/BoardFilter`) and their place in the three headers (the `Layout/…Header` and filtered `Screens` stories).
+  - Second design, approved by the owner on 2027-01-01: the filters in use in the list, and the button's tooltip. Its boards and those of More filters… are deleted too.
+  - Decisions: an added field is removed with "Remove from the list", at the foot of its values only; the number on the Filter button counts the properties in use, not the ticked values; no row of chips: the filters in use show in the list and in the button's tooltip, whose long values wrap inside their own column (FR-016, FR-017).
 
 ## Phase 2: Foundational (shared by the three boards)
 
@@ -54,18 +54,19 @@
 
 ## Phase 6: User Story 4 - Filter by any other field (P2)
 
-**Goal**: More fields… adds fields, kept per project, on the three boards. **Independent Test**: spec US4.
+**Goal**: More filters… adds fields, kept per project, on the three boards. **Independent Test**: spec US4.
 
-- [ ] T015 [US4] New `src/core/find/filterFields.ts` (kinds; which fields of the drawn types are offered, left-outs and same names of FR-019) and `src/store/filterFieldsStore.ts` (`globalState` `romeo-azdo.filterFields` per organization and project, change event; several projects as FR-021). Tests on the four processes. Depends on T004.
-- [ ] T016 [US4] Planner hosts: messages of plan Messages in `plannerProtocol.ts`, `views/plannerPanel.ts` and the Capacity planner's host, `extension.ts`; added fields join the batch, a field just added is read alone for the items held (FR-026); values, picklist order, dates as local days, reading and failed states (FR-022) on the model. Tests with request counts. Depends on T005, T015.
-- [ ] T017 [P] [US4] Timeline host: the same messages in `timelineProtocol.ts` and its host; `timelineController.ts` copies the added values onto the rows, no request for them. Tests. Depends on T012, T015.
-- [ ] T018 [US4] [UI:variant] More fields… with search, Retry and remove, and the date range (the date input of `SharedCapacity/DaysOffBand.tsx`) in `components/BoardFilter/` and `FilterChips/`; wire the three pages. Stories (loading, empty, failed, date range), browser tests, the three guides. Reference: T001's boards. Depends on T001, T009, T011, T014, T016, T017. Self-check: ui-check
+- [x] T015 [US4] New `src/core/find/filterFields.ts` (kinds; which fields of the drawn types are offered, left-outs and same names of FR-019) and `src/store/filterFieldsStore.ts` (`globalState` `romeo-azdo.filterFields` per organization and project, change event; several projects as FR-021). Tests on the four processes. Depends on T004.
+- [x] T016 [US4] Planner hosts: messages of plan Messages in `plannerProtocol.ts`, `views/plannerPanel.ts` and the Capacity planner's host, `extension.ts`; added fields join the batch, a field just added is read alone for the items held (FR-026); values, picklist order, dates as local days, reading and failed states (FR-022) on the model. Tests with request counts. Depends on T005, T015.
+- [x] T017 [P] [US4] Timeline host: the same messages in `timelineProtocol.ts` and its host; `timelineController.ts` copies the added values onto the rows, no request for them. Tests. Depends on T012, T015.
+- [x] T018 [US4] [UI:variant] More filters… with search, Retry and remove, and the date range (the date input of `SharedCapacity/DaysOffBand.tsx`) in `components/BoardFilter/`; the button's number filled in blue (`Badge` `count` `solid`, FR-001); the filters in use in the list and in the button's tooltip (FR-016, FR-017, FR-024), `FilterChips/` deleted with its rows on the three pages; wire the three pages. Stories (loading, empty, failed, date range, filters in use, tooltip), browser tests, the three guides. Reference: T001's boards. Depends on T001, T009, T011, T014, T016, T017. Self-check: ui-check
 
 **Checkpoint**: plan Checks 2, 3, 5 and 6 pass.
 
 ## Phase 7: Polish
 
-- [ ] T019 062's row in `specs/README.md`; read 042 for text left about badges or the Badges button; SC-004 in the request log and SC-005 with the no-process-names tests; run plan Checks.
+- [x] T019 062's row in `specs/README.md`; read 042 for text left about badges or the Badges button; SC-004 with the request-count tests and SC-005 with the no-process-names tests.
+- [ ] T020 Plan Checks 1 to 6 by hand in VS Code on real projects, with the request log (owner).
 
 ## Dependencies & Execution Order
 
@@ -81,6 +82,6 @@ US1 is the MVP: filtering on the Release planner, replacing Badges. The other bo
 
 - **Chat 1**: T001–T009 (design, foundation, US1). T001 waits for the owner's approval; T002 to T006 can be delegated meanwhile. If it gets heavy, stop after T007 and do T008–T009 in a chat of their own.
 - **Chat 2**: T010–T014 (US2 and US3): both reuse US1's button and chips on the other boards.
-- **Chat 3**: T015–T019 (US4 and polish): added fields touch the three boards at once.
+- **Chat 3**: T015–T020 (US4 and polish): added fields touch the three boards at once.
 
 Each chat delegates to Sonnet sub-agents, runs `npm run check`, commits with its tasks ticked, and deletes from the canvas the boards of what it built (More fields and date range boards stay until chat 3, header boards until chat 2).

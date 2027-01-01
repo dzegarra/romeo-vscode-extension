@@ -2,9 +2,14 @@
 // what stays lit around it, which folds and "+N more" rows have to open to draw it, the matches in walk order and the
 // values the filters offer. It reads the board's own groups, lanes and cells; no type, state or field name of a
 // process is known here (constitution I). Pure.
+import type { AddedField } from "../../find/filterFields";
 import {
   isFiltering,
   passesFilters,
+  appliedFilters,
+  fieldOrder,
+  fieldProperty,
+  withFieldTypes,
   typeHas,
   type Filterable,
   type PropertyId,
@@ -42,8 +47,10 @@ export interface PeopleFindBoard {
   closed: number;
   /** The process's types with their states, in workflow order: the order of the State values. */
   types?: readonly { name: string; states?: readonly { name: string }[] }[] | undefined;
-  /** The types that have Effort and the added fields, for "None". */
+  /** The types that have Effort, for "None". */
   typesWith?: TypesWith | undefined;
+  /** The fields added with More filters…; only a "ready" one filters (062/FR-022). */
+  addedFields?: readonly AddedField[] | undefined;
 }
 
 export interface PeopleTarget {
@@ -73,18 +80,20 @@ export const personToken = (id: number): string => `item:${String(id)}`;
 
 /** Undefined: not searching (under 2 characters and no filter). A match needs the text and to pass the filters. */
 export function findPeople(
-  { groups, items, closed, typesWith }: PeopleFindBoard,
+  { groups, items, closed, ...board }: PeopleFindBoard,
   state: FindState,
 ): PeopleFindResult | undefined {
   const text = matcher(state.text);
-  const filtering = state.filters.some(isFiltering);
+  const filters = appliedFilters(state.filters, board.addedFields);
+  const filtering = filters.some(isFiltering);
+  const typesWith = withFieldTypes(board.typesWith, board.addedFields);
   if (!text && !filtering) return undefined;
   const values = new Map(items.map((item) => [item.id, item]));
   const matches = (id: number, title: string): boolean => {
     const value = values.get(id);
     return (
       (!text || text({ id, title, person: value?.assignee?.name })) &&
-      (!filtering || (value !== undefined && passesFilters(value, state.filters, typesWith)))
+      (!filtering || (value !== undefined && passesFilters(value, filters, typesWith)))
     );
   };
 
@@ -158,9 +167,12 @@ export function peopleProperties(
       (card) => card.effort !== undefined || !typesWith || typeHas(card, "effort", typesWith),
     ),
   };
-  return (["type", "state", "tags", "badges", "effort"] as const).filter(
-    (property) => can[property] !== false || filtered.includes(property),
-  );
+  return [
+    ...(["type", "state", "tags", "badges", "effort"] as const).filter(
+      (property) => can[property] !== false || filtered.includes(property),
+    ),
+    ...(board.addedFields ?? []).map((f) => fieldProperty(f.ref)),
+  ];
 }
 
 /** The values of one property over the board's cards (062/FR-004, FR-005). The ticked ones are listed at 0 too. */
@@ -182,5 +194,10 @@ export function peopleValues(
     );
   // Badges without "No sprint" (FR-002): every card of this board is in a sprint's column.
   if (property === "badges") order = BADGE_ORDER;
-  return propertyValues(cards, property, { order, ticked, typesWith: board.typesWith });
+  order ??= fieldOrder(board.addedFields, property);
+  return propertyValues(cards, property, {
+    order,
+    ticked,
+    typesWith: withFieldTypes(board.typesWith, board.addedFields),
+  });
 }

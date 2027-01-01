@@ -1,9 +1,14 @@
 // Finding on the Release planner board (042/FR-001, FR-006, FR-007; 062/FR-003 to FR-013): what matches, what
 // stays lit around it, what hides each match, the matches in walk order and the values the filters offer. Levels come
 // from the plan; no type, state or field name of a process is known here (constitution I). Pure.
+import type { AddedField } from "../find/filterFields";
 import {
   isFiltering,
   passesFilters,
+  appliedFilters,
+  fieldOrder,
+  fieldProperty,
+  withFieldTypes,
   typeHas,
   type Filterable,
   type PropertyId,
@@ -45,8 +50,10 @@ export interface FindBoard {
   show?: LayoutShow;
   /** The process's types with their states, in workflow order: the order of the State values. */
   types?: readonly { name: string; states?: readonly { name: string }[] }[] | undefined;
-  /** The types that have Effort and the added fields, for "None". */
+  /** The types that have Effort, for "None". */
   typesWith?: TypesWith | undefined;
+  /** The fields added with More filters…; only a "ready" one filters (062/FR-022). */
+  addedFields?: readonly AddedField[] | undefined;
 }
 
 /** What a search opens, by the layout's keys: cards, groups, lanes to unfold and finished groups (`done|team`). */
@@ -249,7 +256,9 @@ export function findMatches(
   chain?: ReadonlySet<number>,
 ): FindResult | undefined {
   const text = matcher(state.text);
-  const filtering = state.filters.some(isFiltering);
+  const filters = appliedFilters(state.filters, board.addedFields);
+  const filtering = filters.some(isFiltering);
+  const typesWith = withFieldTypes(board.typesWith, board.addedFields);
   const only = state.focus
     ? ((state.focus.chain ? chain : undefined) ?? new Set([state.focus.id]))
     : undefined;
@@ -258,7 +267,7 @@ export function findMatches(
   const matches = (value: FindItem): boolean =>
     (!only || only.has(value.id)) &&
     (!text || text({ id: value.id, title: value.title, person: value.assignee?.name })) &&
-    (!filtering || passesFilters(value, state.filters, board.typesWith));
+    (!filtering || passesFilters(value, filters, typesWith));
 
   const hits = new Set<string>();
   const lit = new Set<string>();
@@ -311,9 +320,12 @@ export function findProperties(
         (place.item !== undefined && (!effortTypes || typeHas(value, "effort", effortTypes))),
     ),
   };
-  return (["type", "state", "tags", "badges", "assignee", "effort"] as const).filter(
-    (property) => can[property] !== false || filtered.includes(property),
-  );
+  return [
+    ...(["type", "state", "tags", "badges", "assignee", "effort"] as const).filter(
+      (property) => can[property] !== false || filtered.includes(property),
+    ),
+    ...(board.addedFields ?? []).map((f) => fieldProperty(f.ref)),
+  ];
 }
 
 /**
@@ -337,11 +349,12 @@ export function findValues(
       ),
     );
   if (property === "badges") order = FIND_BADGES;
+  order ??= fieldOrder(board.addedFields, property);
   return propertyValues(values.values(), property, {
     order,
     ...(property === "badges" ? { labels: new Map([["noSprint", "No sprint"]]) } : {}),
     ticked,
-    typesWith: board.typesWith,
+    typesWith: withFieldTypes(board.typesWith, board.addedFields),
   });
 }
 

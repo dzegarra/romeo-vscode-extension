@@ -73,7 +73,6 @@ export {
   type FilterProperty,
   type FilterView,
 } from "./BoardFilter/BoardFilter.tsx";
-export { FilterChips, type FilterChipsProps } from "./FilterChips/FilterChips.tsx";
 export { SidebarView, type SidebarViewProps } from "./SidebarView/SidebarView.tsx";
 export { SprintGroup, type SprintGroupProps } from "./SprintGroup/SprintGroup.tsx";
 export {

@@ -1,5 +1,5 @@
-// The values a property lists, with their counts and order (062/FR-004 to FR-006), and what a chip reads
-// (FR-017). Pure.
+// The values a property lists, with their counts and order (062/FR-004 to FR-006), and what a property in use
+// reads (FR-017). Pure.
 import { dayToIso } from "../planner/dates";
 import {
   hasNone,
@@ -135,6 +135,7 @@ const dayText = (day: number): string =>
     timeZone: "UTC",
   });
 
+/** The range as a row writes it ("5–8", "from 5"); undefined without one that applies. */
 function rangeText(filter: Filter, kind: PropertyKind): string | undefined {
   const { from, to } = filter;
   if (rangeReversed(filter) || (from === undefined && to === undefined)) return undefined;
@@ -145,16 +146,24 @@ function rangeText(filter: Filter, kind: PropertyKind): string | undefined {
   return `${text(from)}${kind === "date" ? " – " : "–"}${text(to)}`;
 }
 
+export interface FilterText {
+  /** Two values at most. */
+  text: string;
+  /** How many more there are; it is shown apart, so it is never cut. */
+  more: number;
+  /** All of them, for the row's tooltip. */
+  full: string;
+}
+
 /**
- * What a chip reads (FR-017): two values at most and how many more, and in full for the tooltip and the
- * accessible name. `rows` give the labels and the order. Undefined when the filter narrows nothing.
+ * What a property in use reads (FR-017). `rows` give the labels and the order. Undefined when the filter narrows
+ * nothing.
  */
-export function chipText(
-  name: string,
+export function filterText(
   kind: PropertyKind,
   filter: Filter,
   rows: readonly ValueRow[],
-): { text: string; full: string } | undefined {
+): FilterText | undefined {
   const ticked = new Set(filter.values);
   const listed = rows.filter((r) => ticked.has(r.key));
   const known = new Set(listed.map((r) => r.key));
@@ -166,9 +175,9 @@ export function chipText(
     ...(filter.none ? ["None"] : []),
   ];
   if (!parts.length) return undefined;
-  const more = parts.length > 2 ? ` +${String(parts.length - 2)}` : "";
   return {
-    text: `${name}: ${parts.slice(0, 2).join(", ")}${more}`,
-    full: `${name}: ${parts.join(", ")}`,
+    text: parts.slice(0, 2).join(", "),
+    more: Math.max(0, parts.length - 2),
+    full: parts.join(", "),
   };
 }

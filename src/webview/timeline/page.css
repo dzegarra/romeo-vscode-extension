@@ -38,13 +38,6 @@ body {
 .tl-head > header {
   padding: 0;
 }
-/* The chip row of the filters, the last line of the header (062/FR-016): no room while nothing is filtered. */
-.tl-chips {
-  padding-top: var(--space-2);
-}
-.tl-chips:empty {
-  display: none;
-}
 /* The scroll area and the resize handle over it: in a narrow panel the pinned columns, and so the handle, can end past it. */
 .tl-view {
   position: relative;

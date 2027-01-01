@@ -1172,3 +1172,42 @@ describe("the Capacity planner's calendar (061)", () => {
     expect(t.onMessage).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("added filter fields (062)", () => {
+  it("routes the page's messages to the store while locked, and posts what More filters… offers", async () => {
+    const store = {
+      askFilterFields: vi.fn(async () => undefined),
+      addFilterField: vi.fn(async () => undefined),
+      removeFilterField: vi.fn(),
+    };
+    const handle = plannerFeatureHandler({
+      store,
+    } as unknown as Parameters<typeof plannerFeatureHandler>[0]);
+    const message = { type: "filterFields" as const, state: "ready" as const, offered: [] };
+    const panels: FakePanel[] = [];
+    const panel = new PlannerPanel({
+      createPanel: () => {
+        const p = new FakePanel();
+        panels.push(p);
+        return p;
+      },
+      plan: () => undefined,
+      loading: () => false,
+      error: () => undefined,
+      filterFields: () => message,
+      lockAfterMinutes: () => 5,
+      onMessage: (m) => void handle(m),
+    });
+    panel.open();
+    panels[0]!.post({ type: "ready" });
+    panels[0]!.post({ type: "filterFields" });
+    panels[0]!.post({ type: "addFilterField", ref: "My.Text" });
+    panels[0]!.post({ type: "removeFilterField", ref: "My.Text" });
+    panels[0]!.post({ type: "addFilterField", ref: "" });
+    expect(store.askFilterFields).toHaveBeenCalledTimes(1);
+    expect(store.addFilterField).toHaveBeenCalledExactlyOnceWith("My.Text");
+    expect(store.removeFilterField).toHaveBeenCalledExactlyOnceWith("My.Text");
+    panel.sendFilterFields();
+    expect(panels[0]!.posted).toContainEqual(message);
+  });
+});

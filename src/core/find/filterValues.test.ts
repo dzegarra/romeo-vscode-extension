@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { processModelOf } from "../../../test/support/processFixtures";
 import { parseDay } from "../planner/dates";
 import { releaseFixture, type ReleaseProcess } from "../planner/releaseFixture";
-import { chipText, propertyValues, searchValues, tickedFirst, workflowOrder } from "./filterValues";
+import {
+  filterText,
+  propertyValues,
+  searchValues,
+  tickedFirst,
+  workflowOrder,
+} from "./filterValues";
 import { fieldProperty, type Filterable } from "./filters";
 
 const PROCESSES: ReleaseProcess[] = ["basic", "agile", "scrum", "cmmi"];
@@ -93,26 +99,27 @@ describe("values", () => {
   });
 });
 
-describe("chipText (062/FR-017)", () => {
+describe("filterText (062/FR-017)", () => {
   const rows = ["api", "web", "ui", "db", "x"].map((t) => ({ key: t, label: t, count: 1 }));
   const day = (iso: string): number => parseDay(iso)!;
 
   it("shows two values and how many more, in the rows' order, and all in full", () => {
     const filter = { property: "tags" as const, values: ["x", "web", "api", "ui", "db"] };
-    expect(chipText("Tags", "values", filter, rows)).toEqual({
-      text: "Tags: api, web +3",
-      full: "Tags: api, web, ui, db, x",
+    expect(filterText("values", filter, rows)).toEqual({
+      text: "api, web",
+      more: 3,
+      full: "api, web, ui, db, x",
     });
   });
 
   it("writes ranges and None", () => {
     const effort = (more: object) =>
-      chipText("Effort", "number", { property: "effort", values: [], ...more }, [])?.text;
-    expect(effort({ from: 5, to: 8 })).toBe("Effort: 5–8");
-    expect(effort({ from: 5 })).toBe("Effort: from 5");
-    expect(effort({ to: 8, none: true })).toBe("Effort: to 8, None");
+      filterText("number", { property: "effort", values: [], ...more }, [])?.text;
+    expect(effort({ from: 5, to: 8 })).toBe("5–8");
+    expect(effort({ from: 5 })).toBe("from 5");
+    expect(effort({ to: 8, none: true })).toBe("to 8, None");
     expect(effort({ from: 8, to: 5 })).toBeUndefined();
     const due = { property: fieldProperty("Custom.Due"), values: [], to: day("2026-03-12") };
-    expect(chipText("Target Date", "date", due, [])?.text).toBe("Target Date: until 12 Mar");
+    expect(filterText("date", due, [])?.text).toBe("until 12 Mar");
   });
 });

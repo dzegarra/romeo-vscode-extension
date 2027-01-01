@@ -14,11 +14,11 @@
 
 ### User Story 1 - Filter the Release planner (Priority: P1)
 
-The lead presses Filter, opens Type, State, Tags, Badges, Assignee or Effort and ticks values. What has them stays lit with its parents, the rest fades, and a row of chips says what is filtered.
+The lead presses Filter, opens Type, State, Tags, Badges, Assignee or Effort and ticks values. What has them stays lit with its parents, the rest fades, and the list and the button's tooltip say what is filtered.
 
 **Why this priority**: it answers "where is the work of this kind" on a board of hundreds of cards. Today only badges can be picked.
 
-**Independent Test**: with every Epic folded, tick one tag: nothing opens or moves, the folded Epics that hold the tag stay lit and the box says "N matches". Press Enter: the first match opens, scrolls into view and flashes. Press "Clear all": everything is lit and the chips are gone.
+**Independent Test**: with every Epic folded, tick one tag: nothing opens or moves, the folded Epics that hold the tag stay lit and the box says "N matches". Press Enter: the first match opens, scrolls into view and flashes. Press "Clear all" in the list: everything is lit and the button has no number.
 
 **Acceptance Scenarios**:
 
@@ -26,13 +26,13 @@ The lead presses Filter, opens Type, State, Tags, Badges, Assignee or Effort and
 2. **Given** a tag is ticked and "ana" is typed, **Then** only items with the tag that the text also finds match, and what hides them opens, as with any typed text.
 3. **Given** an Epic's type is ticked, **Then** the Epics match, and their Features and PBIs fade unless they match too.
 4. **Given** Effort is set from 5 to 8, **Then** items of 5 and of 8 match, and items with no effort do not; **When** "None" is ticked too, **Then** they also match.
-5. **Given** a chip "Type: Bug ×", **When** its text is clicked, **Then** the values of Type open; **When** its × is clicked, **Then** Type is no longer filtered.
+5. **Given** the row "Type Bug ×" in the list, **When** the row is clicked, **Then** the values of Type open; **When** its × is clicked, **Then** Type is no longer filtered and the row stays.
 
 ---
 
 ### User Story 2 - Filter the Capacity planner (Priority: P2)
 
-The same button and chips light cards By team and By person, by Type, State, Tags, Badges and Effort.
+The same button lights cards By team and By person, by Type, State, Tags, Badges and Effort.
 
 **Why this priority**: it shows whose plan holds a kind of work. It reuses story 1.
 
@@ -42,7 +42,7 @@ The same button and chips light cards By team and By person, by Type, State, Tag
 
 ### User Story 3 - Filter the Sprint timeline (Priority: P2)
 
-The same button and chips light the work item and Task rows, in Mine and in Whole team, by Type and Tags.
+The same button lights the work item and Task rows, in Mine and in Whole team, by Type and Tags.
 
 **Why this priority**: Whole team lists many rows, and finding the ones of one tag means reading them all.
 
@@ -52,7 +52,7 @@ The same button and chips light the work item and Task rows, in Mine and in Whol
 
 ### User Story 4 - Filter by any other field (Priority: P2)
 
-"More fields…" lists the fields of the process. Adding one, such as a priority or a target date, puts it in the list of properties of the three boards, and it is still there tomorrow.
+"More filters…" lists the fields of the process. Adding one, such as a priority or a target date, puts it in the list of properties of the three boards, and it is still there tomorrow.
 
 **Why this priority**: teams plan by fields that the extension cannot know (constitution I).
 
@@ -66,13 +66,13 @@ The same button and chips light the work item and Task rows, in Mine and in Whol
 ### Edge Cases
 
 - No work item on the board yet: the button is disabled.
-- A ticked value that no item has any more: it stays listed at 0, and its chip stays.
+- A ticked value that no item has any more: it stays listed at 0, and its property stays in use.
 - Nothing matches: nothing fades, and the box says "no match" (042/FR-004).
 - A state the process hides (API-PROCX-7) but an item still has: listed last.
 - Two people with the same name: two rows, told apart by their sign-in name.
 - Tags that differ only in capitals: one value.
 - A tag renamed or deleted in Azure DevOps does not change the item's revision (API-WI-13): the old name can stay until the item changes or is read in full.
-- From is after To: the range says so and is not applied.
+- From is after To: the range and the property's row say so, and it is not applied.
 - An added field that no type of the project has any more: not listed, still remembered.
 - An unsaved edit on the Capacity planner: the filter follows what the card shows.
 - Another release, other iterations, Mine or Whole team: the filters stay and apply to the new items.
@@ -81,19 +81,19 @@ The same button and chips light the work item and Task rows, in Mine and in Whol
 
 ### Filter button and properties (the three boards)
 
-- **FR-001**: **Button**: "Filter", beside the search box. It opens a list of properties; each opens its values, with a way back to the list. The list stays open while ticking; Esc or a press outside closes it. A property in use says how many values it has ticked.
+- **FR-001**: **Button**: "Filter", beside the search box. It opens a list of properties; each opens its values, with a way back to the list. The list stays open while ticking; Esc or a press outside closes it. The number on the button counts the properties in use and is filled in blue, so that it is noticed.
 - **FR-002**: **Properties per board**, in this order. One that no item on the board can have is not listed.
 
-  | Property     | Release planner | Capacity planner    | Sprint timeline     |
-  | ------------ | --------------- | ------------------- | ------------------- |
-  | Type         | yes             | yes                 | yes                 |
-  | State        | yes             | yes                 | no                  |
-  | Tags         | yes             | yes                 | yes                 |
-  | Badges       | yes             | yes, no "No sprint" | no                  |
-  | Assignee     | yes             | no (People button)  | no (People button)  |
-  | Effort       | yes             | yes                 | through More fields |
-  | Added fields | yes             | yes                 | yes                 |
-  | More fields… | yes             | yes                 | yes                 |
+  | Property      | Release planner | Capacity planner    | Sprint timeline      |
+  | ------------- | --------------- | ------------------- | -------------------- |
+  | Type          | yes             | yes                 | yes                  |
+  | State         | yes             | yes                 | no                   |
+  | Tags          | yes             | yes                 | yes                  |
+  | Badges        | yes             | yes, no "No sprint" | no                   |
+  | Assignee      | yes             | no (People button)  | no (People button)   |
+  | Effort        | yes             | yes                 | through More filters |
+  | Added fields  | yes             | yes                 | yes                  |
+  | More filters… | yes             | yes                 | yes                  |
 
 - **FR-003**: **What is filtered**: every work item the board draws. Release planner: Epics, Features, PBIs and Bugs. Capacity planner: PBI and Bug cards. Sprint timeline: work item and Task rows. A pull request row that names a Task stands for that Task, which has no row of its own. Any other pull request row takes the values of its work item: it stays lit with it, and counts as a match only when typed text finds it. One that belongs to no work item (a review) fades while something is filtered.
 - **FR-004**: **Values**: those the board's items have, each with how many items have it, whatever else is filtered or typed. Nothing is ticked at first. Names come from the process and keep its marks (type icon, state colour, person photo).
@@ -112,15 +112,15 @@ The same button and chips light the work item and Task rows, in Mine and in Whol
 - **FR-014**: **Arrows** (Release planner): a filter counts as a badge did in 042/FR-009.
 - **FR-015**: "Show in Release planner" (042/FR-014) clears the filters, as it clears the text, so that they cannot hide the item asked for.
 
-### Chips
+### What is filtered
 
-- **FR-016**: One chip per property in use, in the order of FR-002, in a row under the header that exists only while something is filtered, with "Clear all" at its end. The row takes its height from the board without scrolling it. It wraps when it does not fit.
-- **FR-017**: A chip reads "Type: Bug", "Tags: api, web +3" (two values at most, then how many more), "Effort: 5–8", "Effort: from 5" or "Target Date: until 12 Mar". Its full text is in its tooltip and its accessible name. A click opens the values of that property; × stops filtering by it. Ticked badges show as badges.
+- **FR-016**: Nothing is added to the header while something is filtered. In the list, a property in use shows its ticked values or its range, and an × in place of its arrow; the others show the arrow. Rows never move. A click on the row opens its values; × stops filtering by it. "Clear all" is at the top of the list, disabled while nothing is filtered, and More filters… stays at its foot.
+- **FR-017**: The values read "Bug", "api, web +3" (two at most, then how many more), "5–8", "from 5" or "until 12 Mar"; "+3" is never cut, and ticked badges show as badges. The row's tooltip has all of them. The button's tooltip, while the list is closed, has a line per property in use in two columns, the name and its values; long values wrap inside their own column. A filter that is not applied (From after To, values being read or not read) says so in its row, and is neither counted on the button nor in its tooltip.
 - **FR-018**: "Clear all" and × leave the search text and the chain. The search box's clear button and Esc leave the filters.
 
 ### Added fields
 
-- **FR-019**: **More fields…** lists, by name and with a search box, the fields that some type drawn on the board has: text, picklist, person, yes/no, number, date, area and iteration. Left out: long texts and history, the id and the title (the search finds them), the properties of FR-002, those marked "no" there too, and the fields already added. Two fields with the same name show their reference name.
+- **FR-019**: **More filters…** lists, by name and with a search box, the fields that some type drawn on the board has: text, picklist, person, yes/no, number, date, area and iteration. Left out: long texts and history, the id and the title (the search finds them), the properties of FR-002, those marked "no" there too, and the fields already added. Two fields with the same name show their reference name.
 - **FR-020**: Adding a field opens its values. An added field can be removed from the list, which also stops filtering by it.
 - **FR-021**: The added fields are kept per project, per user and machine, never in settings, and are shared by the three boards. When the timeline shows several projects, it lists the added fields of all of them, and a field added there is added to each project that has it.
 - **FR-022**: When the fields or the values cannot be read, the list says so, with Retry, and nothing is filtered by that field meanwhile.
@@ -128,17 +128,17 @@ The same button and chips light the work item and Task rows, in Mine and in Whol
 ### Lifetime and keys
 
 - **FR-023**: The filters survive a hidden tab and a refresh, and end when the panel closes, as the search does (042/FR-005). Each panel has its own.
-- **FR-024**: Everything works with the keyboard: the button, the properties, the values, the ranges, the chips and "Clear all". When a chip is removed, the focus goes to the next one, or to the Filter button.
-- **FR-025**: Members capacity has no cards, so it has no Filter button and no chips; the filters are back with the other two views.
+- **FR-024**: Everything works with the keyboard: the button, the properties, the values, the ranges, × and "Clear all". After ×, the focus stays on the property's row; after "Clear all", it goes to the first row.
+- **FR-025**: Members capacity has no cards, so it has no Filter button; the filters are back with the other two views.
 
 ### Request cost
 
-- **FR-026**: Ticking, ranges and chips cost no request. Tags are read for everyone in the batch the planners already make, with no request more. Adding a field on a planner reads it once for the items on the board: one request per 200 items (API-WI-1), 15 for 3,000; later loads include it in their batch. The timeline already reads every field of its items, so there it costs none. The project's fields (API-WI-14) and each type's fields (API-PROCX-20) are read when More fields… or a list with "None" first needs them, one request each, and kept for an hour.
+- **FR-026**: Ticking, ranges and removing a filter cost no request. Tags are read for everyone in the batch the planners already make, with no request more. Adding a field on a planner reads it once for the items on the board: one request per 200 items (API-WI-1), 15 for 3,000; later loads include it in their batch. The timeline already reads every field of its items, so there it costs none. The project's fields (API-WI-14) and each type's fields (API-PROCX-20) are read when More filters… or a list with "None" first needs them, one request each, and kept for an hour.
 
 ### UI
 
-- **FR-027**: `[UI:variant]`, with a canvas design and the owner's approval before code: the Filter button, its list of properties and the values of each kind (ticks, search, range, loading, error), More fields…, the chip row, and the place of the button in the three headers at 700 px. On the Release planner it replaces the Badges button. The lit, faded and current looks are 042's.
-- **FR-028**: Stories: the button idle, in use and disabled; the property list; the values of each property kind, long, ticked, at 0 and "None"; a range valid and not valid; More fields… loading, empty and failed; the chip row with one chip and wrapped; each board filtered.
+- **FR-027**: `[UI:variant]`, with a canvas design and the owner's approval before code: the Filter button, its list of properties and the values of each kind (ticks, search, range, loading, error), More filters…, and the place of the button in the three headers at 700 px. On the Release planner it replaces the Badges button. The lit, faded and current looks are 042's.
+- **FR-028**: Stories: the button idle, in use and disabled; the property list; the values of each property kind, long, ticked, at 0 and "None"; a range valid and not valid; More filters… loading, empty and failed; the list with filters in use, long values and one not applied; the button's tooltip; each board filtered.
 
 ### Key Entities
 

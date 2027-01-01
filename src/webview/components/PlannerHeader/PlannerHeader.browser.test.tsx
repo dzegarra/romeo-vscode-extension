@@ -146,6 +146,8 @@ describe("PlannerHeader with the search (042)", () => {
         values={() => ({ rows: [] })}
         onChange={nothing}
         onClear={nothing}
+        onClearAll={nothing}
+        more={{ fields: undefined, onAdd: nothing, onRemove: nothing, onRetry: nothing }}
       />
     </>
   );

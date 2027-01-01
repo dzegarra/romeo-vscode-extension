@@ -37,7 +37,6 @@ import {
   BoardCorner,
   BoardZoom,
   BoardFilter,
-  FilterChips,
   Button,
   FindBox,
   PopoverPanel,
@@ -440,6 +439,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
     items: plan?.items,
     types: plan?.types,
     typesWith: plan?.typesWith,
+    addedFields: plan?.addedFields,
     releaseKey,
     saved,
     onSave: setSaved,
@@ -451,7 +451,6 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
     onEscape: clearPicks,
   });
   const folds = finding.folds;
-  const filterRef = useRef<HTMLButtonElement>(null);
   const filters = useReleaseFilters(finding, plan);
   const board = useMemo(
     () =>
@@ -999,12 +998,13 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                   disabled={!board}
                 />
                 <BoardFilter
-                  ref={filterRef}
                   properties={filters.properties}
                   filters={finding.find.state.filters}
                   values={filters.values}
                   onChange={finding.find.setFilter}
                   onClear={finding.find.clearFilter}
+                  onClearAll={finding.find.clearFilters}
+                  more={filters.more}
                   lead={filters.lead}
                   view={filters.view}
                   onViewChange={filters.setView}
@@ -1064,19 +1064,6 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
               />
             </div>
           ) : null}
-          <div className="pl-chips">
-            {board && (
-              <FilterChips
-                properties={filters.properties}
-                filters={finding.find.state.filters}
-                values={filters.values}
-                onOpen={filters.setView}
-                onRemove={finding.find.clearFilter}
-                onClearAll={finding.find.clearFilters}
-                filterButton={filterRef}
-              />
-            )}
-          </div>
           <PopoverPanel
             open={panel === "legend" && !!plan && !!board}
             onOpenChange={() => setPanel(undefined)}

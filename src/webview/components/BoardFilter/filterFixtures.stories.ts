@@ -1,8 +1,10 @@
-// Generic data of the BoardFilter and FilterChips stories and tests.
+// Generic data of the BoardFilter stories and tests, and of the headers' stories.
 import type { PropertyId } from "../../../core/find/filters.ts";
 import type { PropertyValues, ValueRow } from "../../../core/find/filterValues.ts";
 import type { Category } from "../types.ts";
-import type { FilterProperty } from "./BoardFilter.tsx";
+import type { FilterField } from "../../../core/find/filters.ts";
+import { parseDay } from "../../../core/planner/dates.ts";
+import type { FilterMore, FilterProperty } from "./BoardFilter.tsx";
 
 export const PROPERTIES: readonly FilterProperty[] = [
   { id: "type", name: "Type", kind: "values" },
@@ -86,6 +88,84 @@ const VALUES: Partial<Record<PropertyId, PropertyValues>> = {
 };
 
 export const values = (property: PropertyId): PropertyValues => VALUES[property] ?? { rows: [] };
+
+/** More filters… with nothing asked of a host. */
+export const NO_MORE: FilterMore = {
+  fields: undefined,
+  onAdd: () => undefined,
+  onRemove: () => undefined,
+  onRetry: () => undefined,
+};
+
+const field = (
+  ref: string,
+  name: string,
+  typeName: string,
+  kind: FilterField["kind"] = "values",
+): FilterField => ({ ref, name, typeName, kind, types: ["Bug"] });
+
+/** What a host offers in More filters…. */
+export const OFFERED: FilterField[] = [
+  field("System.AreaPath", "Area Path", "Area"),
+  field("Custom.Blocked", "Blocked", "Yes/No"),
+  field("Custom.Value", "Business Value", "Number", "number"),
+  field("System.IterationPath", "Iteration Path", "Iteration"),
+  field("Custom.Priority", "Priority (Custom.Priority)", "Number", "number"),
+  field("Vendor.Common.Priority", "Priority (Vendor.Common.Priority)", "Number", "number"),
+  field("Custom.Reviewer", "Reviewer", "Person"),
+  field("Custom.Severity", "Severity", "Picklist"),
+  field("Custom.Start", "Start Date", "Date", "date"),
+  field("Custom.Target", "Target Date", "Date", "date"),
+  field("Custom.Area", "Value Area", "Picklist"),
+];
+
+const added = (
+  ref: string,
+  name: string,
+  kind: FilterProperty["kind"] = "values",
+  state: NonNullable<FilterProperty["state"]> = "ready",
+): FilterProperty => ({ id: `field:${ref}`, name, kind, state });
+
+export const ADDED: readonly FilterProperty[] = [
+  added("Priority", "Priority"),
+  added("Blocked", "Blocked"),
+  added("Target", "Target Date", "date"),
+];
+export const LONG_NAMED = added("Score", "Customer satisfaction score");
+export const UNREAD: readonly FilterProperty[] = [
+  added("Priority", "Priority", "values", "reading"),
+  added("Severity", "Severity", "values", "failed"),
+];
+/** A day of the date range stories. */
+export const day = (iso: string): number => parseDay(iso)!;
+
+Object.assign(VALUES, {
+  "field:Priority": {
+    rows: rows([
+      ["1", 6],
+      ["2", 31],
+      ["3", 12],
+      ["4", 2],
+    ]),
+    none: 11,
+  },
+  "field:Blocked": {
+    rows: rows([
+      ["Yes", 3],
+      ["No", 48],
+    ]),
+    none: 11,
+  },
+  "field:Target": { rows: [], none: 23 },
+  "field:Score": {
+    rows: rows([
+      ["You", 2],
+      ["User 2", 4],
+      ["User 3", 1],
+    ]),
+    none: 3,
+  },
+} satisfies Partial<Record<PropertyId, PropertyValues>>);
 
 export const TYPES: Record<string, [string, string]> = {
   Epic: ["#E06C00", "icon_crown"],

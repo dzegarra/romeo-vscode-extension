@@ -18,6 +18,7 @@ import type { ReviewedPr, TimelineModel, TimelineView } from "../core/timeline/t
 import { buildPicker, type ReadState } from "../core/timeline/peoplePicker";
 import { peopleWithoutKey, type Person, type TeamChoice, type UserRef } from "../core/team/people";
 import type { AvatarStore } from "./avatarStore";
+import { TimelineFields, type TimelineFieldsDeps } from "./timelineFields";
 import type { TeamSnapshot, TeamWorkContext } from "../core/team/snapshot";
 import {
   personFold,
@@ -194,6 +195,8 @@ export interface TimelineControllerDeps {
   /** The timeline tab is shown: the members of the ticked teams are read only then (SC-003). */
   visible?: () => boolean;
   openItem: (id: number) => void;
+  /** The fields added with More filters… (062 US4); without it, none. */
+  fields?: TimelineFieldsDeps;
   now?: () => Date;
 }
 
@@ -228,10 +231,19 @@ export class TimelineController {
   /** Bumped when the offered teams are forgotten: an answer of an earlier read is dropped. */
   private offeredGeneration = 0;
   private zoomWritten: { zoom: number; at: number } | undefined;
+  private readonly fields: TimelineFields | undefined;
 
   constructor(private readonly deps: TimelineControllerDeps) {
     // A descriptor arrived (or the kept ones were forgotten): the model is built again.
     deps.avatars?.onDidResolve(() => this.deps.update());
+    if (!deps.fields) return;
+    // A hidden or closed page is drawn again when it shows.
+    const redraw = (): void => {
+      if (deps.visible?.() ?? true) deps.update();
+    };
+    this.fields = new TimelineFields(deps.fields, redraw);
+    // A field added or removed here or on another board (062/FR-021).
+    deps.fields.store.onDidChange(redraw);
   }
 
   /** A hand-picked person carries the key the descriptor read gave, once it is known. */
@@ -243,7 +255,7 @@ export class TimelineController {
 
   /** What the page draws now. Starts loading what is missing, then redraws by itself. */
   model(): TimelineModel {
-    const model = this.withTeam(this.build());
+    const model = this.withFields(this.withTeam(this.build()));
     this.requestDaysOff();
     if (!this.refreshing) return model;
     if (model.footer.loading !== "") return { ...model, refreshing: true };
@@ -252,6 +264,20 @@ export class TimelineController {
       refreshing: true,
       footer: { ...model.footer, loading: REFRESHING },
     };
+  }
+
+  /** The added fields and their values on the rows (062), from the items held. */
+  private withFields(model: TimelineModel): TimelineModel {
+    if (!this.fields) return model;
+    const current = this.deps.current();
+    const org = this.deps.workBase?.()?.org;
+    if (!current || !org) return model;
+    return this.fields.apply(model, {
+      org,
+      project: current.project,
+      item: (id) =>
+        current.item(id) ?? this.extra?.items.get(id) ?? this.deps.work?.snapshot.items.get(id),
+    });
   }
 
   /** The scope and the picker (015 US1); in Whole team, the members of the ticked teams are read. */
@@ -604,6 +630,7 @@ export class TimelineController {
         this.extraKey = "";
         this.refreshing = true;
         this.deps.clearTeams?.();
+        this.fields?.clear();
         this.deps.work?.refresh({ wait: true });
         // The members are read again when Whole team is shown (the picker asks again when opened).
         this.refreshPeople();
@@ -630,6 +657,11 @@ export class TimelineController {
         this.deps.update();
         return;
       }
+      case "filterFields":
+      case "addFilterField":
+      case "removeFilterField":
+        this.fields?.handle(message);
+        return;
       default:
         return;
     }

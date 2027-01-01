@@ -5,6 +5,7 @@ import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { BoardZoom } from "../BoardZoom/BoardZoom.tsx";
 import { BoardFilter } from "../BoardFilter/BoardFilter.tsx";
+import { NO_MORE } from "../BoardFilter/filterFixtures.stories.ts";
 import { PROPERTIES, values } from "../BoardFilter/filterFixtures.stories.ts";
 import { ChangeLogPanel } from "../ChangeLogPanel/ChangeLogPanel.tsx";
 import { FindBox } from "../FindBox/FindBox.tsx";
@@ -162,6 +163,8 @@ const search = (disabled: boolean) => (
       values={values}
       onChange={nothing}
       onClear={nothing}
+      onClearAll={() => undefined}
+      more={NO_MORE}
       disabled={disabled}
     />
   </>

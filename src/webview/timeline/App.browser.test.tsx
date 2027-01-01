@@ -2266,7 +2266,7 @@ describe("filters on the timeline (062 US3)", () => {
     );
   const filterButton = () =>
     host!.querySelector<HTMLButtonElement>('button[aria-label^="Filter"][aria-haspopup="dialog"]')!;
-  const chips = () => host!.querySelector('[role="group"][aria-label="Filters"]');
+  const name = () => filterButton().getAttribute("aria-label");
   const inDocument = (selector: string, start: string) =>
     [...document.querySelectorAll<HTMLElement>(selector)].find((el) =>
       el.textContent?.startsWith(start),
@@ -2285,7 +2285,7 @@ describe("filters on the timeline (062 US3)", () => {
     await mount(h, FILTER_TEAM);
     await tickTag("urgent");
     await expect.poll(() => text()).toContain("1 match");
-    expect(chips()?.textContent).toContain("Tags: urgent");
+    expect(name()).toBe("Filter: 1 in use");
     expect(opened(h)).toEqual([]);
     // A review fades.
     expect(row("iris/r160")!.hasAttribute("data-lit")).toBe(false);
@@ -2330,11 +2330,13 @@ describe("filters on the timeline (062 US3)", () => {
     await expect.poll(() => row(TOM_TASK.id)?.className ?? "").toContain("flashed");
     expect(row(TOM_TASK.id)!.hasAttribute("data-current")).toBe(true);
 
-    // Mine keeps the filters; "Clear all" leaves no chip and nothing faded.
+    // Mine keeps the filters; "Clear all" leaves nothing filtered and nothing faded.
     await act(async () => h.send({ type: "model", seq: 3, model: READY }));
-    expect(chips()?.textContent).toContain("Tags: urgent");
+    expect(name()).toBe("Filter: 1 in use");
+    await act(async () => userEvent.click(filterButton()));
+    await expect.poll(() => inDocument("button", "Clear all")).toBeDefined();
     await act(async () => userEvent.click(inDocument("button", "Clear all")));
-    expect(chips()).toBeNull();
+    expect(name()).toBe("Filter");
     expect(host!.querySelector("[data-finding]")).toBeNull();
   });
 

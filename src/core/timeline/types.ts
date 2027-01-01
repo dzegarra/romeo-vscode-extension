@@ -3,6 +3,7 @@
 // Positions (`from`, `to`, `at`) are in days of the axis: 1.5 is the middle of the second day.
 
 import type { WorkingHours } from "../board/timeScale";
+import type { AddedField } from "../find/filterFields";
 import type { FilterValues } from "../find/filters";
 import type { TeamPalette } from "../cards/teamColors";
 import type { PersonKey } from "../avatars/descriptor";
@@ -373,6 +374,8 @@ export interface TimelineModel {
   daysOff: DaysOffModel;
   /** The types of the team backlogs from the top level down: the order of the Type values (062/FR-005). */
   typeOrder?: string[];
+  /** The fields added with More filters… (062/FR-019, FR-021); their values are on the rows. Absent: none. */
+  addedFields?: AddedField[];
   /** The scope toggle is disabled: not connected (015 US1). Absent: enabled. */
   scopeDisabled?: boolean;
 }

@@ -25,7 +25,7 @@
 - III: nothing is written to Azure DevOps. ✅
 - IV: batch reads only, once per added field; the field lists are kept for an hour. ✅
 - V: API-WI-1, 13, 14 and API-PROCX-7, 20, 26, all verified. ✅
-- VI: matching, values, order, chip texts and the offered fields are pure, tested on the four processes. ✅
+- VI: matching, values, order, value texts and the offered fields are pure, tested on the four processes. ✅
 - VIII, IX: every new look needs the owner's approval first (blocking design task). ✅
 
 ## Project Structure
@@ -34,8 +34,8 @@
 src/core/find/
 ├── query.ts                 # FindState: `filters` replaces `badges`
 ├── filters.ts               # new: does an item pass; AND / OR, "None", ranges (+ test)
-├── filterValues.ts          # new: the values of a property, counts and order; chip texts (+ test)
-└── filterFields.ts          # new: kinds, and which fields More fields… offers (+ test)
+├── filterValues.ts          # new: the values of a property, counts and order; their texts (+ test)
+└── filterFields.ts          # new: kinds, and which fields More filters… offers (+ test)
 src/core/planner/find.ts, people/find.ts, snapshot.ts, items.ts
 src/core/timeline/find.ts, rows.ts, types.ts
 src/store/
@@ -47,8 +47,7 @@ src/views/plannerPanel.ts, the timeline's and the Capacity planner's hosts, src/
 src/webview/plannerProtocol.ts, src/webview/timelineProtocol.ts
 src/webview/find/useFind.ts, useFilters.ts (new)
 src/webview/components/
-├── BoardFilter/             # new: the button, the properties, the values, More fields…
-├── FilterChips/             # new: the chip row
+├── BoardFilter/             # new: the button, the properties, the values, More filters…
 ├── BadgeFilter/             # deleted
 └── PlannerHeader/, CapacityHeader/, TimelineHeader/
 src/webview/planner/App.tsx, CapacityPlanner.tsx, useReleaseFind.ts, useCapacityFind.ts
@@ -59,13 +58,13 @@ specs/README.md, specs/042-find-and-chain/spec.md, specs/035-people-capacity/spe
 
 **Structure Decision**: a filter knows nothing of boards, so it sits in `src/core/find` beside the text matcher. What a match lights or opens stays in each board's own find module.
 
-**UI** (`/ui-design` first, dark theme, 700 px; the owner approves before view code). `BoardFilter` and `FilterChips` are looked for in `baby-ui`, `shadcn` and `spectrum-ui` before building them:
+**UI** (`/ui-design` first, dark theme, 700 px; the owner approves before view code). `BoardFilter` is looked for in `baby-ui`, `shadcn` and `spectrum-ui` before building them:
 
 | Component / screen | Path    | Reference                                   | States                                                                                                             |
 | ------------------ | ------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | BoardFilter        | variant | `BadgeFilter`; `PickerPopover` and its rows | idle, in use, disabled; properties; values short, long, ticked, at 0, "None"; range valid and not; reading, failed |
-| More fields…       | variant | `PickerPopover`                             | loading, list, no result, failed with Retry, an added field to remove                                              |
-| FilterChips        | variant | `Chip`, `PlanBadge`                         | one, several, wrapped, a long value, badges, range                                                                 |
+| More filters…      | variant | `PickerPopover`                             | loading, list, no result, failed with Retry, an added field to remove                                              |
+| Filters in use     | variant | `BoardFilter`, `PlanBadge`                  | values in the row with ×, "Clear all", long values, badges, range, not applied; the button's tooltip               |
 | The three headers  | variant | today's headers                             | 700 px and wide; loading; Members capacity (no button)                                                             |
 | The three boards   | variant | 042's lit, faded and current looks          | filtered; filtered with text; a folded container that holds a match; no match                                      |
 
@@ -81,8 +80,8 @@ specs/README.md, specs/042-find-and-chain/spec.md, specs/035-people-capacity/spe
 - **One catalogue of fields**: `plannerStore` already keeps the project's fields and each type's for an hour, for its date fields. That cache moves to `fieldCatalogue.ts`, which also serves the timeline and "None".
 - **The timeline's values**: its items are read with every field, so the host copies the wanted ones onto the item and Task rows, each by its own project.
 - **Dates**: the host turns a date into the local day, as the planner does for its date fields; the page compares days as numbers. The range uses the date input of `DaysOffBand`.
-- **The chip row and the scroll** (FR-016): the row sits above the scroller and shrinks it. Only the scroller's height changes, so its scroll position does not.
-- **The sidebar's `FilterPanel` and `FilterChip` are not reused**: they say what is hidden, and these say what is picked.
+- **No row of chips** (FR-016): what is filtered shows in the list and in the button's tooltip, so the header keeps its height and the board does not move.
+- **The sidebar's `FilterPanel` and `FilterChip` are not reused**: they say what is hidden, and this one says what is picked.
 
 ## Data
 
@@ -116,13 +115,13 @@ type FilterValues = {
 
 The same on the three pages:
 
-- Page → host: `filterFields` (More fields… opened, or Retry), `addFilterField { ref }`, `removeFilterField { ref }`.
+- Page → host: `filterFields` (More filters… opened, or Retry), `addFilterField { ref }`, `removeFilterField { ref }`.
 - Host → page: `filterFields { state: "loading" | "ready" | "failed", offered }`. The added fields, each with its own reading or failed state, travel with the model, as do the items' values.
 
 ## Checks
 
 1. Scrum project, everything folded: tick a tag, walk with Enter, clear; compare the layout and the footer numbers before and after.
-2. Tick two types, a state and "None" in Assignee, then type a name; remove the chips one by one with the keyboard.
+2. Tick two types, a state and "None" in Assignee, then type a name; remove the filters one by one with the keyboard.
 3. Add a picklist, a person and a date field; set a range; reload the window, open the other two boards and see the fields there; remove them.
 4. Capacity planner, By team and By person: a card behind "+N more"; Members capacity and back.
 5. Timeline in Whole team, with two projects: a tag only a Task has, a Task that has a pull request, and an added field that one project lacks.
