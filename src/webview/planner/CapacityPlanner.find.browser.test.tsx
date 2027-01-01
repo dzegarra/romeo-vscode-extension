@@ -11,7 +11,7 @@ import { CAPACITY_BY_TEAM_TASK_HOURS } from "./capacityFixtures.ts";
 import { planModelMessage, planModelOf, TODAY } from "./fixtures.ts";
 import { CapacityPlanner } from "./CapacityPlanner.tsx";
 
-// Find on the Capacity planner in a real browser (042/FR-017).
+// Find and the filters on the Capacity planner in a real browser (042/FR-017, 062/FR-011, FR-012, FR-025).
 
 MotionGlobalConfig.skipAnimations = true;
 let root: Root | undefined;
@@ -30,6 +30,7 @@ const items = model.plan.items.map((item) =>
         iterationPath: "Project\\Sprint 42",
         assignee: { key: "you", name: "You" },
         category: "InProgress" as const,
+        ...(item.id === 1215 ? { tags: ["api"] } : {}),
       }
     : item,
 );
@@ -125,5 +126,51 @@ describe("Find on the Capacity planner", () => {
     await act(async () => userEvent.click(button("By team")));
     await until(() => expect(box()?.value).toBe("export"));
     await until(() => expect(host!.textContent).toContain("2 matches"));
+  });
+});
+
+describe("Filters on the Capacity planner", () => {
+  const filterButton = () => button("Filter");
+  const inDocument = (selector: string, text: string) =>
+    [...document.querySelectorAll<HTMLElement>(selector)].find((el) =>
+      el.textContent?.startsWith(text),
+    )!;
+  async function tickApi(): Promise<void> {
+    await act(async () => userEvent.click(filterButton()));
+    await until(() => expect(inDocument("[data-property]", "Tags")).toBeDefined());
+    await act(async () => userEvent.click(inDocument("[data-property]", "Tags")));
+    await until(() => expect(document.querySelector('[role="checkbox"]')).not.toBeNull());
+    await act(async () => userEvent.click(inDocument('[role="checkbox"], label', "api")));
+    await act(async () => userEvent.keyboard("{Escape}"));
+  }
+
+  it("lights without opening, opens the row on the walk and closes it on Clear all", async () => {
+    const h = await mount();
+    await tickApi();
+    await until(() => expect(opacity(card(1204)!)).toBe("0.3"));
+    await until(() => expect(host!.textContent).toContain("1 match"));
+    expect(card(1215)).toBeNull();
+    await press("{Enter}");
+    await until(() => expect(card(1215)).not.toBeNull());
+    await until(() => expect(host!.textContent).toContain("1 of 1"));
+    expect(card(1215)!.closest("[data-current]")).not.toBeNull();
+    await act(async () => userEvent.click(button("Clear all")));
+    await until(() => expect(card(1215)).toBeNull());
+    expect(host!.querySelector("[data-finding]")).toBeNull();
+    expect(h.posted.filter((m) => (m as { type: string }).type === "filterTypesNeeded")).toEqual(
+      [],
+    );
+  });
+
+  it("has no button nor chips in Members capacity, and they are back after it", async () => {
+    await mount();
+    await tickApi();
+    const chips = () => host!.querySelector('[role="group"][aria-label="Filters"]');
+    await until(() => expect(chips()).not.toBeNull());
+    await act(async () => userEvent.click(button("Members capacity")));
+    await until(() => expect(chips()).toBeNull());
+    expect(filterButton()).toBeUndefined();
+    await act(async () => userEvent.click(button("By team")));
+    await until(() => expect(chips()?.textContent).toContain("Tags: api"));
   });
 });

@@ -1056,7 +1056,9 @@ export class TimelineController {
     const team = this.teamInput(current);
     const daysOff = this.heldDaysOff();
     const uniqueName = this.deps.user?.()?.uniqueName;
+    const backlogs = this.deps.workBase?.()?.backlogs;
     return {
+      ...(backlogs ? { backlogs } : {}),
       list: { groups },
       items,
       process: current.process,

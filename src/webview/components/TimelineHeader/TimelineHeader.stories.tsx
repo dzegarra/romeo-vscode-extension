@@ -7,6 +7,8 @@ import { ScopeToggle } from "../ScopeToggle/ScopeToggle.tsx";
 import f from "./TimelineHeaderFrame.module.css";
 import { TimelineHeader } from "./TimelineHeader.tsx";
 import { BoardZoom } from "../BoardZoom/BoardZoom.tsx";
+import { BoardFilter } from "../BoardFilter/BoardFilter.tsx";
+import { FindBox } from "../FindBox/FindBox.tsx";
 
 const meta = {
   title: "Layout/TimelineHeader",
@@ -111,6 +113,46 @@ export const ScopeDisabled: Story = {
     ...Normal.args,
     scope: <ScopeToggle value="mine" disabled disabledReason="Sign in to see the whole team" />,
   },
+};
+
+const search = (inUse: boolean, disabled = false) => (
+  <>
+    <FindBox
+      value=""
+      onChange={() => {}}
+      onClear={() => {}}
+      onEscape={() => {}}
+      onNext={() => {}}
+      onPrevious={() => {}}
+      disabled={disabled}
+    />
+    <BoardFilter
+      properties={[
+        { id: "type", name: "Type", kind: "values" },
+        { id: "tags", name: "Tags", kind: "values" },
+      ]}
+      filters={inUse ? [{ property: "tags", values: ["api"] }] : []}
+      values={() => ({ rows: [{ key: "api", label: "api", count: 3 }], none: 2 })}
+      onChange={() => {}}
+      onClear={() => {}}
+      disabled={disabled}
+    />
+  </>
+);
+
+/** The search box and the Filter button, right of the pickers (062). */
+export const WithFilter: Story = {
+  args: { ...WholeTeam.args, search: search(false) },
+};
+
+/** One property in use: the button shows its number. */
+export const WithFilterInUse: Story = {
+  args: { ...WholeTeam.args, search: search(true) },
+};
+
+/** No work item yet: the button is disabled. */
+export const WithFilterDisabled: Story = {
+  args: { ...Normal.args, loading: true, search: search(false, true) },
 };
 
 /** A narrow tab (420 px at most): People and the tools (toggle first) wrap onto further lines. */

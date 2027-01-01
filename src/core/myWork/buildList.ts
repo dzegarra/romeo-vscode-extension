@@ -295,7 +295,9 @@ export function buildList(input: BuildListInput): MyWorkList {
   function taskRow(c: WorkItem, depth: 1 | 2): TaskRow {
     const assignee = person(c, "System.AssignedTo");
     const { pullRequestRefs, branchRefs } = devRefs([c]);
+    const tags = tagsOf(c);
     return {
+      ...(tags.length ? { tags } : {}),
       id: c.id,
       title: str(c, "System.Title"),
       type: typeOf(c),

@@ -13,7 +13,7 @@ export interface TimelineHeaderProps {
   /** The People button and its picker (015), shown in Whole team only. */
   people?: ReactNode;
   /**
-   * The search (`FindBox`, 042): at the right of the pickers. With it, a narrow header puts the tools on a second row;
+   * The search (`FindBox` and `BoardFilter`, 042): at the right of the pickers. With it, a narrow header puts the tools on a second row;
    * from about 870 px everything is on one.
    */
   search?: ReactNode;

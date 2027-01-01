@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PROJECT_SLUGS } from "../../../test/fixtures";
 import { listOf } from "../../../test/support/myWorkFixtures";
-import { processModelOf } from "../../../test/support/processFixtures";
+import { processModelOf, teamBacklogOf } from "../../../test/support/processFixtures";
 import { teamOf } from "../../../test/support/teamFixtures";
 import type { WorkItem, WorkItemCard } from "../myWork/model";
 import { NO_REVIEW_FACTS, known } from "../sidebar/inputs";
@@ -9,6 +9,7 @@ import { STATION_NAMES } from "../track/stations";
 import { AS_OF, branchFacts, pullRequest, review } from "../sidebar/testing/facts";
 import { allCards } from "../../store/sidebarFacts";
 import { refAbbrev } from "../cards/refAbbrev";
+import { typesByLevel } from "./find";
 import { buildSections } from "./sections";
 import type { StateUpdate } from "./states";
 import type { PullRequestAnswer } from "../answers";
@@ -665,5 +666,66 @@ describe("the sprint of a row label", () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows)
       expect(r.label.sprint).toMatchObject({ name: team.current!.name, status: "current" });
+  });
+});
+
+describe("filter values of the rows, from two projects (062/FR-003)", () => {
+  const inputs = (["scrum", "agile"] as const).map((slug) => inputOf(slug));
+  const [first, second] = inputs;
+  const tagged = (input: ViewModelInput, tag: string): ViewModelInput["list"] => ({
+    groups: input.list!.groups.map((g) => {
+      const tag_ = (cards: readonly WorkItemCard[]) =>
+        cards.map((c) => ({
+          ...c,
+          tags: [tag],
+          rows: c.rows.map((t) => ({ ...t, tags: [`${tag} task`] })),
+        }));
+      return {
+        ...g,
+        cards: { open: tag_(g.cards.open), closed: tag_(g.cards.closed) },
+        other: { open: tag_(g.other.open), closed: tag_(g.other.closed) },
+      };
+    }),
+  });
+  const backlogs = new Map([
+    ["a", teamBacklogOf("scrum")],
+    ["b", teamBacklogOf("agile")],
+  ]);
+
+  it("puts each project's tags on its item and Task rows and orders the types by level", () => {
+    for (const [input, tag] of [
+      [first!, "one"],
+      [second!, "two"],
+    ] as const) {
+      const cards = allCards(input.list!);
+      const model = buildTimelineModel({
+        ...input,
+        list: tagged(input, tag)!,
+        expanded: new Map(cards.map((c) => [String(c.id), true])),
+        backlogs,
+      });
+      const rows = model.sections.flatMap((s) => s.rows);
+      expect(rows.length).toBeGreaterThan(0);
+      for (const r of rows) {
+        expect(r.values).toEqual({ tags: [tag] });
+        for (const child of r.children ?? [])
+          if (child.label.ref.kind === "item" || child.label.linkedRef)
+            expect(child.values).toEqual({ tags: [`${tag} task`] });
+      }
+      expect(model.typeOrder).toEqual(typesByLevel(backlogs.values()));
+    }
+  });
+
+  it("keeps the values of the closed rows", () => {
+    const input = inputs[0]!;
+    const model = buildTimelineModel({
+      ...input,
+      list: tagged(input, "one")!,
+      expanded: new Map(allCards(input.list!).map((c) => [String(c.id), false])),
+    });
+    const inside = model.sections.flatMap((s) => s.rows.flatMap((r) => r.inside ?? []));
+    for (const child of inside)
+      if (child.label.ref.kind === "item") expect(child.values?.tags).toEqual(["one task"]);
+    expect(model.typeOrder).toBeUndefined();
   });
 });

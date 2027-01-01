@@ -4,7 +4,10 @@ import { T } from "../../../../design/data.ts";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { BoardZoom } from "../BoardZoom/BoardZoom.tsx";
+import { BoardFilter } from "../BoardFilter/BoardFilter.tsx";
+import { PROPERTIES, values } from "../BoardFilter/filterFixtures.stories.ts";
 import { ChangeLogPanel } from "../ChangeLogPanel/ChangeLogPanel.tsx";
+import { FindBox } from "../FindBox/FindBox.tsx";
 import { CapacityHeader } from "./CapacityHeader.tsx";
 
 const meta = {
@@ -141,9 +144,41 @@ export const RefreshLoading: Story = {
   args: { grouping: "team", loading: true, onRefresh: () => undefined },
 };
 
+const nothing = () => undefined;
+const search = (disabled: boolean) => (
+  <>
+    <FindBox
+      value=""
+      onChange={nothing}
+      onClear={nothing}
+      onEscape={nothing}
+      onNext={nothing}
+      onPrevious={nothing}
+      disabled={disabled}
+    />
+    <BoardFilter
+      properties={PROPERTIES.filter((p) => p.id !== "assignee")}
+      filters={disabled ? [] : [{ property: "tags", values: ["api"] }]}
+      values={values}
+      onChange={nothing}
+      onClear={nothing}
+      disabled={disabled}
+    />
+  </>
+);
+/** The search box and the Filter button, right of the view switch. */
+export const Search: Story = {
+  args: { ...Editing.args!, onRefresh: nothing, search: search(false) },
+};
+/** Nothing on the board yet: both disabled. */
+export const SearchDisabled: Story = {
+  args: { ...Editing.args!, onRefresh: nothing, search: search(true) },
+};
+
 const light = { globals: { theme: "light" } };
 export const LockedLight: Story = { args: Locked.args!, ...light };
 export const EditingLight: Story = { args: Editing.args!, ...light };
+export const SearchLight: Story = { args: Search.args!, ...light };
 export const AllToolsLight: Story = { args: AllTools.args!, ...light };
 /** A wide panel. */
 export const Wide: Story = {

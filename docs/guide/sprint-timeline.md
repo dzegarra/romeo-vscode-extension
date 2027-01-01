@@ -28,6 +28,12 @@ Type an id, a title or a person's name in the box of the header, or press `Ctrl`
 
 Matching rows stay lit and the rest fades. Typing opens nothing: a match in a folded person, section or item is counted, and what holds it stays lit. `Enter` or the down arrow goes to the next match, `Shift` + `Enter` or the up arrow to the previous one. Romeo opens what hides it, and it stays open. `Esc` clears the box.
 
+## Filter the rows
+
+Select **Filter**, beside the search box, and tick values of **Type** or **Tags**. Work item and task rows that match stay lit and the rest fades. Values of one property add up; two properties, or a filter and typed text, must both match. A pull request row stays lit with its work item; one that names a task stands for that task. Pull requests that wait for your review and belong to no work item fade while a filter is on.
+
+Ticking opens nothing: a match in a folded person, section or item is counted, and the arrows or `Enter` go to it, as with the search. A chip per property shows under the header: select it to change its values, `×` to remove it, or **Clear all**. The filters stay when you switch between **Mine** and **Whole team** or change iterations, and end when the panel closes.
+
 ## Zoom and adjust the view
 
 - Zoom out and in with the buttons or with `Ctrl` and the mouse wheel. Reset sets 100 %. Use `romeo-azdo.timeline.zoomModifier` to hold `Shift` instead.

@@ -468,6 +468,58 @@ const personSearch = { ...capacitySearch, messages: CAPACITY_BY_PERSON };
 export const CapacityByPersonSearch: Story = { args: personSearch };
 export const CapacityByPersonSearchLight: Story = { args: personSearch, ...light };
 
+/** A capacity screen with a tag on two cards of You (1204, 1215), the three of theirs in one sprint, so the last is
+ * behind "+N more"; with `folded`, those people's sections start folded (By person). */
+const tagged = (messages: PlannerHostMessage[], folded: string[] = []): PlannerHostMessage[] => {
+  const model = planModelOf(messages);
+  const items = model.plan.items.map((item) => ({
+    ...item,
+    ...([1204, 1215].includes(item.id) ? { tags: ["api"] } : {}),
+    ...([1204, 1207, 1215].includes(item.id)
+      ? { iterationPath: "Project\\Sprint 42", assignee: { key: "you", name: "You" } }
+      : {}),
+  }));
+  return messages.map((m) =>
+    m.type === "model"
+      ? planModelMessage({
+          ...model,
+          plan: { ...model.plan, items },
+          ...(folded.length ? { options: { ...model.options!, foldedPeople: folded } } : {}),
+        })
+      : m,
+  );
+};
+const byTag = (values: string[], text = "") => ({
+  text,
+  filters: [{ property: "tags" as const, values }],
+});
+
+/** A filter on the Capacity planner (062): the cards with the tag are lit, one of them behind a lit "+N more" row,
+ * which stays closed; the chip row is under "How capacity is counted". */
+const capacityFiltered = {
+  ...capacitySearch,
+  messages: tagged(CAPACITY_BY_TEAM_TASK_HOURS),
+  find: byTag(["api"]),
+  findCurrent: "",
+};
+export const CapacityByTeamFiltered: Story = { args: capacityFiltered };
+export const CapacityByTeamFilteredLight: Story = { args: capacityFiltered, ...light };
+
+/** By person, filtered, with the person who holds the matches folded: the section stays lit and nothing opens. */
+const personFiltered = { ...capacityFiltered, messages: tagged(CAPACITY_BY_PERSON, ["you"]) };
+export const CapacityByPersonFiltered: Story = { args: personFiltered };
+export const CapacityByPersonFilteredLight: Story = { args: personFiltered, ...light };
+
+/** Filters and text add up: the text opens what hides its match. */
+const filteredSearch = { ...capacityFiltered, find: byTag(["api"], "usage") };
+export const CapacityFilteredSearch: Story = { args: filteredSearch };
+export const CapacityFilteredSearchLight: Story = { args: filteredSearch, ...light };
+
+/** Nothing matches: the box says so, nothing fades, and the chip stays. */
+const filteredNoMatch = { ...capacityFiltered, find: byTag(["gone"]) };
+export const CapacityFilteredNoMatch: Story = { args: filteredNoMatch };
+export const CapacityFilteredNoMatchLight: Story = { args: filteredNoMatch, ...light };
+
 /** Locked: "Edit plan", the usual footer, no dates button. */
 export const ReleaseLocked: Story = { args: { messages: RELEASE_DATES, width: 700 } };
 export const ReleaseLockedLight: Story = { ...ReleaseLocked, ...light };

@@ -11,8 +11,8 @@
 ## Phase 1: Design (blocks the view code)
 
 - [x] T001 [UI:variant] Design with `/ui-design` (`ui-designer`, Opus; dark, 700 px): the Filter button and its property list, the values of each kind (ticks with counts, search box, "None", number range, date range, not valid, reading, failed), More fields… with its states and the remove action, the chip row, and their place in the three headers (FR-027, FR-028, plan UI table). Start from today's header stories and `BadgeFilter`, not old boards. Approved by the owner on 2027-01-01. Blocks T008, T009, T011, T014, T018.
-  - Built, so their stories are the reference and their boards are deleted: the button, properties and values (`Controls/BoardFilter`) and the chip row (`Controls/FilterChips`).
-  - Boards left, on the **Release planner** page of the [Sprint sidebar canvas](https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL): "Board filters · Place in the three headers (062)" (`filter-062-headers`), deleted after chat 2; "Board filters · More fields and added fields (062)" (`filter-062-more-fields`), after chat 3, with the shared `filter-062.css`.
+  - Built, so their stories are the reference and their boards are deleted: the button, properties and values (`Controls/BoardFilter`), the chip row (`Controls/FilterChips`) and their place in the three headers (the `Layout/…Header` and filtered `Screens` stories).
+  - Board left, on the **Release planner** page of the [Sprint sidebar canvas](https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL): "Board filters · More fields and added fields (062)" (`filter-062-more-fields`), deleted after chat 3 with its `filter-062.css`.
   - Decisions: an added field is removed with "Remove from the list", at the foot of its values only; the number on the Filter button counts the properties in use, not the ticked values; the chip row is the last line of the header on the three boards (above the release strip; under "How capacity is counted").
 
 ## Phase 2: Foundational (shared by the three boards)
@@ -37,8 +37,8 @@
 
 **Goal**: the same button and chips on By team and By person. **Independent Test**: spec US2.
 
-- [ ] T010 [US2] `src/core/planner/people/find.ts` and `useCapacityFind.ts`: filters on PBI and Bug cards, Properties of FR-002 (no Assignee, Badges without "No sprint"), folds and "+N more" opened only by the walk (FR-011, FR-012), unsaved edits followed as the card shows them. Tests. Depends on T003, T006.
-- [ ] T011 [US2] [UI:variant] Button in `components/CapacityHeader/` (none in Members capacity, FR-025), chip row, `webview/planner/CapacityPlanner.tsx`. Stories, browser test, `docs/guide/people-and-capacity.md`, 042/FR-017. Reference: T001's boards. Depends on T001, T009, T010. Self-check: ui-check
+- [x] T010 [US2] `src/core/planner/people/find.ts` and `useCapacityFind.ts`: filters on PBI and Bug cards, Properties of FR-002 (no Assignee, Badges without "No sprint"), folds and "+N more" opened only by the walk (FR-011, FR-012), unsaved edits followed as the card shows them. Tests. Depends on T003, T006.
+- [x] T011 [US2] [UI:variant] Button in `components/CapacityHeader/` (none in Members capacity, FR-025), chip row, `webview/planner/CapacityPlanner.tsx`. Stories, browser test, `docs/guide/people-and-capacity.md`, 042/FR-017. Reference: T001's boards. Depends on T001, T009, T010. Self-check: ui-check
 
 **Checkpoint**: plan Check 4 passes.
 
@@ -46,9 +46,9 @@
 
 **Goal**: Type and Tags over the timeline's rows. **Independent Test**: spec US3.
 
-- [ ] T012 [US3] Values on item and Task rows, each by its own project, and the type order by backlog level, in `src/store/timelineController.ts`, `core/timeline/rows.ts`, `types.ts`; no new request (FR-026). Tests, with two projects. Depends on T002.
-- [ ] T013 [US3] `src/core/timeline/find.ts`: filters on item and Task rows; pull request rows as FR-003 says (a row naming a Task stands for it; a review fades); lit headers; nothing opens but by the walk. Tests. Depends on T003, T012.
-- [ ] T014 [US3] [UI:variant] Button in `components/TimelineHeader/`, chip row, `webview/timeline/App.tsx` (filters saved with the search; Mine, Whole team and iterations keep them). Stories in `timeline/Screens.stories.tsx`, browser test, `docs/guide/sprint-timeline.md`, 042/FR-018, FR-021, story 5. Reference: T001's boards. Depends on T001, T008, T013. Self-check: ui-check
+- [x] T012 [US3] Values on item and Task rows, each by its own project, and the type order by backlog level, in `src/store/timelineController.ts`, `core/timeline/rows.ts`, `types.ts`; no new request (FR-026). Tests, with two projects. Depends on T002.
+- [x] T013 [US3] `src/core/timeline/find.ts`: filters on item and Task rows; pull request rows as FR-003 says (a row naming a Task stands for it; a review fades); lit headers; nothing opens but by the walk. Tests. Depends on T003, T012.
+- [x] T014 [US3] [UI:variant] Button in `components/TimelineHeader/`, chip row, `webview/timeline/App.tsx` (filters saved with the search; Mine, Whole team and iterations keep them). Stories in `timeline/Screens.stories.tsx`, browser test, `docs/guide/sprint-timeline.md`, 042/FR-018, FR-021, story 5. Reference: T001's boards. Depends on T001, T008, T013. Self-check: ui-check
 
 **Checkpoint**: plan Check 5 passes (without the added field).
 

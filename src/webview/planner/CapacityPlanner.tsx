@@ -63,7 +63,11 @@ import type { SprintOverlap } from "../../core/planner/cadences.ts";
 
 const NO_OVERLAPS: readonly SprintOverlap[] = [];
 import { usePlannerWrite } from "./usePlannerWrite.ts";
+import { BoardFilter } from "../components/BoardFilter/BoardFilter.tsx";
+import { FilterChips } from "../components/FilterChips/FilterChips.tsx";
 import { FindBox } from "../components/FindBox/FindBox.tsx";
+import { peopleProperties, peopleValues } from "../../core/planner/people/find.ts";
+import { useFilters } from "../find/useFilters.tsx";
 import { useCapacityFind, type CapacityFindSaved } from "./useCapacityFind.ts";
 import { PlannerNotes, useLockedHint } from "./PlannerNotes.tsx";
 
@@ -602,10 +606,13 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   );
   const toggleRow = useCallback((key: string): void => capacityUi.getState().toggleRow(key), []);
 
-  // The search (042/FR-017): Members capacity has no cards, so no box; the text is back with the other views.
+  // The search and the filters (042/FR-017, 062/FR-025): Members capacity has no cards, so no box, button or chips;
+  // they are back with the other views.
   const finding = useCapacityFind({
     groups: members || (loading && !plan) || board?.note ? undefined : board?.groups,
     items: plan?.items,
+    types: plan?.types,
+    typesWith: plan?.typesWith,
     grouping,
     saved,
     onSave: setSaved,
@@ -614,6 +621,17 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     toggleFold,
     toggleRow,
     area,
+  });
+  const filterRef = useRef<HTMLButtonElement>(null);
+  const filters = useFilters({
+    filters: finding.find.state.filters,
+    board: finding.filterBoard,
+    findProperties: peopleProperties,
+    findValues: peopleValues,
+    types: plan?.types,
+    items: plan?.items,
+    readTypes:
+      plan && plan.typesWith === undefined ? () => send({ type: "filterTypesNeeded" }) : undefined,
   });
   // One level per press (the corner of the board), from what is open and in view.
   const foldGroups = useMemo<FoldGroup[]>(
@@ -708,17 +726,31 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               }}
               onGrouping={setGrouping}
               search={
-                <FindBox
-                  value={finding.find.typed}
-                  onChange={finding.find.setText}
-                  onClear={finding.find.clear}
-                  onEscape={finding.find.escape}
-                  onNext={finding.next}
-                  onPrevious={finding.previous}
-                  inputRef={finding.find.inputRef}
-                  result={finding.result}
-                  disabled={!board}
-                />
+                <>
+                  <FindBox
+                    value={finding.find.typed}
+                    onChange={finding.find.setText}
+                    onClear={finding.find.clear}
+                    onEscape={finding.find.escape}
+                    onNext={finding.next}
+                    onPrevious={finding.previous}
+                    inputRef={finding.find.inputRef}
+                    result={finding.result}
+                    disabled={!board}
+                  />
+                  <BoardFilter
+                    ref={filterRef}
+                    properties={filters.properties}
+                    filters={finding.find.state.filters}
+                    values={filters.values}
+                    onChange={finding.find.setFilter}
+                    onClear={finding.find.clearFilter}
+                    lead={filters.lead}
+                    view={filters.view}
+                    onViewChange={filters.setView}
+                    disabled={!board || filters.properties.length === 0}
+                  />
+                </>
               }
               density={density}
               onDensity={(next) => {
@@ -762,6 +794,21 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                 />
               </div>
             ) : null}
+            {!members && (
+              <div className="pl-chips">
+                {board && (
+                  <FilterChips
+                    properties={filters.properties}
+                    filters={finding.find.state.filters}
+                    values={filters.values}
+                    onOpen={filters.setView}
+                    onRemove={finding.find.clearFilter}
+                    onClearAll={finding.find.clearFilters}
+                    filterButton={filterRef}
+                  />
+                )}
+              </div>
+            )}
             <PopoverPanel
               open={panel === "legend" && members && !!shared.model}
               onOpenChange={() => setPanel(undefined)}

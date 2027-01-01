@@ -4,7 +4,7 @@ The head of the sprint timeline: the iteration picker on the left, the tools on 
 
 ## Props
 
-`picker` (the IterationPicker); `scope?` (the ScopeToggle, first in the right-hand group); `people?` (the PeoplePicker, in Whole team only); `search?` (the FindBox, at the right of the pickers; 042); `density` + `onDensity?`; `onRefresh?`; `loading?`; `refreshing?` (a load is running; defaults to `loading`); `zoom?` (slot for the zoom buttons: `BoardZoom`); `legendOpen?`, `optionsOpen?` (their buttons are drawn pressed, `aria-expanded`); `onLegend?`, `onOptions?` (each shows its icon button only when given); `legendRef?`, `optionsRef?` (the buttons the panels hang from).
+`picker` (the IterationPicker); `scope?` (the ScopeToggle, first in the right-hand group); `people?` (the PeoplePicker, in Whole team only); `search?` (the FindBox and the BoardFilter, at the right of the pickers; 042, 062); `density` + `onDensity?`; `onRefresh?`; `loading?`; `refreshing?` (a load is running; defaults to `loading`); `zoom?` (slot for the zoom buttons: `BoardZoom`); `legendOpen?`, `optionsOpen?` (their buttons are drawn pressed, `aria-expanded`); `onLegend?`, `onOptions?` (each shows its icon button only when given); `legendRef?`, `optionsRef?` (the buttons the panels hang from).
 
 ## Rules
 

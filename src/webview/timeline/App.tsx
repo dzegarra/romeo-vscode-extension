@@ -39,7 +39,17 @@ import {
   type GridDaysOff,
 } from "../components/index.ts";
 import type { FindState } from "../../core/find/query.ts";
-import { findRows, pathTo, sectionToken } from "../../core/timeline/find.ts";
+import {
+  findProperties,
+  findRows,
+  findTypes,
+  findValues,
+  pathTo,
+  sectionToken,
+} from "../../core/timeline/find.ts";
+import { BoardFilter } from "../components/BoardFilter/BoardFilter.tsx";
+import { FilterChips } from "../components/FilterChips/FilterChips.tsx";
+import { useFilters } from "../find/useFilters.tsx";
 import { useFind, useFindWalk } from "../find/useFind.ts";
 import { nowPosition } from "../../core/board/timeScale.ts";
 import { dayOfDate } from "../../core/planner/dates.ts";
@@ -697,15 +707,15 @@ function AppBody({
     flashTimer.current = setTimeout(() => setFlashed(undefined), FLASH_MS);
   }, [jumpTo, model, scrollEl, revealTick, toggle]);
 
-  // The search (042/FR-018): typing opens nothing; only Up and Down open and scroll, through `jump`.
+  // The search and the filters (042/FR-018, 062/FR-011): typing and ticking open nothing; only Up and Down open and scroll, through `jump`.
   const [saved, setSaved] = useVsCodeState<FindSaved>({});
   const find = useFind({
     saved: saved.find,
     onSave: useCallback((next: FindState) => setSaved({ find: next }), [setSaved]),
   });
   const found = useMemo(
-    () => (model ? findRows(model, find.state.text) : undefined),
-    [model, find.state.text],
+    () => (model ? findRows(model, find.state) : undefined),
+    [model, find.state],
   );
   // The match saved before a reload of the page is current again, without scrolling.
   const [start, setStart] = useState(() =>
@@ -731,6 +741,16 @@ function AppBody({
 
   const state = model?.state ?? "loading";
   const loading = state === "loading";
+  const filterBoard = loading ? undefined : model;
+  const types = useMemo(() => (filterBoard ? findTypes(filterBoard) : undefined), [filterBoard]);
+  const filters = useFilters({
+    filters: find.state.filters,
+    board: filterBoard,
+    findProperties,
+    findValues,
+    types,
+  });
+  const filterRef = useRef<HTMLButtonElement>(null);
   const iterations = model?.iterations ?? [];
   const axis = model?.axis;
   const days = axis?.days.length ?? 12;
@@ -1045,19 +1065,33 @@ function AppBody({
             scope={scopeToggle || undefined}
             people={people || undefined}
             search={
-              <FindBox
-                value={find.typed}
-                onChange={find.setText}
-                onClear={find.clear}
-                onEscape={find.escape}
-                onNext={walk.next}
-                onPrevious={walk.previous}
-                inputRef={find.inputRef}
-                disabled={loading}
-                result={
-                  found && { count: found.hits.size, position: walk.position, undrawn: false }
-                }
-              />
+              <>
+                <FindBox
+                  value={find.typed}
+                  onChange={find.setText}
+                  onClear={find.clear}
+                  onEscape={find.escape}
+                  onNext={walk.next}
+                  onPrevious={walk.previous}
+                  inputRef={find.inputRef}
+                  disabled={loading}
+                  result={
+                    found && { count: found.hits.size, position: walk.position, undrawn: false }
+                  }
+                />
+                <BoardFilter
+                  ref={filterRef}
+                  properties={filters.properties}
+                  filters={find.state.filters}
+                  values={filters.values}
+                  onChange={find.setFilter}
+                  onClear={find.clearFilter}
+                  lead={filters.lead}
+                  view={filters.view}
+                  onViewChange={filters.setView}
+                  disabled={loading || filters.properties.length === 0}
+                />
+              </>
             }
             density={view.density}
             onDensity={(value) => setOption({ name: "density", value })}
@@ -1082,6 +1116,20 @@ function AppBody({
             loading={loading}
             refreshing={loading || model?.refreshing === true}
           />
+          {/* The last line of the header (062/FR-016). */}
+          <div className="tl-chips">
+            {filterBoard && (
+              <FilterChips
+                properties={filters.properties}
+                filters={find.state.filters}
+                values={filters.values}
+                onOpen={filters.setView}
+                onRemove={find.clearFilter}
+                onClearAll={find.clearFilters}
+                filterButton={filterRef}
+              />
+            )}
+          </div>
           <PopoverPanel
             open={panel === "legend"}
             onOpenChange={closePanel}

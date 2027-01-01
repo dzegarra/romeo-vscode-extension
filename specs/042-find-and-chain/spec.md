@@ -82,7 +82,7 @@ The same box finds PBI and Bug cards By team and By person, opening the folded g
 
 ### User Story 5 - Find work on the Sprint timeline (Priority: P2)
 
-The same box, without badges, finds the rows of the timeline, in Mine and in Whole team.
+The same box, with the Filter button of [062](../062-board-filters/spec.md) (Type and Tags), finds the rows of the timeline, in Mine and in Whole team.
 
 **Why this priority**: in Whole team most people are folded, and an item can be under any of them.
 
@@ -131,12 +131,12 @@ The same box, without badges, finds the rows of the timeline, in Mine and in Who
 
 ### Capacity planner
 
-- **FR-017**: FR-001 to FR-006, with no badges (filters come with [062](../062-board-filters/spec.md)), By team and By person. Folded teams, activity groups and people, and the "+N more" rows, open while the search lasts and close after it; the folds the lead saved are not changed. A click on a card shows no chain: this board draws no arrows. Members capacity has no cards, so it has no box; the text is back with the other two views.
+- **FR-017**: FR-001 to FR-006, with the filters of [062](../062-board-filters/spec.md) (062/FR-002), By team and By person. Folded teams, activity groups and people, and the "+N more" rows, that hide a match of the typed text open while the search lasts; with filters alone only the walk opens them (062/FR-011). They close as 062/FR-012 says, and the folds the lead saved are not changed. A click on a card shows no chain: this board draws no arrows. Members capacity has no cards, so it has no box and no Filter button; the text and the filters are back with the other two views.
 
 ### Sprint timeline
 
-- **FR-018**: FR-001 to FR-006, with no badges and no chain. Searching opens nothing by itself, because opening rows can read pull request histories (014, 015/FR-006). A folded person, section or item that holds a match stays lit and its matches count. Up and Down open what hides the match they go to, as a footer id does (022/FR-009), and it stays open.
-- **FR-019**: Changing Mine / Whole team, the iterations or the people keeps the text and searches the new rows.
+- **FR-018**: FR-001 to FR-006, with the filters of [062](../062-board-filters/spec.md) (062/FR-002, FR-003) and no chain. Searching and filtering open nothing by themselves, because opening rows can read pull request histories (014, 015/FR-006). A folded person, section or item that holds a match stays lit and its matches count. Up and Down open what hides the match they go to, as a footer id does (022/FR-009), and it stays open.
+- **FR-019**: Changing Mine / Whole team, the iterations or the people keeps the text and the filters and applies them to the new rows.
 
 ### Request cost
 
@@ -144,7 +144,7 @@ The same box, without badges, finds the rows of the timeline, in Mine and in Who
 
 ### UI
 
-- **FR-021**: `[UI:variant]`, with a canvas design and the owner's approval before code: the search box with its count, arrows, chip and clear button, one component for the three headers, on the catalogue's search field; the place of the search in each header at 700 px (059/FR-006 for the Release planner's two rows); the lit, faded and current looks of cards, rows and headers. `[UI:port]`, no canvas: the chain in the hover card (018's chain list), the arrows' strengths, the button of the Dependencies box.
+- **FR-021**: `[UI:variant]`, with a canvas design and the owner's approval before code: the search box with its count, arrows, chip and clear button, one component for the three headers, on the catalogue's search field, with the Filter button of 062 beside it (062/FR-027); the place of the search in each header at 700 px (059/FR-006 for the Release planner's two rows); the lit, faded and current looks of cards, rows and headers. `[UI:port]`, no canvas: the chain in the hover card (018's chain list), the arrows' strengths, the button of the Dependencies box.
 - **FR-022**: Stories: the box empty, typing, with matches, with a current match, with none, "not shown on this board" and with a chip; each board while searching.
 
 ### Key Entities

@@ -35,6 +35,7 @@ import {
   axisWithOff,
   EMPTY,
   EXPANDED,
+  FILTER_TEAM,
   FIND_TEAM,
   TOM_CLOSED,
   TOM_TASK,
@@ -2254,5 +2255,92 @@ describe("find on the timeline (042/FR-018)", () => {
     expect(row(TOM_TASK.id)!.hasAttribute("data-current")).toBe(true);
     expect(row(TOM_TASK.id)!.hasAttribute("data-lit")).toBe(true);
     expect(text()).toContain("1 of 1");
+  });
+});
+
+describe("filters on the timeline (062 US3)", () => {
+  const row = (id: string) => host!.querySelector<HTMLElement>(`[data-row-id="${id}"]`);
+  const opened = (h: Harness) =>
+    h.posted.filter((m) =>
+      /^(expand|fold|foldPerson|foldPersonSection)$/.test((m as { type: string }).type),
+    );
+  const filterButton = () =>
+    host!.querySelector<HTMLButtonElement>('button[aria-label^="Filter"][aria-haspopup="dialog"]')!;
+  const chips = () => host!.querySelector('[role="group"][aria-label="Filters"]');
+  const inDocument = (selector: string, start: string) =>
+    [...document.querySelectorAll<HTMLElement>(selector)].find((el) =>
+      el.textContent?.startsWith(start),
+    )!;
+  async function tickTag(tag: string): Promise<void> {
+    await act(async () => userEvent.click(filterButton()));
+    await expect.poll(() => inDocument("[data-property]", "Tags")).toBeDefined();
+    await act(async () => userEvent.click(inDocument("[data-property]", "Tags")));
+    await expect.poll(() => inDocument('[role="checkbox"], label', tag)).toBeDefined();
+    await act(async () => userEvent.click(inDocument('[role="checkbox"], label', tag)));
+    await act(async () => userEvent.keyboard("{Escape}"));
+  }
+
+  it("lights a folded person who holds a tagged Task, opens only by the walk", async () => {
+    const h = installHarness();
+    await mount(h, FILTER_TEAM);
+    await tickTag("urgent");
+    await expect.poll(() => text()).toContain("1 match");
+    expect(chips()?.textContent).toContain("Tags: urgent");
+    expect(opened(h)).toEqual([]);
+    // A review fades.
+    expect(row("iris/r160")!.hasAttribute("data-lit")).toBe(false);
+    expect(h.saved()).toMatchObject({
+      find: { filters: [{ property: "tags", values: ["urgent"] }] },
+    });
+
+    await act(async () =>
+      userEvent.click(host!.querySelector<HTMLInputElement>('[role="search"] input')!),
+    );
+    await act(async () => userEvent.keyboard("{Enter}"));
+    expect(opened(h)).toEqual([{ type: "foldPerson", id: "tom" }]);
+    const unfolded: TimelineModel = {
+      ...FILTER_TEAM,
+      personSections: FILTER_TEAM.personSections.map((p) =>
+        p.id === "tom" ? { ...p, folded: false } : p,
+      ),
+    };
+    await act(async () => h.send({ type: "model", seq: 1, model: unfolded }));
+    expect((opened(h).at(-1) as { ids: string[] }).ids).toContain(TOM_CLOSED.id);
+    const task = { ...TOM_TASK, values: { tags: ["urgent"] } };
+    await act(async () =>
+      h.send({
+        type: "model",
+        seq: 2,
+        model: {
+          ...unfolded,
+          personSections: unfolded.personSections.map((p) =>
+            p.id === "tom"
+              ? {
+                  ...p,
+                  sections: p.sections.map((s) => ({
+                    ...s,
+                    rows: s.rows.map((r) => ({ ...r, expanded: true, children: [task] })),
+                  })),
+                }
+              : p,
+          ),
+        },
+      }),
+    );
+    await expect.poll(() => row(TOM_TASK.id)?.className ?? "").toContain("flashed");
+    expect(row(TOM_TASK.id)!.hasAttribute("data-current")).toBe(true);
+
+    // Mine keeps the filters; "Clear all" leaves no chip and nothing faded.
+    await act(async () => h.send({ type: "model", seq: 3, model: READY }));
+    expect(chips()?.textContent).toContain("Tags: urgent");
+    await act(async () => userEvent.click(inDocument("button", "Clear all")));
+    expect(chips()).toBeNull();
+    expect(host!.querySelector("[data-finding]")).toBeNull();
+  });
+
+  it("disables the button with no work item", async () => {
+    const h = installHarness();
+    await mount(h, EMPTY);
+    expect(filterButton().disabled).toBe(true);
   });
 });
