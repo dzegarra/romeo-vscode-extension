@@ -18,13 +18,10 @@
   white-space: nowrap;
 }
 
-/* The search takes what the switch leaves of its row, up to the box's own limit. */
+/* The filter bar, 4 px after the switch, takes what it leaves of its row, up to the bar's own limit. */
 .root > .search {
   display: flex;
   flex: 1 1 calc(var(--space-6) * 10);
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--space-2);
   min-width: 0;
 }
 

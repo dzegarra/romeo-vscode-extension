@@ -2268,8 +2268,10 @@ describe("filters on the timeline (062 US3)", () => {
       /^(expand|fold|foldPerson|foldPersonSection)$/.test((m as { type: string }).type),
     );
   const filterButton = () =>
-    host!.querySelector<HTMLButtonElement>('button[aria-label^="Filter"][aria-haspopup="dialog"]')!;
-  const name = () => filterButton().getAttribute("aria-label");
+    host!.querySelector<HTMLButtonElement>('button[aria-label="Choose filters"]')!;
+  /** What the bar says is filtered; undefined with nothing. */
+  const name = () =>
+    host!.querySelector('button[aria-label^="Filtered by"]')?.getAttribute("aria-label");
   const inDocument = (selector: string, start: string) =>
     [...document.querySelectorAll<HTMLElement>(selector)].find((el) =>
       el.textContent?.startsWith(start),
@@ -2281,6 +2283,8 @@ describe("filters on the timeline (062 US3)", () => {
     await expect.poll(() => inDocument('[role="checkbox"], label', tag)).toBeDefined();
     await act(async () => userEvent.click(inDocument('[role="checkbox"], label', tag)));
     await act(async () => userEvent.keyboard("{Escape}"));
+    // The focus comes back a moment later: what is clicked next must not lose it.
+    await expect.poll(() => document.activeElement).toBe(filterButton());
   }
 
   it("lights a folded person who holds a tagged Task, opens only by the walk", async () => {
@@ -2288,7 +2292,7 @@ describe("filters on the timeline (062 US3)", () => {
     await mount(h, FILTER_TEAM);
     await tickTag("urgent");
     await expect.poll(() => text()).toContain("1 match");
-    expect(name()).toBe("Filter: 1 in use");
+    expect(name()).toBe("Filtered by Tags");
     expect(opened(h)).toEqual([]);
     // A review fades.
     expect(row("iris/r160")!.hasAttribute("data-lit")).toBe(false);
@@ -2333,17 +2337,21 @@ describe("filters on the timeline (062 US3)", () => {
     await expect.poll(() => row(TOM_TASK.id)?.className ?? "").toContain("flashed");
     expect(row(TOM_TASK.id)!.hasAttribute("data-current")).toBe(true);
 
-    // Mine keeps the filters; "Clear all" leaves nothing filtered and nothing faded.
+    // Mine keeps the filters; the × leaves nothing filtered and nothing faded.
     await act(async () => h.send({ type: "model", seq: 3, model: READY }));
-    expect(name()).toBe("Filter: 1 in use");
-    await act(async () => userEvent.click(filterButton()));
-    await expect.poll(() => inDocument("button", "Clear all")).toBeDefined();
-    await act(async () => userEvent.click(inDocument("button", "Clear all")));
-    expect(name()).toBe("Filter");
+    expect(name()).toBe("Filtered by Tags");
+    await act(async () =>
+      userEvent.click(
+        host!.querySelector<HTMLElement>(
+          '[aria-label="Clear the text, the filters and the chain"]',
+        )!,
+      ),
+    );
+    expect(name()).toBeUndefined();
     expect(host!.querySelector("[data-finding]")).toBeNull();
   });
 
-  it("disables the button with no work item", async () => {
+  it("disables the bar with no work item", async () => {
     const h = installHarness();
     await mount(h, EMPTY);
     expect(filterButton().disabled).toBe(true);

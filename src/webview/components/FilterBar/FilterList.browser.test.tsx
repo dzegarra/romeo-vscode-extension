@@ -6,9 +6,9 @@ import "../../fonts.ts";
 import "../../tailwind.css";
 import "../../tokens.css";
 import { ADDED, OFFERED, PROPERTIES, UNREAD } from "./filterFixtures.stories.ts";
-import { Board, type BoardProps } from "./storyBoard.tsx";
+import { Bar, type BarProps } from "./storyBar.tsx";
 
-// 062 FR-001 to FR-008, FR-016 to FR-024: the Filter button and its panel.
+// 062 FR-019 to FR-024: the list of properties, each one's values and More filters….
 let root: Root | undefined;
 let el: HTMLDivElement | undefined;
 
@@ -18,14 +18,14 @@ afterEach(async () => {
   el = root = undefined;
 });
 
-async function draw(props: BoardProps = {}) {
+async function draw(props: BarProps = {}) {
   el = document.createElement("div");
-  el.style.width = "700px";
+  el.style.width = "480px";
   document.body.append(el);
   root = createRoot(el);
-  await act(async () => root!.render(<Board {...props} />));
+  await act(async () => root!.render(<Bar {...props} />));
   await document.fonts.ready;
-  return el.querySelector("button")!;
+  return el.querySelector<HTMLButtonElement>('button[aria-label="Choose filters"]')!;
 }
 
 const click = (node: HTMLElement) => act(() => userEvent.click(node));
@@ -37,33 +37,31 @@ const names = () => boxes().map((box) => box.closest("label")!.textContent);
 const button = (text: string) =>
   [...panel()!.querySelectorAll("button")].find((b) => (b.ariaLabel ?? b.textContent) === text)!;
 
-describe("BoardFilter", () => {
-  it("counts the properties in use, stays open while ticking and keeps its width", async () => {
-    const trigger = await draw();
-    const width = () => trigger.getBoundingClientRect().width;
-    expect(width()).toBe(112);
-    await click(trigger);
+const token = () => el!.querySelector<HTMLButtonElement>('button[aria-label^="Filtered by"]');
+
+describe("FilterList", () => {
+  it("stays open while ticking, and each row says what is ticked", async () => {
+    const funnel = await draw();
+    await click(funnel);
     expect(property("type").offsetWidth).toBe(296);
     await click(property("type"));
     await click(boxes()[0]!);
     await click(boxes()[1]!);
-    expect(trigger.ariaLabel).toBe("Filter: 1 in use");
+    expect(token()!.ariaLabel).toBe("Filtered by Type");
     await click(button("All properties"));
     expect(property("type").textContent).toBe("TypeEpic, Feature");
     await click(property("state"));
     await click(boxes()[0]!);
-    expect(trigger.ariaLabel).toBe("Filter: 2 in use");
-    expect(width()).toBe(112);
-    expect(trigger.scrollWidth).toBeLessThanOrEqual(trigger.clientWidth);
+    expect(token()!.ariaLabel).toBe("Filtered by Type, State");
     await click(button("Clear"));
-    expect(trigger.ariaLabel).toBe("Filter: 1 in use");
+    expect(token()!.ariaLabel).toBe("Filtered by Type");
     expect(panel()).not.toBeNull();
     expect(document.activeElement).toBe(button("All properties"));
   });
 
-  it("works with the keyboard, and Esc closes back to the button", async () => {
-    const trigger = await draw();
-    trigger.focus();
+  it("works with the keyboard, from the funnel to a value and back", async () => {
+    const funnel = await draw();
+    funnel.focus();
     await press("{Enter}");
     await expect.poll(() => document.activeElement).toBe(property("type"));
     await press("{Enter}");
@@ -75,7 +73,7 @@ describe("BoardFilter", () => {
     await expect.poll(() => document.activeElement).toBe(property("type"));
     await press("{Escape}");
     await expect.poll(panel).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    await expect.poll(() => document.activeElement).toBe(funnel);
   });
 
   it("puts what was ticked at open first in a long list, moves nothing and searches", async () => {
@@ -120,13 +118,7 @@ describe("BoardFilter", () => {
     ).toBe("");
   });
 
-  it("is disabled with nothing to filter", async () => {
-    const trigger = await draw({ disabled: true, view: "list" });
-    expect(trigger.disabled).toBe(true);
-    expect(panel()).toBeNull();
-  });
-
-  it("removes and clears from the list with the keyboard, moving no row (FR-016, FR-024)", async () => {
+  it("removes a property from the list with the keyboard, moving no row (FR-024)", async () => {
     await draw({
       view: "list",
       filters: [
@@ -141,20 +133,22 @@ describe("BoardFilter", () => {
     expect(property("tags").title).toBe("Tags: api, data, docs, web");
     property("type").focus();
     await press("{Tab}");
-    expect(document.activeElement).toBe(button("Stop filtering by Type"));
+    const remove = button("Stop filtering by Type");
+    expect(document.activeElement).toBe(remove);
+    // The × sits on the row's middle.
+    const middle = (node: Element) => {
+      const box = node.getBoundingClientRect();
+      return box.top + box.height / 2;
+    };
+    expect(middle(remove)).toBeCloseTo(middle(property("type")), 2);
     await press("{Enter}");
     expect(document.activeElement).toBe(property("type"));
     expect(property("type").textContent).toBe("Type");
     expect(top()).toBe(before);
-    button("Clear all").focus();
-    await press("{Enter}");
-    expect(document.activeElement).toBe(property("type"));
-    expect(button("Clear all").disabled).toBe(true);
-    expect(top()).toBe(before);
   });
 
-  it("does not count a filter that is not applied, and says why in its row", async () => {
-    const trigger = await draw({
+  it("does not take as filtered what is not applied, and says why in its row", async () => {
+    await draw({
       properties: [...PROPERTIES, ...UNREAD],
       view: "list",
       filters: [
@@ -164,30 +158,27 @@ describe("BoardFilter", () => {
       ],
     });
     await expect.poll(panel).not.toBeNull();
-    expect(trigger.ariaLabel).toBe("Filter");
+    expect(token()).toBeNull();
     expect(property("effort").textContent).toBe("EffortRange not valid");
     expect(property("field:Priority").textContent).toBe("PriorityReading…");
     expect(property("field:Severity").textContent).toBe("SeverityValues not read");
   });
 
-  it("names the filters in the button's tooltip, long values inside their column", async () => {
+  it("names the filters in the tooltip: long values in their column, badges drawn", async () => {
     const long = "checkout and payments for saved cards and wallets ".repeat(3).trim();
-    const trigger = await draw({
+    await draw({
       filters: [
-        { property: "type", values: ["Bug"] },
         { property: "tags", values: [long, "api", "web"] },
+        { property: "badges", values: ["late", "sprint", "same"] },
       ],
     });
-    await act(() => userEvent.hover(trigger));
+    await act(() => userEvent.hover(token()!));
     await expect.poll(() => document.querySelector('[role="tooltip"] dl')).not.toBeNull();
     const list = document.querySelector('[role="tooltip"] dl')!;
-    const [type, tags] = [...list.querySelectorAll("dd")];
-    expect(list.querySelectorAll("dt")[1]!.textContent).toBe("Tags");
-    expect(tags!.querySelector("u")!.textContent).toBe("+1");
-    expect(tags!.getBoundingClientRect().left).toBe(type!.getBoundingClientRect().left);
-    expect(tags!.getBoundingClientRect().height).toBeGreaterThan(
-      type!.getBoundingClientRect().height,
-    );
+    const [tags, badges] = [...list.querySelectorAll("dd")];
+    expect(tags!.textContent).toContain("web");
+    expect(badges!.getBoundingClientRect().left).toBe(tags!.getBoundingClientRect().left);
+    expect(badges!.children).toHaveLength(3);
   });
 
   it("opens More filters…, adds a field and removes it (FR-019, FR-020)", async () => {

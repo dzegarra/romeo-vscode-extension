@@ -143,11 +143,14 @@ describe("useFind (042/FR-003, FR-005)", () => {
       find.setFilter("tags", (old) => ({ ...old, none: true }));
       find.setFilter("type", (old) => toggleValue(old, "Bug"));
     });
-    await act(async () => find.clearFilters());
+    await act(async () => {
+      find.clearFilter("tags");
+      find.clearFilter("type");
+    });
     expect(find.state.filters).toEqual([]);
   });
 
-  it("Esc and the box's clear button leave the filters; so does a reload (062/FR-018, FR-023)", async () => {
+  it("Esc leaves the filters, and so does a reload; the × ends them (062/FR-018, FR-023)", async () => {
     await render();
     await act(async () => {
       find.setText("login");
@@ -155,16 +158,21 @@ describe("useFind (042/FR-003, FR-005)", () => {
       find.setFilter("tags", (old) => toggleValue(old, "api"));
     });
     const filters = [{ property: "tags", values: ["api"] }];
-    await act(async () => find.clear());
-    expect([find.typed, find.state.focus, find.state.filters]).toEqual(["", undefined, filters]);
     input().focus();
+    await press("{Escape}");
     await press("{Escape}");
     button("Elsewhere").focus();
     await press("{Escape}");
-    expect(find.state.filters).toEqual(filters);
+    expect([find.typed, find.state.focus, find.state.filters]).toEqual(["", undefined, filters]);
     await unmount();
     await render();
     expect(find.state.filters).toEqual(filters);
+    await act(async () => {
+      find.setText("login");
+      find.setFocus({ id: 7, chain: true });
+    });
+    await act(async () => find.clear());
+    expect([find.typed, find.state.focus, find.state.filters]).toEqual(["", undefined, []]);
   });
 
   it("reads a state saved with badges as no filters", async () => {

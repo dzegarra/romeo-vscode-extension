@@ -4,11 +4,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import "../../fonts.ts";
 import "../../tailwind.css";
 import "../../tokens.css";
-import { BoardFilter } from "../BoardFilter/BoardFilter.tsx";
 import { BoardZoom } from "../BoardZoom/BoardZoom.tsx";
 import { Button } from "../Button/Button.tsx";
 import { CapacityHeader } from "../CapacityHeader/CapacityHeader.tsx";
-import { FindBox } from "../FindBox/FindBox.tsx";
+import { FilterBar } from "../FilterBar/FilterBar.tsx";
 import { SyncDates } from "../SyncDates/SyncDates.tsx";
 import { LONG_ROWS } from "../SyncDialog/syncFixtures.stories.ts";
 import { PlannerHeader } from "./PlannerHeader.tsx";
@@ -128,28 +127,23 @@ describe("PlannerHeader (059 FR-006)", () => {
   });
 });
 
-describe("PlannerHeader with the search (042)", () => {
+describe("PlannerHeader with the filter bar (042, 062)", () => {
   const nothing = () => undefined;
   const search = (
-    <>
-      <FindBox
-        value=""
-        onChange={nothing}
-        onClear={nothing}
-        onEscape={nothing}
-        onNext={nothing}
-        onPrevious={nothing}
-      />
-      <BoardFilter
-        properties={[]}
-        filters={[]}
-        values={() => ({ rows: [] })}
-        onChange={nothing}
-        onClear={nothing}
-        onClearAll={nothing}
-        more={{ fields: undefined, onAdd: nothing, onRemove: nothing, onRetry: nothing }}
-      />
-    </>
+    <FilterBar
+      value=""
+      onChange={nothing}
+      onClear={nothing}
+      onEscape={nothing}
+      onNext={nothing}
+      onPrevious={nothing}
+      properties={[]}
+      filters={[]}
+      values={() => ({ rows: [] })}
+      onFilterChange={nothing}
+      onFilterClear={nothing}
+      more={{ fields: undefined, onAdd: nothing, onRemove: nothing, onRetry: nothing }}
+    />
   );
   const all = planner({ search, changes: 120, dates, lock: { locked: false } });
   const box = () => el!.querySelector<HTMLElement>('[role="search"]')!;
@@ -160,14 +154,14 @@ describe("PlannerHeader with the search (042)", () => {
       (x) => !x.childElementCount && x.textContent === name,
     )!;
 
-  it("has icon tools in two rows at 700 px, with room for the box", async () => {
+  it("has icon tools in two rows at 700 px, with room for the bar", async () => {
     await draw(700, all);
     expect(rows()).toBe(2);
     expect(box().clientWidth).toBeGreaterThanOrEqual(150);
     for (const name of ["Capacity planner", "Changes"])
       expect(words(name).getBoundingClientRect().width).toBe(1);
     fits();
-    // With the usual two changes and no dates to sync, the box has 250 px or more.
+    // With the usual two changes and no dates to sync, the bar has 250 px or more.
     await draw(700, planner({ search, changes: 2, lock: { locked: false } }));
     expect(box().clientWidth).toBeGreaterThanOrEqual(250);
     fits();
@@ -183,7 +177,7 @@ describe("PlannerHeader with the search (042)", () => {
     expect(el!.querySelector("span[title]")!.clientWidth).toBeGreaterThanOrEqual(200);
     fits();
     await draw(1680, all);
-    expect(box().clientWidth).toBe(320);
+    expect(box().clientWidth).toBe(480);
     fits();
   });
 });
@@ -212,5 +206,45 @@ describe("CapacityHeader (059 FR-001)", () => {
       expect(height()).toBe(h);
       expect(boxes()).toEqual(at);
     }
+  });
+});
+
+// 062 T023: the bar sits 4 px after the Capacity planner's view switch, and 8 px from the Release planner's buttons.
+describe("the filter bar in the headers (062/FR-027)", () => {
+  const nothing = () => undefined;
+  const bar = (
+    <FilterBar
+      value=""
+      onChange={nothing}
+      onClear={nothing}
+      onEscape={nothing}
+      onNext={nothing}
+      onPrevious={nothing}
+      properties={[]}
+      filters={[]}
+      values={() => ({ rows: [] })}
+      onFilterChange={nothing}
+      onFilterClear={nothing}
+      more={{ fields: undefined, onAdd: nothing, onRemove: nothing, onRetry: nothing }}
+    />
+  );
+  const box = () => el!.querySelector('[role="search"]')!.getBoundingClientRect();
+
+  it("keeps its distance to what is beside it at 700 px", async () => {
+    await draw(700, planner({ search: bar, changes: 2 }));
+    const tools = el!.querySelector('[aria-label="Planner tools"]')!.getBoundingClientRect();
+    const lock = el!.querySelector('[data-testid="edit-lock"]')!.getBoundingClientRect();
+    expect(box().left - tools.right).toBe(8);
+    // Here the bar reaches its 480 px, so a little room is left before the lock.
+    expect(box().width).toBe(480);
+    expect(lock.left - box().right).toBeGreaterThanOrEqual(8);
+    await draw(700, <CapacityHeader grouping="team" search={bar} />);
+    const view = el!.querySelector('[aria-label="Group by"]')!.getBoundingClientRect();
+    expect(box().left - view.right).toBe(4);
+  });
+
+  it("is not in Members capacity", async () => {
+    await draw(700, <CapacityHeader grouping="members" search={bar} />);
+    expect(el!.querySelector('[role="search"]')).toBeNull();
   });
 });

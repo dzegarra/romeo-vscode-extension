@@ -1,4 +1,4 @@
-// The filters of a board's header (062/FR-001 to FR-005, FR-019 to FR-022): what `BoardFilter` offers, what is open,
+// The filters of a board's header (062/FR-001 to FR-005, FR-019 to FR-022): what `FilterBar` offers, what is open,
 // More filters… (its messages with the host) and the one read a list may need (FR-026). Shared by the boards; each
 // says what its properties and values are.
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -21,7 +21,7 @@ import type {
   FilterMore,
   FilterProperty,
   FilterView,
-} from "../components/BoardFilter/BoardFilter.tsx";
+} from "../components/FilterBar/FilterList.tsx";
 import { StateMarker } from "../components/StateMarker/StateMarker.tsx";
 import { TypeMarker } from "../components/TypeMarker/TypeMarker.tsx";
 import type { Category, TypeInfo } from "../components/types.ts";

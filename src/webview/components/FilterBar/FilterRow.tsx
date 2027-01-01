@@ -5,9 +5,9 @@ import type { FindBadge } from "../../../core/find/query.ts";
 import { Button } from "../Button/Button.tsx";
 import { Glyph } from "../icons.tsx";
 import { BadgeMark } from "./BadgeMark.tsx";
-import type { FilterProperty } from "./BoardFilter.tsx";
+import type { FilterProperty } from "./FilterList.tsx";
 import { labelled } from "./FilterTip.tsx";
-import s from "./BoardFilter.module.css";
+import s from "./FilterList.module.css";
 
 interface Summary {
   tone?: string | undefined;

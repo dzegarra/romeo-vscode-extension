@@ -1,14 +1,17 @@
-// The BoardFilter of its stories and tests, over the state a board would hold.
+// The FilterBar of its stories and tests, over the state a board would hold.
 import { useState } from "react";
 import type { FilterFieldsMessage } from "../../../core/find/filterFields.ts";
 import { changeFilter, type Filter, type PropertyId } from "../../../core/find/filters.ts";
+import type { FindState } from "../../../core/find/query.ts";
 import { Avatar } from "../Avatar/Avatar.tsx";
 import { StateMarker } from "../StateMarker/StateMarker.tsx";
 import { TypeMarker } from "../TypeMarker/TypeMarker.tsx";
-import { BoardFilter, type FilterProperty, type FilterView } from "./BoardFilter.tsx";
+import type { SearchResult } from "../SearchField/SearchMatches.tsx";
+import { FilterBar } from "./FilterBar.tsx";
 import { NO_MORE, PROPERTIES, STATES, TYPES, values } from "./filterFixtures.stories.ts";
+import type { FilterProperty, FilterView } from "./FilterList.tsx";
 
-export function lead(property: PropertyId, key: string) {
+function lead(property: PropertyId, key: string) {
   if (property === "type") {
     const [color, icon] = TYPES[key] ?? ["#888888", ""];
     return <TypeMarker type={{ name: key, color, icon }} size="sm" />;
@@ -34,8 +37,11 @@ export function lead(property: PropertyId, key: string) {
   return undefined;
 }
 
-export interface BoardProps {
+export interface BarProps {
+  text?: string;
   filters?: readonly Filter[];
+  focus?: FindState["focus"];
+  result?: SearchResult;
   view?: FilterView;
   properties?: readonly FilterProperty[];
   disabled?: boolean;
@@ -43,34 +49,60 @@ export interface BoardProps {
   empty?: boolean;
   /** What More filters… offers; undefined: still being read. */
   fields?: Pick<FilterFieldsMessage, "state" | "offered">;
-  /** The button's tooltip is drawn open. */
+  /** The tooltip of what is filtered is drawn open. */
   tipOpen?: boolean;
+  /** Told of each action (tests). */
+  onAction?: (action: "next" | "previous" | "escape" | "clear") => void;
 }
 
-/** The button and its panel over one state, as a board wires them. */
-export function Board({
+/** The bar in a header's place, over one state, as a board wires it. */
+export function Bar({
+  text: initialText = "",
   filters: initial = [],
+  focus: initialFocus,
+  result,
   view: initialView,
   properties = PROPERTIES,
   disabled,
   empty,
   fields,
   tipOpen,
-}: BoardProps) {
+  onAction,
+}: BarProps) {
+  const [text, setText] = useState(initialText);
   const [filters, setFilters] = useState<readonly Filter[]>(initial);
+  const [focus, setFocus] = useState(initialFocus);
   const [view, setView] = useState<FilterView | null>(initialView ?? null);
-  const read = empty ? () => ({ rows: [] }) : values;
-  const clear = (property: PropertyId) =>
-    setFilters((old) => old.filter((f) => f.property !== property));
+  const searching = text.length > 1 || filters.length > 0 || focus !== undefined;
   return (
-    <div>
-      <BoardFilter
+    <div style={{ display: "flex" }}>
+      <FilterBar
+        value={text}
+        onChange={setText}
+        onClear={() => {
+          onAction?.("clear");
+          setText("");
+          setFilters([]);
+          setFocus(undefined);
+        }}
+        onEscape={() => {
+          onAction?.("escape");
+          if (text) setText("");
+          else setFocus(undefined);
+        }}
+        onNext={() => onAction?.("next")}
+        onPrevious={() => onAction?.("previous")}
+        result={searching ? result : undefined}
+        focus={focus}
         properties={properties}
         filters={filters}
-        values={read}
-        onChange={(property, change) => setFilters((old) => changeFilter(old, property, change))}
-        onClear={clear}
-        onClearAll={() => setFilters([])}
+        values={empty ? () => ({ rows: [] }) : values}
+        onFilterChange={(property: PropertyId, change) =>
+          setFilters((old) => changeFilter(old, property, change))
+        }
+        onFilterClear={(property) =>
+          setFilters((old) => old.filter((f) => f.property !== property))
+        }
         more={{ ...NO_MORE, fields }}
         lead={lead}
         view={view}

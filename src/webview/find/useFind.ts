@@ -35,12 +35,11 @@ export interface Find {
    */
   setFilter: (property: PropertyId, change: (old: Filter) => Filter) => void;
   clearFilter: (property: PropertyId) => void;
-  clearFilters: () => void;
   /** Starts a chain or asks for one item; undefined ends it. */
   setFocus: (focus: FindState["focus"]) => void;
-  /** The box's clear button: the text and the chain; the filters stay. */
+  /** The bar's ×: the text, the filters and the chain together (062/FR-018). */
   clear: () => void;
-  /** Esc in the box: clears the text; with none, ends the chain. The filters stay. */
+  /** Esc in the bar, with its list closed: clears the text; with none, ends the chain. The filters stay. */
   escape: () => void;
 }
 
@@ -75,9 +74,9 @@ export function useFind({ saved, onSave, onEscape }: UseFindOptions): Find {
   const clearFilter = useCallback((property: PropertyId): void => {
     setFilters((old) => old.filter((filter) => filter.property !== property));
   }, []);
-  const clearFilters = useCallback((): void => setFilters([]), []);
   const clear = useCallback((): void => {
     setText("");
+    setFilters([]);
     setFocus(undefined);
   }, [setText]);
   const escape = useCallback((): void => {
@@ -134,12 +133,11 @@ export function useFind({ saved, onSave, onEscape }: UseFindOptions): Find {
       setText,
       setFilter,
       clearFilter,
-      clearFilters,
       setFocus,
       clear,
       escape,
     }),
-    [typed, state, setText, setFilter, clearFilter, clearFilters, clear, escape],
+    [typed, state, setText, setFilter, clearFilter, clear, escape],
   );
 }
 

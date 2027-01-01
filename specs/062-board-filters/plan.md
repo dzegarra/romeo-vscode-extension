@@ -47,8 +47,9 @@ src/views/plannerPanel.ts, the timeline's and the Capacity planner's hosts, src/
 src/webview/plannerProtocol.ts, src/webview/timelineProtocol.ts
 src/webview/find/useFind.ts, useFilters.ts (new)
 src/webview/components/
-├── BoardFilter/             # new: the button, the properties, the values, More filters…
-├── BadgeFilter/             # deleted
+├── FilterBar/               # new: the one field of the header; opens the list of BoardFilter
+├── BoardFilter/             # the list: the properties, the values, More filters…; its button goes
+├── BadgeFilter/, FindBox/   # deleted
 └── PlannerHeader/, CapacityHeader/, TimelineHeader/
 src/webview/planner/App.tsx, CapacityPlanner.tsx, useReleaseFind.ts, useCapacityFind.ts
 src/webview/timeline/App.tsx; the Screens stories of the three boards
@@ -60,13 +61,14 @@ specs/README.md, specs/042-find-and-chain/spec.md, specs/035-people-capacity/spe
 
 **UI** (`/ui-design` first, dark theme, 700 px; the owner approves before view code). `BoardFilter` is looked for in `baby-ui`, `shadcn` and `spectrum-ui` before building them:
 
-| Component / screen | Path    | Reference                                   | States                                                                                                             |
-| ------------------ | ------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| BoardFilter        | variant | `BadgeFilter`; `PickerPopover` and its rows | idle, in use, disabled; properties; values short, long, ticked, at 0, "None"; range valid and not; reading, failed |
-| More filters…      | variant | `PickerPopover`                             | loading, list, no result, failed with Retry, an added field to remove                                              |
-| Filters in use     | variant | `BoardFilter`, `PlanBadge`                  | values in the row with ×, "Clear all", long values, badges, range, not applied; the button's tooltip               |
-| The three headers  | variant | today's headers                             | 700 px and wide; loading; Members capacity (no button)                                                             |
-| The three boards   | variant | 042's lit, faded and current looks          | filtered; filtered with text; a folded container that holds a match; no match                                      |
+| Component / screen | Path    | Reference                                   | States                                                                                                       |
+| ------------------ | ------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| FilterBar          | new     | the approved board (T021)                   | empty, text, one and several filters, both, chain, no match, not shown, largest numbers, disabled; list open |
+| BoardFilter (list) | variant | `BadgeFilter`; `PickerPopover` and its rows | properties; values short, long, ticked, at 0, "None"; range valid and not; reading, failed                   |
+| More filters…      | variant | `PickerPopover`                             | loading, list, no result, failed with Retry, an added field to remove                                        |
+| Filters in use     | variant | `BoardFilter`, `PlanBadge`                  | values in the row with ×, long values, badges, range, not applied; the tooltip in the bar                    |
+| The three headers  | variant | today's headers                             | 700 px and wide; loading; Members capacity (no bar)                                                          |
+| The three boards   | variant | 042's lit, faded and current looks          | filtered; filtered with text; a folded container that holds a match; no match                                |
 
 ## Decisions
 
@@ -80,7 +82,8 @@ specs/README.md, specs/042-find-and-chain/spec.md, specs/035-people-capacity/spe
 - **One catalogue of fields**: `plannerStore` already keeps the project's fields and each type's for an hour, for its date fields. That cache moves to `fieldCatalogue.ts`, which also serves the timeline and "None".
 - **The timeline's values**: its items are read with every field, so the host copies the wanted ones onto the item and Task rows, each by its own project.
 - **Dates**: the host turns a date into the local day, as the planner does for its date fields; the page compares days as numbers. The range uses the date input of `DaysOffBand`.
-- **No row of chips** (FR-016): what is filtered shows in the list and in the button's tooltip, so the header keeps its height and the board does not move.
+- **One filter bar** (FR-001, FR-018): text, filters, chain and matches are one component, because they narrow the same thing and one × must end them all. Rejected by the owner: the search box with the Filter button beside it, with the count in the box or between the two; a Filter button that grows into a pill, since typing needs its list open over the board. No row of chips either, so the header keeps its height and the board does not move.
+- **`FilterBar` is its own composition** on the installed input group and popover: no library has text, filters and matches in one field. It does not use `SearchField`, which stays for the lists that filter by text; the count's words stay in `countText`.
 - **The sidebar's `FilterPanel` and `FilterChip` are not reused**: they say what is hidden, and this one says what is picked.
 
 ## Data

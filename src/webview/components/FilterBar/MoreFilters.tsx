@@ -5,7 +5,7 @@ import { plain } from "../../../core/find/query.ts";
 import { Button } from "../Button/Button.tsx";
 import { SearchField } from "../SearchField/SearchField.tsx";
 import { FilterNote } from "./FilterNote.tsx";
-import s from "./BoardFilter.module.css";
+import s from "./FilterList.module.css";
 
 export interface MoreFiltersProps {
   /** What the host offers; undefined until it answers. */

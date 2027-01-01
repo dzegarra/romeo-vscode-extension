@@ -4,17 +4,16 @@ The one search field: frame, glass, input and clear button on baby-ui `input-gro
 
 ## Props
 
-`label` (the name, and the placeholder by default); `value?`, `onValueChange?` (uncontrolled without `value`); `placeholder?` (a text, or a list of examples shown in turn; an empty list shows none); `compact?` (24 px for toolbars; default 32 px); `hideLabel?` (default true), `hint?`, `error?`, `disabled?`; `inputRef?`; `start?`, `end?` (slots); `active?` (a search is on even with no text); `onClear?` (default: empties the text); native input attributes.
+`label` (the name, and the placeholder by default); `value?`, `onValueChange?` (uncontrolled without `value`); `placeholder?` (a text, or a list of examples shown in turn; an empty list shows none); `compact?` (24 px for toolbars; default 32 px); `hideLabel?` (default true), `hint?`, `error?`, `disabled?`; `end?` (a slot); native input attributes.
 
 ## Parts
 
-- `SearchChip` (`start`): what the search is limited to. `icon?`, `title?`, children.
 - `SearchMatches` (`end`): "N matches" / "n of N" / "no match" / "not shown on this board", and the previous and next arrows while there is a match. `result?` (`{count, position, undrawn}`), `onNext?`, `onPrevious?` (left out: no arrows, for a search that filters a list). Keep it mounted: its live region says the count.
 
 ## Composed from it
 
 - The Work tab: `SearchMatches` with no arrows, only for "no match" (the list shows the rest). The glossary: the plain compact field.
-- `FindBox`: chip, matches and the keys that walk them, for the boards' headers.
+- `FilterBar` (the boards' headers) is its own field, with `SearchMatches` for the matches and their arrows.
 - `PickerPopover`: the plain compact field.
 
 ## Rules

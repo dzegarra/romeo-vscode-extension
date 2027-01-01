@@ -36,9 +36,8 @@ import {
   ArrowLayer,
   BoardCorner,
   BoardZoom,
-  BoardFilter,
   Button,
-  FindBox,
+  FilterBar,
   PopoverPanel,
   ChangeLogPanel,
   DragGhost,
@@ -772,7 +771,6 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
     setAsked(undefined);
     clearPicks();
     finding.find.clear();
-    finding.find.clearFilters();
     finding.startFocus({ id, chain });
     const isGroup = model.lanes.some((lane) =>
       lane.groups.some((group) => !group.placeholder && group.id === id),
@@ -980,37 +978,31 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             }}
             onCapacityPlanner={() => send({ type: "openCapacityPlanner" })}
             search={
-              <>
-                <FindBox
-                  value={finding.find.typed}
-                  onChange={finding.find.setText}
-                  onClear={finding.find.clear}
-                  onEscape={() => {
-                    // With no text left, Esc ends the chain: the picks go with it (042/FR-011).
-                    if (!finding.find.typed) clearPicks();
-                    finding.find.escape();
-                  }}
-                  onNext={walk.next}
-                  onPrevious={walk.previous}
-                  inputRef={finding.find.inputRef}
-                  result={walk.result}
-                  focus={finding.focus}
-                  disabled={!board}
-                />
-                <BoardFilter
-                  properties={filters.properties}
-                  filters={finding.find.state.filters}
-                  values={filters.values}
-                  onChange={finding.find.setFilter}
-                  onClear={finding.find.clearFilter}
-                  onClearAll={finding.find.clearFilters}
-                  more={filters.more}
-                  lead={filters.lead}
-                  view={filters.view}
-                  onViewChange={filters.setView}
-                  disabled={!board || filters.properties.length === 0}
-                />
-              </>
+              <FilterBar
+                value={finding.find.typed}
+                onChange={finding.find.setText}
+                onClear={finding.find.clear}
+                onEscape={() => {
+                  // With no text left, Esc ends the chain: the picks go with it (042/FR-011).
+                  if (!finding.find.typed) clearPicks();
+                  finding.find.escape();
+                }}
+                onNext={walk.next}
+                onPrevious={walk.previous}
+                inputRef={finding.find.inputRef}
+                result={walk.result}
+                focus={finding.focus}
+                disabled={!board || filters.properties.length === 0}
+                properties={filters.properties}
+                filters={finding.find.state.filters}
+                values={filters.values}
+                onFilterChange={finding.find.setFilter}
+                onFilterClear={finding.find.clearFilter}
+                more={filters.more}
+                lead={filters.lead}
+                view={filters.view}
+                onViewChange={filters.setView}
+              />
             }
             density={density === "compact" ? "compact" : "normal"}
             onDensity={(value) => {

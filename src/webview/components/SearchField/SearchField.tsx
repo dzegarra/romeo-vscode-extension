@@ -1,4 +1,4 @@
-import { useRef, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
+import { useRef, type InputHTMLAttributes, type ReactNode } from "react";
 import { cn } from "../../lib/cn.ts";
 import { useControllable } from "../../lib/use-controllable.ts";
 import { Button } from "../Button/Button.tsx";
@@ -24,20 +24,13 @@ export interface SearchFieldProps extends Omit<
   hideLabel?: boolean;
   hint?: ReactNode;
   error?: ReactNode;
-  inputRef?: RefObject<HTMLInputElement | null>;
-  /** After the glass: chips (`SearchChip`). */
-  start?: ReactNode;
   /** Before the clear button: the count and the arrows (`SearchMatches`). */
   end?: ReactNode;
-  /** A search is on, even with no text: shows the clear button, and an edge while the focus is elsewhere. */
-  active?: boolean;
-  /** What the clear button does; left out: empties the text. */
-  onClear?: () => void;
 }
 
 /**
  * The one search field: frame, glass, input and clear button on baby-ui `input-group`. Other search
- * boxes are composed from it through `start` and `end`, never drawn again.
+ * boxes are composed from it through `end`, never drawn again.
  */
 export function SearchField({
   label,
@@ -48,11 +41,7 @@ export function SearchField({
   hideLabel = true,
   hint,
   error,
-  inputRef: inputRefProp,
-  start,
   end,
-  active,
-  onClear,
   id: idProp,
   className,
   disabled,
@@ -61,19 +50,14 @@ export function SearchField({
   ...rest
 }: SearchFieldProps) {
   const [text, setText] = useControllable(value, "", onValueChange);
-  const ownRef = useRef<HTMLInputElement>(null);
-  const inputRef = inputRefProp ?? ownRef;
+  const inputRef = useRef<HTMLInputElement>(null);
   const id = useFieldId(idProp);
   const ids = fieldIds(id, hint, error);
   const examples = typeof placeholder === "string" ? undefined : placeholder;
   const control = (
-    <InputGroup
-      size="sm"
-      className={cn(s.frame, compact && s.compact, active && s.active, className)}
-    >
+    <InputGroup size="sm" className={cn(s.frame, compact && s.compact, className)}>
       <InputGroupAddon className={s.start}>
         <Glyph name="search" size={16} className={s.glass} />
-        {start}
       </InputGroupAddon>
       <span className={s.field}>
         <InputGroupInput
@@ -110,15 +94,14 @@ export function SearchField({
         {end}
         {/* Always there, so the input keeps its width when the button comes. */}
         <span className={s.clear}>
-          {(text !== "" || active) && !disabled && (
+          {text !== "" && !disabled && (
             <Button
               variant="icon"
               compact
               icon="x"
               label="Clear the search (Esc)"
               onClick={() => {
-                if (onClear) onClear();
-                else setText("");
+                setText("");
                 inputRef.current?.focus();
               }}
             />

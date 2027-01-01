@@ -14,15 +14,15 @@ Other settings: `romeo-azdo.planner.release` picks the release it opens (default
 
 ## Find work items
 
-Press Ctrl + F (Cmd + F on macOS) or click the search box, and type at least 2 characters of an id, a title or a person's name. Capitals and accents do not matter, and `#12` is the same as `12`. The Epics, Features, PBIs and Bugs that match keep their look, with the Epics and Features that contain them, and the rest fades. What hides a match opens.
+The board has one filter bar, in its header: it holds the text you search, what you filter by, and the matches. Press Ctrl + F (Cmd + F on macOS) or click it, and type at least 2 characters of an id, a title or a person's name. Capitals and accents do not matter, and `#12` is the same as `12`. The Epics, Features, PBIs and Bugs that match keep their look, with the Epics and Features that contain them, and the rest fades. What hides a match opens.
 
-Typing never scrolls the board. Press Enter or Down for the next match, and Shift + Enter or Up for the previous one: the board goes to it when it is not in view, and it flashes. The box shows how many match, or "not shown on this board" when the only matches are work items the board does not draw. Esc or the clear button empties the box. The Epics and Features the search opened stay open; the lanes and finished groups fold again.
+Typing never scrolls the board. Press Enter or Down for the next match, and Shift + Enter or Up for the previous one: the board goes to it when it is not in view, and it flashes. The bar shows how many match, "no match", or "not shown on this board" when the only matches are work items the board does not draw. The **×** at the end of the bar clears the text, the filters and the chain together. Esc goes one step at a time: it closes the list, then empties the text, then ends the chain, and never removes a filter. The Epics and Features the search opened stay open; the lanes and finished groups fold again once no text and no filter is left.
 
 While you search or filter, the arrows that touch no match fade too. `romeo-azdo.planner.filterArrows` sets how the others are drawn: `resting` (default), as with no search, or `full`, as when you hover a card.
 
 ## Filter the board
 
-**Filter**, right of the search box, lists what you can filter by: **Type**, **State**, **Tags**, **Badges**, **Assignee** and **Effort**. Open one to see the values on the board, each with how many Epics, Features, PBIs and Bugs have it, and tick the ones you want. The list stays open while you tick; Esc or a click outside closes it.
+The funnel in the bar, or Alt + Down, lists what you can filter by: **Type**, **State**, **Tags**, **Badges**, **Assignee** and **Effort**. Open one to see the values on the board, each with how many Epics, Features, PBIs and Bugs have it, and tick the ones you want. The list stays open while you tick; Esc, a click outside or typing in the bar closes it.
 
 - Several values of one property match any of them. Different properties, the search text and a chain must all match.
 - **None** finds the items with no value. An item whose type has no Effort never counts as one with no Effort.
@@ -30,9 +30,9 @@ While you search or filter, the arrows that touch no match fade too. `romeo-azdo
 - A list with more than 10 values has a box to search it.
 - **Badges** lists the badges on the board and "No sprint". A Feature counts for a badge only when none of its PBIs has it; an Epic has none.
 
-What matches keeps its look, with the Epics and Features that contain it, and the rest fades. Nothing moves, and no total changes. A filter opens nothing by itself: a folded Epic, Feature or lane that holds a match stays lit, and Enter or Down in the search box opens what hides the next match. The Epics and Features opened that way stay open; lanes and finished groups fold again once there is no filter and no text left.
+What matches keeps its look, with the Epics and Features that contain it, and the rest fades. Nothing moves, and no total changes. A filter opens nothing by itself: a folded Epic, Feature or lane that holds a match stays lit, and Enter or Down in the bar opens what hides the next match. The Epics and Features opened that way stay open; lanes and finished groups fold again once there is no filter and no text left.
 
-The number on the button, in blue, counts what you filter by; point at the button to read it. In the list, each of those shows its values and **×** to stop filtering by it; **Clear all** is at the top. The search box's clear button and Esc leave the filters. They last until you close the planner, and choosing another release keeps them. **Show in Release planner** clears them.
+The bar says what is filtered: one property with its values, two by name, three or more (or with little room) as their number. Point at it to read them all, and click it to open the list. In the list, each of those shows its values and **×** to stop filtering by it. Filters last until you close the planner, and choosing another release keeps them. **Show in Release planner** clears them.
 
 ### More filters
 
@@ -40,9 +40,9 @@ The number on the button, in blue, counts what you filter by; point at the butto
 
 ## The chain of a PBI or Bug
 
-Click a PBI or Bug card, locked or not, to see what it waits for and what waits for it. The card and its direct predecessors and successors, finished ones included, keep their look and the rest fades. What hides them opens, the board does not scroll, and only the arrows of the clicked card are at full strength. The search box shows **Chain of #id**. Type or [filter](#filter-the-board) to narrow the chain, and walk it with Enter and Shift + Enter.
+Click a PBI or Bug card, locked or not, to see what it waits for and what waits for it. The card and its direct predecessors and successors, finished ones included, keep their look and the rest fades. What hides them opens, the board does not scroll, and only the arrows of the clicked card are at full strength. The bar shows a chip with the id of the chain. Type or [filter](#filter-the-board) to narrow the chain, and walk it with Enter and Shift + Enter.
 
-To end it, click the card again, click the empty board, press Esc (with text in the search box, the first press empties it) or use the clear button. Another release ends it too. Clicking the id still opens the Details panel, dragging still moves the card, and Shift + click picks cards and leaves the chain, the first pick also picking the chain's card.
+To end it, click the card again, click the empty board, press Esc (with text in the bar, the first press empties it) or use the bar's ×, which also clears the text and the filters. Another release ends it too. Clicking the id still opens the Details panel, dragging still moves the card, and Shift + click picks cards and leaves the chain, the first pick also picking the chain's card.
 
 The hover card of a PBI or Bug lists the chain in date order, each with its sprint and team. A link with no sprint is amber. A link in the wrong order is red, and a line under the list says so. A long chain ends in **+N more**. Click a line to go to that item on the board; the chain stays. An item the board does not draw is plain text.
 

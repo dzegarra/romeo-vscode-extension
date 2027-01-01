@@ -63,8 +63,7 @@ import type { SprintOverlap } from "../../core/planner/cadences.ts";
 
 const NO_OVERLAPS: readonly SprintOverlap[] = [];
 import { usePlannerWrite } from "./usePlannerWrite.ts";
-import { BoardFilter } from "../components/BoardFilter/BoardFilter.tsx";
-import { FindBox } from "../components/FindBox/FindBox.tsx";
+import { FilterBar } from "../components/FilterBar/FilterBar.tsx";
 import { peopleProperties, peopleValues } from "../../core/planner/people/find.ts";
 import { useFilters } from "../find/useFilters.tsx";
 import { useCapacityFind, type CapacityFindSaved } from "./useCapacityFind.ts";
@@ -727,32 +726,26 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
               }}
               onGrouping={setGrouping}
               search={
-                <>
-                  <FindBox
-                    value={finding.find.typed}
-                    onChange={finding.find.setText}
-                    onClear={finding.find.clear}
-                    onEscape={finding.find.escape}
-                    onNext={finding.next}
-                    onPrevious={finding.previous}
-                    inputRef={finding.find.inputRef}
-                    result={finding.result}
-                    disabled={!board}
-                  />
-                  <BoardFilter
-                    properties={filters.properties}
-                    filters={finding.find.state.filters}
-                    values={filters.values}
-                    onChange={finding.find.setFilter}
-                    onClear={finding.find.clearFilter}
-                    onClearAll={finding.find.clearFilters}
-                    more={filters.more}
-                    lead={filters.lead}
-                    view={filters.view}
-                    onViewChange={filters.setView}
-                    disabled={!board || filters.properties.length === 0}
-                  />
-                </>
+                <FilterBar
+                  value={finding.find.typed}
+                  onChange={finding.find.setText}
+                  onClear={finding.find.clear}
+                  onEscape={finding.find.escape}
+                  onNext={finding.next}
+                  onPrevious={finding.previous}
+                  inputRef={finding.find.inputRef}
+                  result={finding.result}
+                  disabled={!board || filters.properties.length === 0}
+                  properties={filters.properties}
+                  filters={finding.find.state.filters}
+                  values={filters.values}
+                  onFilterChange={finding.find.setFilter}
+                  onFilterClear={finding.find.clearFilter}
+                  more={filters.more}
+                  lead={filters.lead}
+                  view={filters.view}
+                  onViewChange={filters.setView}
+                />
               }
               density={density}
               onDensity={(next) => {

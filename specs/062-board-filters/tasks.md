@@ -66,7 +66,20 @@
 ## Phase 7: Polish
 
 - [x] T019 062's row in `specs/README.md`; read 042 for text left about badges or the Badges button; SC-004 with the request-count tests and SC-005 with the no-process-names tests.
-- [ ] T020 Plan Checks 1 to 6 by hand in VS Code on real projects, with the request log (owner).
+- [ ] T020 Plan Checks 1 to 6 by hand in VS Code on real projects, with the request log (owner). After T023.
+
+## Phase 8: One filter bar (the three boards)
+
+**Goal**: the search box and the Filter button become one component (FR-001, FR-016, FR-018, FR-024). **Independent Test**: spec US1 to US3.
+
+- [x] T021 [UI:new] Design with `/ui-design`: the filter bar, its list and the three headers at 700 px. Approved by the owner on 2027-01-01. Built, so its board is deleted: the stories of `Controls/FilterBar`, the three headers and the boards are the reference.
+  - Decisions: one × ends text, filters and chain; Esc goes list, text, chain and never removes a filter; typing closes the list.
+  - Measures: bar 24 px high, fills its place up to 480 px, 8 px from the header's buttons (4 after the Capacity planner's view switch), and keeps its width as filters come and go. Inside, 6 px gaps. The matches take 120 px once something is filtered (count 72, right-aligned, tabular figures; arrows 2 × 24); "no match" (red) and "not shown on this board" (muted) are centred there, without arrows. List 320 px, 6 px under the bar.
+  - What is filtered becomes a funnel and a number with three properties or more, or when less than 80 px would be left for the text.
+- [x] T022 [UI:new] New `src/webview/components/FilterBar/` on the installed input group and `PopoverPanel`, with the list and values of `BoardFilter/` (its button and "Clear all" go; its tooltip moves to what is filtered), README, the stories of FR-028 and browser tests of the keys (FR-024), × and focus. `src/webview/find/useFind.ts`: × ends text, filters and chain together; Esc as FR-018. Reference: T021's board. Depends on T021. Self-check: ui-check
+- [x] T023 [UI:variant] Wire `webview/planner/App.tsx`, `CapacityPlanner.tsx` and `webview/timeline/App.tsx` and their three headers; delete `FindBox/`, and `SearchChip` if nothing else uses it. Header and Screens stories, browser tests, `design/previewMeta.ts`, `docs/design-system.md`, the three guides, `specs/README.md`, and 042 in place (the list in the spec's "Changes to earlier specs"). Reference: T021's board. Depends on T022. Self-check: ui-check
+
+**Checkpoint**: plan Checks 1, 2, 4 and 5 pass with the bar.
 
 ## Dependencies & Execution Order
 
@@ -76,12 +89,13 @@
 
 ## Implementation Strategy
 
-US1 is the MVP: filtering on the Release planner, replacing Badges. The other boards follow, then added fields. The branch is merged after chat 3.
+US1 is the MVP: filtering on the Release planner, replacing Badges. The other boards follow, then added fields. The branch is merged after chat 4.
 
 ## Implement chats
 
 - **Chat 1**: T001–T009 (design, foundation, US1). T001 waits for the owner's approval; T002 to T006 can be delegated meanwhile. If it gets heavy, stop after T007 and do T008–T009 in a chat of their own.
 - **Chat 2**: T010–T014 (US2 and US3): both reuse US1's button and chips on the other boards.
-- **Chat 3**: T015–T020 (US4 and polish): added fields touch the three boards at once.
+- **Chat 3**: T015–T019 (US4 and polish): added fields touch the three boards at once.
+- **Chat 4**: T022–T023, then T020: one component and its three uses, in the same files.
 
 Each chat delegates to Sonnet sub-agents, runs `npm run check`, commits with its tasks ticked, and deletes from the canvas the boards of what it built (More fields and date range boards stay until chat 3, header boards until chat 2).

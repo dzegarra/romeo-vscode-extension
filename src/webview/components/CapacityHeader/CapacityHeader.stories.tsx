@@ -4,11 +4,9 @@ import { T } from "../../../../design/data.ts";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { BoardZoom } from "../BoardZoom/BoardZoom.tsx";
-import { BoardFilter } from "../BoardFilter/BoardFilter.tsx";
-import { NO_MORE } from "../BoardFilter/filterFixtures.stories.ts";
-import { PROPERTIES, values } from "../BoardFilter/filterFixtures.stories.ts";
+import { FilterBar } from "../FilterBar/FilterBar.tsx";
+import { NO_MORE, PROPERTIES, values } from "../FilterBar/filterFixtures.stories.ts";
 import { ChangeLogPanel } from "../ChangeLogPanel/ChangeLogPanel.tsx";
-import { FindBox } from "../FindBox/FindBox.tsx";
 import { CapacityHeader } from "./CapacityHeader.tsx";
 
 const meta = {
@@ -147,33 +145,28 @@ export const RefreshLoading: Story = {
 
 const nothing = () => undefined;
 const search = (disabled: boolean) => (
-  <>
-    <FindBox
-      value=""
-      onChange={nothing}
-      onClear={nothing}
-      onEscape={nothing}
-      onNext={nothing}
-      onPrevious={nothing}
-      disabled={disabled}
-    />
-    <BoardFilter
-      properties={PROPERTIES.filter((p) => p.id !== "assignee")}
-      filters={disabled ? [] : [{ property: "tags", values: ["api"] }]}
-      values={values}
-      onChange={nothing}
-      onClear={nothing}
-      onClearAll={() => undefined}
-      more={NO_MORE}
-      disabled={disabled}
-    />
-  </>
+  <FilterBar
+    value=""
+    onChange={nothing}
+    onClear={nothing}
+    onEscape={nothing}
+    onNext={nothing}
+    onPrevious={nothing}
+    {...(disabled ? {} : { result: { count: 4, position: 0, undrawn: false } })}
+    properties={PROPERTIES.filter((p) => p.id !== "assignee")}
+    filters={disabled ? [] : [{ property: "tags", values: ["api"] }]}
+    values={values}
+    onFilterChange={nothing}
+    onFilterClear={nothing}
+    more={NO_MORE}
+    disabled={disabled}
+  />
 );
-/** The search box and the Filter button, right of the view switch. */
+/** The filter bar, right of the view switch. */
 export const Search: Story = {
   args: { ...Editing.args!, onRefresh: nothing, search: search(false) },
 };
-/** Nothing on the board yet: both disabled. */
+/** Nothing on the board yet: the bar is disabled. */
 export const SearchDisabled: Story = {
   args: { ...Editing.args!, onRefresh: nothing, search: search(true) },
 };

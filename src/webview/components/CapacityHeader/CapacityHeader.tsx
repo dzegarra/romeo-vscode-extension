@@ -24,7 +24,7 @@ export interface CapacityHeaderProps {
   onRefresh?: () => void;
   onGrouping?: (grouping: CapacityGrouping) => void;
   /**
-   * The search (`FindBox` and `BoardFilter`, 042/FR-017), right of the view switch; not drawn in Members capacity,
+   * The filter bar (`FilterBar`, 042/FR-017), right of the view switch; not drawn in Members capacity,
    * which has no cards.
    */
   search?: ReactNode;

@@ -85,7 +85,7 @@ const type = async (text: string) => {
 const press = async (key: string) => act(async () => userEvent.type(box(), key));
 const lane = (team: string) => q(`[data-lane="${team}"]`)!;
 const laneToggle = (team: string) => lane(team).querySelector<HTMLElement>("button[aria-expanded]");
-const filterButton = () => q('button[aria-label^="Filter"]') as HTMLButtonElement;
+const filterButton = () => q('button[aria-label="Choose filters"]') as HTMLButtonElement;
 const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
 const row = (name: string) =>
   [...document.querySelectorAll<HTMLElement>('[role="dialog"] [role="checkbox"]')].find((el) =>
@@ -111,7 +111,9 @@ const inList = (name: string) =>
   [...(dialog()?.querySelectorAll("button") ?? [])].find(
     (b) => (b.ariaLabel ?? b.textContent) === name,
   );
-const filterName = () => filterButton().getAttribute("aria-label");
+/** What the bar says is filtered; undefined with nothing. */
+const filterName = () =>
+  q('[role="search"] button[aria-label^="Filtered by"]')?.getAttribute("aria-label");
 /** The list of properties, from wherever the panel is. */
 const openList = async () => {
   if (!dialog()) await click(filterButton());
@@ -332,14 +334,13 @@ describe("filters on the Release planner (062 US1)", () => {
     const top = area().getBoundingClientRect().top;
 
     await tick("api", "Tags");
-    await until(() => expect(filterName()).toBe("Filter: 1 in use"));
+    await until(() => expect(filterName()).toBe("Filtered by Tags"));
     expect(area().getBoundingClientRect().top).toBe(top);
     expect([area().scrollTop, area().scrollLeft]).toEqual(scroll);
     expect(drawn()).toEqual(before);
 
-    await openList();
-    await click(inList("Clear all"));
-    await until(() => expect(filterName()).toBe("Filter"));
+    await click(q('button[aria-label="Clear the text, the filters and the chain"]'));
+    await until(() => expect(filterName()).toBeUndefined());
     expect(area().getBoundingClientRect().top).toBe(top);
   });
 
@@ -355,7 +356,7 @@ describe("filters on the Release planner (062 US1)", () => {
     await until(() => expect(dialog()?.getAttribute("aria-label")).toBe("Filter by Tags"));
     await openList();
     await click(inList("Stop filtering by Tags"));
-    expect(filterName()).toBe("Filter");
+    expect(filterName()).toBeUndefined();
     expect(tags().textContent).toBe("Tags");
     expect(document.activeElement).toBe(tags());
     expect(host!.querySelector("[data-finding]")).toBeNull();

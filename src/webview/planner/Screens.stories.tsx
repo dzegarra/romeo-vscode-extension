@@ -495,7 +495,7 @@ const byTag = (values: string[], text = "") => ({
 });
 
 /** A filter on the Capacity planner (062): the cards with the tag are lit, one of them behind a lit "+N more" row,
- * which stays closed; the button counts the filters. */
+ * which stays closed; the bar says what is filtered. */
 const capacityFiltered = {
   ...capacitySearch,
   messages: tagged(CAPACITY_BY_TEAM_TASK_HOURS),
@@ -515,7 +515,7 @@ const filteredSearch = { ...capacityFiltered, find: byTag(["api"], "usage") };
 export const CapacityFilteredSearch: Story = { args: filteredSearch };
 export const CapacityFilteredSearchLight: Story = { args: filteredSearch, ...light };
 
-/** Nothing matches: the box says so and everything fades; the button keeps its number. */
+/** Nothing matches: the bar says so and everything fades, still saying what is filtered. */
 const filteredNoMatch = { ...capacityFiltered, find: byTag(["gone"]) };
 export const CapacityFilteredNoMatch: Story = { args: filteredNoMatch };
 export const CapacityFilteredNoMatchLight: Story = { args: filteredNoMatch, ...light };
@@ -750,7 +750,7 @@ export const FindBadgeTicked: Story = {
 };
 export const FindBadgeTickedLight: Story = { ...FindBadgeTicked, ...light };
 
-/** Nothing matches: the box says so and everything fades. */
+/** Nothing matches: the bar says so and everything fades. */
 export const FindNoMatch: Story = {
   args: {
     messages: ONE_CADENCE,
@@ -861,7 +861,7 @@ const filtered = (
 });
 const BY_TAGS: FindState["filters"] = [{ property: "tags", values: ["api", "web"] }];
 
-/** Filtered by two properties (062): the number on the button, the count in the box. */
+/** Filtered by two properties (062): what is filtered and the count in the bar. */
 export const FilterApplied: Story = {
   args: filtered([...BY_TAGS, { property: "effort", values: [], from: 1, to: 3 }]),
 };
@@ -876,7 +876,7 @@ export const FilterFolded: Story = {
 };
 export const FilterFoldedLight: Story = { ...FilterFolded, ...light };
 
-/** A ticked value no item has any more: everything fades, the button keeps its number and the box says "no match". */
+/** A ticked value no item has any more: everything fades, the bar still says what is filtered and says "no match". */
 export const FilterNoMatch: Story = {
   args: filtered([{ property: "tags", values: ["checkout"] }]),
 };
@@ -886,7 +886,7 @@ export const FilterListOpen: Story = {
   args: filtered(BY_TAGS),
   play: async ({ canvasElement }) => {
     const button = await waitFor(async () => {
-      const found = canvasElement.querySelector<HTMLButtonElement>('[aria-label^="Filter: "]');
+      const found = canvasElement.querySelector<HTMLButtonElement>('[aria-label="Choose filters"]');
       await expect(found?.disabled).toBe(false);
       return found!;
     });

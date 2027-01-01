@@ -101,8 +101,6 @@
 .search {
   display: flex;
   flex: 1 1 0;
-  align-items: center;
-  gap: var(--space-2);
   min-width: 0;
 }
 /* With the search in two rows, the planner tools are icons: the words stay as their names. */
@@ -136,7 +134,7 @@
     margin-left: 0;
   }
 }
-/* With the search (320 px of box and the Filter button) and the words of the tools, one row needs more. */
+/* With the filter bar and the words of the tools, one row needs more. */
 @container (min-width: 1530px) {
   .bar.searching {
     flex-direction: row;
@@ -150,13 +148,13 @@
     margin-left: 0;
   }
   /*
-   * The box is 320 px when there is room, less near 1530 px so the release name keeps its 214 px: the search takes
-   * what the rest (1140 px and its gap) leaves, up to the box, the gap and the 112 px button.
+   * The bar is up to 480 px, less near 1530 px so the release name keeps its 214 px: it takes what the rest
+   * (1140 px and its gap) leaves.
    */
   .searching .search {
     flex: 0 0
       min(
-        calc(var(--overlay) + var(--space-2) + var(--space-4) * 7),
+        calc(var(--space-6) * 20),
         calc(100cqw - 1140px - var(--space-2)) /* style-ok: the one-row width of the tools */
       );
   }

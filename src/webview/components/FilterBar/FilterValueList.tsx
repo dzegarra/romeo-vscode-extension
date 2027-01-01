@@ -19,8 +19,8 @@ import { PickerRow, PickerSeparator } from "../PickerPopover/PickerParts.tsx";
 import { SearchField } from "../SearchField/SearchField.tsx";
 import { TextField } from "../TextField/TextField.tsx";
 import { BADGE_WORDS, BadgeMark } from "./BadgeMark.tsx";
-import type { FilterProperty } from "./BoardFilter.tsx";
-import s from "./BoardFilter.module.css";
+import type { FilterProperty } from "./FilterList.tsx";
+import s from "./FilterList.module.css";
 
 export interface FilterValueListProps {
   property: FilterProperty;

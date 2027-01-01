@@ -20,7 +20,7 @@
   gap: var(--space-1);
   margin-left: auto;
 }
-/* With the search (042): the pickers and the box ask for this much, so at 700 px the tools wrap to a second row and
+/* With the search (042): the pickers and the filter bar ask for this much, so at 700 px the tools wrap to a second row and
    from about 870 px of header everything is on one. */
 .left.searching {
   flex: 1 1 calc(var(--space-6) * 19);
@@ -29,8 +29,5 @@
 .search {
   display: flex;
   flex: 1 1 calc(var(--space-6) * 10);
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--space-2);
   min-width: 0;
 }

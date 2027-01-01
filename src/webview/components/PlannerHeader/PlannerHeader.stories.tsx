@@ -2,11 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { BoardZoom } from "../BoardZoom/BoardZoom.tsx";
-import { BoardFilter } from "../BoardFilter/BoardFilter.tsx";
-import { NO_MORE } from "../BoardFilter/filterFixtures.stories.ts";
-import { PROPERTIES, values } from "../BoardFilter/filterFixtures.stories.ts";
+import { FilterBar, type FilterBarProps } from "../FilterBar/FilterBar.tsx";
+import { NO_MORE, PROPERTIES, values } from "../FilterBar/filterFixtures.stories.ts";
 import { Button } from "../Button/Button.tsx";
-import { FindBox, type FindBoxProps } from "../FindBox/FindBox.tsx";
 import type { FindBadge } from "../../../core/find/query.ts";
 import { SyncDates } from "../SyncDates/SyncDates.tsx";
 import { SYNC_ROWS } from "../SyncDialog/syncFixtures.stories.ts";
@@ -111,28 +109,22 @@ export const MenuOpen: Story = {
 };
 
 const nothing = () => undefined;
-const search = (box: Partial<FindBoxProps> = {}, ticked: FindBadge[] = []) => (
-  <>
-    <FindBox
-      value=""
-      onChange={nothing}
-      onClear={nothing}
-      onEscape={nothing}
-      onNext={nothing}
-      onPrevious={nothing}
-      {...box}
-    />
-    <BoardFilter
-      properties={PROPERTIES}
-      filters={ticked.length ? [{ property: "badges", values: ticked }] : []}
-      values={values}
-      onChange={nothing}
-      onClear={nothing}
-      onClearAll={() => undefined}
-      more={NO_MORE}
-      {...(box.disabled ? { disabled: true } : {})}
-    />
-  </>
+const search = (box: Partial<FilterBarProps> = {}, ticked: FindBadge[] = []) => (
+  <FilterBar
+    value=""
+    onChange={nothing}
+    onClear={nothing}
+    onEscape={nothing}
+    onNext={nothing}
+    onPrevious={nothing}
+    properties={PROPERTIES}
+    filters={ticked.length ? [{ property: "badges", values: ticked }] : []}
+    values={values}
+    onFilterChange={nothing}
+    onFilterClear={nothing}
+    more={NO_MORE}
+    {...box}
+  />
 );
 const chain = {
   value: "api",
@@ -140,7 +132,7 @@ const chain = {
   result: { count: 3, position: 2, undrawn: false },
 };
 
-/** With the search: Capacity planner and Changes are icons in two rows. */
+/** With the filter bar: Capacity planner and Changes are icons in two rows. */
 export const Search: Story = { args: { ...Locked.args, search: search() } };
 export const SearchLight: Story = { args: Search.args!, ...light };
 export const SearchingFiltered: Story = {

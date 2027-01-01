@@ -26,7 +26,7 @@ import {
   TimelineFooter,
   BranchLane,
   TimelineHeader,
-  FindBox,
+  FilterBar,
   PopoverPanel,
   TimelineRow,
   TimelineSection,
@@ -47,7 +47,6 @@ import {
   pathTo,
   sectionToken,
 } from "../../core/timeline/find.ts";
-import { BoardFilter } from "../components/BoardFilter/BoardFilter.tsx";
 import { useFilters } from "../find/useFilters.tsx";
 import { useFind, useFindWalk } from "../find/useFind.ts";
 import { nowPosition } from "../../core/board/timeScale.ts";
@@ -1064,34 +1063,28 @@ function AppBody({
             scope={scopeToggle || undefined}
             people={people || undefined}
             search={
-              <>
-                <FindBox
-                  value={find.typed}
-                  onChange={find.setText}
-                  onClear={find.clear}
-                  onEscape={find.escape}
-                  onNext={walk.next}
-                  onPrevious={walk.previous}
-                  inputRef={find.inputRef}
-                  disabled={loading}
-                  result={
-                    found && { count: found.hits.size, position: walk.position, undrawn: false }
-                  }
-                />
-                <BoardFilter
-                  properties={filters.properties}
-                  filters={find.state.filters}
-                  values={filters.values}
-                  onChange={find.setFilter}
-                  onClear={find.clearFilter}
-                  onClearAll={find.clearFilters}
-                  more={filters.more}
-                  lead={filters.lead}
-                  view={filters.view}
-                  onViewChange={filters.setView}
-                  disabled={loading || filters.properties.length === 0}
-                />
-              </>
+              <FilterBar
+                value={find.typed}
+                onChange={find.setText}
+                onClear={find.clear}
+                onEscape={find.escape}
+                onNext={walk.next}
+                onPrevious={walk.previous}
+                inputRef={find.inputRef}
+                result={
+                  found && { count: found.hits.size, position: walk.position, undrawn: false }
+                }
+                disabled={loading || filters.properties.length === 0}
+                properties={filters.properties}
+                filters={find.state.filters}
+                values={filters.values}
+                onFilterChange={find.setFilter}
+                onFilterClear={find.clearFilter}
+                more={filters.more}
+                lead={filters.lead}
+                view={filters.view}
+                onViewChange={filters.setView}
+              />
             }
             density={view.density}
             onDensity={(value) => setOption({ name: "density", value })}

@@ -1,10 +1,10 @@
-// Generic data of the BoardFilter stories and tests, and of the headers' stories.
+// Generic data of the FilterBar stories and tests, and of the headers' stories. stories.
 import type { PropertyId } from "../../../core/find/filters.ts";
 import type { PropertyValues, ValueRow } from "../../../core/find/filterValues.ts";
 import type { Category } from "../types.ts";
 import type { FilterField } from "../../../core/find/filters.ts";
 import { parseDay } from "../../../core/planner/dates.ts";
-import type { FilterMore, FilterProperty } from "./BoardFilter.tsx";
+import type { FilterMore, FilterProperty } from "./FilterList.tsx";
 
 export const PROPERTIES: readonly FilterProperty[] = [
   { id: "type", name: "Type", kind: "values" },

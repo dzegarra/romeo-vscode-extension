@@ -54,11 +54,11 @@ describe("SearchField", () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it("the clear button runs onClear and gives the focus back; active shows it with no text", async () => {
-    const onClear = vi.fn();
-    const input = await draw({ active: true, onClear });
+  it("the clear button empties the text and gives the focus back", async () => {
+    const onValueChange = vi.fn();
+    const input = await draw({ value: "saved", onValueChange });
     await act(async () => el!.querySelector("button")!.click());
-    expect(onClear).toHaveBeenCalledOnce();
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("");
     expect(document.activeElement).toBe(input);
   });
 

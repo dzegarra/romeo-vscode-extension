@@ -131,9 +131,10 @@ describe("Find on the Capacity planner", () => {
 
 describe("Filters on the Capacity planner", () => {
   const filterButton = () =>
-    host!.querySelector<HTMLButtonElement>(
-      'button[aria-label^="Filter"][aria-haspopup="dialog"]',
-    ) ?? undefined!;
+    host!.querySelector<HTMLButtonElement>('button[aria-label="Choose filters"]') ?? undefined!;
+  /** What the bar says is filtered; undefined with nothing. */
+  const name = () =>
+    host!.querySelector('button[aria-label^="Filtered by"]')?.getAttribute("aria-label");
   const inDocument = (selector: string, text: string) =>
     [...document.querySelectorAll<HTMLElement>(selector)].find((el) =>
       el.textContent?.startsWith(text),
@@ -145,9 +146,11 @@ describe("Filters on the Capacity planner", () => {
     await until(() => expect(document.querySelector('[role="checkbox"]')).not.toBeNull());
     await act(async () => userEvent.click(inDocument('[role="checkbox"], label', "api")));
     await act(async () => userEvent.keyboard("{Escape}"));
+    // The focus comes back a moment later: what is typed next must not lose it.
+    await until(() => expect(document.activeElement).toBe(filterButton()));
   }
 
-  it("lights without opening, opens the row on the walk and closes it on Clear all", async () => {
+  it("lights without opening, opens the row on the walk and closes it with the ×", async () => {
     const h = await mount();
     await tickApi();
     await until(() => expect(opacity(card(1204)!)).toBe("0.3"));
@@ -157,9 +160,13 @@ describe("Filters on the Capacity planner", () => {
     await until(() => expect(card(1215)).not.toBeNull());
     await until(() => expect(host!.textContent).toContain("1 of 1"));
     expect(card(1215)!.closest("[data-current]")).not.toBeNull();
-    await act(async () => userEvent.click(filterButton()));
-    await until(() => expect(inDocument("button", "Clear all")).toBeDefined());
-    await act(async () => userEvent.click(inDocument("button", "Clear all")));
+    await act(async () =>
+      userEvent.click(
+        host!.querySelector<HTMLElement>(
+          '[aria-label="Clear the text, the filters and the chain"]',
+        )!,
+      ),
+    );
     await until(() => expect(card(1215)).toBeNull());
     expect(host!.querySelector("[data-finding]")).toBeNull();
     expect(h.posted.filter((m) => (m as { type: string }).type === "filterTypesNeeded")).toEqual(
@@ -176,15 +183,14 @@ describe("Filters on the Capacity planner", () => {
     expect(host!.querySelector("[data-lit]")).toBeNull();
   });
 
-  it("has no button in Members capacity, and the filters are back after it", async () => {
+  it("has no bar in Members capacity, and the filters are back after it", async () => {
     await mount();
     await tickApi();
-    const name = () => filterButton()?.getAttribute("aria-label");
-    await until(() => expect(name()).toBe("Filter: 1 in use"));
+    await until(() => expect(name()).toBe("Filtered by Tags"));
     await act(async () => userEvent.click(button("Members capacity")));
     await until(() => expect(filterButton()).toBeUndefined());
     await act(async () => userEvent.click(button("By team")));
-    await until(() => expect(name()).toBe("Filter: 1 in use"));
+    await until(() => expect(name()).toBe("Filtered by Tags"));
   });
 
   it("lists and offers only the fields that some card's type has (062/FR-002, FR-019)", async () => {
@@ -199,7 +205,7 @@ describe("Filters on the Capacity planner", () => {
     await act(async () =>
       h.send(planModelMessage({ ...model, plan: { ...model.plan, items, addedFields } })),
     );
-    await act(async () => userEvent.click(button("Filter")));
+    await act(async () => userEvent.click(button("Choose filters")));
     const rows = () =>
       [...document.querySelectorAll("[data-property]")].map((r) => r.getAttribute("data-property"));
     await until(() => expect(rows()).toContain("field:My.Card"));

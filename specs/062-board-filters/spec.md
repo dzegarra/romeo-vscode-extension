@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: "062": one Filter button, with the same look and rules, on the Release planner, the Capacity planner and the Sprint timeline, beside the search box of [042](../042-find-and-chain/spec.md). Owner decisions of 2027-01-01: (1) filters look at every work item the board draws, whatever its backlog level or process; (2) ticking a value opens nothing, only Up and Down do; (3) date fields are offered, with a from–to range; (4) "Hide the rest" is left for later.
+**Input**: "062": one filter bar, with the same look and rules, on the Release planner, the Capacity planner and the Sprint timeline. It holds the search text of [042](../042-find-and-chain/spec.md), the filters and the matches: there is no search box nor Filter button beside it. Owner decisions of 2027-01-01: (1) filters look at every work item the board draws, whatever its backlog level or process; (2) ticking a value opens nothing, only Up and Down do; (3) date fields are offered, with a from–to range; (4) "Hide the rest" is left for later; (5) text and filters are one component, with one clear for both.
 
 **Terms**: **Epic**, **Feature**, **PBI**, **Bug** and **Task** are levels, as in 032; the screens show the process's own names. **Match**, **lit** and **fade** are 042's. A **property** is something to filter by (Type, Tags, a field). A property is **in use** while one of its values is ticked or its range is set.
 
@@ -14,11 +14,11 @@
 
 ### User Story 1 - Filter the Release planner (Priority: P1)
 
-The lead presses Filter, opens Type, State, Tags, Badges, Assignee or Effort and ticks values. What has them stays lit with its parents, the rest fades, and the list and the button's tooltip say what is filtered.
+The lead types in the filter bar, or opens its list, picks Type, State, Tags, Badges, Assignee or Effort and ticks values. What matches stays lit with its parents, the rest fades, and the bar says what is filtered and how many match.
 
 **Why this priority**: it answers "where is the work of this kind" on a board of hundreds of cards. Today only badges can be picked.
 
-**Independent Test**: with every Epic folded, tick one tag: nothing opens or moves, the folded Epics that hold the tag stay lit and the box says "N matches". Press Enter: the first match opens, scrolls into view and flashes. Press "Clear all" in the list: everything is lit and the button has no number.
+**Independent Test**: with every Epic folded, tick one tag: nothing opens or moves, the folded Epics that hold the tag stay lit and the bar says "Tags: …" and "N matches". Close the list and press Enter: the first match opens, scrolls into view and flashes. Press ×: everything is lit and the bar is empty.
 
 **Acceptance Scenarios**:
 
@@ -32,17 +32,17 @@ The lead presses Filter, opens Type, State, Tags, Badges, Assignee or Effort and
 
 ### User Story 2 - Filter the Capacity planner (Priority: P2)
 
-The same button lights cards By team and By person, by Type, State, Tags, Badges and Effort.
+The same bar lights cards By team and By person, by Type, State, Tags, Badges and Effort.
 
 **Why this priority**: it shows whose plan holds a kind of work. It reuses story 1.
 
-**Independent Test**: By person, tick a tag: the cards with it are lit, folded people who hold one stay lit, and no load or capacity number changes. Press Down to a card behind "+3 more": its row opens; "Clear all" closes it again.
+**Independent Test**: By person, tick a tag: the cards with it are lit, folded people who hold one stay lit, and no load or capacity number changes. Press Down to a card behind "+3 more": its row opens; × closes it again.
 
 ---
 
 ### User Story 3 - Filter the Sprint timeline (Priority: P2)
 
-The same button lights the work item and Task rows, in Mine and in Whole team, by Type and Tags.
+The same bar lights the work item and Task rows, in Mine and in Whole team, by Type and Tags.
 
 **Why this priority**: Whole team lists many rows, and finding the ones of one tag means reading them all.
 
@@ -65,9 +65,9 @@ The same button lights the work item and Task rows, in Mine and in Whole team, b
 
 ### Edge Cases
 
-- No work item on the board yet: the button is disabled.
+- No work item on the board yet: the bar is disabled.
 - A ticked value that no item has any more: it stays listed at 0, and its property stays in use.
-- Nothing matches: everything fades, and the box says "no match" (042/FR-004).
+- Nothing matches: everything fades, and the bar says "no match" (042/FR-004).
 - A state the process hides (API-PROCX-7) but an item still has: listed last.
 - Two people with the same name: two rows, told apart by their sign-in name.
 - Tags that differ only in capitals: one value.
@@ -79,9 +79,9 @@ The same button lights the work item and Task rows, in Mine and in Whole team, b
 
 ## Requirements _(mandatory)_
 
-### Filter button and properties (the three boards)
+### Filter bar and properties (the three boards)
 
-- **FR-001**: **Button**: "Filter", beside the search box. It opens a list of properties; each opens its values, with a way back to the list. The list stays open while ticking; Esc or a press outside closes it. The number on the button counts the properties in use and is filled in blue, so that it is noticed.
+- **FR-001**: **Bar**: one field in the header, in this order: the funnel, the chain chip (042/FR-010), what is filtered, the text, the count of matches with its arrows, and ×. Empty, it reads "Filter by id, title, person…". The funnel, and a click on what is filtered, open a list of properties under it; each opens its values, with a way back to the list. The list stays open while ticking; Esc, a press outside and typing in the bar close it, so it never covers the matches while typing.
 - **FR-002**: **Properties per board**, in this order. One that no item on the board can have is not listed.
 
   | Property      | Release planner | Capacity planner    | Sprint timeline      |
@@ -114,9 +114,9 @@ The same button lights the work item and Task rows, in Mine and in Whole team, b
 
 ### What is filtered
 
-- **FR-016**: Nothing is added to the header while something is filtered. In the list, a property in use shows its ticked values or its range, and an × in place of its arrow; the others show the arrow. Rows never move. A click on the row opens its values; × stops filtering by it. "Clear all" is at the top of the list, disabled while nothing is filtered, and More filters… stays at its foot.
-- **FR-017**: The values read "Bug", "api, web +3" (two at most, then how many more), "5–8", "from 5" or "until 12 Mar"; "+3" is never cut, and ticked badges show as badges. The row's tooltip has all of them. The button's tooltip, while the list is closed, has a line per property in use in two columns, the name and its values; long values wrap inside their own column. A filter that is not applied (From after To, values being read or not read) says so in its row, and is neither counted on the button nor in its tooltip.
-- **FR-018**: "Clear all" and × leave the search text and the chain. The search box's clear button and Esc leave the filters.
+- **FR-016**: **What is filtered**, in the bar: one property in use shows its name and values ("Type: Bug"); two, their names ("Type, Tags"); three or more, or with no room for that, how many they are. In the list, a property in use shows its ticked values or its range, and an × in place of its arrow; the others show the arrow. Rows never move. A click on the row opens its values; × stops filtering by it. More filters… stays at the foot of the list, which has no "Clear all".
+- **FR-017**: The values read "Bug", "api, web +3" (two at most, then how many more), "5–8", "from 5" or "until 12 Mar"; "+3" is never cut, and ticked badges show as badges. The row's tooltip has all of them. The tooltip of what is filtered, while the list is closed, has a line per property in use in two columns, the name and its values; long values wrap inside their own column. A filter that is not applied (From after To, values being read or not read) says so in its row, and is neither in the bar nor in its tooltip.
+- **FR-018**: **Clear**: the × of the bar ends the text, the filters and the chain together, and shows while there is one of them. Esc goes one step at a time: the list, the text, the chain. It never removes a filter.
 
 ### Added fields
 
@@ -128,8 +128,8 @@ The same button lights the work item and Task rows, in Mine and in Whole team, b
 ### Lifetime and keys
 
 - **FR-023**: The filters survive a hidden tab and a refresh, and end when the panel closes, as the search does (042/FR-005). Each panel has its own.
-- **FR-024**: Everything works with the keyboard: the button, the properties, the values, the ranges, × and "Clear all". After ×, the focus stays on the property's row; after "Clear all", it goes to the first row.
-- **FR-025**: Members capacity has no cards, so it has no Filter button; the filters are back with the other two views.
+- **FR-024**: **Keyboard**: everything works with it. Ctrl + F (Cmd + F on macOS) puts the cursor in the bar and leaves the list closed; Alt + Down opens it. Enter and Shift + Enter in the text close the list and go to the next and the previous match. Up and Down do the same while the list is closed, and move through the properties while it is open. After the × of a property, the focus stays on its row; after the × of the bar, it goes to the text.
+- **FR-025**: Members capacity has no cards, so it has no filter bar; the text and the filters are back with the other two views.
 
 ### Request cost
 
@@ -137,8 +137,8 @@ The same button lights the work item and Task rows, in Mine and in Whole team, b
 
 ### UI
 
-- **FR-027**: `[UI:variant]`, with a canvas design and the owner's approval before code: the Filter button, its list of properties and the values of each kind (ticks, search, range, loading, error), More filters…, and the place of the button in the three headers at 700 px. On the Release planner it replaces the Badges button. The lit, faded and current looks are 042's.
-- **FR-028**: Stories: the button idle, in use and disabled; the property list; the values of each property kind, long, ticked, at 0 and "None"; a range valid and not valid; More filters… loading, empty and failed; the list with filters in use, long values and one not applied; the button's tooltip; each board filtered.
+- **FR-027**: `[UI:new]`, with a canvas design and the owner's approval before code: the filter bar, its list of properties and the values of each kind (ticks, search, range, loading, error), More filters…, and the bar in the three headers at 700 px, whose other buttons do not change. The count and its arrows keep their width while walking, so nothing moves. The lit, faded and current looks are 042's.
+- **FR-028**: Stories: the bar empty, with text, with one and several filters, with both, with a chain, with no match, "not shown on this board", with the largest numbers and disabled; the property list; the values of each property kind, long, ticked, at 0 and "None"; a range valid and not valid; More filters… loading, empty and failed; the list with filters in use, long values and one not applied; the tooltip of what is filtered; each board filtered.
 
 ### Key Entities
 
@@ -162,4 +162,4 @@ The same button lights the work item and Task rows, in Mine and in Whole team, b
 
 ## Changes to earlier specs
 
-Made in the implement commits, in place: 042/FR-001 (Filter beside the box), FR-005 (filters in place of badges), FR-007 and FR-008 (the Badges button goes; a badge opens nothing), FR-009 and FR-010 ("filter" for "badge"), FR-017, FR-018 and FR-021, its stories 1, 4 and 5; 035/FR-011 (tags are always read).
+Made in the implement commits, in place: 042/FR-001 to FR-003, FR-006, FR-010 and FR-011 (the filter bar for the box, its one × and Esc), FR-005, FR-007 to FR-009, FR-017, FR-018, FR-021, FR-022 and its stories 1, 2, 4 and 5; 035/FR-011 (tags are always read).

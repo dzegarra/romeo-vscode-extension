@@ -24,17 +24,17 @@ Left out: PLANNER-166 and the UX lane parts of 143, 156 and 158 (constitution I)
 
 ### User Story 1 - Find work on the Release planner (Priority: P1)
 
-The lead presses Ctrl + F and types part of an id, a title or a person's name, or filters ([062](../062-board-filters/spec.md)). The matches and their parents stay lit, the rest fades, and what hid a match opens. Up and Down walk the matches.
+The lead presses Ctrl + F and types part of an id, a title or a person's name in the filter bar, or filters ([062](../062-board-filters/spec.md)). The matches and their parents stay lit, the rest fades, and what hid a match opens. Up and Down walk the matches.
 
 **Why this priority**: most PBIs have no card until their Feature is opened, so on a real release a work item cannot be found by eye.
 
-**Independent Test**: with every Epic folded, type the id of a PBI: its Epic and Feature open, it is lit, the rest is faded and the board has not scrolled. Press Enter: the board goes to it and it flashes. Clear the box: the Epic and the Feature stay open.
+**Independent Test**: with every Epic folded, type the id of a PBI: its Epic and Feature open, it is lit, the rest is faded and the board has not scrolled. Press Enter: the board goes to it and it flashes. Press ×: the Epic and the Feature stay open.
 
 **Acceptance Scenarios**:
 
-1. **Given** a query with 3 matches, **When** it settles, **Then** the box says "3 matches" and no match is current; **When** Enter is pressed, **Then** it says "1 of 3".
-2. **Given** a match in a folded lane, **When** the search is cleared, **Then** the lane folds again.
-3. **Given** the `late` badge is ticked in Filter and "ana" is typed, **Then** only the items with that badge that are also Ana's, by title or assignee, match.
+1. **Given** a query with 3 matches, **When** it settles, **Then** the bar says "3 matches" and no match is current; **When** Enter is pressed, **Then** it says "1 of 3".
+2. **Given** a match in a folded lane, **When** the text and the filters are cleared, **Then** the lane folds again.
+3. **Given** the `late` badge is ticked and "ana" is typed, **Then** only the items with that badge that are also Ana's, by title or assignee, match.
 4. **Given** "No sprint" is ticked, **Then** the PBIs and Bugs with no sprint match, finished ones too.
 
 ---
@@ -45,7 +45,7 @@ A click on a PBI or Bug card lights the card, its direct predecessors and its di
 
 **Why this priority**: it answers "what does this wait for, and what waits for it" on a board with hundreds of arrows.
 
-**Independent Test**: click a PBI with one predecessor in another team and two successors in folded Features: four cards are lit, the Features opened, only the arrows of the clicked card are at full strength and the box shows "Chain of #id". Click it again: everything is lit.
+**Independent Test**: click a PBI with one predecessor in another team and two successors in folded Features: four cards are lit, the Features opened, only the arrows of the clicked card are at full strength and the bar shows a "#id" chip. Click it again: everything is lit.
 
 **Acceptance Scenarios**:
 
@@ -72,17 +72,17 @@ From the Dependencies box of the Details panel, the reader opens the Release pla
 
 ### User Story 4 - Find work on the Capacity planner (Priority: P2)
 
-The same box finds PBI and Bug cards By team and By person, opening the folded groups and the "+N more" that hide them.
+The same bar finds PBI and Bug cards By team and By person, opening the folded groups and the "+N more" that hide them.
 
 **Why this priority**: a lane shows a few cards per sprint and hides the rest, so finding one means opening row by row.
 
-**Independent Test**: type the id of a PBI hidden behind "+3 more" in a folded activity group: the group and the row open and its card is lit. Clear the box: both close again.
+**Independent Test**: type the id of a PBI hidden behind "+3 more" in a folded activity group: the group and the row open and its card is lit. Press ×: both close again.
 
 ---
 
 ### User Story 5 - Find work on the Sprint timeline (Priority: P2)
 
-The same box, with the Filter button of [062](../062-board-filters/spec.md) (Type and Tags), finds the rows of the timeline, in Mine and in Whole team.
+The same bar, which filters by Type and Tags ([062](../062-board-filters/spec.md)), finds the rows of the timeline, in Mine and in Whole team.
 
 **Why this priority**: in Whole team most people are folded, and an item can be under any of them.
 
@@ -101,25 +101,25 @@ The same box, with the Filter button of [062](../062-board-filters/spec.md) (Typ
 
 ## Requirements _(mandatory)_
 
-### The search box (the three boards)
+### Search (the three boards)
 
-- **FR-001**: **What it matches** (PLANNER-143): from 2 characters, 200 ms after the last key, any part of the id, the title or the assignee's name, ignoring capitals and accents. Release planner: Epics, Features, PBIs and Bugs, with the Filter button of 062 beside the box. Capacity planner: PBIs and Bugs. Sprint timeline: work item, Task and pull request rows; in Whole team, a person's name matches the items under them.
-- **FR-002**: **Count and walk** (PLANNER-145, 169): "N matches" until a match is current, then "n of N", or "no match". Down, Enter: the next (the first when none is current); Up, Shift + Enter: the previous (the last). Only they scroll, when the match is not entirely in view, and they always flash it. Typing or ticking never scrolls nor picks a match. The current match has a ring. The order is lanes or rows from the top; within a lane, from the left, then down.
-- **FR-003**: **Keys**: Ctrl + F (Cmd + F on macOS) puts the cursor in the box from anywhere on the page. Esc in the box clears the text; with no text, the chain. The count is announced to screen readers.
+- **FR-001**: **What it matches** (PLANNER-143): from 2 characters, 200 ms after the last key, any part of the id, the title or the assignee's name, ignoring capitals and accents. The text is typed in the filter bar (062/FR-001). Release planner: Epics, Features, PBIs and Bugs. Capacity planner: PBIs and Bugs. Sprint timeline: work item, Task and pull request rows; in Whole team, a person's name matches the items under them.
+- **FR-002**: **Count and walk** (PLANNER-145, 169): "N matches" until a match is current, then "n of N", or "no match". Down, Enter: the next (the first when none is current); Up, Shift + Enter: the previous (the last); Down and Up walk only while the list of filters is closed. Only they scroll, when the match is not entirely in view, and they always flash it. Typing or ticking never scrolls nor picks a match. The current match has a ring. The order is lanes or rows from the top; within a lane, from the left, then down.
+- **FR-003**: **Keys**: Ctrl + F (Cmd + F on macOS) puts the cursor in the bar from anywhere on the page. Esc closes the list of filters, then clears the text, then ends the chain; it never removes a filter (062/FR-018). The count is announced to screen readers.
 - **FR-004**: **Fading** (PLANNER-146): everything but the matches and what contains them fades to 30 %, load meters and timeline bars included. The axis, the sprint headers, the lane and person labels and the days-off marks do not fade. No match: all of it fades, so that it does not look as if everything matched.
 - **FR-005**: The text, the filters (062) and the chain survive a hidden tab and end when the panel closes. They are never written to settings.
-- **FR-006**: A match the board holds but does not draw is not counted. When nothing else matched, the box says "not shown on this board" instead of "no match".
+- **FR-006**: A match the board holds but does not draw is not counted. When nothing else matched, the bar says "not shown on this board" instead of "no match".
 
 ### Release planner
 
 - **FR-007**: **What opens** (PLANNER-144, 163), for typed text and a chain: the Epic and the Feature around a matching PBI or Bug, the Epic around a matching Feature, a folded lane and the finished group of a lane. Epics and Features stay open afterwards. Lanes and finished groups close again with the search. Filters alone open only what the walk goes to (062/FR-011, FR-012).
-- **FR-008**: **Badges** (PLANNER-152, 158), a property of the Filter button (062): the badges present on the board, worst first (`late`, `sprint`, `same`), then "No sprint", each with how many items have it. A Feature matches by a badge only when none of its PBIs on the board has it; an Epic never does. "No sprint" leaves out the items of release-long teams (060/FR-001) placed on the release iteration.
+- **FR-008**: **Badges** (PLANNER-152, 158), a property of the filters (062): the badges present on the board, worst first (`late`, `sprint`, `same`), then "No sprint", each with how many items have it. A Feature matches by a badge only when none of its PBIs on the board has it; an Epic never does. "No sprint" leaves out the items of release-long teams (060/FR-001) placed on the release iteration.
 - **FR-009**: **Arrows** (PLANNER-153): while a search or a filter is on, the arrows that touch no match fade to 10 %. Those that touch one follow the new setting `romeo-azdo.planner.filterArrows`: `resting` (default), as with no search; `full`, as on hover.
 
 ### The chain
 
-- **FR-010**: **Chain** (PLANNER-155): a plain click on a PBI or Bug card, locked or not, shows its direct predecessors and successors, finished ones included. It opens what hides them (FR-007), can be narrowed with text and filters, and starts with the clicked card as the current match, without scrolling. The box shows a "Chain of #id" chip. Only the arrows of the clicked card are at full strength, whatever the setting says; the others fade.
-- **FR-011**: A second click on the card, the box's clear button, Esc or a click on the empty board (PLANNER-162) ends the chain. A click on the id still opens the Details panel, a press that moves still drags, and Shift + click still picks (033/FR-009) and leaves the chain as it is, the first pick adding the card whose chain is shown.
+- **FR-010**: **Chain** (PLANNER-155): a plain click on a PBI or Bug card, locked or not, shows its direct predecessors and successors, finished ones included. It opens what hides them (FR-007), can be narrowed with text and filters, and starts with the clicked card as the current match, without scrolling. The bar shows a "#id" chip with a link mark, "Chain of #id" in its tooltip. Only the arrows of the clicked card are at full strength, whatever the setting says; the others fade.
+- **FR-011**: A second click on the card, the bar's × (which also clears the text and the filters), Esc or a click on the empty board (PLANNER-162) ends the chain. A click on the id still opens the Details panel, a press that moves still drags, and Shift + click still picks (033/FR-009) and leaves the chain as it is, the first pick adding the card whose chain is shown.
 - **FR-012**: **Chain in the hover card** (PLANNER-41, 188): the hover card of a PBI or Bug lists its predecessors, the item and its successors, each group in date order, with id, title, sprint and team. A link with no sprint is amber. A link in the wrong order by 032/FR-009's dates is red, and one line under the list says so. At most 8 links, the red ones always kept, then "+N more".
 - **FR-013**: On the Release planner a chain line goes to the item: it opens what hides it, scrolls and flashes, and keeps the chain shown. Its right-click menu is the work item's (017). Elsewhere a chain line keeps opening the Details panel (018/FR-010).
 
@@ -131,7 +131,7 @@ The same box, with the Filter button of [062](../062-board-filters/spec.md) (Typ
 
 ### Capacity planner
 
-- **FR-017**: FR-001 to FR-006, with the filters of [062](../062-board-filters/spec.md) (062/FR-002), By team and By person. Folded teams, activity groups and people, and the "+N more" rows, that hide a match of the typed text open while the search lasts; with filters alone only the walk opens them (062/FR-011). They close as 062/FR-012 says, and the folds the lead saved are not changed. A click on a card shows no chain: this board draws no arrows. Members capacity has no cards, so it has no box and no Filter button; the text and the filters are back with the other two views.
+- **FR-017**: FR-001 to FR-006, with the filters of [062](../062-board-filters/spec.md) (062/FR-002), By team and By person. Folded teams, activity groups and people, and the "+N more" rows, that hide a match of the typed text open while the search lasts; with filters alone only the walk opens them (062/FR-011). They close as 062/FR-012 says, and the folds the lead saved are not changed. A click on a card shows no chain: this board draws no arrows. Members capacity has no cards, so it has no filter bar; the text and the filters are back with the other two views.
 
 ### Sprint timeline
 
@@ -144,8 +144,8 @@ The same box, with the Filter button of [062](../062-board-filters/spec.md) (Typ
 
 ### UI
 
-- **FR-021**: `[UI:variant]`, with a canvas design and the owner's approval before code: the search box with its count, arrows, chip and clear button, one component for the three headers, on the catalogue's search field, with the Filter button of 062 beside it (062/FR-027); the place of the search in each header at 700 px (059/FR-006 for the Release planner's two rows); the lit, faded and current looks of cards, rows and headers. `[UI:port]`, no canvas: the chain in the hover card (018's chain list), the arrows' strengths, the button of the Dependencies box.
-- **FR-022**: Stories: the box empty, typing, with matches, with a current match, with none, "not shown on this board" and with a chip; each board while searching.
+- **FR-021**: The filter bar, with its count, arrows, chip and ×, is one component for the three headers (062/FR-027), on the catalogue's input group; in each header it takes what is left up to 480 px (059/FR-006 for the Release planner's two rows). The lit, faded and current looks of cards, rows and headers are one set for the three boards. The chain in the hover card is 018's chain list.
+- **FR-022**: Stories: the bar's states (062/FR-028) and each board while searching.
 
 ### Key Entities
 

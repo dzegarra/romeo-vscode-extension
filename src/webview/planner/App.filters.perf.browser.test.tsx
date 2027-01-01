@@ -53,7 +53,8 @@ describe("filters on a large Release planner (062 SC-002 to SC-004)", () => {
       h.send({ ...plan, model: { ...plan.model, plan: { ...plan.model.plan, items } } }),
     );
 
-    const button = () => host!.querySelector<HTMLButtonElement>('button[aria-label^="Filter"]')!;
+    const button = () =>
+      host!.querySelector<HTMLButtonElement>('button[aria-label="Choose filters"]')!;
     const status = () => host!.querySelector('[role="search"] [role="status"]')!.textContent;
     const cards = () => [...host!.querySelectorAll<HTMLElement>(".pl-scroll [data-tip][data-id]")];
     const lit = () => cards().filter((card) => card.hasAttribute("data-lit")).length;

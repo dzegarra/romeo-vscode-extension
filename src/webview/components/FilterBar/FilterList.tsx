@@ -1,25 +1,30 @@
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+// The panel of the filters (062/FR-001 to FR-008, FR-016 to FR-024): the list of properties, the values of one and
+// More filters…, on PopoverPanel. `FilterBar` opens it under the bar.
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import type { FilterFieldsMessage } from "../../../core/find/filterFields.ts";
 import {
   fieldProperty,
-  isFiltering,
   type Filter,
   type FilterField,
   type PropertyId,
   type PropertyKind,
 } from "../../../core/find/filters.ts";
 import type { PropertyValues } from "../../../core/find/filterValues.ts";
-import { Badge } from "../Badge/Badge.tsx";
 import { Button } from "../Button/Button.tsx";
-import { Hint } from "../Hint/Hint.tsx";
 import { Glyph } from "../icons.tsx";
 import { PopoverPanel } from "../PopoverPanel/PopoverPanel.tsx";
 import { FilterNote } from "./FilterNote.tsx";
 import { FilterRow } from "./FilterRow.tsx";
-import { FilterTip } from "./FilterTip.tsx";
 import { FilterValueList } from "./FilterValueList.tsx";
 import { MoreFilters } from "./MoreFilters.tsx";
-import s from "./BoardFilter.module.css";
+import s from "./FilterList.module.css";
 
 export interface FilterProperty {
   id: PropertyId;
@@ -41,62 +46,49 @@ export interface FilterMore {
   onRetry: () => void;
 }
 
-export interface BoardFilterProps {
+export interface FilterListProps {
+  /** The panel's id, for `aria-controls`. */
+  id: string;
+  /** What is open; null is closed. */
+  view: FilterView | null;
+  onViewChange: (view: FilterView | null) => void;
+  /** What the panel hangs from. */
+  anchor: RefObject<HTMLElement | null>;
+  /** What gets the focus back on Esc (default: `anchor`). */
+  returnFocus?: RefObject<HTMLElement | null>;
+  sideOffset?: number;
   /** What the board offers, in the order of the list. */
   properties: readonly FilterProperty[];
   filters: readonly Filter[];
-  /** The values of one property; asked for only while a list or the tooltip shows them. */
+  /** The values of one property; asked for only while shown. */
   values: (property: PropertyId) => PropertyValues;
   /** `Find.setFilter`. */
   onChange: (property: PropertyId, change: (old: Filter) => Filter) => void;
   /** `Find.clearFilter`. */
   onClear: (property: PropertyId) => void;
-  /** `Find.clearFilters`. */
-  onClearAll: () => void;
   more: FilterMore;
   /** Before a value's name: the type's tile, the state's ring, the person. Badges draw their own. */
-  lead?: (property: PropertyId, key: string) => ReactNode;
-  /** What is open, when the page holds it; null is closed. */
-  view?: FilterView | null;
-  onViewChange?: (view: FilterView | null) => void;
-  defaultView?: FilterView;
-  /** Draws the button's tooltip open (stories). */
-  tipOpen?: boolean;
-  /** While no work item is on the board. */
-  disabled?: boolean;
+  lead?: ((property: PropertyId, key: string) => ReactNode) | undefined;
 }
 
 const FIRST = '[data-property], input[type="search"], input, [role="checkbox"]';
 
-/** The Filter button of a board's header and its panel (062/FR-001 to FR-008, FR-016 to FR-024), on PopoverPanel. */
-export function BoardFilter({
+export function FilterList({
+  id,
+  view: current,
+  onViewChange,
+  anchor,
+  returnFocus,
+  sideOffset,
   properties,
   filters,
   values,
   onChange,
   onClear,
-  onClearAll,
   more,
   lead,
-  view,
-  onViewChange,
-  defaultView,
-  tipOpen,
-  disabled,
-}: BoardFilterProps) {
-  const [own, setOwn] = useState<FilterView | null>(defaultView ?? null);
-  const current = view === undefined ? own : view;
-  const show = useCallback(
-    (next: FilterView | null): void => {
-      setOwn(next);
-      onViewChange?.(next);
-    },
-    [onViewChange],
-  );
-  const button = useRef<HTMLButtonElement>(null);
-  const id = useId();
-
-  const open = current !== null && !disabled;
+}: FilterListProps) {
+  const open = current !== null;
   // A field just picked has its values open before the board lists it.
   const [picked, setPicked] = useState<FilterField>();
   const property =
@@ -107,13 +99,6 @@ export function BoardFilter({
   const inMore = current === "more";
   const filterOf = (p: PropertyId): Filter =>
     filters.find((f) => f.property === p) ?? { property: p, values: [] };
-  const used = properties.flatMap((p) => {
-    const filter = filters.find((f) => f.property === p.id);
-    return filter ? [{ property: p, filter }] : [];
-  });
-  const applied = used.filter(
-    ({ property: p, filter }) => (p.state ?? "ready") === "ready" && isFiltering(filter),
-  );
 
   // Going to a view or back swaps what is in the panel: the focus follows.
   const body = useRef<HTMLDivElement>(null);
@@ -153,7 +138,7 @@ export function BoardFilter({
       compact
       icon="chevron-left"
       label="All properties"
-      onClick={() => show("list")}
+      onClick={() => onViewChange("list")}
     />
   );
   const header = inMore ? (
@@ -178,22 +163,7 @@ export function BoardFilter({
         Clear
       </Button>
     </div>
-  ) : (
-    <div ref={head} className={`${s.head} ${s.listHead}`}>
-      <b className={s.title}>Filter</b>
-      <Button
-        variant="link"
-        compact
-        disabled={used.length === 0}
-        onClick={() => {
-          body.current?.querySelector<HTMLElement>("[data-property]")?.focus();
-          onClearAll();
-        }}
-      >
-        Clear all
-      </Button>
-    </div>
-  );
+  ) : undefined;
 
   const ref = property?.id.startsWith("field:") ? property.id.slice("field:".length) : "";
   const footer = inMore ? undefined : property ? (
@@ -209,7 +179,7 @@ export function BoardFilter({
             setPicked(undefined);
             // Back to More filters…: the field's row is about to go.
             last.current = "more";
-            show("list");
+            onViewChange("list");
           }}
         >
           <Glyph name="x" size={12} />
@@ -220,7 +190,7 @@ export function BoardFilter({
   ) : (
     <div className={`${s.foot} ${s.moreFoot}`}>
       <span ref={moreRow} className={s.properties}>
-        <Button variant="raw" onClick={() => show("more")}>
+        <Button variant="raw" onClick={() => onViewChange("more")}>
           <Glyph name="plus" size={12} className={s.chevron} />
           <span className={s.name}>More filters…</span>
           <Glyph name="chevron-right" size={14} className={s.chevron} />
@@ -229,93 +199,83 @@ export function BoardFilter({
     </div>
   );
 
+  // In the list of properties, Up and Down move between its rows, "More filters…" included (FR-024).
+  const onArrows = (event: KeyboardEvent): void => {
+    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    if (!step || current !== "list" || event.altKey) return;
+    const rows = [
+      ...(body.current?.querySelectorAll<HTMLElement>("[data-property]") ?? []),
+      ...(moreRow.current?.querySelectorAll<HTMLElement>("button") ?? []),
+    ];
+    // From a row's × too: it moves from its row.
+    const at = rows.findIndex((row) => row.parentElement?.contains(event.target as Node));
+    event.preventDefault();
+    rows[Math.min(rows.length - 1, Math.max(0, at + step))]?.focus();
+  };
+
   return (
-    <span className={s.root}>
-      <Hint
-        disabled={open || applied.length === 0}
-        text={<FilterTip lines={applied} values={values} />}
-        {...(tipOpen ? { open: true } : {})}
+    <PopoverPanel
+      id={id}
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onViewChange(null);
+      }}
+      anchor={anchor}
+      {...(returnFocus ? { returnFocus } : {})}
+      {...(sideOffset === undefined ? {} : { sideOffset })}
+      label={inMore ? "More filters" : property ? `Filter by ${property.name}` : "Filter"}
+      initialFocus={(panel) => panel?.querySelector<HTMLElement>(FIRST)}
+      className={s.panel}
+      header={header}
+      footer={footer && <div onKeyDown={onArrows}>{footer}</div>}
+    >
+      <div
+        ref={body}
+        className={inMore || property ? `${s.body} ${s.values}` : s.body}
+        onKeyDown={onArrows}
       >
-        <Button
-          ref={button}
-          variant="secondary"
-          compact
-          // On while the panel is open or something is filtered; `aria-expanded` says the panel alone.
-          expanded={open || applied.length > 0}
-          aria-expanded={open}
-          haspopup="dialog"
-          {...(open ? { controls: id } : {})}
-          {...(disabled ? { disabled } : {})}
-          ariaLabel={applied.length ? `Filter: ${String(applied.length)} in use` : "Filter"}
-          onClick={() => show(open ? null : "list")}
-        >
-          <Glyph name="filter" size={12} />
-          Filter
-          {applied.length > 0 && (
-            <Badge tone="count" size="sm" solid>
-              {applied.length}
-            </Badge>
-          )}
-          <Glyph name="chevron-down" size={12} className={s.caret} />
-        </Button>
-      </Hint>
-      <PopoverPanel
-        id={id}
-        open={open}
-        onOpenChange={(next) => {
-          if (!next) show(null);
-        }}
-        anchor={button}
-        label={inMore ? "More filters" : property ? `Filter by ${property.name}` : "Filter"}
-        initialFocus={(panel) => panel?.querySelector<HTMLElement>(FIRST)}
-        className={s.panel}
-        header={header}
-        footer={footer}
-      >
-        <div ref={body} className={inMore || property ? `${s.body} ${s.values}` : s.body}>
-          {inMore ? (
-            <MoreFilters
-              fields={more.fields}
-              onRetry={more.onRetry}
-              onPick={(field) => {
-                setPicked(field);
-                more.onAdd(field.ref);
-                show(fieldProperty(field.ref));
-              }}
-            />
-          ) : property && set ? (
-            property.state === "reading" ? (
-              <FilterNote kind="reading">Reading the values…</FilterNote>
-            ) : property.state === "failed" ? (
-              <FilterNote kind="failed" onRetry={more.onRetry}>
-                The values could not be read.
-              </FilterNote>
-            ) : (
-              <FilterValueList
-                key={property.id}
-                property={property}
-                filter={set}
-                values={values(property.id)}
-                onChange={(change) => onChange(property.id, change)}
-                lead={lead}
-              />
-            )
+        {inMore ? (
+          <MoreFilters
+            fields={more.fields}
+            onRetry={more.onRetry}
+            onPick={(field) => {
+              setPicked(field);
+              more.onAdd(field.ref);
+              onViewChange(fieldProperty(field.ref));
+            }}
+          />
+        ) : property && set ? (
+          property.state === "reading" ? (
+            <FilterNote kind="reading">Reading the values…</FilterNote>
+          ) : property.state === "failed" ? (
+            <FilterNote kind="failed" onRetry={more.onRetry}>
+              The values could not be read.
+            </FilterNote>
           ) : (
-            <div className={s.properties}>
-              {properties.map((p) => (
-                <FilterRow
-                  key={p.id}
-                  property={p}
-                  filter={filters.find((f) => f.property === p.id)}
-                  values={values}
-                  onOpen={() => show(p.id)}
-                  onRemove={() => onClear(p.id)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      </PopoverPanel>
-    </span>
+            <FilterValueList
+              key={property.id}
+              property={property}
+              filter={set}
+              values={values(property.id)}
+              onChange={(change) => onChange(property.id, change)}
+              lead={lead}
+            />
+          )
+        ) : (
+          <div className={s.properties}>
+            {properties.map((p) => (
+              <FilterRow
+                key={p.id}
+                property={p}
+                filter={filters.find((f) => f.property === p.id)}
+                values={values}
+                onOpen={() => onViewChange(p.id)}
+                onRemove={() => onClear(p.id)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </PopoverPanel>
   );
 }

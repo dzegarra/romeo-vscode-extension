@@ -333,7 +333,7 @@ export const FindFirstLoad: Story = { args: { model: LOADING, width: 700 } };
 
 const byTag = (...values: string[]): Filter[] => [{ property: "tags", values }];
 
-/** Mine filtered by a tag (062): the button's number, the pull request row lit with its item, the reviews faded. */
+/** Mine filtered by a tag (062): what is filtered in the bar, the pull request row lit with its item, the reviews faded. */
 export const FilteredMine: Story = {
   args: { model: FILTER_MINE, width: 700, height: 640, filters: byTag("api") },
 };
@@ -359,7 +359,7 @@ export const FilteredWithText: Story = {
   args: { model: FILTER_MINE, width: 700, height: 640, find: "csv rows", filters: byTag("api") },
 };
 export const FilteredWithTextLight: Story = { ...FilteredWithText, ...light };
-/** A ticked tag that nothing has: "no match", everything fades, the button keeps its number. */
+/** A ticked tag that nothing has: "no match", everything fades, the bar still saying what is filtered. */
 export const FilteredNoMatch: Story = {
   args: { model: FILTER_MINE, width: 700, filters: byTag("gone") },
 };
