@@ -16,17 +16,19 @@ afterEach(async () => {
 });
 
 const TIMEOUT = 300;
+/** For the hover: Playwright waits for the toast to stop moving first, which takes over 300 ms. */
+const HOVER_TIMEOUT = 1000;
 const undo = vi.fn();
 const dismiss = vi.fn();
 let show: (toast: ToastMessage | null) => void;
 
-function Harness() {
+function Harness({ timeout }: { timeout: number }) {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   show = setToast;
   return (
     <Toast
       toast={toast}
-      timeout={TIMEOUT}
+      timeout={timeout}
       onUndo={undo}
       onDismiss={() => {
         dismiss();
@@ -36,13 +38,13 @@ function Harness() {
   );
 }
 
-async function mount() {
+async function mount(timeout = TIMEOUT) {
   undo.mockClear();
   dismiss.mockClear();
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  await act(async () => root!.render(<Harness />));
+  await act(async () => root!.render(<Harness timeout={timeout} />));
 }
 
 const messages = () => [...host!.querySelectorAll("p")].map((p) => p.textContent);
@@ -66,13 +68,13 @@ describe("Toast (059 FR-013)", () => {
   });
 
   it("stays while the pointer is on it", async () => {
-    await mount();
+    await mount(HOVER_TIMEOUT);
     await say(1, "Moved #1 to Sprint 7");
     await userEvent.hover(host!.querySelector("p")!);
-    await wait(TIMEOUT * 2);
+    await wait(HOVER_TIMEOUT * 2);
     expect(messages()).toHaveLength(1);
     await userEvent.unhover(host!.querySelector("p")!);
-    await vi.waitFor(() => expect(messages()).toEqual([]));
+    await vi.waitFor(() => expect(messages()).toEqual([]), { timeout: HOVER_TIMEOUT * 2 });
   });
 
   it("stays while the focus is on it; Undo calls back and takes it away", async () => {
