@@ -23,13 +23,12 @@ import { FilterTip, labelled } from "./FilterTip.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Hint } from "../Hint/Hint.tsx";
 import { Glyph } from "../icons.tsx";
-import { RotatingPlaceholder } from "../SearchField/RotatingPlaceholder.tsx";
+import { SearchField } from "../SearchField/SearchField.tsx";
 import {
   SearchMatches,
   type SearchMatchesProps,
   type SearchResult,
 } from "../SearchField/SearchMatches.tsx";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group/input-group.tsx";
 import s from "./FilterBar.module.css";
 
 export interface FilterBarProps {
@@ -199,8 +198,19 @@ export function FilterBar({
   }, [named]);
   const short = !named || tight;
 
+  // One step at a time, from anywhere in the bar: the list, the text, the chain (FR-018).
+  const onBarKey = (event: KeyboardEvent): void => {
+    if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (open) show(null);
+    else onEscape();
+  };
+
   const onInputKey = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (event.nativeEvent.isComposing) return;
+    // Here too, before the field takes Esc for its text.
+    if (event.key === "Escape") return onBarKey(event);
     const { key, shiftKey, altKey, ctrlKey, metaKey } = event;
     const plain = !shiftKey && !altKey && !ctrlKey && !metaKey;
     const vertical = key === "ArrowDown" || key === "ArrowUp";
@@ -223,15 +233,6 @@ export function FilterBar({
     act();
   };
 
-  // One step at a time, from anywhere in the bar: the list, the text, the chain (FR-018).
-  const onBarKey = (event: KeyboardEvent): void => {
-    if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (open) show(null);
-    else onEscape();
-  };
-
   const full = named && <Words used={applied} values={values} />;
 
   return (
@@ -239,114 +240,99 @@ export function FilterBar({
       {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Esc from any control of the bar */}
       <div className={s.slot} role="search" onKeyDown={onBarKey}>
         <div ref={bar} className={s.anchor}>
-          <InputGroup
-            size="sm"
+          <SearchField
+            label="Find a work item by id, title or person"
+            compact
             className={cn(s.bar, active && s.on, open && s.open, disabled && s.disabled)}
-          >
-            <InputGroupAddon className={s.start}>
-              <span className={s.funnel}>
-                <Button
-                  variant="icon"
-                  compact
-                  label="Choose filters"
-                  expanded={open}
-                  haspopup="dialog"
-                  {...(open ? { controls: id } : {})}
-                  {...(disabled ? { disabled } : {})}
-                  onClick={(event) => openFrom(event.currentTarget, open ? null : "list")}
-                >
-                  <Glyph name="filter" size={12} />
-                  <Glyph name="chevron-down" size={10} />
-                </Button>
-              </span>
-              {focus && (
-                <span
-                  className={s.chip}
-                  title={`${focus.chain ? "Chain of " : ""}#${String(focus.id)}`}
-                >
-                  {focus.chain && <Glyph name="link" size={12} />}#{focus.id}
-                </span>
-              )}
-              {applied.length > 0 && (
-                <span ref={token} className={s.token}>
-                  <Hint
-                    disabled={open}
-                    text={<FilterTip lines={applied} values={values} />}
-                    {...(tipOpen ? { open: true } : {})}
+            inputRef={inputRef}
+            fieldRef={text}
+            aria-keyshortcuts="Alt+ArrowDown"
+            placeholder={focus || applied.length ? SHORT_TEXT : [OWN_TEXT, ...examples]}
+            {...(disabled ? { disabled } : {})}
+            value={value}
+            onValueChange={(next) => {
+              // Never over the matches while typing (FR-001).
+              if (open) openFrom(inputRef.current!, null);
+              onChange(next);
+            }}
+            onKeyDown={onInputKey}
+            start={
+              <>
+                <span className={s.funnel}>
+                  <Button
+                    variant="icon"
+                    compact
+                    label="Choose filters"
+                    expanded={open}
+                    haspopup="dialog"
+                    {...(open ? { controls: id } : {})}
+                    {...(disabled ? { disabled } : {})}
+                    onClick={(event) => openFrom(event.currentTarget, open ? null : "list")}
                   >
-                    <Button
-                      variant="raw"
-                      ariaLabel={
-                        !named
-                          ? `Filtered by ${String(applied.length)} properties`
-                          : `Filtered by ${applied.map((u) => u.property.name).join(", ")}`
-                      }
-                      haspopup="dialog"
-                      aria-expanded={open}
-                      {...(disabled ? { disabled } : {})}
-                      onClick={(event) => openFrom(event.currentTarget, "list")}
-                    >
-                      <span className={cn(s.chip, s.filtered)}>
-                        {short ? (
-                          <>
-                            <Glyph name="filter" size={10} />
-                            {applied.length}
-                          </>
-                        ) : (
-                          full
-                        )}
-                      </span>
-                    </Button>
-                  </Hint>
+                    <Glyph name="filter" size={12} />
+                    <Glyph name="chevron-down" size={10} />
+                  </Button>
                 </span>
-              )}
-            </InputGroupAddon>
-            <span ref={text} className={s.field}>
-              <InputGroupInput
-                ref={inputRef}
-                className={s.input}
-                type="search"
-                autoComplete="off"
-                spellCheck={false}
-                aria-label="Find a work item by id, title or person"
-                aria-keyshortcuts="Alt+ArrowDown"
-                disabled={disabled}
-                value={value}
-                onChange={(event) => {
-                  // Never over the matches while typing (FR-001).
-                  if (open) openFrom(event.target, null);
-                  onChange(event.target.value);
-                }}
-                onKeyDown={onInputKey}
-              />
-              {value === "" && (
-                <RotatingPlaceholder
-                  texts={focus || applied.length ? SHORT_TEXT : [OWN_TEXT, ...examples]}
-                />
-              )}
-            </span>
-            <InputGroupAddon align="inline-end" className={s.end}>
+                {focus && (
+                  <span
+                    className={s.chip}
+                    title={`${focus.chain ? "Chain of " : ""}#${String(focus.id)}`}
+                  >
+                    {focus.chain && <Glyph name="link" size={12} />}#{focus.id}
+                  </span>
+                )}
+                {applied.length > 0 && (
+                  <span ref={token} className={s.token}>
+                    <Hint
+                      disabled={open}
+                      text={<FilterTip lines={applied} values={values} />}
+                      {...(tipOpen ? { open: true } : {})}
+                    >
+                      <Button
+                        variant="raw"
+                        ariaLabel={
+                          !named
+                            ? `Filtered by ${String(applied.length)} properties`
+                            : `Filtered by ${applied.map((u) => u.property.name).join(", ")}`
+                        }
+                        haspopup="dialog"
+                        aria-expanded={open}
+                        {...(disabled ? { disabled } : {})}
+                        onClick={(event) => openFrom(event.currentTarget, "list")}
+                      >
+                        <span className={cn(s.chip, s.filtered)}>
+                          {short ? (
+                            <>
+                              <Glyph name="filter" size={10} />
+                              {applied.length}
+                            </>
+                          ) : (
+                            full
+                          )}
+                        </span>
+                      </Button>
+                    </Hint>
+                  </span>
+                )}
+              </>
+            }
+            end={
               <Matches
                 result={result}
                 onNext={onNext}
                 onPrevious={onPrevious}
                 {...(tipOpen && !applied.length ? { tipOpen } : {})}
               />
-              {active && !disabled && (
-                <Button
-                  variant="icon"
-                  compact
-                  icon="x"
-                  label="Clear the text, the filters and the chain"
-                  onClick={() => {
-                    show(null);
-                    onClear();
-                    inputRef.current?.focus();
-                  }}
-                />
-              )}
-            </InputGroupAddon>
-          </InputGroup>
+            }
+            clear={{
+              label: "Clear the text, the filters and the chain",
+              shown: active,
+              onClear: () => {
+                show(null);
+                onClear();
+              },
+            }}
+          />
           {named && (
             <span ref={measure} className={cn(s.chip, s.filtered, s.measure)} aria-hidden="true">
               {full}

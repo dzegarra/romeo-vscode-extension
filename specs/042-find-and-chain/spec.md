@@ -144,7 +144,7 @@ The same bar, which filters by Type and Tags ([062](../062-board-filters/spec.md
 
 ### UI
 
-- **FR-021**: The filter bar, with its count, arrows, chip and ×, is one component for the three headers (062/FR-027), on the catalogue's input group; in each header it takes what is left up to 480 px (059/FR-006 for the Release planner's two rows). The lit, faded and current looks of cards, rows and headers are one set for the three boards. The chain in the hover card is 018's chain list.
+- **FR-021**: The filter bar, with its count, arrows, chip and ×, is one component for the three headers (062/FR-027), composed from the catalogue's search field; in each header it takes what is left up to 480 px (059/FR-006 for the Release planner's two rows). The lit, faded and current looks of cards, rows and headers are one set for the three boards. The chain in the hover card is 018's chain list.
 - **FR-022**: Stories: the bar's states (062/FR-028) and each board while searching.
 
 ### Key Entities

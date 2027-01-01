@@ -83,7 +83,7 @@ specs/README.md, specs/042-find-and-chain/spec.md, specs/035-people-capacity/spe
 - **The timeline's values**: its items are read with every field, so the host copies the wanted ones onto the item and Task rows, each by its own project.
 - **Dates**: the host turns a date into the local day, as the planner does for its date fields; the page compares days as numbers. The range uses the date input of `DaysOffBand`.
 - **One filter bar** (FR-001, FR-018): text, filters, chain and matches are one component, because they narrow the same thing and one × must end them all. Rejected by the owner: the search box with the Filter button beside it, with the count in the box or between the two; a Filter button that grows into a pill, since typing needs its list open over the board. No row of chips either, so the header keeps its height and the board does not move.
-- **`FilterBar` is its own composition** on the installed input group and popover: no library has text, filters and matches in one field. It does not use `SearchField`, which stays for the lists that filter by text; the count's words stay in `countText`.
+- **`FilterBar` is composed from `SearchField`** (its `start`, `end` and `clear`) and the installed popover: no library has text, filters and matches in one field. `SearchField` knows nothing of filters or chains; the count's words stay in `countText`.
 - **The sidebar's `FilterPanel` and `FilterChip` are not reused**: they say what is hidden, and this one says what is picked.
 
 ## Data

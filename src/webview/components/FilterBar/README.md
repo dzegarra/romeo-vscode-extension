@@ -1,6 +1,6 @@
 # FilterBar
 
-The one field of a board's header that filters it (062/FR-001, FR-016 to FR-018, FR-024), on baby-ui's `input-group`; `FilterList` (on `PopoverPanel`, `PickerRow`, `SearchField`, `TextField`) hangs under it. No library has this composition (baby-ui, shadcn, Spectrum UI). Presentational: the text, filters and chain are the page's (`useFind`), the values come from `propertyValues`.
+The one field of a board's header that filters it (062/FR-001, FR-016 to FR-018, FR-024), composed from `SearchField`; `FilterList` (on `PopoverPanel`, `PickerRow`, `SearchField`, `TextField`) hangs under it. No library has this composition (baby-ui, shadcn, Spectrum UI). Presentational: the text, filters and chain are the page's (`useFind`), the values come from `propertyValues`.
 
 ## Props
 

@@ -14,11 +14,8 @@
 /* Unlayered, so these win over the kit's utility classes. */
 .bar {
   gap: var(--space-1\.5);
-  height: var(--space-6);
-  border-radius: var(--radius-sm);
   background: var(--raised-hover);
   box-shadow: 0 0 0 1px var(--hairline-strong);
-  font: 400 var(--text-group-size) / var(--text-group-line) var(--font-sans);
 }
 .bar.on {
   box-shadow: 0 0 0 1px var(--accent-line);
@@ -33,21 +30,6 @@
 /* Dimmed once, with the rest of the bar. */
 .disabled button:disabled {
   opacity: 1;
-}
-.start,
-.end {
-  gap: var(--space-1\.5);
-  height: 100%;
-  margin: 0;
-  padding: 0;
-}
-/* It gives way, with the token in it, only once the text has no room left. */
-.start {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-.end {
-  gap: 0;
 }
 /* The funnel and its caret are one button. */
 .funnel {
@@ -68,12 +50,12 @@
 }
 /* The kit sizes every icon of an addon 16 px. */
 .funnel > button svg:first-of-type,
-.start .chip svg {
+.bar .chip svg {
   width: var(--space-3);
   height: var(--space-3);
 }
 .funnel > button svg:last-of-type,
-.start .filtered svg {
+.bar .filtered svg {
   width: calc(var(--space-2) + var(--space-0\.5));
   height: calc(var(--space-2) + var(--space-0\.5));
 }
@@ -135,22 +117,6 @@
   visibility: hidden;
   pointer-events: none;
 }
-.field {
-  position: relative;
-  display: flex;
-  flex: 1 1 0;
-  align-self: stretch;
-  min-width: 0;
-}
-.input {
-  padding: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.input::-webkit-search-cancel-button,
-.input::-webkit-search-decoration {
-  appearance: none;
-}
 /* 120 px once something is searched or filtered, so walking moves nothing: the count, then two 24 px arrows. */
 .matches {
   display: flex;
@@ -172,9 +138,4 @@
 }
 .none > span[aria-hidden] {
   text-align: center;
-}
-/* The focus ring stays over the next button. */
-.end button:focus-visible {
-  position: relative;
-  z-index: 1;
 }

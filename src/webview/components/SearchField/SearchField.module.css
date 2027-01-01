@@ -50,6 +50,19 @@
   width: 0;
   min-width: calc(var(--space-4) + var(--space-3));
 }
+/* A composite's controls: they give way, never the end, and only once the text has no room left. */
+.slot {
+  flex: 0 1 auto;
+  gap: var(--space-1\.5);
+  min-width: 0;
+}
+.slot ~ .field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.slot ~ .end {
+  flex: none;
+}
 .input {
   padding: 0;
   overflow: hidden;
