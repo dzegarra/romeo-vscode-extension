@@ -24,7 +24,7 @@ Left out: PLANNER-166 and the UX lane parts of 143, 156 and 158 (constitution I)
 
 ### User Story 1 - Find work on the Release planner (Priority: P1)
 
-The lead presses Ctrl + F and types part of an id, a title or a person's name, or ticks badges. The matches and their parents stay lit, the rest fades, and what hid a match opens. Up and Down walk the matches.
+The lead presses Ctrl + F and types part of an id, a title or a person's name, or filters ([062](../062-board-filters/spec.md)). The matches and their parents stay lit, the rest fades, and what hid a match opens. Up and Down walk the matches.
 
 **Why this priority**: most PBIs have no card until their Feature is opened, so on a real release a work item cannot be found by eye.
 
@@ -34,7 +34,7 @@ The lead presses Ctrl + F and types part of an id, a title or a person's name, o
 
 1. **Given** a query with 3 matches, **When** it settles, **Then** the box says "3 matches" and no match is current; **When** Enter is pressed, **Then** it says "1 of 3".
 2. **Given** a match in a folded lane, **When** the search is cleared, **Then** the lane folds again.
-3. **Given** `late` is ticked and "ana" is typed, **Then** only the items with that badge that are also Ana's, by title or assignee, match.
+3. **Given** the `late` badge is ticked in Filter and "ana" is typed, **Then** only the items with that badge that are also Ana's, by title or assignee, match.
 4. **Given** "No sprint" is ticked, **Then** the PBIs and Bugs with no sprint match, finished ones too.
 
 ---
@@ -72,7 +72,7 @@ From the Dependencies box of the Details panel, the reader opens the Release pla
 
 ### User Story 4 - Find work on the Capacity planner (Priority: P2)
 
-The same box, without badges, finds PBI and Bug cards By team and By person, opening the folded groups and the "+N more" that hide them.
+The same box finds PBI and Bug cards By team and By person, opening the folded groups and the "+N more" that hide them.
 
 **Why this priority**: a lane shows a few cards per sprint and hides the rest, so finding one means opening row by row.
 
@@ -93,7 +93,7 @@ The same box, without badges, finds the rows of the timeline, in Mine and in Who
 - One character: no search yet. `#12` is the same as `12`.
 - A title whose `[prefix]` is hidden on the card still matches by it.
 - A reload while searching: the matches are worked out again; the current one stays while it still matches, and nothing scrolls.
-- Another release: the text and the badges stay, the chain goes.
+- Another release: the text and the filters stay, the chain goes.
 - The clicked PBI has no links: it alone is lit.
 - A chain item that the board does not draw (loaded only as a link end, in another release or area): it is not lit nor counted. In the hover card its line is plain text.
 - A team that could not be read: its lane has no matches and keeps its note.
@@ -103,22 +103,22 @@ The same box, without badges, finds the rows of the timeline, in Mine and in Who
 
 ### The search box (the three boards)
 
-- **FR-001**: **What it matches** (PLANNER-143): from 2 characters, 200 ms after the last key, any part of the id, the title or the assignee's name, ignoring capitals and accents. Release planner: Epics, Features, PBIs and Bugs. Capacity planner: PBIs and Bugs. Sprint timeline: work item, Task and pull request rows; in Whole team, a person's name matches the items under them.
+- **FR-001**: **What it matches** (PLANNER-143): from 2 characters, 200 ms after the last key, any part of the id, the title or the assignee's name, ignoring capitals and accents. Release planner: Epics, Features, PBIs and Bugs, with the Filter button of 062 beside the box. Capacity planner: PBIs and Bugs. Sprint timeline: work item, Task and pull request rows; in Whole team, a person's name matches the items under them.
 - **FR-002**: **Count and walk** (PLANNER-145, 169): "N matches" until a match is current, then "n of N", or "no match". Down, Enter: the next (the first when none is current); Up, Shift + Enter: the previous (the last). Only they scroll, when the match is not entirely in view, and they always flash it. Typing or ticking never scrolls nor picks a match. The current match has a ring. The order is lanes or rows from the top; within a lane, from the left, then down.
 - **FR-003**: **Keys**: Ctrl + F (Cmd + F on macOS) puts the cursor in the box from anywhere on the page. Esc in the box clears the text; with no text, the chain. The count is announced to screen readers.
 - **FR-004**: **Fading** (PLANNER-146): everything but the matches and what contains them fades to 30 %, load meters and timeline bars included. The axis, the sprint headers, the lane and person labels and the days-off marks do not fade. No match: nothing fades.
-- **FR-005**: The text, the ticked badges and the chain survive a hidden tab and end when the panel closes. They are never written to settings.
+- **FR-005**: The text, the filters (062) and the chain survive a hidden tab and end when the panel closes. They are never written to settings.
 - **FR-006**: A match the board holds but does not draw is not counted. When nothing else matched, the box says "not shown on this board" instead of "no match".
 
 ### Release planner
 
-- **FR-007**: **What opens** (PLANNER-144, 163): the Epic and the Feature around a matching PBI or Bug, the Epic around a matching Feature, a folded lane and the finished group of a lane. Epics and Features stay open afterwards. Lanes and finished groups close again with the search, unless it was a badge that opened them: unticking a badge closes nothing (PLANNER-152).
-- **FR-008**: **Badges filter** (PLANNER-152, 158): a button beside the box, with a list of the badges present on the board, worst first (`late`, `sprint`, `same`), then "No sprint", each with how many items it lights. Any ticked row is enough to match; with text, both are needed. A ticked row stays listed at 0. A Feature matches by a badge only when none of its PBIs on the board has it; an Epic never does. "No sprint" leaves out the items of release-long teams (060/FR-001) placed on the release iteration.
-- **FR-009**: **Arrows** (PLANNER-153): while a search or a badge is on, the arrows that touch no match fade to 10 %. Those that touch one follow the new setting `romeo-azdo.planner.filterArrows`: `resting` (default), as with no search; `full`, as on hover.
+- **FR-007**: **What opens** (PLANNER-144, 163), for typed text and a chain: the Epic and the Feature around a matching PBI or Bug, the Epic around a matching Feature, a folded lane and the finished group of a lane. Epics and Features stay open afterwards. Lanes and finished groups close again with the search. Filters alone open only what the walk goes to (062/FR-011, FR-012).
+- **FR-008**: **Badges** (PLANNER-152, 158), a property of the Filter button (062): the badges present on the board, worst first (`late`, `sprint`, `same`), then "No sprint", each with how many items have it. A Feature matches by a badge only when none of its PBIs on the board has it; an Epic never does. "No sprint" leaves out the items of release-long teams (060/FR-001) placed on the release iteration.
+- **FR-009**: **Arrows** (PLANNER-153): while a search or a filter is on, the arrows that touch no match fade to 10 %. Those that touch one follow the new setting `romeo-azdo.planner.filterArrows`: `resting` (default), as with no search; `full`, as on hover.
 
 ### The chain
 
-- **FR-010**: **Chain** (PLANNER-155): a plain click on a PBI or Bug card, locked or not, shows its direct predecessors and successors, finished ones included. It opens what hides them (FR-007), can be narrowed with text and badges, and starts with the clicked card as the current match, without scrolling. The box shows a "Chain of #id" chip. Only the arrows of the clicked card are at full strength, whatever the setting says; the others fade.
+- **FR-010**: **Chain** (PLANNER-155): a plain click on a PBI or Bug card, locked or not, shows its direct predecessors and successors, finished ones included. It opens what hides them (FR-007), can be narrowed with text and filters, and starts with the clicked card as the current match, without scrolling. The box shows a "Chain of #id" chip. Only the arrows of the clicked card are at full strength, whatever the setting says; the others fade.
 - **FR-011**: A second click on the card, the box's clear button, Esc or a click on the empty board (PLANNER-162) ends the chain. A click on the id still opens the Details panel, a press that moves still drags, and Shift + click still picks (033/FR-009) and leaves the chain as it is, the first pick adding the card whose chain is shown.
 - **FR-012**: **Chain in the hover card** (PLANNER-41, 188): the hover card of a PBI or Bug lists its predecessors, the item and its successors, each group in date order, with id, title, sprint and team. A link with no sprint is amber. A link in the wrong order by 032/FR-009's dates is red, and one line under the list says so. At most 8 links, the red ones always kept, then "+N more".
 - **FR-013**: On the Release planner a chain line goes to the item: it opens what hides it, scrolls and flashes, and keeps the chain shown. Its right-click menu is the work item's (017). Elsewhere a chain line keeps opening the Details panel (018/FR-010).
@@ -140,16 +140,16 @@ The same box, without badges, finds the rows of the timeline, in Mine and in Who
 
 ### Request cost
 
-- **FR-020**: Searching, badges, chains and hover cards cost no request: they use what each board already holds. On the timeline, going to a match costs what opening its row by hand costs. "Show in Release planner" reads the item (and the parent of a Task) once, plus a planner load when the panel was closed or the release changes.
+- **FR-020**: Searching, filtering (062/FR-026), chains and hover cards cost no request: they use what each board already holds. On the timeline, going to a match costs what opening its row by hand costs. "Show in Release planner" reads the item (and the parent of a Task) once, plus a planner load when the panel was closed or the release changes.
 
 ### UI
 
-- **FR-021**: `[UI:variant]`, with a canvas design and the owner's approval before code: the search box with its count, arrows, chip and clear button, one component for the three headers, on the catalogue's search field; the Badges button and list of the Release planner; the place of the search in each header at 700 px (059/FR-006 for the Release planner's two rows); the lit, faded and current looks of cards, rows and headers. `[UI:port]`, no canvas: the chain in the hover card (018's chain list), the arrows' strengths, the button of the Dependencies box.
-- **FR-022**: Stories: the box empty, typing, with matches, with a current match, with none, "not shown on this board" and with a chip; the Badges list with rows, ticked, at 0 and empty; each board while searching.
+- **FR-021**: `[UI:variant]`, with a canvas design and the owner's approval before code: the search box with its count, arrows, chip and clear button, one component for the three headers, on the catalogue's search field; the place of the search in each header at 700 px (059/FR-006 for the Release planner's two rows); the lit, faded and current looks of cards, rows and headers. `[UI:port]`, no canvas: the chain in the hover card (018's chain list), the arrows' strengths, the button of the Dependencies box.
+- **FR-022**: Stories: the box empty, typing, with matches, with a current match, with none, "not shown on this board" and with a chip; each board while searching.
 
 ### Key Entities
 
-- **Search**: the text, the ticked badges and the chain or item shown; one per panel.
+- **Search**: the text, the filters and the chain or item shown; one per panel.
 - **Result**: the matches, what stays lit around them, what must open, and whether something matched that is not drawn.
 - **Chain**: an item, its direct predecessors and its direct successors.
 
@@ -157,7 +157,7 @@ The same box, without badges, finds the rows of the timeline, in Mine and in Who
 
 - **SC-001**: On a release of 3,000 items with everything folded, a lead who knows an id has its card on screen in under 5 seconds.
 - **SC-002**: On that release the result shows within half a second of the last key, and typing never stutters.
-- **SC-003**: Clearing a search leaves the board as it was, except for the Epics and Features it opened and what a badge opened.
+- **SC-003**: Clearing a search leaves the board as it was, except for the Epics and Features it opened.
 - **SC-004**: No request is made while searching the planners or showing a chain (checked in the request log).
 - **SC-005**: Find works on the four system processes and an inherited one, with no type, state or field name in its code.
 

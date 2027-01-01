@@ -36,7 +36,8 @@ import {
   ArrowLayer,
   BoardCorner,
   BoardZoom,
-  BadgeFilter,
+  BoardFilter,
+  FilterChips,
   Button,
   FindBox,
   PopoverPanel,
@@ -86,6 +87,7 @@ import { hoverChain, plainLines } from "../../core/planner/chain.ts";
 import { cardToken, groupToken, itemToken } from "../../core/planner/find.ts";
 import { teamColour, teamInitials } from "../../core/cards/teamInitials.ts";
 import { useReleaseFind, useReleaseWalk, type FindSaved } from "./useReleaseFind.ts";
+import { useReleaseFilters } from "./useReleaseFilters.tsx";
 import { withOutsideMarks } from "./releaseOutside.ts";
 import { IS_MAC, ScrollStore, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
 import { usePlannerAnchor } from "./usePlannerAnchor.ts";
@@ -436,6 +438,8 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const finding = useReleaseFind({
     model,
     items: plan?.items,
+    types: plan?.types,
+    typesWith: plan?.typesWith,
     releaseKey,
     saved,
     onSave: setSaved,
@@ -447,6 +451,8 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
     onEscape: clearPicks,
   });
   const folds = finding.folds;
+  const filterRef = useRef<HTMLButtonElement>(null);
+  const filters = useReleaseFilters(finding, plan);
   const board = useMemo(
     () =>
       model
@@ -760,14 +766,14 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   };
   const walk = useReleaseWalk(finding, board, reveal);
   // The item asked for, once the board holds it (the message can come before the render of its release). The typed
-  // text and the badges go first: they could narrow it away. After the walk's own effects, which drop a used start.
+  // text and the filters go first: they could narrow it away. After the walk's own effects, which drop a used start.
   useEffect(() => {
     if (!asked || !model?.byId.has(asked.id) || page.store.getState().model !== message) return;
     const { id, chain } = asked;
     setAsked(undefined);
     clearPicks();
     finding.find.clear();
-    for (const badge of finding.find.state.badges) finding.toggleBadge(badge);
+    finding.find.clearFilters();
     finding.startFocus({ id, chain });
     const isGroup = model.lanes.some((lane) =>
       lane.groups.some((group) => !group.placeholder && group.id === id),
@@ -992,11 +998,17 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                   focus={finding.focus}
                   disabled={!board}
                 />
-                <BadgeFilter
-                  rows={finding.badgeRows}
-                  ticked={finding.find.state.badges}
-                  onToggle={finding.toggleBadge}
-                  disabled={!board}
+                <BoardFilter
+                  ref={filterRef}
+                  properties={filters.properties}
+                  filters={finding.find.state.filters}
+                  values={filters.values}
+                  onChange={finding.find.setFilter}
+                  onClear={finding.find.clearFilter}
+                  lead={filters.lead}
+                  view={filters.view}
+                  onViewChange={filters.setView}
+                  disabled={!board || filters.properties.length === 0}
                 />
               </>
             }
@@ -1052,6 +1064,19 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
               />
             </div>
           ) : null}
+          <div className="pl-chips">
+            {board && (
+              <FilterChips
+                properties={filters.properties}
+                filters={finding.find.state.filters}
+                values={filters.values}
+                onOpen={filters.setView}
+                onRemove={finding.find.clearFilter}
+                onClearAll={finding.find.clearFilters}
+                filterButton={filterRef}
+              />
+            )}
+          </div>
           <PopoverPanel
             open={panel === "legend" && !!plan && !!board}
             onOpenChange={() => setPanel(undefined)}

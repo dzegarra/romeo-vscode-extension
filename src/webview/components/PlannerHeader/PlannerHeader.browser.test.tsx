@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import "../../fonts.ts";
 import "../../tailwind.css";
 import "../../tokens.css";
-import { BadgeFilter } from "../BadgeFilter/BadgeFilter.tsx";
+import { BoardFilter } from "../BoardFilter/BoardFilter.tsx";
 import { BoardZoom } from "../BoardZoom/BoardZoom.tsx";
 import { Button } from "../Button/Button.tsx";
 import { CapacityHeader } from "../CapacityHeader/CapacityHeader.tsx";
@@ -140,7 +140,13 @@ describe("PlannerHeader with the search (042)", () => {
         onNext={nothing}
         onPrevious={nothing}
       />
-      <BadgeFilter rows={[]} ticked={[]} onToggle={nothing} />
+      <BoardFilter
+        properties={[]}
+        filters={[]}
+        values={() => ({ rows: [] })}
+        onChange={nothing}
+        onClear={nothing}
+      />
     </>
   );
   const all = planner({ search, changes: 120, dates, lock: { locked: false } });

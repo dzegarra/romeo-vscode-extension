@@ -69,6 +69,11 @@ function setup(
     iterations?: Record<string, unknown>;
     /** Fields laid over a fixture item, by id. */
     fields?: Record<number, Record<string, unknown>>;
+    /** The types whose field list has the Effort field, and those whose list cannot be read. */
+    effortOn?: string[];
+    fieldsFail?: string[];
+    /** Ids the fixture does not have are answered as PBIs. */
+    anyId?: boolean;
   } = {},
 ) {
   const capacity = { raw: over.capacity };
@@ -138,6 +143,7 @@ function setup(
         },
       };
     const typeFieldsOf = /\/workitemtypes\/([^/]+)\/fields$/.exec(path)?.[1];
+    if (typeFieldsOf && over.fieldsFail?.includes(typeFieldsOf)) return { status: 500, body: {} };
     if (typeFieldsOf)
       return {
         body: {
@@ -154,6 +160,9 @@ function setup(
                 ]
               : []),
             { referenceName: "My.Text", name: "Text" },
+            ...(over.effortOn?.includes(typeFieldsOf)
+              ? [{ referenceName: "Microsoft.VSTS.Scheduling.Effort", name: "Effort" }]
+              : []),
           ],
         },
       };
@@ -205,7 +214,18 @@ function setup(
       return {
         body: {
           value: body.ids.flatMap((id) => {
-            const found = items.find((i) => i.id === id);
+            const found =
+              items.find((i) => i.id === id) ??
+              (over.anyId
+                ? {
+                    id,
+                    rev: 1,
+                    fields: { "System.WorkItemType": "Product Backlog Item" } as Record<
+                      string,
+                      unknown
+                    >,
+                  }
+                : undefined);
             if (!found) return [];
             const w = { ...found, fields: { ...found.fields, ...over.fields?.[id] } };
             const fields = Object.fromEntries(
@@ -801,13 +821,12 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     await t.store.load();
     t.store.setCapacityNeeded(true);
     await vi.waitFor(() => expect(t.store.capacity?.mode).toBe("pbiEstimates"));
-    const tagged = () => t.batches.some((b) => b.fields?.includes("System.Tags"));
-    expect(tagged()).toBe(false);
-    t.capacity.raw = {
-      [KEY]: { mode: "pbiEstimates", activityRules: [{ source: "tag", value: "a" }] },
-    };
+    const read = () => t.batches.some((b) => b.fields?.includes("My.Text"));
+    expect(read()).toBe(false);
+    const rule = (value: string) => ({ source: "field", field: "My.Text", value });
+    t.capacity.raw = { [KEY]: { mode: "pbiEstimates", activityRules: [rule("a")] } };
     t.store.rebuildCapacity();
-    await vi.waitFor(() => expect(tagged()).toBe(true));
+    await vi.waitFor(() => expect(read()).toBe(true));
     // The plan read, then the capacity build it starts, must both end before counting (slow CI runners).
     await vi.waitFor(() => {
       expect(t.store.state.loading).toBe(false);
@@ -815,7 +834,10 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     });
     const reads = t.wiqls.length;
     t.capacity.raw = {
-      [KEY]: { mode: "pbiEstimates", activityRules: [{ source: "tag", value: "b" }] },
+      [KEY]: {
+        mode: "pbiEstimates",
+        activityRules: [rule("b"), { source: "tag", value: "b" }],
+      },
     };
     t.store.rebuildCapacity();
     await new Promise((r) => setTimeout(r, 20));
@@ -965,12 +987,15 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     expect(activities.length).toBeGreaterThan(0);
     const all = await t.store.unmatchedFor([]);
     expect(all).toBe(t.store.capacity!.unmatched);
-    const tagged = () => t.batches.filter((b) => b.fields?.includes("System.Tags")).length;
-    const rules = [{ source: "tag" as const, value: "x", activity: activities[0]! }];
-    expect(await t.store.unmatchedFor(rules)).toBeLessThanOrEqual(all!);
-    expect(tagged()).toBe(1);
+    const batches = t.batches.length;
+    const tag = { source: "tag" as const, value: "x", activity: activities[0]! };
+    expect(await t.store.unmatchedFor([tag])).toBeLessThanOrEqual(all!);
+    expect(t.batches).toHaveLength(batches); // tags came with the plan
+    const rules = [{ ...tag, source: "field" as const, field: "My.Text" }];
     await t.store.unmatchedFor(rules);
-    expect(tagged()).toBe(1);
+    expect(t.batches).toHaveLength(batches + 1);
+    await t.store.unmatchedFor(rules);
+    expect(t.batches).toHaveLength(batches + 1);
   });
 
   it("Refresh reads the capacity again, and the read says when it runs", async () => {
@@ -1004,5 +1029,60 @@ describe("planner store: capacity reads (035/FR-023, SC-006)", () => {
     expect(t.wiqls.filter((q) => q.includes("[System.State] IN (")).length).toBeGreaterThan(0);
     expect(t.wiqls.every((q) => !q.includes("GROUP"))).toBe(true);
     expect(t.store.capacity!.velocity.map((v) => v.team)).toEqual(["Team B", "Team C"]);
+  });
+});
+
+describe("planner store: filter values (062 FR-002, FR-007, FR-026)", () => {
+  const typeReads = (t: ReturnType<typeof setup>) =>
+    t.calls.filter((c) => /\/workitemtypes\/[^/]+\/fields$/.test(c.url.pathname)).length;
+
+  it("items carry state and tags from the plan's batch; types carry their states; no field is read", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const snap = t.store.state.plan!.snapshot;
+    const item = snap.items.find((i) => i.id === 215)!;
+    expect(item.tags).toEqual(["backend", "seed-more"]);
+    expect(item.state).toBe(items.find((i) => i.id === 215)!.fields["System.State"]);
+    const type = snap.types!.find((x) => x.name === item.type)!;
+    expect(type.states!.map((s) => s.name)).toContain(item.state);
+    expect(snap.typesWith).toBeUndefined();
+    expect(typeReads(t)).toBe(0);
+    expect(t.batches.filter(full).every((b) => b.fields!.includes("System.Tags"))).toBe(true);
+  });
+
+  it("450 items: one full batch per 200 with the tags in it", async () => {
+    const t = setup({ anyId: true, wiql: () => Array.from({ length: 450 }, (_, i) => 5000 + i) });
+    t.store.setVisible(true);
+    await t.store.load();
+    const fulls = t.batches.filter(full);
+    expect(fulls.map((b) => b.ids.length)).toEqual([200, 200, 50]);
+    expect(fulls.every((b) => b.fields!.includes("System.Tags"))).toBe(true);
+  });
+
+  it("the types with Effort are read when asked, once an hour, and stay in later loads", async () => {
+    const t = setup({ effortOn: ["Product Backlog Item"] });
+    t.store.setVisible(true);
+    await t.store.load();
+    await t.store.readFilterTypes();
+    expect(t.store.state.plan!.snapshot.typesWith).toEqual({ effort: ["Product Backlog Item"] });
+    const reads = typeReads(t);
+    expect(reads).toBe(t.store.state.plan!.levels.requirement!.types.length);
+    await t.store.readFilterTypes();
+    await t.store.load();
+    expect(t.store.state.plan!.snapshot.typesWith).toEqual({ effort: ["Product Backlog Item"] });
+    expect(typeReads(t)).toBe(reads);
+  });
+
+  it("a type whose fields cannot be read is unknown, and the plan stays", async () => {
+    const t = setup({ effortOn: ["Bug"], fieldsFail: ["Product Backlog Item"] });
+    t.store.setVisible(true);
+    await t.store.load();
+    await t.store.readFilterTypes();
+    expect(t.store.state.error).toBeUndefined();
+    expect(t.store.state.plan!.snapshot.typesWith?.effort).not.toContain("Product Backlog Item");
+    await t.store.load();
+    expect(t.store.state.error).toBeUndefined();
+    expect(t.store.state.plan!.snapshot.items.length).toBeGreaterThan(0);
   });
 });

@@ -1,0 +1,128 @@
+.root {
+  display: inline-flex;
+  flex: none;
+}
+/* 112 px in every state, so ticking moves nothing. */
+.root > button {
+  width: calc(var(--space-4) * 7);
+}
+/* The kit's face holds the content: the whole width, from the left. */
+.root > button span[data-on] {
+  justify-self: stretch;
+  justify-content: flex-start;
+}
+.caret {
+  margin-left: auto;
+}
+/* Unlayered, so it wins over the kit's utility classes. */
+.panel {
+  --panel-inset: var(--space-3);
+  --panel-pad-y: var(--space-3);
+  --panel-max: min(75vh, calc(100vh - 60px)); /* style-ok: popover height against the viewport */
+  width: min(var(--overlay), calc(100vw - 2 * var(--space-2)));
+  font: 400 var(--text-group-size) / var(--text-group-line) var(--font-sans);
+}
+.body,
+.list,
+.properties {
+  display: flex;
+  flex-direction: column;
+}
+.body {
+  gap: var(--space-2);
+}
+/* The body scrolls, so it cuts at its edges: room for the focus ring of its first and last field. */
+.values {
+  padding-block: var(--space-0\.5);
+}
+.properties > button {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--row);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.properties > button:hover {
+  background: var(--raised-hover);
+}
+.properties > button:focus-visible {
+  /* One ring: the outline, without the kit's. */
+  box-shadow: none;
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: -1px; /* style-ok: the ring inside the row, as on the board */
+}
+.properties > button span[data-on] {
+  justify-self: stretch;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+}
+.name,
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.name {
+  font-weight: 500;
+}
+.title {
+  font-weight: 600;
+}
+.rangeText {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-muted);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chevron {
+  flex: none;
+  color: var(--fg-muted);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--space-6);
+  /* With the body's own, the 8 px between the parts. */
+  margin-bottom: var(--space-1\.5);
+}
+.search {
+  display: flex;
+  flex-direction: column;
+}
+.range {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  color: var(--fg-muted);
+  font-size: var(--text-meta-size);
+}
+.error {
+  margin: 0;
+  padding: 0 var(--space-2);
+  color: var(--danger);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.message {
+  margin: 0;
+  padding: var(--space-2);
+  color: var(--fg-muted);
+}
+.mark {
+  display: inline-flex;
+  width: calc(var(--space-6) * 2 + var(--space-1\.5));
+}
+.detail {
+  color: var(--fg-muted);
+  font-weight: 400;
+}

@@ -136,7 +136,7 @@
     margin-left: 0;
   }
 }
-/* With the search (320 px of box and the Badges button) and the words of the tools, one row needs more. */
+/* With the search (320 px of box and the Filter button) and the words of the tools, one row needs more. */
 @container (min-width: 1530px) {
   .bar.searching {
     flex-direction: row;

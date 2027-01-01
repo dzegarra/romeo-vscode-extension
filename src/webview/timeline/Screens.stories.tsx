@@ -75,7 +75,7 @@ function Screen({
   findCurrent,
 }: ScreenProps) {
   useState(() =>
-    installApi(find === undefined ? undefined : { find: { text: find, badges: [] }, findCurrent }),
+    installApi(find === undefined ? undefined : { find: { text: find, filters: [] }, findCurrent }),
   );
   useEffect(() => {
     window.dispatchEvent(new MessageEvent("message", { data: { type: "model", seq: 0, model } }));

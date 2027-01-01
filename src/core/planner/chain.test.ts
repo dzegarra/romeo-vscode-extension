@@ -44,7 +44,7 @@ describe.each(["basic", "agile", "scrum", "cmmi"] as const)("chain on %s (042/FR
     const board = { lanes: model.lanes, items: new Map(model.items.map((i) => [i.id, i])) };
     const found = findMatches(
       board,
-      { text: "", badges: [], focus: { id: 121, chain: true } },
+      { text: "", filters: [], focus: { id: 121, chain: true } },
       chain,
     );
     expect([...(found?.hits ?? [])].sort()).toEqual([

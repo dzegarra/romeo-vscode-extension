@@ -1,5 +1,6 @@
 // What a search is and what it matches (042/FR-001), shared by the three boards. Pure.
 import type { BadgeKind } from "../planner/items";
+import type { Filter } from "./filters";
 
 /** Shorter queries do not search. */
 export const MIN_QUERY = 2;
@@ -10,12 +11,13 @@ export type FindBadge = BadgeKind | "noSprint";
 /** One search per panel; saved with the page's state (042/FR-005). */
 export interface FindState {
   text: string;
-  badges: FindBadge[];
+  /** At most one per property. A state saved with `badges` reads as none. */
+  filters: Filter[];
   /** The chain shown, or (`chain: false`) the one item asked for. */
   focus?: { id: number; chain: boolean };
 }
 
-export const NO_FIND: FindState = { text: "", badges: [] };
+export const NO_FIND: FindState = { text: "", filters: [] };
 
 export interface Findable {
   id?: number;
@@ -25,7 +27,7 @@ export interface Findable {
 }
 
 /** Without capitals and accents. */
-const plain = (text: string): string =>
+export const plain = (text: string): string =>
   text
     .normalize("NFD")
     .replace(/\p{Mn}/gu, "")

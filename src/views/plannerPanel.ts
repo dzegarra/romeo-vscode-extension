@@ -617,7 +617,9 @@ export interface PlannerFeatureDeps {
     PlannerStore,
     "state" | "chooseRelease" | "setOptions" | "refresh" | "setCapacityNeeded"
   > &
-    Partial<Pick<PlannerStore, "checkCapacity" | "ruleValues" | "unmatchedFor">>;
+    Partial<
+      Pick<PlannerStore, "checkCapacity" | "ruleValues" | "unmatchedFor" | "readFilterTypes">
+    >;
   /** Writes `romeo-azdo.planner.capacity` for the current project (not an Azure DevOps write: no lock). */
   saveCapacity?: (value: ProjectCapacity) => PromiseLike<void> | void;
   /** The Release planner's button: opens the Capacity planner (035). */
@@ -702,6 +704,9 @@ export function plannerFeatureHandler(
         return;
       case "capacityNeeded":
         store.setCapacityNeeded(m.visible);
+        return;
+      case "filterTypesNeeded":
+        await store.readFilterTypes?.();
         return;
       case "openCapacityPlanner":
         deps.openCapacityPlanner?.();

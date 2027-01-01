@@ -16,6 +16,8 @@ export interface FindTarget {
   y: number;
   w: number;
   h: number;
+  /** Folded away: the box is the nearest drawn one around the match. It is not revealed until drawn. */
+  hidden?: true;
 }
 
 /**

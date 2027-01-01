@@ -7,6 +7,7 @@ import type {
   PlanSnapshot,
   PlanType,
 } from "../../webview/plannerProtocol";
+import type { TypesWith } from "../find/filters";
 import type { Cadence, SprintOverlap } from "./cadences";
 import type { PlannerLevel, PlannerLevels } from "./levels";
 import type { PlannerModel } from "./model";
@@ -40,8 +41,14 @@ const categoryOf = (i: Pick<PlannerModel["items"][number], "tone" | "open">): Pl
   i.tone === "done" ? "Completed" : i.tone === "committed" ? "InProgress" : "Proposed";
 
 export function toPlanSnapshot(input: {
-  /** The process's types: colour and icon of those the items use. */
-  types?: readonly { name: string; color?: string; icon?: string }[];
+  /** The process's types: colour, icon and states of those the items use. */
+  types?: readonly {
+    name: string;
+    color?: string;
+    icon?: string;
+    states?: readonly { name: string; color?: string }[];
+  }[];
+  typesWith?: TypesWith;
   release?: Release;
   levels: PlannerLevels;
   cadences: readonly Cadence[];
@@ -51,10 +58,18 @@ export function toPlanSnapshot(input: {
   const used = new Set(input.model.items.map((i) => i.type));
   const types: PlanType[] = (input.types ?? [])
     .filter((t) => used.has(t.name))
-    .map((t) => ({ name: t.name, color: t.color ?? "", icon: t.icon ?? "" }));
+    .map((t) => ({
+      name: t.name,
+      color: t.color ?? "",
+      icon: t.icon ?? "",
+      ...(t.states?.length
+        ? { states: t.states.map((s) => ({ name: s.name, color: s.color ?? "" })) }
+        : {}),
+    }));
   return {
     ...(input.release ? { release: input.release } : {}),
     ...(types.length > 0 ? { types } : {}),
+    ...(input.typesWith ? { typesWith: input.typesWith } : {}),
     levels: toProtocolLevels(input.levels),
     cadences: input.cadences.map((c) => ({
       key: c.key,
@@ -80,6 +95,8 @@ export function toPlanSnapshot(input: {
       rev: i.rev,
       title: i.title,
       type: i.type,
+      state: i.state,
+      ...(i.tags?.length ? { tags: [...i.tags] } : {}),
       category: categoryOf(i),
       level: i.level,
       ...(i.team === undefined ? {} : { lane: i.team }),

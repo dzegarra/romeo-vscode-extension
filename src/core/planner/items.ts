@@ -47,7 +47,7 @@ export interface PlannerItem {
   assignee?: { key: string; name: string; signIn?: string; photo?: string };
   iterationPath: string;
   areaPath?: string;
-  /** `System.Tags` split on `;` (035/FR-011); read only when a capacity mode and a tag rule are set. */
+  /** `System.Tags` split on `;` (035/FR-011, 062/FR-026). */
   tags?: string[];
   /** Its iteration's days `[from, to)`; none in the release node itself, an undated or an unknown iteration ("No sprint"). */
   from?: Day;

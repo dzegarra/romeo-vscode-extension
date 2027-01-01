@@ -37,6 +37,7 @@ import {
   type ActivityRuleSource,
 } from "../core/planner/people/settings.ts";
 import type { CapacityUnits } from "../core/planner/people/units.ts";
+import type { FilterValues, PersonValue, TypesWith } from "../core/find/filters.ts";
 
 /** A calendar day as a whole number (days since an epoch fixed by the host). */
 export type Day = number;
@@ -78,12 +79,19 @@ export type PlanTone = "new" | "committed" | "done";
 /** The state category of an item, for its badge (Resolved and Completed are both `Completed`). */
 export type PlanCategory = "Proposed" | "InProgress" | "Completed" | "Unknown";
 
-/** The colour and icon of a work item type (the process's own), by type name. */
-export type PlanType = { name: string; color: string; icon: string };
+/** The colour, icon and states of a work item type (the process's own), by type name. */
+export type PlanType = {
+  name: string;
+  color: string;
+  icon: string;
+  /** In the order of the process's workflow (062/FR-005). */
+  states?: { name: string; color: string }[];
+};
 
 export type PlanBadgeName = "late" | "same" | "sprint";
 
-export type PlanItem = {
+/** With the values the filters read (062): state name, tags and, later, added fields. */
+export type PlanItem = FilterValues & {
   id: number;
   rev: number;
   title: string;
@@ -102,8 +110,8 @@ export type PlanItem = {
   effort?: number;
   parentId?: number;
   /** Who it is assigned to (035): the identity key the capacity reads use, and the name. */
-  /** `photo`: the key of their photo (016). */
-  assignee?: { key: string; name: string; photo?: string };
+  /** `signIn` tells apart two people of one name; `photo`: the key of their photo (016). */
+  assignee?: PersonValue & { photo?: string };
   badges: PlanBadgeName[];
   /** Links to other items of the plan, read fresh with every load (FR-015); left out when none. */
   predecessorIds?: number[];
@@ -242,8 +250,13 @@ export type PlanSnapshot = {
   /** Sprints of a team that overlap (046/FR-007); left out when none. */
   overlaps?: SprintOverlap[];
   items: PlanItem[];
-  /** Colour and icon of the types of `items`. */
+  /** Colour, icon and states of the types of `items`. */
   types?: PlanType[];
+  /**
+   * The types that have the Effort field, for "None" (062/FR-007). Left out until a filter list asks; a type whose
+   * fields could not be read is not listed.
+   */
+  typesWith?: TypesWith;
 };
 
 /** The options the host keeps (PLANNER-185), as the page shows them; `levels` is left out until chosen. */
@@ -503,6 +516,8 @@ export type PlannerMessage =
   | { type: "openItem"; id: number }
   /** People or the capacity drawer is shown (or not): the host reads the capacity only while it is (035/FR-023). */
   | { type: "capacityNeeded"; visible: boolean }
+  /** A filter needs to know which types have Effort (062/FR-026): the host reads it and sends `typesWith`. */
+  | { type: "filterTypesNeeded" }
   /** The Shared capacity screen is open (045): the host sends `sharedData`. */
   | { type: "sharedNeeded" }
   /** A write of the screen (051/FR-010): lock-gated; answered with `sharedWritten`. `base` is what the screen held. */
@@ -811,6 +826,8 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
       return typeof o["visible"] === "boolean"
         ? { type: "capacityNeeded", visible: o["visible"] }
         : undefined;
+    case "filterTypesNeeded":
+      return { type: "filterTypesNeeded" };
     case "openCapacityPlanner":
       return { type: "openCapacityPlanner" };
     case "openGuide":

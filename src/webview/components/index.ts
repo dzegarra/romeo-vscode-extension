@@ -67,7 +67,13 @@ export {
   type SearchResult,
 } from "./SearchField/SearchMatches.tsx";
 export { FindBox, type FindBoxProps } from "./FindBox/FindBox.tsx";
-export { BadgeFilter, type BadgeFilterProps } from "./BadgeFilter/BadgeFilter.tsx";
+export {
+  BoardFilter,
+  type BoardFilterProps,
+  type FilterProperty,
+  type FilterView,
+} from "./BoardFilter/BoardFilter.tsx";
+export { FilterChips, type FilterChipsProps } from "./FilterChips/FilterChips.tsx";
 export { SidebarView, type SidebarViewProps } from "./SidebarView/SidebarView.tsx";
 export { SprintGroup, type SprintGroupProps } from "./SprintGroup/SprintGroup.tsx";
 export {

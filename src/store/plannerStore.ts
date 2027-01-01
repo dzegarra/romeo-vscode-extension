@@ -9,7 +9,6 @@ import { queryIds, queryLinks } from "../azdo/endpoints/wiql";
 import {
   iterationTree,
   linksChangedSince,
-  projectFields,
   projectTags,
   typeFields,
   type IterationNode as TreeNode,
@@ -93,6 +92,7 @@ import { toPlanSnapshot } from "../core/planner/snapshot";
 import type { PlanSnapshot } from "../webview/plannerProtocol";
 import type { Connection } from "./connectionStore";
 import { QueryCache } from "./data/queryCache";
+import { FieldCatalogue } from "./fieldCatalogue";
 import type { ProcessStore } from "./processStore";
 import type { TeamStore } from "./teamStore";
 import type { Storage } from "./timelineStore";
@@ -129,6 +129,7 @@ const ITEM_FIELDS = [
   "System.AreaPath",
   "System.Parent",
   "System.AssignedTo",
+  "System.Tags",
 ];
 
 /** The `romeo-azdo.planner.*` settings the store reads, on every load. */
@@ -234,6 +235,8 @@ interface Built {
   items: WorkItem[];
   scope: number[];
   typeFieldTypes: TypeFieldTypes;
+  /** The requirement types that have the Effort field (062/FR-007); none until asked for. */
+  effortTypes?: string[];
 }
 
 /** The Features and Epics of the model with the dates stored when they were read (no request). */
@@ -373,10 +376,12 @@ export class PlannerStore {
   private readonly changed = new Emitter<PlannerChange>();
   readonly onDidChange = this.changed.event;
   private readonly tree: QueryCache<TreeNode>;
-  /** Field types of the project and the fields of a type, for the date fields (033/FR-001). */
-  private readonly fieldTypes: QueryCache<Map<string, string>>;
+  /** The project's fields and each type's, for the date fields (033/FR-001). */
+  private readonly catalogue: FieldCatalogue;
   private current: PlannerState = { loading: false, unread: [] };
   private visible = false;
+  /** A filter list asked which types have Effort: later loads say it too. */
+  private filterTypesAsked = false;
   /** A load was asked while hidden, or the release or options changed: read when shown. */
   private stale = true;
   private generation = 0;
@@ -410,9 +415,7 @@ export class PlannerStore {
     this.tree = new QueryCache("planner.tree", HOUR_MS, now, (name) =>
       deps.gateway.log.cacheHit(currentFeature(), now(), { source: "memory", path: name }),
     );
-    this.fieldTypes = new QueryCache("planner.fieldTypes", HOUR_MS, now, (name) =>
-      deps.gateway.log.cacheHit(currentFeature(), now(), { source: "memory", path: name }),
-    );
+    this.catalogue = new FieldCatalogue(deps.gateway, now);
     this.people = new CapacityStore(deps.gateway, now);
   }
 
@@ -772,7 +775,7 @@ export class PlannerStore {
   /** The Refresh button: forgets the metadata kept in memory and reads again. */
   async refresh(): Promise<void> {
     this.tree.clear();
-    this.fieldTypes.clear();
+    this.catalogue.clear();
     this.people.clear();
     this.stale = true;
     if (this.visible) await this.load();
@@ -1000,6 +1003,7 @@ export class PlannerStore {
       scope: wiql.ids,
       typeFieldTypes,
     };
+    if (this.filterTypesAsked) built.effortTypes = await this.readEffortTypes(c, built);
     this.built = built;
     this.watchRows(c.org);
     const plan = this.assemble(built, settings);
@@ -1018,6 +1022,39 @@ export class PlannerStore {
           }
         : {}),
     };
+  }
+
+  /**
+   * Which types have the Effort field, for "None" (062/FR-007, FR-026): read when a filter list first needs it,
+   * never by a load before that. It joins the snapshot.
+   */
+  async readFilterTypes(): Promise<void> {
+    const c = this.deps.connection();
+    const b = this.built;
+    if (!c || !b) return;
+    this.filterTypesAsked = true;
+    const effortTypes = await withFeature(FEATURE, () => this.readEffortTypes(c, b));
+    const now = this.built;
+    const other = this.deps.connection();
+    if (!now || other?.org !== c.org || other.project !== c.project) return;
+    this.built = { ...now, effortTypes };
+    this.set({ ...this.current, plan: this.assemble(this.built, this.deps.settings()) });
+  }
+
+  /** The requirement types with the Effort field; a type whose fields cannot be read is left out (unknown). */
+  private async readEffortTypes(c: Connection, b: Built): Promise<string[]> {
+    const ref = b.effortField?.toLowerCase();
+    if (!ref) return [];
+    const types = b.levels.requirement?.types ?? [];
+    const has = await Promise.all(
+      types.map((t) =>
+        this.catalogue.typeFields(c.org, c.project, t).then(
+          (list) => list.some((f) => f.referenceName.toLowerCase() === ref),
+          () => false,
+        ),
+      ),
+    );
+    return types.filter((_, i) => has[i]);
   }
 
   /**
@@ -1068,13 +1105,13 @@ export class PlannerStore {
     const activities = this.capacityData?.activities;
     if (!c || !b || !activities?.length) return undefined;
     const wanted = [
-      ...new Set([
-        ...(rules.some((r) => r.source === "tag" || r.source === "tagPrefix")
-          ? ["System.Tags"]
-          : []),
-        ...rules.flatMap((r) => (r.source === "field" && r.field ? [r.field] : [])),
-      ]),
-    ].filter((f) => !this.readActivityFields.includes(f) && !this.draftFieldNames.has(f));
+      ...new Set(rules.flatMap((r) => (r.source === "field" && r.field ? [r.field] : []))),
+    ].filter(
+      (f) =>
+        !ITEM_FIELDS.includes(f) &&
+        !this.readActivityFields.includes(f) &&
+        !this.draftFieldNames.has(f),
+    );
     const ids = this.activityItems(b).map((s) => s.id);
     if (wanted.length && ids.length) {
       for (const w of await this.rows(c.org, ids, { fields: wanted }, false))
@@ -1168,11 +1205,7 @@ export class PlannerStore {
   private activityRuleFields(c: Connection): string[] {
     const cfg = readCapacitySettings(this.deps.capacity?.(), `${c.org}/${c.project}`);
     if (!cfg.mode) return [];
-    const rules = cfg.activityRules;
-    return [
-      ...(rules.some((r) => r.source === "tag" || r.source === "tagPrefix") ? ["System.Tags"] : []),
-      ...rules.flatMap((r) => (r.source === "field" && r.field ? [r.field] : [])),
-    ];
+    return cfg.activityRules.flatMap((r) => (r.source === "field" && r.field ? [r.field] : []));
   }
 
   private setCapacity(data: CapacityData): void {
@@ -1580,6 +1613,7 @@ export class PlannerStore {
         cadences,
         overlaps,
         model,
+        ...(b.effortTypes ? { typesWith: { effort: b.effortTypes } } : {}),
       }),
       dateFields: settings.dateFields,
       dateSources: dateSourcesOf(b, model.items, settings.dateFields),
@@ -1595,30 +1629,19 @@ export class PlannerStore {
 
   /**
    * The card and group types' fields with their types, for the named date fields (033/FR-001):
-   * the project's fields (API-WI-14: the field's type) and each type's field list (API-PROCX-20),
-   * kept like the iteration tree for an hour; read only when the setting names a field.
+   * the project's fields (the field's type) and each type's field list, from the catalogue;
+   * read only when the setting names a field.
    */
   private async readTypeFieldTypes(
     c: Connection,
     types: readonly string[],
   ): Promise<TypeFieldTypes> {
-    const { gateway } = this.deps;
-    const base = `${c.org}/${c.project}`.toLowerCase();
-    const kinds = await this.fieldTypes.get(c.org, `${base}/fields`, async () => {
-      const all = await projectFields(gateway, c.org, c.project);
-      return new Map(all.map((f) => [f.referenceName, f.type]));
-    });
+    const all = await this.catalogue.projectFields(c.org, c.project);
+    const kinds = new Map(all.map((f) => [f.referenceName, f.type]));
     const out = new Map<string, Map<string, string>>();
     for (const type of new Set(types)) {
-      const members = await this.fieldTypes.get(
-        c.org,
-        `${base}/type/${type.toLowerCase()}`,
-        async () => {
-          const list = await typeFields(gateway, c.org, c.project, type);
-          return new Map(list.map((f) => [f.referenceName, kinds.get(f.referenceName) ?? ""]));
-        },
-      );
-      out.set(type, members);
+      const list = await this.catalogue.typeFields(c.org, c.project, type);
+      out.set(type, new Map(list.map((f) => [f.referenceName, kinds.get(f.referenceName) ?? ""])));
     }
     return out;
   }

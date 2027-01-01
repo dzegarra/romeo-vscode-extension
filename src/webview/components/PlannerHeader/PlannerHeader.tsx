@@ -48,7 +48,7 @@ export interface PlannerHeaderProps {
   /** The "N dates to sync" button (`SyncDates`), just before the lock. */
   dates?: ReactNode;
   /**
-   * The search (`FindBox` and `BadgeFilter`), between the planner tools and the dates (042). With it, Capacity
+   * The search (`FindBox` and `BoardFilter`), between the planner tools and the dates (042). With it, Capacity
    * planner and Changes are icon buttons in two rows, and one row starts at 1530 px of header.
    */
   search?: ReactNode;

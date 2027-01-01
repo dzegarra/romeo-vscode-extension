@@ -35,6 +35,13 @@ body {
 .pl-head > header {
   padding: 0;
 }
+/* The chip row of the filters, the last line of the header (062/FR-016): no room while nothing is filtered. */
+.pl-chips {
+  padding-top: var(--space-2);
+}
+.pl-chips:empty {
+  display: none;
+}
 .pl-strip {
   flex: none;
   padding: 0 var(--gutter) var(--space-1);
