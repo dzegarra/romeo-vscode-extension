@@ -1,79 +1,9 @@
-/* As wide as its row lets it, up to 360 px. Unlayered, so these win over the kit's utility classes. */
+/* As wide as its row lets it, up to 360 px. */
 .root {
   flex: 1 1 calc(var(--space-6) * 10);
   min-width: 0;
   max-width: calc(var(--space-6) * 15);
   container-type: inline-size;
-}
-.frame {
-  height: var(--space-6);
-  border-radius: var(--radius-sm);
-  color: var(--fg);
-  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
-}
-/* Something is searched and the cursor is elsewhere; the kit draws the focus. */
-.active:not(:has(input:focus)) {
-  box-shadow: 0 0 0 1px var(--accent-line);
-}
-.start,
-.end {
-  gap: 0;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-}
-.end {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-/* The focus ring stays over the next button. */
-.end button:focus-visible {
-  position: relative;
-  z-index: 1;
-}
-.glass {
-  flex: none;
-  margin: 0 var(--space-1\.5) 0 var(--space-2);
-  color: var(--fg-muted);
-}
-.chip {
-  flex: none;
-  gap: var(--space-1);
-  margin-right: var(--space-1\.5);
-  padding: 0 var(--space-1);
-  font: 500 var(--text-caption-size) / var(--space-4) var(--font-sans);
-  letter-spacing: normal;
-}
-.link {
-  color: var(--link);
-}
-.input {
-  flex: 1 1 calc(var(--space-4) + var(--space-3));
-  width: 0;
-  min-width: calc(var(--space-4) + var(--space-3));
-  padding: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.frame > .input {
-  padding: 0;
-}
-.count {
-  flex: none;
-  min-width: 0;
-  overflow: hidden;
-  padding: 0 var(--space-1);
-  color: var(--fg-muted);
-  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.undrawn {
-  flex: 0 1 auto;
-}
-.noMatch {
-  color: var(--danger);
 }
 /* A narrow box keeps the chip's icon and id. */
 @container (max-width: 279px) {

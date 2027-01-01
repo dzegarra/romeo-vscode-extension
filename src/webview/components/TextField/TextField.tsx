@@ -2,7 +2,6 @@ import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "rea
 import { Input } from "../ui/input/input.tsx";
 import { Textarea } from "../ui/textarea/textarea.tsx";
 import { NumberInput } from "../ui/number-input/number-input.tsx";
-import { SearchInput } from "../ui/search-input/search-input.tsx";
 import { cn } from "../../lib/cn.ts";
 import { Field, fieldIds, useFieldId } from "../Field/Field.tsx";
 
@@ -63,49 +62,6 @@ export function TextField({
     />
   );
   return hideLabel && !hint && !error && !keepField ? (
-    control
-  ) : (
-    <Field label={hideLabel ? null : label} hint={hint} error={error} disabled={disabled} id={id}>
-      {control}
-    </Field>
-  );
-}
-
-export interface SearchFieldProps extends Common {
-  value?: string;
-  onValueChange?: (value: string) => void;
-  placeholder?: string;
-  /** A key that focuses the field from anywhere. */
-  shortcut?: string;
-}
-
-/** Search box over baby-ui `search-input`. The label is its accessible name and placeholder. */
-export function SearchField({
-  label,
-  hint,
-  error,
-  disabled,
-  compact,
-  hideLabel = true,
-  id: idProp,
-  className,
-  ...rest
-}: SearchFieldProps) {
-  const id = useFieldId(idProp);
-  const ids = fieldIds(id, hint, error);
-  const control = (
-    <SearchInput
-      {...rest}
-      id={id}
-      label={label}
-      size="sm"
-      disabled={disabled}
-      aria-invalid={error ? true : undefined}
-      aria-describedby={ids["aria-describedby"]}
-      className={cn(TEXT, compact && XS, className)}
-    />
-  );
-  return hideLabel && !hint && !error ? (
     control
   ) : (
     <Field label={hideLabel ? null : label} hint={hint} error={error} disabled={disabled} id={id}>

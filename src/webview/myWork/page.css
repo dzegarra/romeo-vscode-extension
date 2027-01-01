@@ -39,7 +39,7 @@ body {
 .work-toolbar {
   display: flex;
   flex-wrap: wrap;
-  /* The search box (26 px) and the 24 px icon buttons share one centre line. */
+  /* The search box and the icon buttons (24 px) share one centre line. */
   align-items: center;
   gap: var(--space-1\.5);
   /* Room for the funnel's badge, which overlaps the button's corner. */

@@ -1,6 +1,6 @@
 # FindBox
 
-The search box of a board's header (042/FR-002, FR-003): text, the chain or item chip, the count, the arrows and the clear button in one 24 px frame, on baby-ui `input-group`. One component for the three boards; it holds no state.
+The search box of a board's header (042/FR-002, FR-003): text, the chain or item chip, the count, the arrows and the clear button in one 24 px frame, composed from `SearchField`, `SearchChip` and `SearchMatches`. One component for the three boards; it holds no state.
 
 ## Props
 

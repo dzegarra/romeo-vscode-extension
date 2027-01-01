@@ -57,7 +57,7 @@ docs/guide/*.md                    # wording: "work item type"; Board columns me
 | Component / screen                                                                                                    | Path                   | Reference                           | States                                                                                                                 |
 | --------------------------------------------------------------------------------------------------------------------- | ---------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Glossary page: header with process, work item type blocks (States, Fields tables), Tags and Teams lists, copy buttons | plain (owner's waiver) | existing components + design tokens | loading, no project, ready, inherited header, block loading, block fields error, section error, empty, search no match |
-| SearchBox, Fold, TypeMarker, StateMarker, Badge, RefreshButton, ViewState, Button (`icon`, glyph `copy`)              | reuse                  | Storybook                           | as built                                                                                                               |
+| SearchField, Fold, TypeMarker, StateMarker, Badge, RefreshButton, ViewState, Button (`icon`, glyph `copy`)            | reuse                  | Storybook                           | as built                                                                                                               |
 
 ## Decisions
 

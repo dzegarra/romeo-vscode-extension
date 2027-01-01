@@ -16,4 +16,4 @@ Parts: `PickerGroup` (`title`, `count?`, `label?`, `separated?`, `busy?`), `Pick
 
 ## Behaviour
 
-`aria-haspopup="dialog"` and `aria-expanded` on the trigger; the popup is a dialog. The filter has the focus when it opens; Escape closes it and the focus goes back to the trigger; a click outside closes it and the focus stays where the reader clicked.
+`aria-haspopup="dialog"` and `aria-expanded` on the trigger; the popup is a dialog. The filter has the focus when it opens; Escape empties the filter if it has text, else closes it and the focus goes back to the trigger; a click outside closes it and the focus stays where the reader clicked.

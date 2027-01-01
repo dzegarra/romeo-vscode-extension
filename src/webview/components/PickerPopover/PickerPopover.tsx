@@ -2,7 +2,7 @@ import { useId, useRef, type ReactNode } from "react";
 import { Badge } from "../Badge/Badge.tsx";
 import { Button, type ButtonProps } from "../Button/Button.tsx";
 import { Glyph, type GlyphName } from "../icons.tsx";
-import { SearchField } from "../TextField/TextField.tsx";
+import { SearchField } from "../SearchField/SearchField.tsx";
 import { PopoverPanel } from "../PopoverPanel/PopoverPanel.tsx";
 import s from "./PickerPopover.module.css";
 

@@ -12,7 +12,7 @@ import {
   BranchList,
   DependencyList,
   ClosedRow,
-  SearchBox,
+  SearchField,
   TaskRow,
   ViewState,
   WorkItemCard,
@@ -146,24 +146,32 @@ describe("primitives and states", () => {
   });
 });
 
-describe("SearchBox (010 story 4)", () => {
+describe("SearchField", () => {
   it("shows its first hint while empty, hidden from screen readers; the field keeps its name", () => {
     const out = renderToStaticMarkup(
-      <SearchBox value="" placeholders={["#36", "Pay with a saved card"]} />,
+      <SearchField
+        label="Search work items"
+        value=""
+        placeholder={["#36", "Pay with a saved card"]}
+      />,
     );
     expect(out).toMatch(/aria-hidden="true"><span[^>]*>#36</);
     expect(out).not.toContain("Pay with a saved card");
-    expect(out).toContain('aria-label="Search work items by id, title or branch"');
+    expect(out).toContain('aria-label="Search work items"');
   });
 
   it("no examples: no hint at all", () => {
-    expect(renderToStaticMarkup(<SearchBox value="" />)).not.toMatch(/bu-SearchBox__hint/);
+    expect(
+      renderToStaticMarkup(<SearchField label="Search" value="" placeholder={[]} />),
+    ).not.toMatch(/bu-SearchField__example/);
   });
 
   it("shows no hint once something is typed, and offers to clear it", () => {
-    const out = renderToStaticMarkup(<SearchBox value="41" placeholders={["#36"]} />);
+    const out = renderToStaticMarkup(
+      <SearchField label="Search" value="41" placeholder={["#36"]} />,
+    );
     expect(out).not.toContain("#36");
-    expect(out).toContain('aria-label="Clear the search"');
+    expect(out).toContain('aria-label="Clear the search (Esc)"');
   });
 });
 

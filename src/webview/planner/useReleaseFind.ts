@@ -24,7 +24,7 @@ import {
   type FindResult,
 } from "../../core/planner/find.ts";
 import type { FindTarget } from "../../core/find/walk.ts";
-import type { FindBoxResult } from "../components/FindBox/FindBox.tsx";
+import type { SearchResult } from "../components/SearchField/SearchMatches.tsx";
 import type { TeamsBoardFind } from "../components/TeamsBoard/TeamsBoard.tsx";
 import { useFind, useFindWalk, type Find } from "../find/useFind.ts";
 import { chainOf } from "../../core/planner/chain.ts";
@@ -285,7 +285,7 @@ export interface ReleaseWalk {
   /** Makes a match the current one: the card a chain starts on. `reveal` brings it into view and flashes it. */
   startAt: (token: string, reveal?: boolean) => void;
   /** For the box; none while the board is not searching. */
-  result: FindBoxResult | undefined;
+  result: SearchResult | undefined;
   /** For the board; none while nothing matched, so nothing fades. */
   board: TeamsBoardFind | undefined;
 }

@@ -133,15 +133,17 @@ const chrome = () =>
 function toolbar(
   p: Pick<Project, "groups">,
   look: Look,
-  opts: { search?: string; noMatch?: boolean; open?: boolean; hidden?: string[] } = {},
+  opts: { search?: string; open?: boolean; hidden?: string[] } = {},
 ): Node {
   const hidden = opts.hidden ?? [];
   return div(
     { display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 6, paddingRight: 4 },
-    c("SearchBox", {
+    c("SearchField", {
+      compact: true,
+      className: "flex-1",
+      label: "Search work items by id, title or branch",
       value: opts.search ?? "",
-      placeholders: searchHints(p),
-      ...(opts.noMatch ? { noMatch: true } : {}),
+      placeholder: searchHints(p),
     }),
     c("DensityToggle", { value: look.density ?? "normal" }),
     c("FilterPanel", {
@@ -292,7 +294,7 @@ export function buildBoards(): { boards: Board[]; notes: Record<string, Note> } 
             c("SprintTree", {}, ...scrumOpen.groups.map((g) => group(g, {}))),
             c("Button", { variant: "ghost", block: true }, "5 hidden by filters"),
           ),
-          col("a search with no match", toolbar(SCRUM, {}, { search: "refund", noMatch: true })),
+          col("a search with no match", toolbar(SCRUM, {}, { search: "refund" })),
           col(
             "compact, one card unfolded",
             toolbar(SCRUM, { density: "compact" }),

@@ -1124,7 +1124,7 @@ describe("Whole team: scope and people (015 US1)", () => {
     expect(panel()!.textContent).toContain("Teams: none match.");
     await userEvent.fill(panel()!.querySelector('input[type="search"]')!, "zed");
     expect(panel()!.textContent).toContain("No team or person matches “zed”.");
-    await userEvent.click(panel()!.querySelector('button[aria-label="Clear search"]')!);
+    await userEvent.click(panel()!.querySelector('button[aria-label="Clear the search (Esc)"]')!);
     expect(panel()!.textContent).toContain("Web team");
   });
 

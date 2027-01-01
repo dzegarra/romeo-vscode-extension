@@ -4,7 +4,7 @@ import {
   Button,
   Fold,
   RefreshButton,
-  SearchBox,
+  SearchField,
   StateMarker,
   TypeMarker,
   ViewState,
@@ -388,7 +388,13 @@ function GlossaryPage({
           {model.process ? <p className="gl-process">{processLine(model.process)}</p> : null}
         </div>
         <div className="gl-search">
-          <SearchBox value={query} onChange={setQuery} placeholders={searchHints(model)} />
+          <SearchField
+            compact
+            label="Search the glossary"
+            value={query}
+            onValueChange={setQuery}
+            placeholder={searchHints(model)}
+          />
         </div>
         <RefreshButton busy={busy} onRefresh={() => send({ type: "refresh" })} />
         <p className="gl-status" role="status">
