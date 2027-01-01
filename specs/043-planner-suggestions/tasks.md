@@ -14,7 +14,7 @@
 
 ## Phase 2: Foundational
 
-- [ ] T002 Split `src/store/plannerWriter.ts`: new `plan…` methods behind `drop`, `assignDrop` and `dropOnFeature` that read fresh and return the plan or a refusal, and `writePlan(plan, signature)`. No behaviour change: existing writer tests pass untouched. Its own commit, before the feature (plan Decisions "Splitting the writer").
+- [x] T002 Split `src/store/plannerWriter.ts`: new `plan…` methods behind `drop`, `assignDrop` and `dropOnFeature` that read fresh and return the plan or a refusal, and `writePlan(plan, signature)`. No behaviour change: existing writer tests pass untouched. Its own commit, before the feature (plan Decisions "Splitting the writer").
 - [ ] T003 New `src/core/planner/suggestions/types.ts` (plan Data), `places.ts` (FR-002, FR-003, plan "Places by days") and `loadBook.ts` (plan "Load book"), with the pool's free room moved from `src/webview/planner/capacityBoard.ts` to `src/core/planner/people/pools.ts`. Port from OLD `plannerSuggestionTypes.ts`, `plannerSuggestionLoad.ts`. Tests; add the folder to `src/core/planner/noProcessNames.test.ts`.
 
 ## Phase 3: User Story 1 - Late dependencies (P1) 🎯 MVP
