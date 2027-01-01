@@ -3,3 +3,7 @@
   overflow: clip;
   overflow-clip-margin: var(--space-1);
 }
+/* While the page is finding (042/FR-004): a section with no match fades with its rows. */
+[data-finding] .section:not([data-lit]) > [data-group-header] button {
+  opacity: 0.3;
+}

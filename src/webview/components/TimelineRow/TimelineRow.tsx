@@ -25,6 +25,14 @@ export interface TimelineRowProps {
   dayCount: number;
   /** The row just jumped to from the footer: a short highlight. */
   flashed?: boolean;
+  /** While the page is finding (042/FR-004): the row matches or holds a match; the others fade. */
+  lit?: boolean;
+  /** The current match: it has a ring. */
+  current?: boolean;
+  /** The same for the child rows, as ids joined by a space: a string keeps the memo of the row. */
+  litChildren?: string | undefined;
+  currentChild?: string | undefined;
+  flashedChild?: string | undefined;
   onOpenItem?: (id: number, kind: "item" | "pr") => void;
   /** The row's own button (Create pull request, Checkout) and the children's. */
   onAction?: (action: RowAction) => void;
@@ -99,6 +107,11 @@ export function TimelineRow({
   density,
   dayCount,
   flashed,
+  lit,
+  current,
+  litChildren,
+  currentChild,
+  flashedChild,
   onOpenItem,
   onAction,
   onHoverPr,
@@ -200,6 +213,8 @@ export function TimelineRow({
           ...(colour ? { ["--t" as string]: colour } : null),
         }}
         data-row-id={row.id}
+        data-lit={lit || undefined}
+        data-current={current || undefined}
         {...itemTarget(row)}
         data-read-only={row.readOnly || undefined}
         aria-busy={row.busy || undefined}
@@ -257,7 +272,7 @@ export function TimelineRow({
         />
         <div className={s.lane}>
           {spans.map((span) => (
-            <Bar key={`${span.kind}${span.from}`} span={span} />
+            <Bar key={`${span.kind}${span.from}`} span={span} ringed={current && span === last} />
           ))}
           {problems.map((m) => (
             <MarkView key={`${m.kind}${m.at}`} mark={m} />
@@ -339,6 +354,9 @@ export function TimelineRow({
             dayCount={dayCount}
             colour={colour}
             eventsAlwaysVisible={eventsAlwaysVisible}
+            lit={litChildren}
+            current={currentChild}
+            flashed={flashedChild}
             onOpenItem={onOpenItem}
             onAction={onAction}
             onHoverPr={onHoverPr}

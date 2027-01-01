@@ -12,6 +12,24 @@ The plan locks when you select **Done**, when the planner is hidden (another tab
 
 Other settings: `romeo-azdo.planner.release` picks the release it opens (default: the release of the current sprint of the first team, or that team's current iteration when it is a release itself). `romeo-azdo.planner.hideTitlePrefixes` hides prefixes such as `[Platform UI]` on cards; hover cards keep the whole title. `romeo-azdo.planner.refreshOnReturn` checks for changes when you come back to the planner. Select the label of an Epic to choose its colour, kept in `romeo-azdo.planner.epicColours`. All are listed in [Settings](settings.md#release-planner).
 
+## Find work items
+
+Press Ctrl + F (Cmd + F on macOS) or click the search box, and type at least 2 characters of an id, a title or a person's name. Capitals and accents do not matter, and `#12` is the same as `12`. The Epics, Features, PBIs and Bugs that match keep their look, with the Epics and Features that contain them, and the rest fades. What hides a match opens.
+
+Typing never scrolls the board. Press Enter or Down for the next match, and Shift + Enter or Up for the previous one: the board goes to it when it is not in view, and it flashes. The box shows how many match, or "not shown on this board" when the only matches are work items the board does not draw. Esc or the clear button empties the box. The Epics and Features the search opened stay open; the lanes and finished groups fold again.
+
+**Badges**, next to the box, lists the badges on the board and "No sprint", each with how many items it lights. Tick one or more: an item with any of them matches, and with text in the box it needs both. Unticking a badge folds nothing.
+
+While you search, the arrows that touch no match fade too. `romeo-azdo.planner.filterArrows` sets how the others are drawn: `resting` (default), as with no search, or `full`, as when you hover a card.
+
+## The chain of a PBI or Bug
+
+Click a PBI or Bug card, locked or not, to see what it waits for and what waits for it. The card and its direct predecessors and successors, finished ones included, keep their look and the rest fades. What hides them opens, the board does not scroll, and only the arrows of the clicked card are at full strength. The search box shows **Chain of #id**. Type or tick a badge to narrow the chain, and walk it with Enter and Shift + Enter.
+
+To end it, click the card again, click the empty board, press Esc (with text in the search box, the first press empties it) or use the clear button. Another release ends it too. Clicking the id still opens the Details panel, dragging still moves the card, and Shift + click picks cards and leaves the chain, the first pick also picking the chain's card.
+
+The hover card of a PBI or Bug lists the chain in date order, each with its sprint and team. A link with no sprint is amber. A link in the wrong order is red, and a line under the list says so. A long chain ends in **+N more**. Click a line to go to that item on the board; the chain stays. An item the board does not draw is plain text.
+
 ## Teams without sprints
 
 A team that works without sprints (Kanban, for example) can be planned beside the others. In its Azure DevOps settings, select the release iteration for the team, give that iteration dates, and select no dated sprint below it. The team then gets its own sprint header with the release's name and dates, and its PBIs and Bugs in that iteration span it. For every other team, items directly in the release iteration stay in "No sprint".
@@ -81,7 +99,7 @@ Drop a PBI or Bug on a Feature card to make that Feature its parent; the sprint 
 
 ## Move several cards
 
-Shift + click picks PBI, Bug and "No sprint" cards, in any lane; a ring marks them. Drag one to drag them all ("+N"). Each goes to the sprint of its own team that holds the day you drop on; projected sprints are [created first](#create-the-next-sprints). If one cannot land, the whole drop is refused and names it. The dialog is always shown. A plain click on the empty board, Esc or another release clears the picks.
+Shift + click picks PBI, Bug and "No sprint" cards, in any lane; a ring marks them. Drag one to drag them all ("+N"). Each goes to the sprint of its own team that holds the day you drop on; projected sprints are [created first](#create-the-next-sprints). If one cannot land, the whole drop is refused and names it. The dialog is always shown. A plain click, Esc or another release clears the picks. With a [chain](#the-chain-of-a-pbi-or-bug) shown, the first pick adds its card too.
 
 ## Draw a link
 

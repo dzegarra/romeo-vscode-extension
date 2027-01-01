@@ -4,9 +4,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import "../../fonts.ts";
 import "../../tailwind.css";
 import "../../tokens.css";
+import { BadgeFilter } from "../BadgeFilter/BadgeFilter.tsx";
 import { BoardZoom } from "../BoardZoom/BoardZoom.tsx";
 import { Button } from "../Button/Button.tsx";
 import { CapacityHeader } from "../CapacityHeader/CapacityHeader.tsx";
+import { FindBox } from "../FindBox/FindBox.tsx";
 import { SyncDates } from "../SyncDates/SyncDates.tsx";
 import { LONG_ROWS } from "../SyncDialog/syncFixtures.stories.ts";
 import { PlannerHeader } from "./PlannerHeader.tsx";
@@ -123,6 +125,58 @@ describe("PlannerHeader (059 FR-006)", () => {
     expect(el!.querySelector("header")!.scrollWidth).toBeLessThanOrEqual(el!.clientWidth);
     expect(el!.querySelector("span[title]")!.clientWidth).toBeGreaterThanOrEqual(200);
     expect(el!.textContent).toContain("180 dates to sync");
+  });
+});
+
+describe("PlannerHeader with the search (042)", () => {
+  const nothing = () => undefined;
+  const search = (
+    <>
+      <FindBox
+        value=""
+        onChange={nothing}
+        onClear={nothing}
+        onEscape={nothing}
+        onNext={nothing}
+        onPrevious={nothing}
+      />
+      <BadgeFilter rows={[]} ticked={[]} onToggle={nothing} />
+    </>
+  );
+  const all = planner({ search, changes: 120, dates, lock: { locked: false } });
+  const box = () => el!.querySelector<HTMLElement>('[role="search"]')!;
+  const fits = () =>
+    expect(el!.querySelector("header")!.scrollWidth).toBeLessThanOrEqual(el!.clientWidth);
+  const words = (name: string) =>
+    [...el!.querySelectorAll("button span")].find(
+      (x) => !x.childElementCount && x.textContent === name,
+    )!;
+
+  it("has icon tools in two rows at 700 px, with room for the box", async () => {
+    await draw(700, all);
+    expect(rows()).toBe(2);
+    expect(box().clientWidth).toBeGreaterThanOrEqual(150);
+    for (const name of ["Capacity planner", "Changes"])
+      expect(words(name).getBoundingClientRect().width).toBe(1);
+    fits();
+    // With the usual two changes and no dates to sync, the box has 250 px or more.
+    await draw(700, planner({ search, changes: 2, lock: { locked: false } }));
+    expect(box().clientWidth).toBeGreaterThanOrEqual(250);
+    fits();
+  });
+
+  it("is one row from 1530 px of header, with the words", async () => {
+    await draw(1569, all);
+    expect(rows()).toBe(2);
+    await draw(1570, all);
+    expect(rows()).toBe(1);
+    expect(words("Changes").getBoundingClientRect().width).toBeGreaterThan(1);
+    expect(box().clientWidth).toBeGreaterThanOrEqual(250);
+    expect(el!.querySelector("span[title]")!.clientWidth).toBeGreaterThanOrEqual(200);
+    fits();
+    await draw(1680, all);
+    expect(box().clientWidth).toBe(320);
+    fits();
   });
 });
 

@@ -598,7 +598,7 @@ describe("Work tab toolbar (010 T032, story 4)", () => {
       }),
     );
     expect(rows()).toBe(0);
-    expect(document.querySelector('[role="status"]')?.textContent).toBe("No card matches “zzz”.");
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("no match");
   });
 
   it("the funnel names how many values are hidden, and opens the panel", async () => {

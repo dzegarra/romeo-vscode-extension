@@ -42,6 +42,8 @@ Under Tasks, type a title to add a child task. Romeo creates it in Azure DevOps.
 
 Dependencies lists Predecessors and Successors. A dependency is at risk when its predecessor is still open and its sprint ends after this item's sprint starts.
 
+**Show in Release planner**, at the foot of Dependencies, opens the planner on the item, with or without dependencies. A Task stands for its parent. A PBI or Bug shows its chain; a Feature or an Epic is lit on its own. If the item is not in the release on screen, the planner changes to its release. If the item is not on the board, a message says so, with the reason when it is known.
+
 ## See branches, pull requests and activity
 
 Branches shows linked branches, with Checkout, **Create branch for work item…**, **Create pull request for the current branch…** and **Delete branch…**. If none is linked it says "No branch linked yet."

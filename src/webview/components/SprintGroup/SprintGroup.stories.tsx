@@ -4,7 +4,7 @@ import { componentDocs } from "../storyFrames.tsx";
 import { useEffect, useRef, type ReactNode } from "react";
 import { fn } from "storybook/test";
 import { AGILE, SCRUM } from "../../../../design/data.ts";
-import { SearchBox } from "../SearchBox/SearchBox.tsx";
+import { SearchField } from "../SearchField/SearchField.tsx";
 import { SprintTree } from "../SprintTree/SprintTree.tsx";
 import { inTree } from "../storyFrames.tsx";
 import { ClosedRow } from "../ClosedRow/ClosedRow.tsx";
@@ -201,7 +201,7 @@ function Viewport({ scroll, children }: { scroll: number; children: ReactNode })
           background: "var(--bg)",
         }}
       >
-        <SearchBox value="" onChange={() => undefined} />
+        <SearchField compact label="Search" value="" />
       </div>
       {children}
     </div>

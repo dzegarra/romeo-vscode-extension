@@ -404,3 +404,25 @@
 .noteText:not(.sideWarn, .sideBad) {
   font-weight: 400;
 }
+
+/* While the page is finding (042/FR-004): its root carries `data-finding`, the matches and what holds them `data-lit`.
+   The fade is on what the label and the lane hold, never on them: the label is opaque over the scrolled bars, and a
+   child row's lane has its own animated opacity. */
+[data-finding] .row:not([data-lit]) [data-row-label] > *,
+[data-finding] .row:not([data-lit]) .lane > * {
+  opacity: 0.3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .row [data-row-label] > *,
+  .lane > * {
+    transition: opacity var(--duration-fast) ease-out;
+  }
+}
+/* The current match: a ring on its label and its last bar. Outlines, so the flash does not hide them. */
+.row[data-current] [data-row-label] {
+  outline: var(--space-0\.5) solid var(--fg);
+  outline-offset: calc(-1 * var(--space-0\.5));
+}
+.bar.ringed {
+  outline: var(--space-0\.5) solid var(--fg);
+}

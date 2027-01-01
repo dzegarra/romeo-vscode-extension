@@ -157,6 +157,7 @@ export const OPTIONS: PlanOptionValues = {
   hideTitlePrefixes: false,
   refreshOnReturn: true,
   genericLinks: false,
+  filterArrows: "resting",
 };
 
 /** The plan message of a fixture, whole (037: `model` is a `PlannerModel`). */

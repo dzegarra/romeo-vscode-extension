@@ -113,7 +113,7 @@ Shift + click picks PBI and Bug cards and "No sprint" chips (a ring), in any lan
 
 ### Pick several
 
-- **FR-009**: **Pick** (PLANNER-181): Shift + click picks or lets go a PBI or Bug card or a "No sprint" chip, without selecting text. A plain click, a click on the empty board, Esc or another release clears the picks; a reload keeps those still on the plan. The context menu of a picked card acts on that card only.
+- **FR-009**: **Pick** (PLANNER-181): Shift + click picks or lets go a PBI or Bug card or a "No sprint" chip, without selecting text. With a chain shown, the first pick adds its card too (042/FR-011). A plain click, a click on the empty board, Esc (outside the search box, or in it with no text) or another release clears the picks; a reload keeps those still on the plan. The context menu of a picked card acts on that card only.
 - **FR-010**: **Move several** (PLANNER-182, owner decision 2): dragging a picked card drags every picked one ("+N", their places dashed). Each goes to the sprint of its own team that holds the drop day; one already there stays; if one cannot land (no sprint of its team that day, created or projected), the whole drop is refused with its reason; projected sprints are created first (040/FR-015). Each involved lane and header row highlights its own target sprint. The dialog is always shown: every move, the Proposed Tasks, the started ones, the dates (FR-003) and the links that would be in the wrong order (032's order lines). Dropped on a Feature, FR-007 and FR-008 apply to each.
 - **FR-011**: Each drag, drop or sync of this spec is one group in Changes, with partial groups and Undo as 032/FR-014 (PLANNER-78, 79).
 

@@ -96,6 +96,7 @@ function make() {
     activityVisible: vi.fn<(id: number) => void>(),
     signIn: vi.fn(),
     openWeb: vi.fn(),
+    showInPlanner: vi.fn(),
     openExternal: vi.fn(),
     onMessage: vi.fn<(id: number, m: DetailsMessage) => void>(),
     flows: {
@@ -344,6 +345,8 @@ describe("DetailsPanels", () => {
     expect(deps.reload).toHaveBeenCalledWith(7);
     p.post({ type: "openWeb" });
     p.post({ type: "openWeb", id: 8 });
+    p.post({ type: "showInPlanner" });
+    expect(deps.showInPlanner).toHaveBeenCalledWith(7);
     expect(deps.openWeb.mock.calls).toEqual([[7], [8]]);
     p.post({ type: "openLink", url: "https://figma.com/x" });
     p.post({ type: "openLink", url: "javascript:alert(1)" });

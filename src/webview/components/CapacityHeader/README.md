@@ -4,7 +4,7 @@ The header of the Capacity planner (035): the By team | By person | Members capa
 
 ## Props
 
-`grouping`, `off?` (capacity is Off: the header offers "Choose how this project counts capacity…" instead of the settings button), `summary?` and `onGuide?` (the quiet "How capacity is counted" line, By team and By person), `onGrouping`, `onSettings`, `settingsOpen?`, `lock?`, `onLock?`; `density?`, `onDensity?` (`DensityToggle`, "Compact rows"), `zoom?` (a `BoardZoom`, in all three views), `changes?` (groups in the change log), `logOpen?`, `onLog?`; Refresh: `loading?`, `onRefresh?`.
+`grouping`, `off?` (capacity is Off: the header offers "Choose how this project counts capacity…" instead of the settings button), `summary?` and `onGuide?` (the quiet "How capacity is counted" line, By team and By person), `onGrouping`, `onSettings`, `settingsOpen?`, `lock?`, `onLock?`; `density?`, `onDensity?` (`DensityToggle`, "Compact rows"), `zoom?` (a `BoardZoom`, in all three views), `search?` (a `FindBox`, 042/FR-017: right of the view switch, on its row; not drawn in Members capacity), `changes?` (groups in the change log), `logOpen?`, `onLog?`; Refresh: `loading?`, `onRefresh?`.
 
 ## Rules
 

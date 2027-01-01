@@ -29,7 +29,11 @@ export function badgeRoom(width: number | undefined): number {
 /** A parent this wide or less shows only its title; zooming in brings the rest. */
 export const TITLE_ONLY_WIDTH = 160;
 
-export type PlanCardProps = { model: PlanCardModel } & PlanCardCallbacks &
+export type PlanCardProps = {
+  model: PlanCardModel;
+  /** While the board is finding (042/FR-004): the card keeps its look, the others fade. */
+  lit?: boolean | undefined;
+} & PlanCardCallbacks &
   Pick<PlanCardItemProps, "linkHandle" | "hideLinkHandle">;
 
 const isItem = (model: PlanCardModel): model is PlanItemModel =>
@@ -40,7 +44,8 @@ function PlanCardParent({
   onToggle,
   onDragStart,
   dragLocked,
-}: { model: PlanParentModel } & Pick<
+  lit,
+}: { model: PlanParentModel; lit?: boolean | undefined } & Pick<
   PlanCardCallbacks,
   "onToggle" | "onDragStart" | "dragLocked"
 >) {
@@ -75,6 +80,7 @@ function PlanCardParent({
       aria-label={`${open ? "Fold" : "Unfold"} ${title}`}
       title={`${title} · click anywhere on this card to ${open ? "fold" : "unfold"}`}
       data-id={id}
+      data-lit={lit || undefined}
       data-tip={group ? "epic" : "feature"}
       // What the card's right-click menu reads (041/FR-001); the "no group" card is no work item.
       data-plan-level={id === undefined ? undefined : level}
@@ -136,11 +142,12 @@ function PlanCardParent({
  * The card of the Release planner, in three looks: a group is FILLED with its hue, a card level OUTLINED, a requirement
  * or a bug NEUTRAL grey with a border of the hue. A group or card level is the fold button.
  */
-export function PlanCard({ model, ...handlers }: PlanCardProps) {
-  if (isItem(model)) return <PlanCardItem model={model} {...handlers} />;
+export function PlanCard({ model, lit, ...handlers }: PlanCardProps) {
+  if (isItem(model)) return <PlanCardItem model={model} lit={lit} {...handlers} />;
   return (
     <PlanCardParent
       model={model}
+      lit={lit}
       {...(handlers.onToggle ? { onToggle: handlers.onToggle } : {})}
       {...(handlers.onDragStart ? { onDragStart: handlers.onDragStart } : {})}
       {...(handlers.dragLocked ? { dragLocked: true } : {})}

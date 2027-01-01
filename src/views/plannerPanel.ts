@@ -20,9 +20,11 @@ import {
   type LinkKind,
 } from "../core/planner/linkEdits";
 import type { Release, ReleaseNode } from "../core/planner/release";
+import { boardLevelOf, notOnBoardText, showsChain, type ShowTarget } from "../core/planner/show";
 import type { ReleaseChoices } from "../core/planner/releaseMove";
 import type { PlannerOptions, PlannerState, PlannerStore } from "../store/plannerStore";
 import { PageChannel } from "./pageChannel";
+import { samePath } from "../core/sprints/paths";
 import type { ViewMeasures } from "./viewMeasures";
 import {
   applySharedProblem,
@@ -116,10 +118,6 @@ export const isWrite = (m: PlannerMessage): m is PlannerWrite =>
   m.type === "confirmRelease" ||
   m.type === "retryRelease";
 
-/** PLANNER-157: why a work item asked for is not drawn. */
-export const NOT_ON_BOARD = (id: number): string =>
-  `Work item ${id} is not on the planner's board: it is Removed, not planned in a release, planned in a release the planner cannot show, or in an area no planner team owns.`;
-
 /** The user's calendar (061), for the Capacity planner's panel. */
 export interface PlannerCalendar {
   store: Pick<CalendarStore, "state" | "read" | "ignore" | "restore" | "onDidChange">;
@@ -167,6 +165,8 @@ export interface PlannerPanelDeps {
   onLocked?: () => void;
   /** A validated page message other than `ready`, `lock` and `unlock`; writes only while unlocked. */
   onMessage?: (message: PlannerRouted) => void;
+  /** Opening on an item (042/FR-014 to FR-016): only the Release planner's. */
+  show?: Pick<PlannerStore, "readTarget" | "releaseFor" | "chooseRelease">;
   /** A line for the user (PLANNER-157). */
   notice?: (text: string) => void;
   now?: () => number;
@@ -203,7 +203,8 @@ export class PlannerPanel implements Disposable {
   /** The plan's numbered path to the page (037); one per open panel. */
   private channel: PageChannel | undefined;
   private subscriptions: Disposable[] = [];
-  private pendingItem: number | undefined;
+  /** The item to show once the page has a plan; `target` once it was read. */
+  private pending: { id: number; target?: ShowTarget; read?: true; busy?: true } | undefined;
   private mismatchSeq = 0;
   private calendarSeq = 0;
   /** The last `calendar` sent knew the user: a page ready before the sign-in gets it again with the capacities. */
@@ -237,9 +238,9 @@ export class PlannerPanel implements Disposable {
     return true;
   }
 
-  /** Shows the one tab (created once, then brought forward); `id`: an item to find on the board. */
+  /** Shows the one tab (created once, then brought forward); `id`: an item to show on the board. */
   open(id?: number): void {
-    if (id !== undefined) this.pendingItem = id;
+    if (id !== undefined) this.pending = { id };
     if (this.panel) {
       this.panel.reveal();
       this.checkPending();
@@ -420,13 +421,56 @@ export class PlannerPanel implements Disposable {
     this.lock();
   }
 
-  /** PLANNER-157, once the load that follows an open has finished. */
+  /**
+   * Shows the item asked for, once the page is there and no load runs: `focus` when the plan draws it, else it is
+   * read, the release changes to its own, and a notice says why it is still not there (042/FR-014 to FR-016).
+   */
   private checkPending(): void {
-    const id = this.pendingItem;
-    if (id === undefined || this.deps.loading()) return;
-    if (this.deps.plan() === undefined && this.deps.error() === undefined) return;
-    this.pendingItem = undefined;
-    if (!this.deps.plan()?.items.some((i) => i.id === id)) this.deps.notice?.(NOT_ON_BOARD(id));
+    const pending = this.pending;
+    if (!pending || pending.busy || !this.ready || !this.visible || this.deps.loading()) return;
+    const plan = this.deps.plan();
+    if (plan === undefined && this.deps.error() === undefined) return;
+    const id = pending.target?.id ?? pending.id;
+    const level = plan && boardLevelOf(plan.items, id);
+    if (level) {
+      this.pending = undefined;
+      this.post({ type: "focus", id, chain: showsChain(level) });
+      return;
+    }
+    if (!pending.read && this.deps.show && plan) {
+      void this.resolvePending(pending, this.deps.show);
+      return;
+    }
+    this.pending = undefined;
+    const { target } = pending;
+    const releasable = !!target && this.deps.show?.releaseFor(target.iterationPath) !== undefined;
+    this.deps.notice?.(notOnBoardText(id, target, releasable));
+  }
+
+  private async resolvePending(
+    pending: NonNullable<PlannerPanel["pending"]>,
+    show: NonNullable<PlannerPanelDeps["show"]>,
+  ): Promise<void> {
+    pending.busy = true;
+    try {
+      const target = await show.readTarget(pending.id);
+      if (this.pending !== pending) return; // another item was asked for, or the tab closed
+      pending.read = true;
+      if (!target) return;
+      pending.target = target;
+      const plan = this.deps.plan();
+      // A release change helps only an item some team's lane could draw.
+      if (!plan || boardLevelOf(plan.items, target.id)) return;
+      if (target.removed || !target.planned || !target.owned) return;
+      const release = show.releaseFor(target.iterationPath);
+      const shown = plan.release;
+      if (!release || release.kind !== "node") return;
+      if (shown?.kind === "node" && samePath(shown.path, release.path)) return;
+      await show.chooseRelease(release);
+    } finally {
+      delete pending.busy;
+      if (this.pending === pending) this.checkPending();
+    }
   }
 
   private receive(raw: unknown): void {
@@ -493,7 +537,7 @@ export class PlannerPanel implements Disposable {
     this.ready = false;
     this.channel?.dispose();
     this.channel = undefined;
-    this.pendingItem = undefined;
+    this.pending = undefined;
     this.lockOnLeave();
     for (const s of this.subscriptions) s.dispose();
     this.subscriptions = [];

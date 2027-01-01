@@ -360,3 +360,31 @@
   padding-top: var(--space-2);
   border-top: 1px solid var(--hairline);
 }
+
+/* While the board is finding (042/FR-004): the meters, "+N more" and the group names of what holds no match fade to
+ * 30 %; the cards fade by their own rule. A meter's days-off mark stays, as do the people, teams and sprints. */
+[data-finding] .lane:not([data-lit]) .moreSlot,
+[data-finding] .lane:not([data-lit]) .meter [role="meter"] > :first-child,
+[data-finding] .lane:not([data-lit]) .meter [role="meter"] > span + span > span:first-child,
+[data-finding] .railLane:not([data-lit]) .bar [role="meter"] > :first-child,
+[data-finding] .railLane:not([data-lit]) .bar [role="meter"] > span + span > span:first-child,
+[data-finding] .band:not([data-lit]) > :first-child [data-fold] {
+  opacity: 0.3;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .moreSlot,
+  :is(.meter, .bar) [role="meter"] > :first-child,
+  :is(.meter, .bar) [role="meter"] > span + span > span:first-child,
+  .band > :first-child [data-fold] {
+    transition: opacity var(--duration-fast) ease-out;
+  }
+}
+
+/* The current match (042/FR-002): a ring in the text colour, on the slot, outside the card's own rings. */
+.item[data-current] {
+  z-index: 3;
+  border-radius: var(--radius-sm);
+  outline: var(--space-0\.5) solid var(--fg);
+  outline-offset: 1px;
+}

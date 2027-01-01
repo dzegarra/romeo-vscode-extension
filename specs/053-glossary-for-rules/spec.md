@@ -114,10 +114,10 @@ The search box filters every section at once by any name in it (work item type, 
 
 ### UI pieces
 
-| Piece                                                                                  | Path                   | Reference                           |
-| -------------------------------------------------------------------------------------- | ---------------------- | ----------------------------------- |
-| Glossary page: header, sections, work item type blocks, States and Fields plain tables | plain (owner's waiver) | existing components + design tokens |
-| SearchBox, Fold, TypeMarker, StateMarker, RefreshButton, ViewState, Badge, copy button | reuse                  | Storybook                           |
+| Piece                                                                                    | Path                   | Reference                           |
+| ---------------------------------------------------------------------------------------- | ---------------------- | ----------------------------------- |
+| Glossary page: header, sections, work item type blocks, States and Fields plain tables   | plain (owner's waiver) | existing components + design tokens |
+| SearchField, Fold, TypeMarker, StateMarker, RefreshButton, ViewState, Badge, copy button | reuse                  | Storybook                           |
 
 Stories (Screens file of 030, updated): loaded with one block unfolded, inherited process header, one block's fields in error, loading, no project, search with no match; dark and light themes, 700 px.
 

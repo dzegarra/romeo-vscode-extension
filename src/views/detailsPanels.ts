@@ -87,6 +87,8 @@ export interface DetailsPanelsDeps {
   signIn?: () => void;
   /** The web page of the item (`undefined` id of the message: the panel's own item). */
   openWeb: (id: number) => void;
+  /** The page's "Show in Release planner" (042/FR-014), with the panel's item. */
+  showInPlanner?: (id: number) => void;
   /** `vscode.env.openExternal`, called with http or https URLs only. */
   openExternal: (url: string) => void;
   /**
@@ -407,6 +409,9 @@ export class DetailsPanels implements Disposable {
         return;
       case "signIn":
         this.deps.signIn?.();
+        return;
+      case "showInPlanner":
+        this.deps.showInPlanner?.(entry.id);
         return;
       case "openWeb":
         this.deps.openWeb(m.id ?? entry.id);

@@ -33,6 +33,12 @@ export interface TimelineChildRowsProps {
   colour?: string;
   /** Show every event of a pull request at rest, not only the problems. */
   eventsAlwaysVisible?: boolean;
+  /** While the page is finding (042/FR-004): the ids of the rows that match, joined by a space. */
+  lit?: string | undefined;
+  /** The id of the current match, when it is one of these rows. */
+  current?: string | undefined;
+  /** The id of the row just jumped to. */
+  flashed?: string | undefined;
   onOpenItem?: (id: number, kind: "item" | "pr") => void;
   /** The row's button was used (Create pull request): the page posts `createPr {taskId}`. */
   onAction?: (action: RowAction) => void;
@@ -134,6 +140,9 @@ function ChildRow({
   onOpenItem,
   onAction,
   onHoverPr,
+  lit,
+  current,
+  flashed,
 }: Omit<TimelineChildRowsProps, "rows" | "colour"> & {
   row: Row;
   last: boolean;
@@ -148,6 +157,7 @@ function ChildRow({
   const twoLine = !compact && isPr;
   const spans = mergeSpans(row.spans);
   const finish = row.marks.filter((m) => m.kind === "finish");
+  const isCurrent = current === row.id;
   const events = layoutMarks(row.marks.filter((m) => m.kind !== "finish"));
   const atRest = new Set(marksAtRest(events));
   const last_ = spans.at(-1);
@@ -171,9 +181,12 @@ function ChildRow({
         s.row,
         compact && s.compactRow,
         eventsAlwaysVisible && s.always,
+        flashed === row.id && r.flashed,
       )}
       style={{ ["--days" as string]: dayCount }}
       data-row-id={row.id}
+      data-lit={lit?.split(" ").includes(row.id) || undefined}
+      data-current={isCurrent || undefined}
       {...itemTarget(row)}
       data-read-only={row.readOnly || undefined}
       data-pr={key}
@@ -255,7 +268,7 @@ function ChildRow({
       />
       <motion.div className={r.lane} variants={CHILD_LANE} custom={m}>
         {spans.map((span) => (
-          <Bar key={`${span.kind}${span.from}`} span={span} />
+          <Bar key={`${span.kind}${span.from}`} span={span} ringed={isCurrent && span === last_} />
         ))}
         {events.map((m) => (
           <Event

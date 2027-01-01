@@ -1,0 +1,126 @@
+/* Unlayered, so these win over the kit's utility classes. */
+.frame {
+  font: 400 var(--text-group-size) / var(--text-group-line) var(--font-sans);
+}
+.compact {
+  height: var(--space-6);
+  border-radius: var(--radius-sm);
+}
+/* Something is searched and the cursor is elsewhere; the kit draws the focus. */
+.active:not(:has(input:focus)) {
+  box-shadow: 0 0 0 1px var(--accent-line);
+}
+.start,
+.end {
+  gap: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+.end {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-right: var(--space-1);
+}
+.compact .end {
+  padding-right: 0;
+}
+.clear {
+  display: flex;
+  flex: none;
+  width: var(--space-6);
+}
+/* The focus ring stays over the next button. */
+.end button:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+.glass {
+  flex: none;
+  margin: 0 var(--space-1\.5) 0 var(--space-3);
+  color: var(--fg-muted);
+}
+/* The kit sizes every icon of an addon 16 px. */
+.compact .glass {
+  width: calc(var(--space-3) + var(--space-0\.5));
+  height: calc(var(--space-3) + var(--space-0\.5));
+  margin-left: var(--space-2);
+}
+.field {
+  position: relative;
+  display: flex;
+  flex: 1 1 calc(var(--space-4) + var(--space-3));
+  align-self: stretch;
+  width: 0;
+  min-width: calc(var(--space-4) + var(--space-3));
+}
+.input {
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.input::-webkit-search-cancel-button,
+.input::-webkit-search-decoration {
+  appearance: none;
+}
+.placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  color: var(--fg-subtle);
+  pointer-events: none;
+}
+.example {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+/* Cut short while typing: the cursor sits against the text. */
+.example:has(+ .caret) {
+  text-overflow: clip;
+}
+/* The kit's Typing Text cursor. It gives way to the real one when the field has the focus. */
+.caret {
+  flex: none;
+  animation: caret 1s steps(1) infinite;
+}
+.field:has(input:focus) .caret {
+  visibility: hidden;
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+.chip {
+  flex: none;
+  gap: var(--space-1);
+  margin-right: var(--space-1\.5);
+  padding: 0 var(--space-1);
+  font: 500 var(--text-caption-size) / var(--space-4) var(--font-sans);
+  letter-spacing: normal;
+}
+.chipIcon {
+  color: var(--link);
+}
+.count {
+  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 var(--space-1);
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.undrawn {
+  flex: 0 1 auto;
+}
+.noMatch {
+  color: var(--danger);
+}

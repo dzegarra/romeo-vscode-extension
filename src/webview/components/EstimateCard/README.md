@@ -8,4 +8,4 @@ The small editor of a card's estimate (035/US6): one number for the team's estim
 
 ## Rules
 
-Enter writes a valid number (0 or more; a comma counts as a point); an empty input writes `undefined`, which removes the estimate. A value that is not a number turns the input red and Enter does nothing. Esc calls `onCancel`. No card chrome: the caller places it inline on the card. Tokens only: both themes with no extra rule. baby-ui's Input and Number Input are Tailwind components and no webview component uses Tailwind, so it is a plain input styled like `SearchBox`.
+Enter writes a valid number (0 or more; a comma counts as a point); an empty input writes `undefined`, which removes the estimate. A value that is not a number turns the input red and Enter does nothing. Esc calls `onCancel`. No card chrome: the caller places it inline on the card. Tokens only: both themes with no extra rule. baby-ui's Input and Number Input are Tailwind components and no webview component uses Tailwind, so it is a plain input styled like `SearchField`.

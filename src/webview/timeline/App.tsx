@@ -26,6 +26,7 @@ import {
   TimelineFooter,
   BranchLane,
   TimelineHeader,
+  FindBox,
   PopoverPanel,
   TimelineRow,
   TimelineSection,
@@ -37,6 +38,9 @@ import {
   type GridBand,
   type GridDaysOff,
 } from "../components/index.ts";
+import type { FindState } from "../../core/find/query.ts";
+import { findRows, pathTo, sectionToken } from "../../core/timeline/find.ts";
+import { useFind, useFindWalk } from "../find/useFind.ts";
 import { nowPosition } from "../../core/board/timeScale.ts";
 import { dayOfDate } from "../../core/planner/dates.ts";
 import { axisScale, spanDays, timelineRows } from "../../core/timeline/boardRows.ts";
@@ -76,7 +80,7 @@ import { AvatarProvider, useAvatarStore, type AvatarStore } from "../avatars.tsx
 import { markMenuTargets } from "../contextMenu.ts";
 import { menuFlagsOf, type MenuFlagsMap } from "../menuFlagsMessage.ts";
 import { MenuFlagsContext } from "../components/Popover/menuFlagsContext.ts";
-import { useHostMessages, vsCodeApi } from "../vscode.ts";
+import { useHostMessages, useVsCodeState, vsCodeApi } from "../vscode.ts";
 import { createPageStore, RenderCount, type PageStore } from "../pageStore.ts";
 import {
   DEFAULT_LABEL_WIDTH,
@@ -95,6 +99,12 @@ interface TimelineRowItemProps {
   eventsAlwaysVisible: boolean | undefined;
   dayCount: number;
   flashed: boolean;
+  /** The search's looks (042/FR-004): the row's own, and its children's as strings, so the memo holds. */
+  lit: boolean;
+  current: boolean;
+  litChildren: string | undefined;
+  currentChild: string | undefined;
+  flashedChild: string | undefined;
   onHoverPr: (key: string) => void;
   onToggle: (id: string, open: boolean) => void;
 }
@@ -138,6 +148,16 @@ function hasRow(r: Row, id: string): boolean {
 const rowsHave = (rows: Row[], id: string): boolean => rows.some((r) => hasRow(r, id));
 const personHas = (p: TimelineModel["personSections"][number], id: string): boolean =>
   p.sections.some((s) => rowsHave(s.rows, id));
+const NO_HITS: ReadonlySet<string> = new Set();
+const NO_TARGETS: readonly { token: string }[] = [];
+/** The search's part of the page's saved state (042/FR-005). */
+interface FindSaved {
+  find?: FindState;
+  /** The current match, so it stays one after a reload of the page. */
+  findCurrent?: string | undefined;
+}
+/** How long the folds take to open: a row is scrolled to once it is where it stays. */
+const OPENING_MS = 250;
 /** Heights taken for rows and people until they are measured (037 FR-006). */
 const ROW_ESTIMATE = { normal: 56, compact: 36 } as const;
 const PERSON_ESTIMATE = 260;
@@ -149,6 +169,14 @@ const rowsHaveOne = (r: Row, id: string): boolean => hasRow(r, id);
 const GRID_PAD = 20;
 
 const send = (m: TimelineMessage): void => vsCodeApi().postMessage(m);
+
+/** The row is all between the pinned axis and the foot of the scroll area. */
+function inView(row: Element, scroller: HTMLElement): boolean {
+  const r = row.getBoundingClientRect();
+  const view = scroller.getBoundingClientRect();
+  const axis = scroller.querySelector(".tl-axis-row")?.getBoundingClientRect().height ?? 0;
+  return r.top >= view.top + axis && r.bottom <= view.bottom;
+}
 
 /** The rows of `patch` replace the rows with the same id, at any depth. */
 function patchRows(rows: Row[], patch: Row[]): Row[] {
@@ -171,7 +199,13 @@ function openIds(rows: Row[]): string[] {
 function setOpen(rows: Row[], id: string, open: boolean): Row[] {
   return rows.map((r) =>
     r.id === id
-      ? { ...r, expanded: open, children: open ? r.children : undefined }
+      ? {
+          ...r,
+          expanded: open,
+          children: open ? r.children : undefined,
+          // Closed, the search still looks into them until the host's next model says so.
+          ...(!open && r.children ? { inside: r.children } : {}),
+        }
       : r.children
         ? { ...r, children: setOpen(r.children, id, open) }
         : r,
@@ -184,7 +218,12 @@ function setManyOpen(rows: Row[], ids: ReadonlySet<string>, open: boolean): Row[
     const here = ids.has(r.id);
     const kids = r.children ? setManyOpen(r.children, ids, open) : undefined;
     return here
-      ? { ...r, expanded: open, children: open ? kids : undefined }
+      ? {
+          ...r,
+          expanded: open,
+          children: open ? kids : undefined,
+          ...(!open && r.children ? { inside: r.children } : {}),
+        }
       : kids
         ? { ...r, children: kids }
         : r;
@@ -573,22 +612,28 @@ function AppBody({
     [model, applyOpen],
   );
 
-  // A jump to a row in a folded section unfolds it first; the row flashes once it is drawn.
+  // A jump to a row opens what hides it first: the person, the section and the item around a Task or pull request
+  // row. The row flashes once it is drawn.
   const [jumpTo, setJumpTo] = useState<string | undefined>();
-  const jump = useCallback((id: string) => setJumpTo(id), []);
+  // A jump of the search's walk scrolls only when the row is not all in view (042/FR-002).
+  const ifNeeded = useRef(false);
+  const opening = useRef(false);
+  const jump = useCallback((id: string, onlyIfNeeded?: boolean) => {
+    ifNeeded.current = onlyIfNeeded === true;
+    unfolding.current = undefined;
+    // Off first, so the same row flashes again.
+    setFlashed(undefined);
+    setJumpTo(id);
+  }, []);
   useEffect(() => {
     if (jumpTo === undefined || !model) return;
     // Mine: the user's sections; Whole team: the person's header and section the row is under.
-    const team = model.scope === "team" && model.personSections.length > 0;
-    const person = team
-      ? model.personSections.find((p) =>
-          p.sections.some((s) => s.rows.some((r) => r.id === jumpTo)),
-        )
+    const path = pathTo(model, jumpTo);
+    const person = path?.person
+      ? model.personSections.find((p) => p.id === path.person)
       : undefined;
-    const section = (person ? person.sections : model.sections).find((s) =>
-      s.rows.some((r) => r.id === jumpTo),
-    );
-    if (!section) {
+    const section = (person ? person.sections : model.sections).find((s) => s.id === path?.section);
+    if (!path || !section) {
       setJumpTo(undefined);
       return;
     }
@@ -600,6 +645,7 @@ function AppBody({
         : `section:${person?.id ?? ""}:${section.id}`;
       if (unfolding.current !== step) {
         unfolding.current = step;
+        opening.current = true;
         if (person?.folded) send({ type: "foldPerson", id: person.id });
         else if (person && !person.you)
           send({
@@ -612,7 +658,22 @@ function AppBody({
       }
       return; // the next model comes unfolded: this effect runs again
     }
+    const parent = path.parent ? section.rows.find((r) => r.id === path.parent) : undefined;
+    if (parent && !parent.children?.some((c) => c.id === jumpTo)) {
+      const step = `row:${parent.id}`;
+      if (unfolding.current !== step) {
+        unfolding.current = step;
+        opening.current = true;
+        toggle(parent.id, true);
+      }
+      return; // the host sends the children
+    }
     unfolding.current = undefined;
+    if (opening.current) {
+      opening.current = false;
+      const wait = window.setTimeout(() => setRevealTick((n) => n + 1), OPENING_MS);
+      return () => window.clearTimeout(wait);
+    }
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const target = document.querySelector(`[data-row-id="${CSS.escape(jumpTo)}"]`);
     if (!target && scrollEl && revealTries.current < 10) {
@@ -625,13 +686,48 @@ function AppBody({
     revealTries.current = 0;
     setJumpTo(undefined);
     setFlashed(jumpTo);
-    target?.scrollIntoView?.({
-      block: "center",
-      behavior: calm ? "auto" : "smooth",
-    });
+    if (!ifNeeded.current || !target || !scrollEl || !inView(target, scrollEl))
+      target?.scrollIntoView?.({
+        block: "center",
+        behavior: calm ? "auto" : "smooth",
+      });
+    // The host's `reveal` sets no flag: it centres.
+    ifNeeded.current = false;
     clearTimeout(flashTimer.current);
     flashTimer.current = setTimeout(() => setFlashed(undefined), FLASH_MS);
-  }, [jumpTo, model, scrollEl, revealTick]);
+  }, [jumpTo, model, scrollEl, revealTick, toggle]);
+
+  // The search (042/FR-018): typing opens nothing; only Up and Down open and scroll, through `jump`.
+  const [saved, setSaved] = useVsCodeState<FindSaved>({});
+  const find = useFind({
+    saved: saved.find,
+    onSave: useCallback((next: FindState) => setSaved({ find: next }), [setSaved]),
+  });
+  const found = useMemo(
+    () => (model ? findRows(model, find.state.text) : undefined),
+    [model, find.state.text],
+  );
+  // The match saved before a reload of the page is current again, without scrolling.
+  const [start, setStart] = useState(() =>
+    saved.findCurrent ? { token: saved.findCurrent, reveal: false } : undefined,
+  );
+  const walk = useFindWalk({
+    hits: found?.hits ?? NO_HITS,
+    targets: found?.targets ?? NO_TARGETS,
+    reveal: useCallback(({ token }: { token: string }) => jump(token, true), [jump]),
+    start,
+  });
+  const current = walk.current?.token;
+  const ready = model?.state === "ready";
+  // Taken once: the walk goes on from there.
+  useEffect(() => {
+    if (ready && start) setStart(undefined);
+  }, [ready, start]);
+  useEffect(() => {
+    if (ready && !start) setSaved({ findCurrent: current });
+  }, [ready, start, current, setSaved]);
+  // Nothing matched: nothing fades.
+  const lit = found && found.hits.size > 0 ? found.lit : undefined;
 
   const state = model?.state ?? "loading";
   const loading = state === "loading";
@@ -889,13 +985,32 @@ function AppBody({
       eventsAlwaysVisible={view.eventsAlwaysVisible}
       dayCount={days}
       flashed={flashed === r.id}
+      lit={lit?.has(r.id) === true}
+      current={current === r.id}
+      litChildren={
+        r.children
+          ?.filter((c) => lit?.has(c.id))
+          .map((c) => c.id)
+          .join(" ") || undefined
+      }
+      currentChild={r.children?.some((c) => c.id === current) ? current : undefined}
+      flashedChild={r.children?.some((c) => c.id === flashed) ? flashed : undefined}
       onHoverPr={hoverPr}
       onToggle={toggle}
     />
   );
-  const drawSections = (sections: Section[], onFold: (id: SectionId, folded: boolean) => void) =>
+  const drawSections = (
+    sections: Section[],
+    onFold: (id: SectionId, folded: boolean) => void,
+    person?: string,
+  ) =>
     sections.map((s) => (
-      <TimelineSection key={s.id} section={s} onFold={(id: SectionId) => onFold(id, !s.folded)}>
+      <TimelineSection
+        key={s.id}
+        section={s}
+        lit={lit?.has(sectionToken(person, s.id)) === true}
+        onFold={(id: SectionId) => onFold(id, !s.folded)}
+      >
         <VirtualFlow
           items={s.rows}
           itemKey={(r) => r.id}
@@ -919,6 +1034,7 @@ function AppBody({
             ...(columns ? { "--section-col": `${String(SECTION_COL)}px` } : {}),
           } as CSSProperties
         }
+        data-finding={lit ? true : undefined}
         role={loading ? "status" : undefined}
         aria-busy={loading || undefined}
         aria-label={loading ? "Loading the sprint timeline" : undefined}
@@ -928,6 +1044,21 @@ function AppBody({
             picker={picker}
             scope={scopeToggle || undefined}
             people={people || undefined}
+            search={
+              <FindBox
+                value={find.typed}
+                onChange={find.setText}
+                onClear={find.clear}
+                onEscape={find.escape}
+                onNext={walk.next}
+                onPrevious={walk.previous}
+                inputRef={find.inputRef}
+                disabled={loading}
+                result={
+                  found && { count: found.hits.size, position: walk.position, undrawn: false }
+                }
+              />
+            }
             density={view.density}
             onDensity={(value) => setOption({ name: "density", value })}
             zoom={
@@ -1079,6 +1210,7 @@ function AppBody({
                                       section: id,
                                       folded,
                                     }),
+                              p.id,
                             )}
                           </PersonSection>
                         )}

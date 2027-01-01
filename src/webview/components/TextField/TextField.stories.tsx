@@ -4,7 +4,7 @@ import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { FieldGroup } from "../Field/Field.tsx";
 import { DateField } from "./DateField.tsx";
-import { NumberField, SearchField, TextareaField, TextField } from "./TextField.tsx";
+import { NumberField, TextareaField, TextField } from "./TextField.tsx";
 
 const meta = {
   title: "Primitives/TextField",
@@ -28,20 +28,6 @@ export const Disabled: Story = {
 export const ReadOnly: Story = { args: { label: "Id", defaultValue: "AB#1234", readOnly: true } };
 export const Compact: Story = {
   args: { label: "Filter", hideLabel: true, compact: true, placeholder: "Filter" },
-};
-
-export const Search: StoryObj = {
-  render: () => {
-    const [v, setV] = useState("");
-    return (
-      <FieldGroup>
-        <SearchField label="Search work items" value={v} onValueChange={setV} />
-        <SearchField label="Search (toolbar)" compact />
-        <SearchField label="Search" hideLabel={false} hint="Press / to focus." />
-        <SearchField label="Search" disabled />
-      </FieldGroup>
-    );
-  },
 };
 
 export const Number: StoryObj = {

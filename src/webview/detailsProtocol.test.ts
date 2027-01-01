@@ -18,6 +18,7 @@ describe("page messages of the details panel are validated by the host (012 T004
       { type: "addTask", title: "Write it", taskType: "Task" },
       { type: "openWeb" },
       { type: "openWeb", id: 5 },
+      { type: "showInPlanner" },
       { type: "openLink", url: "https://example.com/x" },
       ...[
         "createBranch",

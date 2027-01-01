@@ -81,7 +81,8 @@ import { Toast } from "./Toast/Toast.tsx";
 import { TeamBadge } from "./TeamBadge/TeamBadge.tsx";
 import { TargetPicker } from "./TargetPicker/TargetPicker.tsx";
 import { DateField } from "./TextField/DateField.tsx";
-import { NumberField, SearchField, TextareaField, TextField } from "./TextField/TextField.tsx";
+import { SearchField } from "./SearchField/SearchField.tsx";
+import { NumberField, TextareaField, TextField } from "./TextField/TextField.tsx";
 import { ZzBadge } from "./ZzBadge/ZzBadge.tsx";
 import { RADIUS, SPACING, TYPE } from "../../../design/tokens.ts";
 

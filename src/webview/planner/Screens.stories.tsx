@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
+import { expect, waitFor } from "storybook/test";
 import "./page.css";
 import { App } from "./App.tsx";
 import {
@@ -15,6 +16,7 @@ import {
   TODAY,
   TWO_CADENCES,
   twoWeeks,
+  withLinks,
 } from "./fixtures.ts";
 import {
   CAPACITY_BY_PERSON,
@@ -34,6 +36,7 @@ import {
 } from "../components/ReleaseMoveDialog/releaseFixtures.stories.ts";
 import { EPIC_PART, SPLIT } from "../components/SplitDialog/splitFixtures.stories.ts";
 import type { PlannerHostMessage } from "../plannerProtocol.ts";
+import type { FindState } from "../../core/find/query.ts";
 
 // Screens: the real planner page (App) fed the host's messages, at a wide width so the board scrolls.
 // What is drawn here is what ships. Use the theme switch for dark and light.
@@ -49,6 +52,10 @@ interface ScreenProps {
   opened?: number[];
   /** The page of the bundle; "capacity" is the Capacity planner (035). */
   view?: "release" | "capacity";
+  /** The page opens with this saved search (042). */
+  find?: FindState;
+  /** The match that is current in it, by its token (`item:104`). */
+  findCurrent?: string;
   /** The Capacity planner opens on the Members capacity view (045). */
   members?: boolean;
   /** The Capacity planner opens with compact rows. */
@@ -59,12 +66,18 @@ interface ScreenProps {
   stay?: boolean;
 }
 
-function installApi(members = false, compact = false, opened: number[] = []): void {
+function installApi(
+  members = false,
+  compact = false,
+  opened: number[] = [],
+  search: { find?: FindState | undefined; findCurrent?: string | undefined } = {},
+): void {
   const g = globalThis as { acquireVsCodeApi?: () => unknown; __vscodeApi?: unknown };
   g.acquireVsCodeApi = () => ({
     postMessage: () => undefined,
     getState: () => ({
       members,
+      ...(search.find ? search : {}),
       open: opened,
       groupsOpen: opened,
       ...(compact ? { density: "compact" } : {}),
@@ -82,12 +95,14 @@ function Screen({
   hold,
   opened,
   view,
+  find,
+  findCurrent,
   members,
   compact,
   lockedDrag,
   stay,
 }: ScreenProps) {
-  useState(() => installApi(members, compact, opened));
+  useState(() => installApi(members, compact, opened, { find, findCurrent }));
   useEffect(() => {
     for (const data of messages) window.dispatchEvent(new MessageEvent("message", { data }));
   }, [messages]);
@@ -438,6 +453,21 @@ const RELEASE_DATES: PlannerHostMessage[] = [
 ];
 const light = { globals: { theme: "light" } };
 
+/** A search on the Capacity planner (042/FR-017): "export" matches two cards, the first one current; the rest
+ * fades, with the meters of the rows and groups that hold none. */
+const capacitySearch = {
+  ...CapacityByTeamTaskHours.args,
+  width: 700,
+  height: 906,
+  find: { text: "export", badges: [] },
+  findCurrent: "item:1211",
+};
+export const CapacityByTeamSearch: Story = { args: capacitySearch };
+export const CapacityByTeamSearchLight: Story = { args: capacitySearch, ...light };
+const personSearch = { ...capacitySearch, messages: CAPACITY_BY_PERSON };
+export const CapacityByPersonSearch: Story = { args: personSearch };
+export const CapacityByPersonSearchLight: Story = { args: personSearch, ...light };
+
 /** Locked: "Edit plan", the usual footer, no dates button. */
 export const ReleaseLocked: Story = { args: { messages: RELEASE_DATES, width: 700 } };
 export const ReleaseLockedLight: Story = { ...ReleaseLocked, ...light };
@@ -638,3 +668,108 @@ export const LargeMembers: Story = {
     members: true,
   },
 };
+
+/** Searching (042): the matches and what contains them keep their look, the rest fades. */
+export const FindMatches: Story = {
+  args: { messages: ONE_CADENCE, width: 1100, find: { text: "saved", badges: [] } },
+};
+export const FindMatchesLight: Story = { ...FindMatches, ...light };
+
+/** A current match: the ring, "n of N" in the box. */
+export const FindCurrentMatch: Story = {
+  args: { ...FindMatches.args, messages: ONE_CADENCE, width: 1100, findCurrent: "item:103" },
+};
+export const FindCurrentMatchLight: Story = { ...FindCurrentMatch, ...light };
+
+/** "Show in Release planner" on a Feature (042/FR-014): lit alone, the current match, with its "#id" chip. */
+export const ShowFeatureAlone: Story = {
+  args: { messages: [...ONE_CADENCE, { type: "focus", id: 101, chain: false }], width: 700 },
+};
+export const ShowFeatureAloneLight: Story = { ...ShowFeatureAlone, ...light };
+
+/** A badge ticked: what has it is lit. */
+export const FindBadgeTicked: Story = {
+  args: { messages: ONE_CADENCE, width: 1100, find: { text: "", badges: ["late"] } },
+};
+export const FindBadgeTickedLight: Story = { ...FindBadgeTicked, ...light };
+
+/** Nothing matches: the box says so and nothing fades. */
+export const FindNoMatch: Story = {
+  args: {
+    messages: ONE_CADENCE,
+    width: 700,
+    opened: [100, 101, 200, 201],
+    find: { text: "qqqq", badges: [] },
+  },
+};
+export const FindNoMatchLight: Story = { ...FindNoMatch, ...light };
+
+/** "No sprint" ticked, compact: the chip is the current match, its line stays lit. */
+export const FindNoSprint: Story = {
+  args: {
+    messages: RELEASE_LONG,
+    width: 700,
+    height: 900,
+    compact: true,
+    opened: [100, 101],
+    find: { text: "", badges: ["noSprint"] },
+    findCurrent: "item:208",
+  },
+};
+export const FindNoSprintLight: Story = { ...FindNoSprint, ...light };
+
+/** Team A's second Feature is finished: the search opens the lane's finished group, whose link stays lit. */
+const FINISHED: PlannerHostMessage[] = [
+  { type: "loading", loading: false },
+  planModelMessage({
+    ...planModelOf(ONE_CADENCE),
+    plan: {
+      ...planModelOf(ONE_CADENCE).plan,
+      items: planModelOf(ONE_CADENCE).plan.items.map((item) =>
+        item.id === 102 || item.id === 106
+          ? { ...item, category: "Completed" as const, tone: "done" as const, badges: [] }
+          : item,
+      ),
+    },
+  }),
+];
+export const FindFinished: Story = {
+  args: { messages: FINISHED, width: 1100, find: { text: "106", badges: [] } },
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(canvasElement.querySelector('[data-id="106"][data-lit]')).not.toBeNull(),
+    );
+    await expect(canvasElement.querySelector('[data-flip="done|Team A"][data-lit]')).not.toBeNull();
+  },
+};
+export const FindFinishedLight: Story = { ...FindFinished, ...light };
+
+/** 104 waits for 206, planned later (wrong order); 106 and 205 wait for it. */
+const CHAINED = withLinks(ONE_CADENCE, [
+  [206, 104],
+  [104, 106],
+  [104, 205],
+]);
+/** The chain of #104 (042): the chip, its direct links lit, only its arrows at full strength. */
+export const ChainShown: Story = {
+  args: {
+    messages: CHAINED,
+    width: 700,
+    opened: [100, 101],
+    find: { text: "", badges: [], focus: { id: 104, chain: true } },
+    findCurrent: "item:104",
+  },
+};
+export const ChainShownLight: Story = { ...ChainShown, ...light };
+
+/** The chain narrowed by text: its items that match stay lit. */
+export const ChainNarrowedByText: Story = {
+  args: {
+    ...ChainShown.args,
+    messages: CHAINED,
+    width: 700,
+    find: { text: "tokenise", badges: [], focus: { id: 104, chain: true } },
+    findCurrent: "item:106",
+  },
+};
+export const ChainNarrowedByTextLight: Story = { ...ChainNarrowedByText, ...light };

@@ -36,7 +36,9 @@ import {
   ArrowLayer,
   BoardCorner,
   BoardZoom,
+  BadgeFilter,
   Button,
+  FindBox,
   PopoverPanel,
   ChangeLogPanel,
   DragGhost,
@@ -79,7 +81,11 @@ import { createSprintAction, creatingRanges } from "./sprintCells.tsx";
 import { SprintDialog } from "../components/SprintDialog/SprintDialog.tsx";
 import { ReleaseMoveDialog } from "../components/ReleaseMoveDialog/ReleaseMoveDialog.tsx";
 import { SplitDialog } from "../components/SplitDialog/SplitDialog.tsx";
-import { buildBoard, type Board } from "./board.ts";
+import { buildBoardModel, layoutBoard, plannerItem, type Board } from "./board.ts";
+import { hoverChain, plainLines } from "../../core/planner/chain.ts";
+import { cardToken, groupToken, itemToken } from "../../core/planner/find.ts";
+import { teamColour, teamInitials } from "../../core/cards/teamInitials.ts";
+import { useReleaseFind, useReleaseWalk, type FindSaved } from "./useReleaseFind.ts";
 import { withOutsideMarks } from "./releaseOutside.ts";
 import { IS_MAC, ScrollStore, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
 import { usePlannerAnchor } from "./usePlannerAnchor.ts";
@@ -117,7 +123,7 @@ interface SyncState {
 type PlanMessage = PlannerModel;
 
 /** What the page keeps across a hidden tab (`vscode.setState`): the zoom, the folds and where it was scrolled. */
-interface Saved {
+interface Saved extends FindSaved {
   step: number;
   density: "compact" | "comfortable";
   open?: number[];
@@ -142,6 +148,7 @@ const DEFAULT_OPTIONS: PlanOptionValues = {
   hideTitlePrefixes: false,
   refreshOnReturn: true,
   genericLinks: false,
+  filterArrows: "resting",
 };
 
 /** The theme is light when VS Code says so on the body (the palette then shows its darker hues). */
@@ -304,6 +311,9 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const [link, setLink] = useState<OpenLink | undefined>();
   const [linkWriting, setLinkWriting] = useState(false);
   const linkAt = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  // "Show in Release planner" (042/FR-014): kept until the board holds the item. A new object at each message, so
+  // the same item asked again is shown again.
+  const [asked, setAsked] = useState<{ id: number; chain: boolean }>();
 
   useHostMessages(
     useCallback(
@@ -344,6 +354,9 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
         }
         if (m && onWriteMessage(m)) return;
         switch (m?.type) {
+          case "focus":
+            setAsked({ id: m.id, chain: m.chain });
+            break;
           case "showChanges":
             setPanel("log");
             break;
@@ -394,30 +407,59 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
 
   const options = message?.options ?? DEFAULT_OPTIONS;
   const plan = message?.plan;
-  const board = useMemo(
+  // The models stand apart from the places, so a fold or a search leaves the card objects as they were.
+  const model = useMemo(
     () =>
       plan
-        ? buildBoard({
+        ? buildBoardModel({
             plan,
             options,
             epicColours: message?.epicColours ?? {},
             ...(message?.unread ? { unread: message.unread } : {}),
-            view: { open, unfolded, groupsOpen, foldedLanes, density, pxPerWeek },
             light,
           })
         : undefined,
-    [
-      plan,
-      options,
-      message?.epicColours,
-      open,
-      unfolded,
-      groupsOpen,
-      foldedLanes,
-      density,
-      pxPerWeek,
-      light,
-    ],
+    [plan, options, message?.epicColours, message?.unread, light],
+  );
+  const releaseKey = plan
+    ? plan.release?.kind === "node"
+      ? plan.release.path
+      : plan.release
+        ? `${String(plan.release.start)}..${String(plan.release.end)}`
+        : ""
+    : "";
+  // Shift + click picks several cards; a click on a card, on the empty board or Esc lets them go (033 FR-009).
+  const planIds = useMemo(() => new Set(model?.byId.keys() ?? []), [model]);
+  const picks = usePlannerPicks(releaseKey, planIds);
+  const clearPicks = picks.clear;
+  // The search (042): what matches, and the folds with the layer it adds, which is never saved.
+  const finding = useReleaseFind({
+    model,
+    items: plan?.items,
+    releaseKey,
+    saved,
+    onSave: setSaved,
+    folds: { open, groupsOpen, unfolded, foldedLanes },
+    setOpen,
+    setGroupsOpen,
+    setUnfolded,
+    setFoldedLanes,
+    onEscape: clearPicks,
+  });
+  const folds = finding.folds;
+  const board = useMemo(
+    () =>
+      model
+        ? layoutBoard(model, {
+            open: folds.open,
+            unfolded: folds.unfolded,
+            groupsOpen: folds.groupsOpen,
+            foldedLanes: folds.foldedLanes,
+            density,
+            pxPerWeek,
+          })
+        : undefined,
+    [model, folds.open, folds.unfolded, folds.groupsOpen, folds.foldedLanes, density, pxPerWeek],
   );
 
   // The Release page needs the capacity reads for the marks of work assigned outside (045/FR-019).
@@ -426,10 +468,10 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   }, []);
   const cardItems = useMemo(
     () =>
-      board
-        ? withOutsideMarks(board.items, capacity, () => send({ type: "openCapacityPlanner" }))
+      model
+        ? withOutsideMarks(model.items, capacity, () => send({ type: "openCapacityPlanner" }))
         : undefined,
-    [board, capacity],
+    [model, capacity],
   );
 
   // The write is over when its progress goes (the host sends `pending` with no ids).
@@ -477,19 +519,8 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   // A drag on a locked plan says so (059/FR-011); with a dialog or a write it stays silent.
   const dragLocked = write.locked && idle;
   const hint = useLockedHint(write.locked);
-  // Shift + click picks several cards; a click on a card, on the empty board or Esc lets them go (033 FR-009).
-  const releaseKey = plan
-    ? plan.release?.kind === "node"
-      ? plan.release.path
-      : plan.release
-        ? `${String(plan.release.start)}..${String(plan.release.end)}`
-        : ""
-    : "";
   // The right-click menu of the links (034): written on the arrows, lines and tags after each render (windowing adds some).
   useEffect(() => markLinkTargets(document.body, !write.locked));
-  const planIds = useMemo(() => new Set(board?.byId.keys() ?? []), [board]);
-  const picks = usePlannerPicks(releaseKey, planIds);
-  const clearPicks = picks.clear;
   // Move to another release (041/FR-001): the menu context of the Feature and Epic cards.
   useEffect(() => markReleaseCards(document.body, !write.locked));
   // Assign to… (035/FR-015): the cards' menu context, only offered in PBI estimates while the plan is unlocked.
@@ -612,6 +643,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
     onBackgroundClick: () => {
       setPanel(undefined);
       clearPicks();
+      finding.endFocus();
     },
   });
   const anchor = usePlannerAnchor(area, board?.layout);
@@ -638,6 +670,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
       }),
     );
   };
+  finding.holdWith(holdView);
   // The arrows (032 T030): links read fresh with each plan, drawn from the layout's boxes of each lane's cadence.
   const arrows = useMemo(
     () => (board && plan ? boardArrows(board, plan, pxPerWeek, options.genericLinks) : undefined),
@@ -711,6 +744,57 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   };
   const visible = useVisibleDays(store, board ?? ({ start: 0 } as Board), pxPerWeek);
 
+  // The walk (042/FR-002): after the layout that opened what hid the match, from its box there. Scrolls only when it
+  // is not all in view; the card may be drawn only once the scroll has moved the window.
+  const flashing = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(flashing.current), []);
+  const reveal = (target: Box & { token: string }): void => {
+    if (!arrowInView(target)) goTo(target);
+    const id = Number(target.token.split(":")[1]);
+    window.clearTimeout(flashing.current);
+    const flash = (tries: number): void => {
+      if (flashItem(id, area.current ?? document, { scroll: false }) || tries === 0) return;
+      flashing.current = window.setTimeout(() => flash(tries - 1), 50);
+    };
+    flash(30);
+  };
+  const walk = useReleaseWalk(finding, board, reveal);
+  // The item asked for, once the board holds it (the message can come before the render of its release). The typed
+  // text and the badges go first: they could narrow it away. After the walk's own effects, which drop a used start.
+  useEffect(() => {
+    if (!asked || !model?.byId.has(asked.id) || page.store.getState().model !== message) return;
+    const { id, chain } = asked;
+    setAsked(undefined);
+    clearPicks();
+    finding.find.clear();
+    for (const badge of finding.find.state.badges) finding.toggleBadge(badge);
+    finding.startFocus({ id, chain });
+    const isGroup = model.lanes.some((lane) =>
+      lane.groups.some((group) => !group.placeholder && group.id === id),
+    );
+    animateFold();
+    walk.startAt((chain ? itemToken : isGroup ? groupToken : cardToken)(id), true);
+    // Once per message, with the render that has its board.
+  }, [asked, model]);
+  // A chain line goes to its item (042/FR-013): what hides it opens, then the walk's scroll and flash, from the box
+  // of the layout that follows.
+  const goingTo = useRef<number | undefined>(undefined);
+  const [goes, setGoes] = useState(0);
+  const goToLine = (id: number): void => {
+    goingTo.current = id;
+    animateFold();
+    finding.openFor(id);
+    setGoes((n) => n + 1);
+  };
+  useEffect(() => {
+    const id = goingTo.current;
+    if (id === undefined) return;
+    goingTo.current = undefined;
+    const rect = board?.layout.itemRects.get(id);
+    if (rect) reveal({ ...rect, token: `item:${String(id)}` });
+    // Once per click, after its layout: not when the board or `reveal` change later.
+  }, [goes]);
+
   const toggle = <T,>(set: ReadonlySet<T>, value: T): Set<T> => {
     const next = new Set(set);
     if (!next.delete(value)) next.add(value);
@@ -749,8 +833,10 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
       return next;
     };
     // The lanes keep what is folded, the groups and cards what is open.
-    if (change.level === "lanes") setFoldedLanes((s) => apply(s, change.ids, !open));
-    else if (change.level === "groups") setGroupsOpen((s) => apply(s, change.ids, open));
+    if (change.level === "lanes") {
+      if (open) setFoldedLanes((s) => apply(s, change.ids, false));
+      else for (const team of change.ids) finding.foldLane(team);
+    } else if (change.level === "groups") setGroupsOpen((s) => apply(s, change.ids, open));
     else setOpen((s) => apply(s, change.ids, open));
   };
 
@@ -768,12 +854,42 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const label = message?.releaseLabel ?? "Release";
   const releasePath = plan?.release?.kind === "node" ? plan.release.path : undefined;
 
+  // What a chain reads of each item; built once per plan, the chain only for the card under the pointer.
+  const chainItems = useMemo(
+    () => new Map((plan?.items ?? []).map((i) => [i.id, plannerItem(i)])),
+    [plan?.items],
+  );
+  const chainFor = (id: number) => {
+    if (!board) return undefined;
+    const chain = hoverChain({
+      items: chainItems,
+      id,
+      look: ({ id: lineId }) => {
+        const item = board.byId.get(lineId);
+        if (!item) return {};
+        const type = board.types.get(item.type);
+        const name = board.teams.length > 1 ? item.lane : undefined;
+        return {
+          ...(type ? { type } : {}),
+          state: { name: CATEGORY_TEXT[item.category], category: item.category },
+          ...(name
+            ? { team: { name, initials: teamInitials(name), colour: teamColour(name) } }
+            : {}),
+        };
+      },
+    });
+    return chain && { chain, plain: plainLines(chain, board.lanes) };
+  };
   const render = (target: HoverTarget) => {
     const item = board?.byId.get(target.id);
     if (!item || !board) return undefined;
     const sprint = item.iterationPath.split("\\").pop() ?? "";
+    // Only a PBI or a Bug has a chain; its lines go to the board (042/FR-012, FR-013).
+    const linked = item.level === "requirement" || item.level === "bug";
+    const chained = linked ? chainFor(item.id) : undefined;
     return {
       label: `Work item ${String(item.id)}`,
+      ...(chained ? { wide: true } : {}),
       content: (
         <WorkItemHoverCard
           id={item.id}
@@ -789,7 +905,10 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             ...(sprint ? [{ k: "Sprint", v: sprint }] : []),
             ...(item.effort === undefined ? [] : [{ k: "Effort", v: `${String(item.effort)}d` }]),
           ]}
-          onOpen={(id) => send({ type: "openItem", id })}
+          {...(chained ?? {})}
+          {...(linked
+            ? { onLine: goToLine }
+            : { onOpen: (id: number) => send({ type: "openItem", id }) })}
         />
       ),
     };
@@ -855,6 +974,32 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
               send({ type: "refresh" });
             }}
             onCapacityPlanner={() => send({ type: "openCapacityPlanner" })}
+            search={
+              <>
+                <FindBox
+                  value={finding.find.typed}
+                  onChange={finding.find.setText}
+                  onClear={finding.find.clear}
+                  onEscape={() => {
+                    // With no text left, Esc ends the chain: the picks go with it (042/FR-011).
+                    if (!finding.find.typed) clearPicks();
+                    finding.find.escape();
+                  }}
+                  onNext={walk.next}
+                  onPrevious={walk.previous}
+                  inputRef={finding.find.inputRef}
+                  result={walk.result}
+                  focus={finding.focus}
+                  disabled={!board}
+                />
+                <BadgeFilter
+                  rows={finding.badgeRows}
+                  ticked={finding.find.state.badges}
+                  onToggle={finding.toggleBadge}
+                  disabled={!board}
+                />
+              </>
+            }
             density={density === "compact" ? "compact" : "normal"}
             onDensity={(value) => {
               const next = value === "compact" ? "compact" : "comfortable";
@@ -1013,7 +1158,8 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                 labels={board.labels}
                 onToggleLane={(team) => {
                   animateFold();
-                  setFoldedLanes((s) => toggle(s, team));
+                  if (folds.foldedLanes.has(team)) setFoldedLanes((s) => toggle(s, team));
+                  else finding.foldLane(team);
                 }}
                 onToggleGroup={(id) => {
                   hold(`group:${String(id)}`);
@@ -1027,15 +1173,21 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                 }}
                 onToggleDone={(key) => {
                   animateFold();
-                  setUnfolded((s) => toggle(s, key));
+                  if (folds.unfolded.has(key)) finding.foldDone(key);
+                  else setUnfolded((s) => toggle(s, key));
                 }}
                 onOpen={(id) => send({ type: "openItem", id })}
                 onSelect={(id, shift) => {
-                  if (shift) picks.toggle(id);
-                  else clearPicks();
+                  const chained = finding.focus?.chain ? finding.focus.id : undefined;
+                  if (shift) return picks.toggle(id, chained);
+                  clearPicks();
+                  if (chained === id) return finding.endFocus();
+                  finding.startFocus({ id, chain: true });
+                  walk.startAt(itemToken(id));
                 }}
                 picked={picks.picked}
                 pending={pending}
+                find={walk.board}
                 moved={moved > 0 || folding > 0}
                 beforeMotion={anchor.keep}
                 {...(cellAction ? { cellAction } : {})}
@@ -1072,6 +1224,12 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                           onUnfold={unfoldArrow}
                           hidden={moved > 0 || folding > 0}
                           editing={!write.locked}
+                          {...(finding.hits
+                            ? { lit: finding.hits, litStrength: options.filterArrows }
+                            : {})}
+                          {...(finding.focus?.chain
+                            ? { chain: `item:${String(finding.focus.id)}` }
+                            : {})}
                         />
                       ),
                     }

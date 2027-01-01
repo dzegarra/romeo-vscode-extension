@@ -20,17 +20,25 @@
 .arrow {
   opacity: 0.3;
 }
-.hot {
+.hot,
+.arrow[data-strength="lit"] {
   opacity: 1;
+}
+/* A search or a chain is on and this is no arrow of it (042/FR-009): a tenth of what it would be */
+.arrow[data-strength="outside"] {
+  opacity: 0.03;
+}
+.arrow[data-strength="outside"].hot {
+  opacity: 0.1;
 }
 .arrow .full {
   display: none;
 }
-.arrow.hot .full {
+.arrow:is(.hot, [data-strength="lit"]) .full {
   display: inline;
 }
 /* The whole route replaces the stubs while it shows: one line and one head per link */
-.arrow.hot .stub {
+.arrow:is(.hot, [data-strength="lit"]) .stub {
   display: none;
 }
 .chevron {
@@ -57,6 +65,9 @@
   stroke-width: 1.5;
   stroke-dasharray: 1.5 4;
   opacity: 0.7;
+}
+.related[data-strength="outside"] {
+  opacity: 0.07;
 }
 
 .earlier,
@@ -102,9 +113,9 @@
 .label {
   opacity: 0.55;
 }
-.count.hot,
-.label.hot,
-.tag.hot {
+.count:is(.hot, [data-strength="lit"]),
+.label:is(.hot, [data-strength="lit"]),
+.tag:is(.hot, [data-strength="lit"]) {
   opacity: 1;
 }
 /* The tag of a long link: a click scrolls to the other end */
@@ -122,6 +133,16 @@
   pointer-events: auto;
   cursor: pointer;
 }
+.count[data-strength="outside"],
+.label[data-strength="outside"],
+.tag[data-strength="outside"] {
+  opacity: 0.05;
+}
+.count[data-strength="outside"].hot,
+.label[data-strength="outside"].hot,
+.tag[data-strength="outside"].hot {
+  opacity: 0.1;
+}
 .tagEnd {
   transform: translate(-100%, -50%);
 }
@@ -129,8 +150,8 @@
   transform: translate(-50%, -50%);
 }
 /* The tags of a link show only while one of its cards is hovered, and only when the end they lead to is off screen */
-.tag:not(.hot),
-.tag.hot[data-near] {
+.tag:not(.hot, [data-strength="lit"]),
+.tag.hot[data-near]:not([data-strength="lit"]) {
   display: none;
 }
 .count {
@@ -195,12 +216,15 @@
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .arrow.hot .runner {
+  .arrow:is(.hot, [data-strength="lit"]) .runner {
     display: inline;
     opacity: 0.9;
     animation-name: run;
     animation-timing-function: linear;
     animation-iteration-count: infinite;
+  }
+  .arrow[data-strength="outside"] .runner {
+    display: none;
   }
 }
 @keyframes run {

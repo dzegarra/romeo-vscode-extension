@@ -31,9 +31,9 @@ const forbidden = (): Set<string> => {
 const literals = (source: string): string[] =>
   [...source.matchAll(/(["'`])((?:\\.|(?!\1)[^\\\n])*)\1/g)].map((m) => (m[2] ?? "").trim());
 
-// Paths relative to this folder: the planner's own files and those of `people/` (035).
+// Paths relative to this folder: the planner's own files, those of `people/` (035) and of Find (042).
 const sources = (): string[] =>
-  ["", "people"].flatMap((sub) =>
+  ["", "people", "../find", "../../webview/find"].flatMap((sub) =>
     readdirSync(join(dir, sub))
       .filter((f) => /\.tsx?$/.test(f) && !/(\.test|Fixture)\.tsx?$/.test(f))
       .map((f) => join(sub, f)),

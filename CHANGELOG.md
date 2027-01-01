@@ -4,6 +4,12 @@ All notable changes to Romeo are listed here. The format follows [Keep a Changel
 
 ## Unreleased
 
+### Added
+
+- Release planner, **find**: press Ctrl + F (Cmd + F on macOS) and type an id, a title or a person's name, or tick badges. The matches stay lit, the rest fades, and what hid a match opens. Enter and Shift + Enter walk the matches. The new setting `romeo-azdo.planner.filterArrows` sets how the arrows of the matches are drawn.
+- Release planner, **chain**: click a PBI or Bug to see its direct predecessors and successors, with their arrows at full strength. Its hover card lists them in date order, and a line goes to that item.
+- Work item details, **Show in Release planner**: the button in Dependencies opens the planner on the item, in its release. A PBI or Bug shows its chain; a Feature or an Epic is lit on its own.
+
 ## 0.13.0 (pre-release) - 2026-12-31
 
 ### Added

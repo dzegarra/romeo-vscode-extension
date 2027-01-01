@@ -105,10 +105,10 @@ A **Tags** section lists the project's tags and a **Teams** section every team o
 
 ### UI pieces
 
-| Piece                                                                                  | Path                   | Reference                           |
-| -------------------------------------------------------------------------------------- | ---------------------- | ----------------------------------- |
-| Glossary page: header, sections, work item type blocks, States and Fields plain tables | plain (owner's waiver) | existing components + design tokens |
-| SearchBox, Fold, TypeMarker, StateMarker, RefreshButton, ViewState, Badge, copy button | reuse                  | Storybook                           |
+| Piece                                                                                    | Path                   | Reference                           |
+| ---------------------------------------------------------------------------------------- | ---------------------- | ----------------------------------- |
+| Glossary page: header, sections, work item type blocks, States and Fields plain tables   | plain (owner's waiver) | existing components + design tokens |
+| SearchField, Fold, TypeMarker, StateMarker, RefreshButton, ViewState, Badge, copy button | reuse                  | Storybook                           |
 
 Stories (one Screens file): loaded, loading, one block in error, no project, search with no match; both themes, 700 px.
 

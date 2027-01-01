@@ -55,10 +55,10 @@ docs/azure-devops-api.md            # API-PROCX-26 (T001)
 
 **UI** (paths in docs/design-system.md):
 
-| Component / screen                                                                                                                                                           | Path                   | Reference                           | States                                                                    |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ----------------------------------- | ------------------------------------------------------------------------- |
-| Glossary page: header (project name, SearchBox, RefreshButton, status line), Fold sections, plain `<table>`s for fields, types/states, board columns; tags as a wrapped list | plain (owner's waiver) | existing components + design tokens | loading, no project, ready, section error, section empty, search no match |
-| SearchBox, Fold, TypeMarker, StateMarker, Badge, RefreshButton, ViewState                                                                                                    | reuse                  | Storybook                           | as built                                                                  |
+| Component / screen                                                                                                                                                             | Path                   | Reference                           | States                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- | ----------------------------------- | ------------------------------------------------------------------------- |
+| Glossary page: header (project name, SearchField, RefreshButton, status line), Fold sections, plain `<table>`s for fields, types/states, board columns; tags as a wrapped list | plain (owner's waiver) | existing components + design tokens | loading, no project, ready, section error, section empty, search no match |
+| SearchField, Fold, TypeMarker, StateMarker, Badge, RefreshButton, ViewState                                                                                                    | reuse                  | Storybook                           | as built                                                                  |
 
 ## Decisions
 

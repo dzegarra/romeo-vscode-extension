@@ -8,6 +8,7 @@ The lanes of the Capacity planner's People layout (035), ported from the old `Pe
 
 ## Rules
 
+- `find?` (a search with matches, 042/FR-017: `cards`, `lanes`, `groups`, `current?`): the other cards, and the meters, "+N more" and group names of the rows and groups that hold no match, fade to 30 %; days-off marks, people, teams and sprints do not. The current match has a ring. `frameRef?` is filled with where each card is, mounted or not, for the page to scroll to one.
 - A closed row shows two cards per cell and "+N more" (red with the days over when the cell is over); a click opens the whole row. Open rows get "Show less". The page folds and unfolds one level from the corner.
 - `density="compact"`: cards are 24 px with the title alone, row labels one line (Show more at its right), a row is at least 28 px. Section and group headers and meters keep their size.
 - A click on a header row (activity, person) folds or unfolds its lanes, load meters included (their hover cards still show; buttons and links keep their own action). The lanes open and close with a height animation (Motion, 200 ms, `overflow: clip` so the sticky labels keep working); a lane that opens or closes slides its top and height. Reduced motion: 100 ms.

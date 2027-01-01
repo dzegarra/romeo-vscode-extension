@@ -1,6 +1,7 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { buildChain } from "../../../core/cards/hoverCard.ts";
+import { hoverChain, type ChainItem } from "../../../core/planner/chain.ts";
 import { TWO_OPEN } from "../WorkItemCard/storyCards.ts";
 import frames from "./PopoverStories.module.css";
 import readme from "./README.md?raw";
@@ -187,4 +188,55 @@ export const OpenOnKeyboardFocus: Story = {
       expect(document.querySelector('[role="dialog"][aria-label^="#"]')).not.toBeNull(),
     );
   },
+};
+
+/** A PBI of the Release planner: the sprint `n` (two weeks each), or none. */
+const planned = (id: number, title: string, n: number | undefined, links: number[] = []) =>
+  [
+    id,
+    {
+      id,
+      title,
+      level: "requirement",
+      open: true,
+      iterationPath: n === undefined ? "Project" : `Project\\Iteration ${String(n)}`,
+      ...(n === undefined ? {} : { from: n * 14, to: n * 14 + 14 }),
+      predecessorIds: links,
+    } satisfies ChainItem,
+  ] as const;
+
+/** The planner's chain (042/FR-012) of item 24, which waits for `before`; a line goes to the board (FR-013). */
+function boardChain(
+  before: readonly (readonly [number, ChainItem])[],
+  extra: Partial<WorkItemHoverCardProps> = {},
+): Partial<WorkItemHoverCardProps> {
+  const items = new Map<number, ChainItem>([
+    planned(24, base.title, 2, [...before.map(([id]) => id), ...(extra.plain ?? [])]),
+    ...before,
+  ]);
+  const chain = hoverChain({ items, id: 24, look: () => ({ type: story, state: active }) });
+  return { chain: chain!, onLine: () => {}, ...extra };
+}
+
+export const BoardChainInOrder: Story = {
+  args: boardChain([planned(12, "Card vault account", 1), planned(16, "Store cards securely", 1)]),
+};
+
+export const BoardChainWrongOrder: Story = {
+  args: boardChain([planned(12, "Card vault account", 1), planned(16, "Store cards securely", 3)]),
+};
+
+export const BoardChainNoSprint: Story = {
+  args: boardChain([planned(16, "Store cards securely", undefined)]),
+};
+
+/** An item the board does not draw: its line is plain text. */
+export const BoardChainPlainLine: Story = {
+  args: boardChain([planned(12, "Card vault account", 1)], { plain: new Set([999]) }),
+};
+
+export const BoardChainMore: Story = {
+  args: boardChain(
+    Array.from({ length: 11 }, (_, i) => planned(30 + i, `Part ${String(i + 1)} of the vault`, 1)),
+  ),
 };

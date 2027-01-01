@@ -14,7 +14,8 @@ import {
   Button,
   ClosedRow,
   FilterPanel,
-  SearchBox,
+  SearchField,
+  SearchMatches,
   SprintGroup,
   SprintTree,
   type FilterGroup,
@@ -219,6 +220,9 @@ const WorkCardRow = memo(function WorkCardRow({
   );
 });
 
+/** The search left no card: said in the field. With cards, the list shows what it found. */
+const NO_MATCH = { count: 0, position: 0, undrawn: false };
+
 export function WorkTab({
   work,
   ui,
@@ -413,11 +417,14 @@ export function WorkTab({
   return (
     <>
       <div ref={toolbar} className="work-toolbar">
-        <SearchBox
+        <SearchField
+          compact
+          className="flex-1"
+          label="Search work items by id, title or branch"
+          placeholder={work.searchHints ?? []}
           value={text}
-          {...(work.searchHints ? { placeholders: work.searchHints } : {})}
-          noMatch={noMatch}
-          onChange={onSearch}
+          onValueChange={onSearch}
+          end={<SearchMatches result={noMatch ? NO_MATCH : undefined} />}
         />
         <div className="work-toolbar__levels">
           <Button

@@ -82,6 +82,12 @@ import {
   type ReleaseNode,
   type TeamSprint,
 } from "../core/planner/release";
+import {
+  releaseOfIteration,
+  showTarget,
+  taskParentOf,
+  type ShowTarget,
+} from "../core/planner/show";
 import { editEnds, relationsAfter, type LinkEdit } from "../core/planner/linkEdits";
 import { toPlanSnapshot } from "../core/planner/snapshot";
 import type { PlanSnapshot } from "../webview/plannerProtocol";
@@ -132,6 +138,8 @@ export interface PlannerSettings {
   epicColours: Overrides;
   hideTitlePrefixes: boolean;
   refreshOnReturn: boolean;
+  /** `romeo-azdo.planner.filterArrows` (042/FR-009). */
+  filterArrows: "resting" | "full";
   /** `romeo-azdo.planner.dateFields` (033/FR-001): empty, the planner reads and writes no dates. */
   dateFields: DateFields;
 }
@@ -157,6 +165,8 @@ export interface PlannerOptions {
   refreshOnReturn: boolean;
   /** Draw the dotted Related lines (034); off until chosen. */
   genericLinks: boolean;
+  /** The setting only: not in the options panel, never kept (042/FR-009). */
+  filterArrows: "resting" | "full";
   /** The Capacity planner: By team or By person (035). */
   grouping: "team" | "person";
   /** Folded activity groups of the Capacity planner (051): `team|activity` keys. */
@@ -529,11 +539,39 @@ export class PlannerStore {
       hideTitlePrefixes: saved.hideTitlePrefixes ?? s.hideTitlePrefixes,
       refreshOnReturn: saved.refreshOnReturn ?? s.refreshOnReturn,
       genericLinks: saved.genericLinks ?? false,
+      filterArrows: s.filterArrows,
       grouping: saved.grouping ?? "team",
       ...(saved.foldedActivities ? { foldedActivities: saved.foldedActivities } : {}),
       ...(saved.foldedPeople ? { foldedPeople: saved.foldedPeople } : {}),
       ...(saved.openMembers ? { openMembers: saved.openMembers } : {}),
     };
+  }
+
+  /** The release of the menu an iteration is planned in (042/FR-015); none: undefined. */
+  releaseFor(iteration: string): Release | undefined {
+    return releaseOfIteration(this.current.plan?.releases ?? [], iteration);
+  }
+
+  /**
+   * An item asked for that the plan may not hold (042/FR-014 to FR-016): read once, a Task replaced by its parent.
+   * Undefined: it could not be read, no plan was built, or a Task has no parent.
+   */
+  async readTarget(id: number): Promise<ShowTarget | undefined> {
+    const c = this.deps.connection();
+    const b = this.built;
+    if (!c || !b) return undefined;
+    const one = async (of: number): Promise<WorkItem | undefined> =>
+      (await this.rows(c.org, [of], { expand: "relations" }))[0];
+    try {
+      return await withFeature(FEATURE, async () => {
+        let item = await one(id);
+        const parent = item ? taskParentOf(b.levels, item) : null;
+        if (parent !== null) item = parent === undefined ? undefined : await one(parent);
+        return item && showTarget(item, b);
+      });
+    } catch {
+      return undefined; // constitution II: no reason is made up
+    }
   }
 
   /** The release the user chose (kept), if any. */

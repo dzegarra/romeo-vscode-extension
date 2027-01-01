@@ -54,8 +54,10 @@ export interface HoverChainLine {
 
 export interface HoverChain {
   lines: HoverChainLine[];
-  /** One sentence for each red line. */
+  /** One sentence for each red line; the Release planner has one for them all (042/FR-012). */
   notes: string[];
+  /** The line for the links left out of a long chain (042/FR-012). */
+  more?: string;
 }
 
 const DASH = "–";

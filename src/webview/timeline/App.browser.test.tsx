@@ -35,6 +35,9 @@ import {
   axisWithOff,
   EMPTY,
   EXPANDED,
+  FIND_TEAM,
+  TOM_CLOSED,
+  TOM_TASK,
   LOADING,
   MINE_DAYS_OFF,
   MINE_TODAY_OFF,
@@ -1054,7 +1057,9 @@ describe("Whole team: scope and people (015 US1)", () => {
     expect(peopleButton()?.textContent).toContain("0");
     expect(text()).toContain("In progress");
     const head = host!.querySelector(".tl-head")!;
-    expect(head.querySelectorAll("p, [role='status'], [role='alert']")).toHaveLength(0);
+    // The search's own count (042) is the one status of the header.
+    const said = [...head.querySelectorAll("p, [role='status'], [role='alert']")];
+    expect(said.filter((el) => !el.closest('[role="search"]'))).toHaveLength(0);
     expect(panel()).toBeNull();
   });
 
@@ -1124,7 +1129,7 @@ describe("Whole team: scope and people (015 US1)", () => {
     expect(panel()!.textContent).toContain("Teams: none match.");
     await userEvent.fill(panel()!.querySelector('input[type="search"]')!, "zed");
     expect(panel()!.textContent).toContain("No team or person matches “zed”.");
-    await userEvent.click(panel()!.querySelector('button[aria-label="Clear search"]')!);
+    await userEvent.click(panel()!.querySelector('button[aria-label="Clear the search (Esc)"]')!);
     expect(panel()!.textContent).toContain("Web team");
   });
 
@@ -1213,6 +1218,8 @@ describe("Whole team: scope and people (015 US1)", () => {
       const left = button.parentElement!.parentElement!;
       left.style.justifyContent = "flex-end";
       left.style.width = "100%";
+      // The search (042) would take the room left over.
+      left.querySelector<HTMLElement>('[role="search"]')!.parentElement!.style.display = "none";
       await open();
       expect(button.getBoundingClientRect().right).toBeGreaterThan(520);
       const r = inside(panel()!);
@@ -2176,5 +2183,76 @@ describe("render counts of the rows (037 T006)", () => {
       h.send({ type: "measure", on: false });
       vi.useRealTimers();
     }
+  });
+});
+
+describe("find on the timeline (042/FR-018)", () => {
+  const box = () => host!.querySelector<HTMLInputElement>('[role="search"] input')!;
+  const row = (id: string) => host!.querySelector<HTMLElement>(`[data-row-id="${id}"]`);
+  const opened = (h: Harness) =>
+    h.posted.filter((m) =>
+      /^(expand|fold|foldPerson|foldPersonSection)$/.test((m as { type: string }).type),
+    );
+  const search = async (query: string) => {
+    await act(async () => userEvent.fill(box(), query));
+    await act(async () => new Promise((done) => setTimeout(done, 300)));
+  };
+
+  it("typing lights the matches and fades the rest, and opens nothing", async () => {
+    const h = installHarness();
+    await mount(h, FIND_TEAM);
+    await search("holiday");
+    expect(host!.querySelector("[data-finding]")).not.toBeNull();
+    // Tom is folded: his match counts, and nothing was asked of the host.
+    expect(text()).toContain("2 matches");
+    expect(opened(h)).toEqual([]);
+    const label = row("i124")!.querySelector("[data-row-label]")!.firstElementChild!;
+    await expect.poll(() => getComputedStyle(label).opacity).toBe("0.3");
+    expect(h.saved()).toMatchObject({ find: { text: "holiday" } });
+  });
+
+  it("no match: nothing fades", async () => {
+    const h = installHarness();
+    await mount(h, FIND_TEAM);
+    await search("exprot");
+    expect(text()).toContain("no match");
+    expect(host!.querySelector("[data-finding]")).toBeNull();
+  });
+
+  it("the walk opens the person, then the item, and flashes the Task's row", async () => {
+    const h = installHarness();
+    await mount(h, FIND_TEAM);
+    await search("export the holiday");
+    await act(async () => userEvent.keyboard("{Enter}"));
+    expect(opened(h)).toEqual([{ type: "foldPerson", id: "tom" }]);
+    const unfolded: TimelineModel = {
+      ...FIND_TEAM,
+      personSections: FIND_TEAM.personSections.map((p) =>
+        p.id === "tom" ? { ...p, folded: false } : p,
+      ),
+    };
+    await act(async () => h.send({ type: "model", seq: 1, model: unfolded }));
+    const expand = opened(h).at(-1) as { type: string; ids: string[] };
+    expect(expand.type).toBe("expand");
+    expect(expand.ids).toContain(TOM_CLOSED.id);
+    const children: TimelineModel = {
+      ...unfolded,
+      personSections: unfolded.personSections.map((p) =>
+        p.id === "tom"
+          ? {
+              ...p,
+              sections: p.sections.map((s) => ({
+                ...s,
+                rows: [{ ...TOM_CLOSED, expanded: true, children: [TOM_TASK] }],
+              })),
+            }
+          : p,
+      ),
+    };
+    await act(async () => h.send({ type: "model", seq: 2, model: children }));
+    await expect.poll(() => row(TOM_TASK.id)?.className ?? "").toContain("flashed");
+    expect(row(TOM_TASK.id)!.hasAttribute("data-current")).toBe(true);
+    expect(row(TOM_TASK.id)!.hasAttribute("data-lit")).toBe(true);
+    expect(text()).toContain("1 of 1");
   });
 });

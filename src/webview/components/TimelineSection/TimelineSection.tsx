@@ -8,14 +8,16 @@ import { GroupHeader } from "../Board/GroupHeader.tsx";
 export interface TimelineSectionProps {
   section: Pick<Section, "id" | "title" | "folded" | "summary">;
   onFold?: (id: Section["id"]) => void;
+  /** While the page is finding (042/FR-004): the section holds a match; else its header fades. */
+  lit?: boolean;
   /** The rows of the section; none draws only the header with its summary. */
   children?: ReactNode;
 }
 
-export function TimelineSection({ section, onFold, children }: TimelineSectionProps) {
+export function TimelineSection({ section, onFold, lit, children }: TimelineSectionProps) {
   const { id, title, folded, summary } = section;
   return (
-    <section aria-label={title}>
+    <section className={s.section} aria-label={title} data-lit={lit || undefined}>
       <GroupHeader
         title={title}
         count={summary}

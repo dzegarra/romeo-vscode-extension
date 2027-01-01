@@ -59,7 +59,15 @@ export {
   panelElementId,
 } from "./SidebarTabs/SidebarTabs.tsx";
 export { RefreshButton, type RefreshButtonProps } from "./RefreshButton/RefreshButton.tsx";
-export { SearchBox, type SearchBoxProps } from "./SearchBox/SearchBox.tsx";
+export { SearchField, type SearchFieldProps } from "./SearchField/SearchField.tsx";
+export { SearchChip, type SearchChipProps } from "./SearchField/SearchChip.tsx";
+export {
+  SearchMatches,
+  type SearchMatchesProps,
+  type SearchResult,
+} from "./SearchField/SearchMatches.tsx";
+export { FindBox, type FindBoxProps } from "./FindBox/FindBox.tsx";
+export { BadgeFilter, type BadgeFilterProps } from "./BadgeFilter/BadgeFilter.tsx";
 export { SidebarView, type SidebarViewProps } from "./SidebarView/SidebarView.tsx";
 export { SprintGroup, type SprintGroupProps } from "./SprintGroup/SprintGroup.tsx";
 export {

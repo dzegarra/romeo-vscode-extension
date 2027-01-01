@@ -18,6 +18,14 @@
   white-space: nowrap;
 }
 
+/* The search takes what the switch leaves of its row, up to the box's own limit. */
+.root > .search {
+  display: flex;
+  flex: 1 1 calc(var(--space-6) * 10);
+  justify-content: flex-end;
+  min-width: 0;
+}
+
 .root > .tools {
   display: flex;
   flex: 0 1 auto;
