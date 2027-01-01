@@ -2,6 +2,7 @@ import type { FilterPanelModel, FilterSet, FilterValueModel } from "../../webvie
 import type { Category } from "../../webview/components/types";
 import type { MyWorkList, WorkItemCard } from "../myWork/model";
 import { STATE_CATEGORIES, type ProcessModel } from "../process/model";
+import { hasWords, searchWords } from "../find/query.ts";
 import { typeInfo } from "../process/processModel";
 import { stateInfo } from "../process/stateCategory";
 import { factOf, prChipOf } from "../cards/prChip";
@@ -116,17 +117,9 @@ export function cardPrStatus(
 
 const hex = (c: string | undefined) => (c ? (c.startsWith("#") ? c : `#${c}`) : undefined);
 
-/** Lower case, trimmed, without a leading "#" (so "#41" finds 41). */
-const normalise = (text: string) => text.trim().toLowerCase().replace(/^#/, "");
-
-export function matchesSearch(card: WorkItemCard, needle: string): boolean {
-  if (!needle) return true;
-  return (
-    String(card.id).includes(needle) ||
-    card.title.toLowerCase().includes(needle) ||
-    card.branchRefs.some((b) => b.branch.toLowerCase().includes(needle))
-  );
-}
+/** Every word is in the id, the title or a branch (042/FR-001); no words match all. */
+const matchesSearch = (card: WorkItemCard, words: readonly string[]): boolean =>
+  hasWords(words, { ids: [card.id], texts: [card.title, ...card.branchRefs.map((b) => b.branch)] });
 
 /** The State value of a card: its state, or one value for every state the process does not list. */
 export const stateValueOf = (card: Pick<WorkItemCard, "state" | "category">): string =>
@@ -152,7 +145,7 @@ const hasKnownPredecessor = (c: WorkItemCard): boolean =>
 
 export function applyFilters(input: FilterInput): FilterResult {
   const { filters, process } = input;
-  const needle = normalise(input.search);
+  const words = searchWords(input.search);
   const cards = input.list.groups.flatMap((g) => [
     ...g.cards.open,
     ...g.cards.closed,
@@ -230,7 +223,7 @@ export function applyFilters(input: FilterInput): FilterResult {
       passing.add(c.id);
       continue;
     }
-    if (!matchesSearch(c, needle)) continue;
+    if (!matchesSearch(c, words)) continue;
     const workingOn = input.workingOn?.has(c.id) ?? false;
     const alerted = input.alerts?.ids.has(c.id) ?? false;
     // "Show only these": nothing but the alerts (and the working-on items that ignore filters).

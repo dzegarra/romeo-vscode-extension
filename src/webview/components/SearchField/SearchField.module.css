@@ -103,6 +103,9 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.similar {
+  color: var(--fg);
+}
 .undrawn {
   flex: 0 1 auto;
 }

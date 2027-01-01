@@ -11,7 +11,7 @@ import {
   type RefObject,
 } from "react";
 import { appliedFilters, isFiltering, type TypesWith } from "../../core/find/filters.ts";
-import { matcher, type FindState } from "../../core/find/query.ts";
+import { isSearch, type FindState } from "../../core/find/query.ts";
 import { stepMatch } from "../../core/find/walk.ts";
 import {
   findPeople,
@@ -163,7 +163,7 @@ export function useCapacityFind({
   // `auto`: what the text opens now. `kept`: what the walk opened, and what the text opened while a filter was on, so
   // that removing one closes nothing.
   const filtering = appliedFilters(find.state.filters, addedFields).some(isFiltering);
-  const searching = filtering || matcher(find.state.text) !== undefined;
+  const searching = filtering || isSearch(find.state.text);
   const auto = result?.atOnce ? result : undefined;
   const [kept, setKept] = useState<Kept>(NOTHING);
   const open = (set: ReadonlySet<string> | undefined, by: ReadonlySet<string>): string[] =>
@@ -372,6 +372,7 @@ export function useCapacityFind({
       count: targets.length || result.hits.size,
       position: walk.position,
       undrawn: result.undrawn,
+      similarTo: result.similar ? find.state.text.trim() : undefined,
     },
     board,
     frame,

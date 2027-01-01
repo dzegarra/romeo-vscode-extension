@@ -130,6 +130,16 @@ describe.each(PROCESSES)("find on the timeline (%s)", (slug) => {
     expect(hits(model, "daniel")).toEqual([]);
   });
 
+  it("takes the words from the row, its Task and the person", () => {
+    expect(hits(team, "serialise rows")).toEqual(["u3/p41"]);
+    expect(hits(team, "three export")).toEqual(["u3/i124"]);
+  });
+
+  it("takes similar words only when nothing has the ones typed", () => {
+    expect([hits(model, "exprot"), search(model, "exprot")?.similar]).toEqual([["i124"], true]);
+    expect(search(model, "export")?.similar).toBe(false);
+  });
+
   it("searches the rows of the scope shown", () => {
     expect(hits(model, "report")).toEqual(["i124"]);
   });

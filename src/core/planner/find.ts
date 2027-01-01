@@ -15,7 +15,7 @@ import {
   type TypesWith,
 } from "../find/filters";
 import { propertyValues, workflowOrder, type PropertyValues } from "../find/filterValues";
-import { matcher, type FindBadge, type FindState } from "../find/query";
+import { isSearch, searchFor, type Findable, type FindBadge, type FindState } from "../find/query";
 import type { FindMatches, FindTarget } from "../find/walk";
 import type { Day } from "./dates";
 import { DEFAULT_PX_PER_WEEK, NEST_INSET, spanBox, type CardLevel } from "./geometry";
@@ -246,6 +246,11 @@ function entriesOf(board: FindBoard): Entry[] {
   return entries;
 }
 
+const findable = ({ id, title, assignee }: FindItem): Findable => ({
+  ids: [id],
+  texts: [title, assignee?.name],
+});
+
 /**
  * Undefined: not searching (under 2 characters, no filter, no chain or item). A match needs the text, to pass the
  * filters and, with a chain, to be in it. `chain`: the ids of the chain of `state.focus`.
@@ -255,7 +260,13 @@ export function findMatches(
   state: FindState,
   chain?: ReadonlySet<number>,
 ): FindResult | undefined {
-  const text = matcher(state.text);
+  // An Epic or Feature drawn may not be among the items read.
+  const entries =
+    isSearch(state.text) || state.filters.length || state.focus ? boardEntries(board) : [];
+  const text = searchFor(
+    state.text,
+    [...board.items.values(), ...entries.map((entry) => entry.value)].map(findable),
+  );
   const filters = appliedFilters(state.filters, board.addedFields);
   const filtering = filters.some(isFiltering);
   const typesWith = withFieldTypes(board.typesWith, board.addedFields);
@@ -266,7 +277,7 @@ export function findMatches(
 
   const matches = (value: FindItem): boolean =>
     (!only || only.has(value.id)) &&
-    (!text || text({ id: value.id, title: value.title, person: value.assignee?.name })) &&
+    (!text || text.matches(findable(value))) &&
     (!filtering || passesFilters(value, filters, typesWith));
 
   const hits = new Set<string>();
@@ -275,7 +286,7 @@ export function findMatches(
   const places = new Map<string, FindPlace>();
   const drawn = new Set<number>();
 
-  for (const { token, place, value } of boardEntries(board)) {
+  for (const { token, place, value } of entries) {
     drawn.add(value.id);
     if (!matches(value)) continue;
     hits.add(token);
@@ -287,7 +298,16 @@ export function findMatches(
   }
 
   const undrawn = [...board.items.values()].some((item) => !drawn.has(item.id) && matches(item));
-  return { hits, lit, open, atOnce: text !== undefined || only !== undefined, places, undrawn };
+  const similar = text?.similar ?? false;
+  return {
+    hits,
+    lit,
+    open,
+    atOnce: text !== undefined || only !== undefined,
+    places,
+    undrawn,
+    similar,
+  };
 }
 
 /** The types of the entries by level from the top (groups, cards, then their items), by name within a level. */

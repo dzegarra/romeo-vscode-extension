@@ -24,7 +24,7 @@ Use the iteration picker ("Choose the iterations to draw") to pick current, past
 
 ## Find a work item
 
-Type an id, a title or a person's name in the filter bar of the header, or press `Ctrl` + `F` (`Cmd` + `F` on macOS). The search starts at two characters and ignores capitals and accents. It finds work item, task and pull request rows, and in **Whole team** a person's name finds their work items.
+Type an id, a title or a person's name in the filter bar of the header, or press `Ctrl` + `F` (`Cmd` + `F` on macOS). The search starts at two characters and ignores capitals and accents. An item matches when it has every word you type, in any order and in any part of a word: "mon milk" finds "Monitor milk machine". When nothing has those words, similar ones match, so a typo such as "mnitor" still finds it, and the bar says "3 similar" instead of "3 matches". It finds work item, task and pull request rows, and in **Whole team** a person's name finds their work items.
 
 Matching rows stay lit and the rest fades. Typing opens nothing: a match in a folded person, section or item is counted, and what holds it stays lit. `Enter` or the down arrow goes to the next match, `Shift` + `Enter` or the up arrow to the previous one. Romeo opens what hides it, and it stays open. `Esc` empties the text.
 

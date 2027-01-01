@@ -8,7 +8,7 @@ The one search field: frame, glass, input and clear button on baby-ui `input-gro
 
 ## Parts
 
-- `SearchMatches` (`end`): "N matches" / "n of N" / "no match" / "not shown on this board", and the previous and next arrows while there is a match. `result?` (`{count, position, undrawn}`), `onNext?`, `onPrevious?` (left out: no arrows, for a search that filters a list). Keep it mounted: its live region says the count.
+- `SearchMatches` (`end`): "N matches" / "n of N" / "no match" / "not shown on this board", or "N similar" / "n of N similar" with a tooltip, and the previous and next arrows while there is a match. `result?` (`{count, position, undrawn, similarTo?}`), `onNext?`, `onPrevious?` (left out: no arrows, for a search that filters a list). Keep it mounted: its live region says the count.
 
 ## Composed from it
 

@@ -13,7 +13,7 @@ The filters: `properties`, `filters`, `values(property)`, `onFilterChange(proper
 - 24 px high, fills its place up to 480 px and never changes width. In order: funnel, chain chip, what is filtered, text, matches, ×.
 - Empty it reads "Filter by id, title, person…"; with a chain or a filter, "Id, title…".
 - What is filtered: one property "Type: Bug" (two values at most, then "+N"; badges as badges), two "Type, Tags"; three or more, or less than 80 px left for the text, a funnel and their number. A filter not applied is not in it.
-- The matches take 120 px: the count right-aligned and two arrows; "no match" (red) and "not shown on this board" (muted) are centred, without arrows.
+- The matches take 120 px: the count right-aligned and two arrows; 152 px for similar matches ("3 similar", "1 of 3 similar", with a tooltip that says nothing has the words typed); "no match" (red) and "not shown on this board" (muted) are centred, without arrows.
 - × shows while there is text, a filter or a chain, and ends them together.
 - The list has no "Clear all": a property in use shows its values (two, then "+N") or range and × in place of the arrow; rows never move; "More filters…" at the foot. A filter not applied (From after To, values being read or not read) says so in its row.
 - More than 10 values: a search box, and what was ticked when the list opened comes first.

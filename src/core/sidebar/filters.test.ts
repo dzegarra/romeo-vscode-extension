@@ -54,6 +54,13 @@ describe("applyFilters: search (010 T028, FR-008, story 4.1)", () => {
     expect(passing("scrum", { list, search: word })).toContain(28);
   });
 
+  it("matches every word in any order, ignoring accents (042/FR-001)", () => {
+    const list = mapCards(listOf("scrum"), (c) =>
+      c.id === 28 ? { ...c, title: "Monitor the café machine" } : c,
+    );
+    expect(passing("scrum", { list, search: "cafe mon" })).toEqual([28]);
+  });
+
   it("matches a linked branch name (Agile #17 links feature/16-store-cards)", () => {
     const list = listOf("agile", undefined, {
       edit: (items) => {

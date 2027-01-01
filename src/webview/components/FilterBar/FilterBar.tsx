@@ -23,7 +23,11 @@ import { FilterTip, labelled } from "./FilterTip.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Hint } from "../Hint/Hint.tsx";
 import { Glyph } from "../icons.tsx";
-import { SearchMatches, type SearchResult } from "../SearchField/SearchMatches.tsx";
+import {
+  SearchMatches,
+  type SearchMatchesProps,
+  type SearchResult,
+} from "../SearchField/SearchMatches.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group/input-group.tsx";
 import s from "./FilterBar.module.css";
 
@@ -59,7 +63,7 @@ export interface FilterBarProps {
   /** What is open, when the page holds it; null is closed. */
   view?: FilterView | null;
   onViewChange?: (view: FilterView | null) => void;
-  /** Draws the tooltip of what is filtered open (stories). */
+  /** Draws the tooltip open (stories): of what is filtered or, with no filter, of similar matches. */
   tipOpen?: boolean;
 }
 
@@ -90,6 +94,24 @@ function Words({ used, values }: { used: readonly Used[]; values: FilterBarProps
       )}
       {text.more > 0 && <u>+{text.more}</u>}
     </>
+  );
+}
+
+/** The count and the arrows, in a width that walking does not change. */
+function Matches(props: SearchMatchesProps) {
+  const { result } = props;
+  const similar = result !== undefined && result.count > 0 && result.similarTo !== undefined;
+  return (
+    <span
+      className={cn(
+        s.matches,
+        result && s.shown,
+        result?.count === 0 && s.none,
+        similar && s.similar,
+      )}
+    >
+      <SearchMatches {...props} />
+    </span>
   );
 }
 
@@ -294,9 +316,12 @@ export function FilterBar({
               />
             </span>
             <InputGroupAddon align="inline-end" className={s.end}>
-              <span className={cn(s.matches, result && s.shown, result?.count === 0 && s.none)}>
-                <SearchMatches result={result} onNext={onNext} onPrevious={onPrevious} />
-              </span>
+              <Matches
+                result={result}
+                onNext={onNext}
+                onPrevious={onPrevious}
+                {...(tipOpen && !applied.length ? { tipOpen } : {})}
+              />
               {active && !disabled && (
                 <Button
                   variant="icon"

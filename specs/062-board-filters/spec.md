@@ -138,7 +138,7 @@ The same bar lights the work item and Task rows, in Mine and in Whole team, by T
 ### UI
 
 - **FR-027**: `[UI:new]`, with a canvas design and the owner's approval before code: the filter bar, its list of properties and the values of each kind (ticks, search, range, loading, error), More filters…, and the bar in the three headers at 700 px, whose other buttons do not change. The count and its arrows keep their width while walking, so nothing moves. The lit, faded and current looks are 042's.
-- **FR-028**: Stories: the bar empty, with text, with one and several filters, with both, with a chain, with no match, "not shown on this board", with the largest numbers and disabled; the property list; the values of each property kind, long, ticked, at 0 and "None"; a range valid and not valid; More filters… loading, empty and failed; the list with filters in use, long values and one not applied; the tooltip of what is filtered; each board filtered.
+- **FR-028**: Stories: the bar empty, with text, with one and several filters, with both, with a chain, with no match, with similar matches (042/FR-002), "not shown on this board", with the largest numbers and disabled; the property list; the values of each property kind, long, ticked, at 0 and "None"; a range valid and not valid; More filters… loading, empty and failed; the list with filters in use, long values and one not applied; the tooltip of what is filtered; each board filtered.
 
 ### Key Entities
 

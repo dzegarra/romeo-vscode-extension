@@ -77,6 +77,12 @@ describe("findPeople (042/FR-017)", () => {
     expect([...find("#20", ids)!.cards]).toEqual([1204]);
   });
 
+  it("takes similar words only when nothing has the ones typed", () => {
+    const result = find("exprot")!;
+    expect([result.targets.map((t) => t.id), result.similar]).toEqual([[1, 3], true]);
+    expect(find("export")!.similar).toBe(false);
+  });
+
   it("does not count a match the board holds but does not draw", () => {
     const result = find("nowhere")!;
     expect(result.hits.size).toBe(0);

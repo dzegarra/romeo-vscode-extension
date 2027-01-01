@@ -16,7 +16,7 @@ import {
   type TypesWith,
 } from "../../find/filters";
 import { propertyValues, workflowOrder, type PropertyValues } from "../../find/filterValues";
-import { matcher, type FindState } from "../../find/query";
+import { searchFor, type Findable, type FindState } from "../../find/query";
 import type { FindMatches } from "../../find/walk";
 import { BADGE_ORDER } from "../risks";
 
@@ -83,16 +83,23 @@ export function findPeople(
   { groups, items, closed, ...board }: PeopleFindBoard,
   state: FindState,
 ): PeopleFindResult | undefined {
-  const text = matcher(state.text);
+  const findable = (id: number, title: string): Findable => ({
+    ids: [id],
+    texts: [title, values.get(id)?.assignee?.name],
+  });
+  const values = new Map(items.map((item) => [item.id, item]));
+  const text = searchFor(
+    state.text,
+    items.map((item) => findable(item.id, item.title)),
+  );
   const filters = appliedFilters(state.filters, board.addedFields);
   const filtering = filters.some(isFiltering);
   const typesWith = withFieldTypes(board.typesWith, board.addedFields);
   if (!text && !filtering) return undefined;
-  const values = new Map(items.map((item) => [item.id, item]));
   const matches = (id: number, title: string): boolean => {
     const value = values.get(id);
     return (
-      (!text || text({ id, title, person: value?.assignee?.name })) &&
+      (!text || text.matches(findable(id, title))) &&
       (!filtering || (value !== undefined && passesFilters(value, filters, typesWith)))
     );
   };
@@ -139,7 +146,20 @@ export function findPeople(
   const hits = new Set(targets.map((target) => target.token));
   const undrawn = items.some((item) => !drawn.has(item.id) && matches(item.id, item.title));
   const atOnce = text !== undefined;
-  return { hits, lit: hits, undrawn, folds, rows, cards, lanes, groups: lit, atOnce, targets };
+  const similar = text?.similar ?? false;
+  return {
+    hits,
+    lit: hits,
+    undrawn,
+    similar,
+    folds,
+    rows,
+    cards,
+    lanes,
+    groups: lit,
+    atOnce,
+    targets,
+  };
 }
 
 /** The PBIs and Bugs the board draws, folded or not, each once. */

@@ -65,6 +65,13 @@ describe.each(PROCESSES)("findMatches on %s (042/FR-001, FR-007)", (slug) => {
     expect(hits(board, state("checkout"))).toEqual(grouped ? ["epic:100"] : []);
   });
 
+  it("takes similar words, of an Epic too, only when nothing has the ones typed", () => {
+    expect(hits(board, state("vuochers"))).toEqual(["feat:120", "item:121", "item:122"]);
+    expect(findMatches(board, state("vuochers"))?.similar).toBe(true);
+    expect(hits(board, state("chekcout"))).toEqual(grouped ? ["epic:100"] : []);
+    expect(findMatches(board, state("vouchers"))?.similar).toBe(false);
+  });
+
   it("does not search one character, and says when nothing drawn matches", () => {
     expect(findMatches(board, state("a"))).toBeUndefined();
     const none = findMatches(board, state("zzz"));

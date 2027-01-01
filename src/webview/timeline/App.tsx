@@ -1072,7 +1072,12 @@ function AppBody({
                 onPrevious={walk.previous}
                 inputRef={find.inputRef}
                 result={
-                  found && { count: found.hits.size, position: walk.position, undrawn: false }
+                  found && {
+                    count: found.hits.size,
+                    position: walk.position,
+                    undrawn: false,
+                    similarTo: found.similar ? find.state.text.trim() : undefined,
+                  }
                 }
                 disabled={loading || filters.properties.length === 0}
                 properties={filters.properties}

@@ -2,19 +2,12 @@
 // raw query and returns the matching subset; an empty result means "No match" for that section.
 // An empty (or blank) query returns the input unchanged. Pure.
 
+import { hasWords, searchWords } from "../find/query.ts";
 import type { GlossaryField, GlossaryModel, GlossaryType } from "./model";
 
-/** Lowercase, accents and diacritics removed, trimmed. */
-export function normalise(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/\p{M}+/gu, "")
-    .toLowerCase()
-    .trim();
-}
-
-const hit = (q: string, ...texts: (string | undefined)[]) =>
-  texts.some((t) => t !== undefined && normalise(t).includes(q));
+/** Every word is in one of the texts, in any order (042/FR-001). */
+const hit = (words: readonly string[], ...texts: (string | undefined)[]) =>
+  hasWords(words, { texts });
 
 /** One work item type's block while searching: the rows to show. */
 export interface TypeBlockRows {
@@ -34,21 +27,21 @@ export function filterTypeBlocks(
   types: readonly GlossaryType[],
   fields: Readonly<Record<string, readonly GlossaryField[] | undefined>>,
 ): TypeBlockRows[] {
-  const q = normalise(query);
+  const words = searchWords(query);
   const fullBlock = (t: GlossaryType): TypeBlockRows => {
     const f = fields[t.name];
     return { type: t, states: t.states, fields: f ? [...f] : undefined };
   };
-  if (!q) return types.map(fullBlock);
+  if (!words.length) return types.map(fullBlock);
   const out: TypeBlockRows[] = [];
   for (const t of types) {
-    if (hit(q, t.name, t.referenceName)) {
+    if (hit(words, t.name, t.referenceName)) {
       out.push(fullBlock(t));
       continue;
     }
     const f = fields[t.name];
-    const states = t.states.filter((s) => hit(q, s.name, s.category));
-    const rows = (f ?? []).filter((x) => hit(q, x.label, x.referenceName));
+    const states = t.states.filter((s) => hit(words, s.name, s.category));
+    const rows = (f ?? []).filter((x) => hit(words, x.label, x.referenceName));
     if (states.length > 0 || rows.length > 0)
       out.push({ type: t, states, fields: f ? rows : undefined });
   }
@@ -57,9 +50,9 @@ export function filterTypeBlocks(
 
 /** Tags (or team names) by name. */
 export function filterTags(query: string, tags: readonly string[]): string[] {
-  const q = normalise(query);
-  if (!q) return [...tags];
-  return tags.filter((t) => hit(q, t));
+  const words = searchWords(query);
+  if (!words.length) return [...tags];
+  return tags.filter((t) => hit(words, t));
 }
 
 /**

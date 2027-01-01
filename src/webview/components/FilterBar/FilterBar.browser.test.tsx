@@ -197,6 +197,30 @@ describe("FilterBar", () => {
     expect(words.scrollWidth).toBeLessThanOrEqual(words.clientWidth);
   });
 
+  it("says that the matches are similar, in 152 px that walking does not change", async () => {
+    const similar = { count: 1240, position: 0, undrawn: false, similarTo: "mnitor" };
+    await draw({ text: "mnitor", result: similar });
+    const matches = () => named("Previous match").parentElement!;
+    const words = () => matches().querySelector<HTMLElement>("span[aria-hidden]")!;
+    const status = () => matches().querySelector('[role="status"]')!.textContent;
+    expect(matches().getBoundingClientRect().width).toBe(152);
+    expect([words().textContent, status()]).toEqual([
+      "1240 similar",
+      "No exact match, 1240 similar",
+    ]);
+    const left = named("Previous match").getBoundingClientRect().left;
+    await act(() => userEvent.hover(words()));
+    await expect
+      .poll(() => document.querySelector('[role="tooltip"]')?.textContent)
+      .toBe("Nothing on the board has “mnitor”. 1240 matches have similar words.");
+    await act(async () => root!.unmount());
+    el!.remove();
+    await draw({ text: "mnitor", result: { ...similar, position: 120 } });
+    expect([words().textContent, status()]).toEqual(["120 of 1240 similar", "120 of 1240 similar"]);
+    expect(words().scrollWidth).toBeLessThanOrEqual(words().clientWidth);
+    expect(named("Previous match").getBoundingClientRect().left).toBe(left);
+  });
+
   it("is disabled with nothing to filter", async () => {
     const input = await draw({ disabled: true, view: "list" });
     expect(input.disabled).toBe(true);

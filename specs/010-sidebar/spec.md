@@ -93,7 +93,7 @@ The Work tab has a search box and a filter panel, folded behind a funnel button.
 
 **Acceptance Scenarios**:
 
-1. **Given** a search text, **When** it is typed, **Then** only the cards whose id, title or linked branch name contains it (case-insensitive) stay, and the sprint groups and sections with no card left are not drawn.
+1. **Given** a search text, **When** it is typed, **Then** only the cards that have every word of it, in any order, in their id, title or linked branch names (capitals and accents ignored) stay, and the sprint groups and sections with no card left are not drawn.
 2. **Given** the type filter, **When** it is shown, **Then** it lists only the types that have cards in the list, and the types of my rows inside a card assigned to someone else, with the process's names and colours (002/FR-006). Task-level rows are never filtered: they stay inside their card. A card assigned to someone else, listed only for my rows inside it, is hidden when every type of those rows is hidden.
 3. **Given** the state filter, **When** it is shown, **Then** it offers the state categories present in the list (002/FR-004), never the state names of one process.
 4. **Given** the pull request filter, **When** it is shown, **Then** it offers the statuses of 008 present in the list plus "No PR". A card is matched by its main pull request: the active one, else the most recent.

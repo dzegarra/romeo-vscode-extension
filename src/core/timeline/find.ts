@@ -13,7 +13,7 @@ import {
   type TypesWith,
 } from "../find/filters.ts";
 import { propertyValues, type PropertyValues } from "../find/filterValues.ts";
-import { matcher, type FindState } from "../find/query.ts";
+import { searchFor, type Findable, type FindState } from "../find/query.ts";
 import type { TeamBacklogModel } from "../process/model.ts";
 import type { PersonSection, Section, TimelineModel, TimelineRow } from "./types.ts";
 
@@ -39,6 +39,8 @@ export interface TimelineFind {
   lit: ReadonlySet<string>;
   /** The hits from the top, closed and folded ones included: Up and Down walk them. */
   targets: readonly { token: string }[];
+  /** Nothing has the words typed: the hits have similar ones. */
+  similar: boolean;
 }
 
 export const sectionToken = (person: string | undefined, section: Section["id"]): string =>
@@ -89,18 +91,12 @@ function* walkRows(model: Model): Generator<Found> {
 }
 
 /** The row's own badge, and the Task a pull request row names: a Task with a pull request has no row of its own. */
-function matches(
-  test: NonNullable<ReturnType<typeof matcher>>,
-  { row, item, name }: Found,
-): boolean {
+function findable({ row, item, name }: Found): Findable {
   const { ref, title, linkedRef, subtitle, hover } = row.label;
-  const person = hover?.assignee?.name;
-  return (
-    test({ id: ref.id, title, ...(person ? { person } : {}) }) ||
-    (linkedRef !== undefined &&
-      test({ id: linkedRef.id, ...(subtitle ? { title: subtitle } : {}) })) ||
-    (item && name !== undefined && test({ person: name }))
-  );
+  return {
+    ids: [ref.id, linkedRef?.id],
+    texts: [title, hover?.assignee?.name, linkedRef && subtitle, item ? name : undefined],
+  };
 }
 
 /**
@@ -122,10 +118,10 @@ export function findRows(
   state: Pick<FindState, "text" | "filters">,
   typesWith?: TypesWith,
 ): TimelineFind | undefined {
-  const test = matcher(state.text);
+  const text = searchFor(state.text, [...walkRows(model)].map(findable));
   const filters = appliedFilters(state.filters, model.addedFields);
   const filtering = filters.some(isFiltering);
-  if (!test && !filtering) return undefined;
+  if (!text && !filtering) return undefined;
   const types = withFieldTypes(typesWith, model.addedFields);
   const passes = (value: Filterable): boolean => !filtering || passesFilters(value, filters, types);
   const hits = new Set<string>();
@@ -135,13 +131,13 @@ export function findRows(
     const own = standsFor(row);
     let hit: boolean;
     if (own || !filtering) {
-      hit = (!test || matches(test, found)) && (!own || passes(own));
+      hit = (!text || text.matches(findable(found))) && (!own || passes(own));
     } else {
       const item = parent && standsFor(parent);
       if (!item) continue;
       // Its item comes before it, so the hits hold it already.
       if (hits.has(parent.id)) lit.add(row.id);
-      hit = test !== undefined && matches(test, found) && passes(item);
+      hit = text !== undefined && text.matches(findable(found)) && passes(item);
     }
     if (!hit) continue;
     hits.add(row.id);
@@ -149,7 +145,8 @@ export function findRows(
     lit.add(sectionToken(path.person, path.section));
     if (path.parent) lit.add(path.parent);
   }
-  return { hits, lit, targets: [...hits].map((token) => ({ token })) };
+  const targets = [...hits].map((token) => ({ token }));
+  return { hits, lit, targets, similar: text?.similar ?? false };
 }
 
 /** The work items of the page's rows, open or not, each once: one under two people is one work item. */

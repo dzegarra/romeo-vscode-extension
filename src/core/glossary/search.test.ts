@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GlossaryField, GlossaryModel, GlossaryType } from "./model";
-import { filterTags, filterTypeBlocks, normalise, searchHints } from "./search";
+import { filterTags, filterTypeBlocks, searchHints } from "./search";
 
 const field = (label: string, ref: string, extra: Partial<GlossaryField> = {}): GlossaryField => ({
   label,
@@ -9,13 +9,6 @@ const field = (label: string, ref: string, extra: Partial<GlossaryField> = {}): 
   picklist: false,
   required: false,
   ...extra,
-});
-
-describe("normalise (030/FR-010)", () => {
-  it("lowercases, strips accents and trims", () => {
-    expect(normalise("  Revisión de Código ")).toBe("revision de codigo");
-    expect(normalise("ÅNGSTRÖM")).toBe("angstrom");
-  });
 });
 
 describe("filterTypeBlocks (053/FR-011)", () => {
@@ -95,6 +88,9 @@ describe("filterTags", () => {
     expect(filterTags("cafe", tags)).toEqual(["Café"]);
     expect(filterTags("BLOCK", tags)).toEqual(["blocked"]);
     expect(filterTags("zzz", tags)).toEqual([]);
+    expect(filterTags("rev cod", ["Revisión de Código", "Revisión"])).toEqual([
+      "Revisión de Código",
+    ]);
   });
 });
 

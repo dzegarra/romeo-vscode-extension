@@ -315,7 +315,7 @@ export interface ReleaseWalk {
 
 /** The walk over the laid out matches. `reveal` brings the current one into view and flashes it. */
 export function useReleaseWalk(
-  { result, savedCurrent, onSave, openMatch }: ReleaseFind,
+  { find, result, savedCurrent, onSave, openMatch }: ReleaseFind,
   board: Board | undefined,
   reveal: (target: FindTarget) => void,
 ): ReleaseWalk {
@@ -355,6 +355,7 @@ export function useReleaseWalk(
       count: targets.length || result.hits.size,
       position: walk.position,
       undrawn: result.undrawn,
+      similarTo: result.similar ? find.state.text.trim() : undefined,
     },
     board: result && { lit: result.lit, lanes: result.open.lanes, done: result.open.done, current },
   };

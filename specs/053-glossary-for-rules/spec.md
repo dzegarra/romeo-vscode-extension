@@ -67,7 +67,7 @@ A **Tags** section lists the project's tags, one per line, each with a copy butt
 
 ### User Story 4 - Search across the glossary (Priority: P2)
 
-The search box filters every section at once by any name in it (work item type, reference name, category, state, label, tag, team), case and accents ignored. A work item type block with a match unfolds and shows only its matching rows (a state row keeps its category cell); blocks and sections without a match are hidden or say "No match".
+The search box filters every section at once by any name in it (work item type, reference name, category, state, label, tag, team), case and accents ignored; every word typed must be there, in any order. A work item type block with a match unfolds and shows only its matching rows (a state row keeps its category cell); blocks and sections without a match are hidden or say "No match".
 
 **Why this priority**: the user usually knows one friendly word ("repro", "active") and needs the name a setting expects.
 

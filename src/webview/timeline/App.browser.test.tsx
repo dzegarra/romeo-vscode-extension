@@ -2215,12 +2215,21 @@ describe("find on the timeline (042/FR-018)", () => {
   it("no match: everything fades", async () => {
     const h = installHarness();
     await mount(h, FIND_TEAM);
-    await search("exprot");
+    await search("zzgrbl");
     expect(text()).toContain("no match");
     expect(host!.querySelector("[data-finding]")).not.toBeNull();
     expect(host!.querySelector("[data-lit]")).toBeNull();
     const label = row("i124")!.querySelector("[data-row-label]")!.firstElementChild!;
     await expect.poll(() => getComputedStyle(label).opacity).toBe("0.3");
+  });
+
+  it("a typo finds similar words, and the bar says so", async () => {
+    const h = installHarness();
+    await mount(h, FIND_TEAM);
+    await search("exprot");
+    expect(text()).toContain("6 similar");
+    expect(host!.querySelector("[data-lit]")).not.toBeNull();
+    expect(opened(h)).toEqual([]);
   });
 
   it("the walk opens the person, then the item, and flashes the Task's row", async () => {

@@ -48,6 +48,31 @@ export const TextAndFilters: Story = {
   args: { text: "saved", filters: two, result: count(5, 2) },
 };
 export const TextAndFiltersLight: Story = { args: TextAndFilters.args!, ...light };
+/** Nothing has the word typed: the matches have similar ones. */
+const similar = (total: number, position = 0) => ({
+  ...count(total, position),
+  similarTo: "mnitor",
+});
+export const Similar: Story = { args: { text: "mnitor", result: similar(3) } };
+export const SimilarLight: Story = { args: Similar.args!, ...light };
+export const SimilarOne: Story = { args: { text: "mnitor", result: similar(1) } };
+export const SimilarWalking: Story = { args: { text: "mnitor", result: similar(3, 1) } };
+export const SimilarLargest: Story = {
+  args: { text: "mnitor", filters: one, result: similar(1240, 120) },
+};
+/** Little room: the text is cut, the count never is. */
+export const SimilarNarrow: Story = {
+  args: {
+    text: "mnitor milk machine",
+    filters: one,
+    result: { ...similar(12, 2), similarTo: "mnitor milk machine" },
+  },
+  decorators: [width(340)],
+};
+export const SimilarTooltip: Story = {
+  decorators: tall,
+  args: { text: "mnitor", result: similar(3), tipOpen: true },
+};
 export const NoMatch: Story = { args: { text: "refund", filters: two, result: count(0) } };
 export const NoMatchLight: Story = { args: NoMatch.args!, ...light };
 export const NotShown: Story = {

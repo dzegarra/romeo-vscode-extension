@@ -36,5 +36,9 @@ describe("walking the matches (042/FR-002)", () => {
     expect(countText(0, 0, false)).toBe("no match");
     expect(countText(0, 0, true)).toBe("not shown on this board");
     expect(countText(2, 0, true)).toBe("2 matches");
+    expect(countText(3, 0, false, true)).toBe("3 similar");
+    expect(countText(1, 0, false, true)).toBe("1 similar");
+    expect(countText(3, 1, false, true)).toBe("1 of 3 similar");
+    expect(countText(0, 0, false, true)).toBe("no match");
   });
 });

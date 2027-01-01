@@ -159,6 +159,10 @@
 .shown {
   width: calc(var(--space-6) * 5);
 }
+/* 152 px: "1 of 3 similar" is longer. The text gives the room. */
+.similar {
+  width: calc(var(--space-6) * 6 + var(--space-2));
+}
 .matches > span[aria-hidden] {
   flex: 1;
   min-width: 0;
