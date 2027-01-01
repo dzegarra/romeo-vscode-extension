@@ -52,10 +52,10 @@
 
 ## Phase 6: User Story 4 - Find work on the Capacity planner (P2)
 
-**Goal**: the same box and Badges on By team and By person. **Independent Test**: spec US4.
+**Goal**: the same box, without badges, on By team and By person. **Independent Test**: spec US4.
 
 - [ ] T014 [US4] New `src/core/planner/people/find.ts`: matches, groups and "+N more" rows to open (`folds`, `rows`), walk targets; a team that could not be read has none (FR-017). Tests. Depends on T002, T004.
-- [ ] T015 [US4] [UI:variant] Search slot in `components/CapacityHeader/` (no box in Members capacity), looks in `PeopleBoard/` and `TeamsBoard/`; wire `src/webview/planner/CapacityPlanner.tsx` with the unsaved fold layer and the walk; no chain, no "No sprint" (FR-005, FR-017). Stories in `planner/Screens.stories.tsx`, browser test, `docs/guide/people-and-capacity.md`. Reference: T001's boards. Depends on T001, T007, T014. Self-check: ui-check
+- [ ] T015 [US4] [UI:variant] Search slot in `components/CapacityHeader/` (no box in Members capacity), looks in `PeopleBoard/` and `TeamsBoard/`; wire `src/webview/planner/CapacityPlanner.tsx` with the unsaved fold layer and the walk; no chain, no badges: leave out the Badges button of the `find-capacity` board (FR-005, FR-017). Stories in `planner/Screens.stories.tsx`, browser test, `docs/guide/people-and-capacity.md`. Reference: T001's boards. Depends on T001, T007, T014. Self-check: ui-check
 
 **Checkpoint**: plan Check 5 passes.
 

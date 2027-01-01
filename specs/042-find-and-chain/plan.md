@@ -48,7 +48,7 @@ src/webview/plannerProtocol.ts, src/webview/detailsProtocol.ts
 src/webview/find/useFind.ts  # new: typed and settled text, Ctrl + F, saved state, the walk (+ browser test)
 src/webview/components/
 ├── FindBox/                 # new folder: the box of the three headers
-├── BadgeFilter/             # new folder: the Badges button and its list
+├── BadgeFilter/             # new folder: the Badges button and its list (Release planner only)
 ├── PlannerHeader/, CapacityHeader/, TimelineHeader/   # a slot for the search
 ├── PlanCard/, PlanCardItem/, TeamsBoard/, PeopleBoard/, TimelineRow/, Board/   # lit, faded, current
 ├── ArrowLayer/              # strengths of FR-009 and FR-010

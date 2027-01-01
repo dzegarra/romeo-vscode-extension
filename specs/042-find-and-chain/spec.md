@@ -72,7 +72,7 @@ From the Dependencies box of the Details panel, the reader opens the Release pla
 
 ### User Story 4 - Find work on the Capacity planner (Priority: P2)
 
-The same box and Badges filter find PBI and Bug cards By team and By person, opening the folded groups and the "+N more" that hide them.
+The same box, without badges, finds PBI and Bug cards By team and By person, opening the folded groups and the "+N more" that hide them.
 
 **Why this priority**: a lane shows a few cards per sprint and hides the rest, so finding one means opening row by row.
 
@@ -131,7 +131,7 @@ The same box, without badges, finds the rows of the timeline, in Mine and in Who
 
 ### Capacity planner
 
-- **FR-017**: FR-001 to FR-006 and the Badges filter, without "No sprint" (a card there always has a sprint), By team and By person. Folded teams, activity groups and people, and the "+N more" rows, open while the search lasts and close after it; the folds the lead saved are not changed. A click on a card shows no chain: this board draws no arrows. Members capacity has no cards, so it has no box; the text is back with the other two views.
+- **FR-017**: FR-001 to FR-006, with no badges (filters come with [062](../062-board-filters/spec.md)), By team and By person. Folded teams, activity groups and people, and the "+N more" rows, open while the search lasts and close after it; the folds the lead saved are not changed. A click on a card shows no chain: this board draws no arrows. Members capacity has no cards, so it has no box; the text is back with the other two views.
 
 ### Sprint timeline
 
@@ -144,7 +144,7 @@ The same box, without badges, finds the rows of the timeline, in Mine and in Who
 
 ### UI
 
-- **FR-021**: `[UI:variant]`, with a canvas design and the owner's approval before code: the search box with its count, arrows, chip and clear button, one component for the three headers, on the catalogue's search field; the Badges button and list; their place in each header at 700 px (059/FR-006 for the Release planner's two rows); the lit, faded and current looks of cards, rows and headers. `[UI:port]`, no canvas: the chain in the hover card (018's chain list), the arrows' strengths, the button of the Dependencies box.
+- **FR-021**: `[UI:variant]`, with a canvas design and the owner's approval before code: the search box with its count, arrows, chip and clear button, one component for the three headers, on the catalogue's search field; the Badges button and list of the Release planner; the place of the search in each header at 700 px (059/FR-006 for the Release planner's two rows); the lit, faded and current looks of cards, rows and headers. `[UI:port]`, no canvas: the chain in the hover card (018's chain list), the arrows' strengths, the button of the Dependencies box.
 - **FR-022**: Stories: the box empty, typing, with matches, with a current match, with none, "not shown on this board" and with a chip; the Badges list with rows, ticked, at 0 and empty; each board while searching.
 
 ### Key Entities
@@ -163,7 +163,7 @@ The same box, without badges, finds the rows of the timeline, in Mine and in Who
 
 ## Assumptions
 
-- The Capacity planner gets Find and badges, not the chain: it shows no dependencies.
+- The Capacity planner gets Find, not the chain: it shows no dependencies.
 - Pull request rows are found too, since they are rows of the timeline; the planners do not look into pull requests.
 - The Release planner's options hide no kind of card today, so the old "hidden by the Bugs option" is not needed; 044 adds it if it adds such options.
 - The rest of the hover card (assignee, progress, span) stays in 044.
