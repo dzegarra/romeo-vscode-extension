@@ -36,10 +36,12 @@ export function CheckboxField({
   ...rest
 }: CheckboxFieldProps) {
   const id = useFieldId();
+  // The kit hands its own `tabIndex`, unset, over Base UI's: without one the box is out of the Tab order.
+  const tabIndex = rest.disabled ? -1 : 0;
   if (typeof label !== "string") {
     return (
       <label className={className} title={title} data-invalid={error ? true : undefined}>
-        <KitCheckbox {...rest} />
+        <KitCheckbox {...rest} tabIndex={tabIndex} />
         {label}
         {error ? <FieldMessages id={id} error={error} /> : null}
       </label>
@@ -47,7 +49,13 @@ export function CheckboxField({
   }
   return (
     <div className="flex flex-col gap-2" data-invalid={error ? true : undefined}>
-      <KitCheckbox {...rest} label={label} className={className} description={hint} />
+      <KitCheckbox
+        {...rest}
+        tabIndex={tabIndex}
+        label={label}
+        className={className}
+        description={hint}
+      />
       {error ? <FieldMessages id={id} error={error} /> : null}
     </div>
   );

@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import readme from "./README.md?raw";
 import { componentDocs, width } from "../storyFrames.tsx";
-import { SearchChip } from "./SearchChip.tsx";
 import { SearchField, type SearchFieldProps } from "./SearchField.tsx";
 import { SearchMatches } from "./SearchMatches.tsx";
 
@@ -43,14 +42,6 @@ export const Examples: Story = {
   args: { placeholder: ["#16", "Pay with a saved card", "feature/16-store-cards"] },
 };
 export const CompactExamples: Story = { args: { ...Examples.args!, compact: true } };
-export const WithChip: Story = {
-  args: {
-    compact: true,
-    active: true,
-    placeholder: "",
-    start: <SearchChip icon="link">#60295</SearchChip>,
-  },
-};
 /** A search that filters a list: no arrows. */
 export const NoMatch: Story = {
   args: {
@@ -62,7 +53,6 @@ export const NoMatch: Story = {
 export const WithMatches: Story = {
   args: {
     compact: true,
-    active: true,
     value: "saved",
     end: (
       <SearchMatches

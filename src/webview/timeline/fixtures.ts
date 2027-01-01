@@ -792,3 +792,63 @@ export const FIND_TEAM: TimelineModel = teamModel(
   ],
   { state: "ready", nobody: false },
 );
+
+// Filters (062): tags on item and Task rows, and on a pull request row that names a Task the Task's.
+const tagged = (row: TimelineRow, ...tags: string[]): TimelineRow => ({
+  ...row,
+  values: { tags },
+});
+
+const FILTER_SECTIONS: Section[] = SECTIONS.map((s) => ({
+  ...s,
+  rows:
+    s.id === "inProgress"
+      ? [
+          tagged(
+            item(124, "Export the sprint report as CSV", {
+              expandable: true,
+              expanded: true,
+              children: [childPr],
+            }),
+            "api",
+          ),
+          tagged(item(125, "Show the NOW line"), "web"),
+          item(126, "Warn about missing dates"),
+        ]
+      : s.id === "done"
+        ? [tagged(finished, "api")]
+        : s.rows,
+}));
+
+/** Mine with a pull request row under a tagged item, and two reviews, which fade while filtered. */
+export const FILTER_MINE: TimelineModel = { ...READY, sections: FILTER_SECTIONS };
+
+const TAGGED_TASK = tagged(TOM_TASK, "urgent");
+
+/** Whole team: only a Task under a folded person has the tag "urgent". */
+export const FILTER_TEAM: TimelineModel = teamModel(
+  [
+    { ...YOU_SECTION, sections: FILTER_SECTIONS },
+    IRIS_PERSON,
+    {
+      ...TOM_FOLDED,
+      sections: [
+        {
+          ...IRIS_SECTIONS[0]!,
+          rows: [
+            tagged(
+              {
+                ...TOM_CLOSED,
+                inside: [
+                  { id: TAGGED_TASK.id, label: TAGGED_TASK.label, values: TAGGED_TASK.values! },
+                ],
+              },
+              "api",
+            ),
+          ],
+        },
+      ],
+    },
+  ],
+  { state: "ready", nobody: false },
+);

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
-import { expect, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 import "./page.css";
 import { App } from "./App.tsx";
 import {
@@ -459,7 +459,7 @@ const capacitySearch = {
   ...CapacityByTeamTaskHours.args,
   width: 700,
   height: 906,
-  find: { text: "export", badges: [] },
+  find: { text: "export", filters: [] },
   findCurrent: "item:1211",
 };
 export const CapacityByTeamSearch: Story = { args: capacitySearch };
@@ -467,6 +467,58 @@ export const CapacityByTeamSearchLight: Story = { args: capacitySearch, ...light
 const personSearch = { ...capacitySearch, messages: CAPACITY_BY_PERSON };
 export const CapacityByPersonSearch: Story = { args: personSearch };
 export const CapacityByPersonSearchLight: Story = { args: personSearch, ...light };
+
+/** A capacity screen with a tag on two cards of You (1204, 1215), the three of theirs in one sprint, so the last is
+ * behind "+N more"; with `folded`, those people's sections start folded (By person). */
+const tagged = (messages: PlannerHostMessage[], folded: string[] = []): PlannerHostMessage[] => {
+  const model = planModelOf(messages);
+  const items = model.plan.items.map((item) => ({
+    ...item,
+    ...([1204, 1215].includes(item.id) ? { tags: ["api"] } : {}),
+    ...([1204, 1207, 1215].includes(item.id)
+      ? { iterationPath: "Project\\Sprint 42", assignee: { key: "you", name: "You" } }
+      : {}),
+  }));
+  return messages.map((m) =>
+    m.type === "model"
+      ? planModelMessage({
+          ...model,
+          plan: { ...model.plan, items },
+          ...(folded.length ? { options: { ...model.options!, foldedPeople: folded } } : {}),
+        })
+      : m,
+  );
+};
+const byTag = (values: string[], text = "") => ({
+  text,
+  filters: [{ property: "tags" as const, values }],
+});
+
+/** A filter on the Capacity planner (062): the cards with the tag are lit, one of them behind a lit "+N more" row,
+ * which stays closed; the bar says what is filtered. */
+const capacityFiltered = {
+  ...capacitySearch,
+  messages: tagged(CAPACITY_BY_TEAM_TASK_HOURS),
+  find: byTag(["api"]),
+  findCurrent: "",
+};
+export const CapacityByTeamFiltered: Story = { args: capacityFiltered };
+export const CapacityByTeamFilteredLight: Story = { args: capacityFiltered, ...light };
+
+/** By person, filtered, with the person who holds the matches folded: the section stays lit and nothing opens. */
+const personFiltered = { ...capacityFiltered, messages: tagged(CAPACITY_BY_PERSON, ["you"]) };
+export const CapacityByPersonFiltered: Story = { args: personFiltered };
+export const CapacityByPersonFilteredLight: Story = { args: personFiltered, ...light };
+
+/** Filters and text add up: the text opens what hides its match. */
+const filteredSearch = { ...capacityFiltered, find: byTag(["api"], "usage") };
+export const CapacityFilteredSearch: Story = { args: filteredSearch };
+export const CapacityFilteredSearchLight: Story = { args: filteredSearch, ...light };
+
+/** Nothing matches: the bar says so and everything fades, still saying what is filtered. */
+const filteredNoMatch = { ...capacityFiltered, find: byTag(["gone"]) };
+export const CapacityFilteredNoMatch: Story = { args: filteredNoMatch };
+export const CapacityFilteredNoMatchLight: Story = { args: filteredNoMatch, ...light };
 
 /** Locked: "Edit plan", the usual footer, no dates button. */
 export const ReleaseLocked: Story = { args: { messages: RELEASE_DATES, width: 700 } };
@@ -671,7 +723,7 @@ export const LargeMembers: Story = {
 
 /** Searching (042): the matches and what contains them keep their look, the rest fades. */
 export const FindMatches: Story = {
-  args: { messages: ONE_CADENCE, width: 1100, find: { text: "saved", badges: [] } },
+  args: { messages: ONE_CADENCE, width: 1100, find: { text: "saved", filters: [] } },
 };
 export const FindMatchesLight: Story = { ...FindMatches, ...light };
 
@@ -687,19 +739,24 @@ export const ShowFeatureAlone: Story = {
 };
 export const ShowFeatureAloneLight: Story = { ...ShowFeatureAlone, ...light };
 
-/** A badge ticked: what has it is lit. */
+/** A badge ticked: what has it is lit. A filter opens nothing, so the Epics and Features are opened here. */
 export const FindBadgeTicked: Story = {
-  args: { messages: ONE_CADENCE, width: 1100, find: { text: "", badges: ["late"] } },
+  args: {
+    messages: ONE_CADENCE,
+    width: 1100,
+    opened: [100, 101, 200, 201],
+    find: { text: "", filters: [{ property: "badges", values: ["late"] }] },
+  },
 };
 export const FindBadgeTickedLight: Story = { ...FindBadgeTicked, ...light };
 
-/** Nothing matches: the box says so and nothing fades. */
+/** Nothing matches: the bar says so and everything fades. */
 export const FindNoMatch: Story = {
   args: {
     messages: ONE_CADENCE,
     width: 700,
     opened: [100, 101, 200, 201],
-    find: { text: "qqqq", badges: [] },
+    find: { text: "qqqq", filters: [] },
   },
 };
 export const FindNoMatchLight: Story = { ...FindNoMatch, ...light };
@@ -711,8 +768,8 @@ export const FindNoSprint: Story = {
     width: 700,
     height: 900,
     compact: true,
-    opened: [100, 101],
-    find: { text: "", badges: ["noSprint"] },
+    opened: [100, 101, 200, 201],
+    find: { text: "", filters: [{ property: "badges", values: ["noSprint"] }] },
     findCurrent: "item:208",
   },
 };
@@ -734,7 +791,7 @@ const FINISHED: PlannerHostMessage[] = [
   }),
 ];
 export const FindFinished: Story = {
-  args: { messages: FINISHED, width: 1100, find: { text: "106", badges: [] } },
+  args: { messages: FINISHED, width: 1100, find: { text: "106", filters: [] } },
   play: async ({ canvasElement }) => {
     await waitFor(() =>
       expect(canvasElement.querySelector('[data-id="106"][data-lit]')).not.toBeNull(),
@@ -756,7 +813,7 @@ export const ChainShown: Story = {
     messages: CHAINED,
     width: 700,
     opened: [100, 101],
-    find: { text: "", badges: [], focus: { id: 104, chain: true } },
+    find: { text: "", filters: [], focus: { id: 104, chain: true } },
     findCurrent: "item:104",
   },
 };
@@ -768,8 +825,79 @@ export const ChainNarrowedByText: Story = {
     ...ChainShown.args,
     messages: CHAINED,
     width: 700,
-    find: { text: "tokenise", badges: [], focus: { id: 104, chain: true } },
+    find: { text: "tokenise", filters: [], focus: { id: 104, chain: true } },
     findCurrent: "item:106",
   },
 };
 export const ChainNarrowedByTextLight: Story = { ...ChainNarrowedByText, ...light };
+
+/** The one-cadence plan with the values the filters look at (062): state, tags and assignee. */
+const WITH_VALUES: PlannerHostMessage[] = (() => {
+  const model = planModelOf(ONE_CADENCE);
+  const states = { Proposed: "New", InProgress: "Committed", Completed: "Done" } as const;
+  const tags = ["billing", "api", "web", "api", "web"];
+  const items = model.plan.items.map((item) => ({
+    ...item,
+    ...(item.category === "Unknown" ? {} : { state: states[item.category] }),
+    ...(item.level === "requirement" || item.level === "bug"
+      ? { tags: [tags[(item.id % 100) - 3]!], assignee: { key: "u2", name: "User 2" } }
+      : {}),
+  }));
+  return [
+    ONE_CADENCE[0]!,
+    planModelMessage({ ...model, plan: { ...model.plan, items } } as typeof model),
+  ];
+})();
+
+const filtered = (
+  filters: FindState["filters"],
+  { text = "", opened = [100, 101, 200, 201] }: { text?: string; opened?: number[] } = {},
+) => ({
+  messages: WITH_VALUES,
+  width: 700,
+  height: 780,
+  opened,
+  find: { text, filters },
+});
+const BY_TAGS: FindState["filters"] = [{ property: "tags", values: ["api", "web"] }];
+
+/** Filtered by two properties (062): what is filtered and the count in the bar. */
+export const FilterApplied: Story = {
+  args: filtered([...BY_TAGS, { property: "effort", values: [], from: 1, to: 3 }]),
+};
+export const FilterAppliedLight: Story = { ...FilterApplied, ...light };
+
+export const FilterWithText: Story = { args: filtered(BY_TAGS, { text: "card" }) };
+export const FilterWithTextLight: Story = { ...FilterWithText, ...light };
+
+/** A filter opens nothing: the folded Epics that hold a match stay lit. */
+export const FilterFolded: Story = {
+  args: filtered([{ property: "tags", values: ["billing"] }], { opened: [] }),
+};
+export const FilterFoldedLight: Story = { ...FilterFolded, ...light };
+
+/** A ticked value no item has any more: everything fades, the bar still says what is filtered and says "no match". */
+export const FilterNoMatch: Story = {
+  args: filtered([{ property: "tags", values: ["checkout"] }]),
+};
+export const FilterNoMatchLight: Story = { ...FilterNoMatch, ...light };
+
+export const FilterListOpen: Story = {
+  args: filtered(BY_TAGS),
+  play: async ({ canvasElement }) => {
+    const button = await waitFor(async () => {
+      const found = canvasElement.querySelector<HTMLButtonElement>('[aria-label="Choose filters"]');
+      await expect(found?.disabled).toBe(false);
+      return found!;
+    });
+    await userEvent.click(button);
+    const row = await waitFor(async () => {
+      const found = document.querySelector<HTMLElement>('[data-property="tags"]');
+      await expect(found).not.toBeNull();
+      return found!;
+    });
+    await userEvent.click(row);
+    await waitFor(() => expect(document.querySelector('[role="checkbox"]')).not.toBeNull());
+  },
+};
+export const FilterListOpenLight: Story = { ...FilterListOpen, ...light };

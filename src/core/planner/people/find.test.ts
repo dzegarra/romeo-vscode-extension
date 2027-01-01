@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { projectAnswer } from "../../../../test/fixtures";
 import { NO_FIND } from "../../find/query";
-import { findPeople, type PeopleFindBoard, type PeopleFindGroup } from "./find";
+import {
+  findPeople,
+  peopleProperties,
+  peopleValues,
+  type PeopleFindBoard,
+  type PeopleFindGroup,
+} from "./find";
 
-const ANA = { name: "Ana Núñez" };
-const card = (id: number, title: string) => ({ id, title });
+const ANA = { key: "ana", name: "Ana Núñez" };
+const card = (id: number, title: string) => ({ id, title, type: "Story" });
 
 /** A team with two activity groups, then a second team with none. */
 const groups: PeopleFindGroup[] = [
@@ -71,6 +77,12 @@ describe("findPeople (042/FR-017)", () => {
     expect([...find("#20", ids)!.cards]).toEqual([1204]);
   });
 
+  it("takes similar words only when nothing has the ones typed", () => {
+    const result = find("exprot")!;
+    expect([result.targets.map((t) => t.id), result.similar]).toEqual([[1, 3], true]);
+    expect(find("export")!.similar).toBe(false);
+  });
+
   it("does not count a match the board holds but does not draw", () => {
     const result = find("nowhere")!;
     expect(result.hits.size).toBe(0);
@@ -103,4 +115,73 @@ describe("findPeople (042/FR-017)", () => {
       expect(result.cards.has(one.id)).toBe(true);
     },
   );
+});
+
+describe("filters on the Capacity planner (062/FR-002 to FR-013)", () => {
+  const filtered: PeopleFindBoard = {
+    ...board,
+    items: [
+      { ...card(1, "Export orders"), state: "Doing", tags: ["api"], effort: 5 },
+      { ...card(2, "Search"), type: "Defect", state: "New", badges: ["late"] },
+      { ...card(3, "Export again"), state: "Doing", tags: ["API", "web"], assignee: ANA },
+      { ...card(4, "Login"), state: "Done", effort: 2 },
+      card(5, "Offline"),
+      { ...card(9, "Nowhere export"), tags: ["hidden"] },
+    ],
+    types: [
+      { name: "Story", states: [{ name: "New" }, { name: "Doing" }, { name: "Done" }] },
+      { name: "Defect", states: [{ name: "New" }] },
+    ],
+  };
+  const tags = (...values: string[]) => [{ property: "tags" as const, values }];
+  const by = (filters: Parameters<typeof findPeople>[1]["filters"], text = "") =>
+    findPeople(filtered, { text, filters });
+
+  it("lights what passes, behind +N more too, and opens nothing by itself", () => {
+    const result = by(tags("api"))!;
+    expect([...result.cards]).toEqual([1, 3]);
+    expect([...result.rows]).toEqual(["bo"]);
+    expect(result.atOnce).toBe(false);
+    expect(result.targets.map((t) => t.row)).toEqual([undefined, "bo"]);
+  });
+
+  it("adds up with the text, which opens at once", () => {
+    const result = by(tags("web"), "export")!;
+    expect([...result.cards]).toEqual([3]);
+    expect(result.atOnce).toBe(true);
+  });
+
+  it("takes several properties with AND", () => {
+    const result = by([
+      { property: "type", values: ["Story"] },
+      { property: "state", values: ["Doing"] },
+      { property: "effort", values: [], from: 4 },
+    ])!;
+    expect([...result.cards]).toEqual([1]);
+  });
+
+  it("offers no Assignee, and nothing without a card", () => {
+    expect(peopleProperties(filtered)).toEqual(["type", "state", "tags", "badges", "effort"]);
+    expect(peopleProperties({ ...filtered, groups: [] })).toEqual([]);
+    expect(
+      peopleProperties({ ...filtered, typesWith: { effort: [] }, items: [card(1, "x")] }),
+    ).toEqual(["type", "tags", "badges"]);
+  });
+
+  it("counts the cards drawn, in the process's order, without No sprint", () => {
+    expect(peopleValues(filtered, "type").rows.map((r) => [r.key, r.count])).toEqual([
+      ["Defect", 1],
+      ["Story", 4],
+    ]);
+    expect(peopleValues(filtered, "state").rows.map((r) => r.key)).toEqual([
+      "New",
+      "Doing",
+      "Done",
+    ]);
+    expect(peopleValues(filtered, "tags").rows.map((r) => [r.key, r.count])).toEqual([
+      ["api", 2],
+      ["web", 1],
+    ]);
+    expect(peopleValues(filtered, "badges").rows.map((r) => r.key)).toEqual(["late"]);
+  });
 });

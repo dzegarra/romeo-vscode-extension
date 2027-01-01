@@ -135,6 +135,11 @@ export class TimelinePanel implements Disposable {
     if (lanes) this.post({ type: "branchLanes", lanes });
   }
 
+  /** Posts what More filters… offers (062). */
+  fields(message: Extract<TimelineHostMessage, { type: "filterFields" }>): void {
+    this.post(message);
+  }
+
   /** Posts changed rows (a history arrived). */
   patch(rows: Extract<TimelineHostMessage, { type: "rowsPatch" }>["rows"]): void {
     this.post({ type: "rowsPatch", rows });

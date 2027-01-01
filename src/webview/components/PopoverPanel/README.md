@@ -4,7 +4,7 @@ The popup under a trigger that the header pickers (`PickerPopover`), the legends
 
 ## Props
 
-`open`; `onOpenChange?(open)`; `anchor` (ref of the trigger: a press on it is not an "outside" press, it toggles itself); `container?` (where it mounts; default the body); `id?`; `label` (the accessible name of the dialog); `busy?`; `initialFocus?(panel)` (the element to focus; default the first one); `className?` (width, gap and the custom properties `--panel-inset`, the side room of the header, body and footer, and `--panel-pad-y`, the room above the first part and under the last; `--panel-max` sets the tallest it grows); `size?` (`options`: `var(--overlay)` wide, `legend`: `var(--sheet)` wide, both without padding); `align?`; `header?`; `children` (the body); `footer?`.
+`open`; `onOpenChange?(open)`; `anchor` (ref of the trigger: a press on it is not an "outside" press, it toggles itself); `returnFocus?` (what Escape gives the focus back to, when not the anchor); `sideOffset?` (px under the anchor, default 4); `container?` (where it mounts; default the body); `id?`; `label` (the accessible name of the dialog); `busy?`; `initialFocus?(panel)` (the element to focus; default the first one); `className?` (width, gap and the custom properties `--panel-inset`, the side room of the header, body and footer, and `--panel-pad-y`, the room above the first part and under the last; `--panel-max` sets the tallest it grows); `size?` (`options`: `var(--overlay)` wide, `legend`: `var(--sheet)` wide, both without padding); `align?`; `header?`; `children` (the body); `footer?`.
 
 ## Rules
 

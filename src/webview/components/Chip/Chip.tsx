@@ -14,6 +14,8 @@ export interface ChipProps {
   dot?: boolean;
   /** Anything else before the label (a glyph, a swatch); it fades when the chip is off. */
   lead?: ReactNode;
+  /** Anything after the label (the badges of a filter); it fades when the chip is off. */
+  trail?: ReactNode;
   /** A toggle that is off: dashed, label struck, the dot hollow. */
   off?: boolean;
   /** Makes the whole chip one button (a toggle or an opener). */
@@ -42,6 +44,7 @@ export function Chip({
   color,
   dot,
   lead,
+  trail,
   off,
   onClick,
   onRemove,
@@ -67,9 +70,16 @@ export function Chip({
       {lead ? (
         <span className={cn("inline-flex shrink-0", off && "opacity-40 grayscale")}>{lead}</span>
       ) : null}
-      <span className={cn("min-w-0 truncate", off && "line-through")} title={label}>
+      <span className={cn("min-w-0 truncate", off && "line-through")} title={title ?? label}>
         {label}
       </span>
+      {trail ? (
+        <span
+          className={cn("inline-flex shrink-0 items-center gap-1", off && "opacity-40 grayscale")}
+        >
+          {trail}
+        </span>
+      ) : null}
       {count === undefined ? null : <span className="text-fg-muted">{count}</span>}
     </>
   );

@@ -4,6 +4,7 @@ import type { TeamPalette } from "../core/cards/teamColors";
 import type { ProjectCapacity } from "../core/planner/people/settings";
 import type { SharedBase as WriteBase } from "../core/planner/people/sharedWrite";
 import { Emitter } from "../core/emitter";
+import type { FilterFieldsMessage } from "../core/find/filterFields";
 import type { CalendarStore } from "../store/calendarStore";
 import { dayToIso } from "../core/planner/dates";
 import { EditLock } from "../core/planner/lock";
@@ -156,6 +157,8 @@ export interface PlannerPanelDeps {
   dateFieldProblems?: () => string[] | undefined;
   /** What People and the drawer draw (035/FR-023); undefined until the page asked for it. */
   capacity?: () => CapacityData | undefined;
+  /** What More filters… offers (062); undefined until a page asked. */
+  filterFields?: () => FilterFieldsMessage | undefined;
   /** The capacity read is running (the Capacity planner's footer is busy meanwhile). */
   capacityLoading?: () => boolean;
   error: () => string | undefined;
@@ -315,6 +318,12 @@ export class PlannerPanel implements Disposable {
   sendCapacityLoading(): void {
     if (this.deps.capacityLoading)
       this.post({ type: "capacityLoading", loading: this.deps.capacityLoading() });
+  }
+
+  /** What More filters… offers, when a page asked (062). */
+  sendFilterFields(): void {
+    const message = this.deps.filterFields?.();
+    if (message) this.post(message);
   }
 
   /** The capacity reads, when the page asked for them (`capacityNeeded`) and they arrived. */
@@ -617,7 +626,18 @@ export interface PlannerFeatureDeps {
     PlannerStore,
     "state" | "chooseRelease" | "setOptions" | "refresh" | "setCapacityNeeded"
   > &
-    Partial<Pick<PlannerStore, "checkCapacity" | "ruleValues" | "unmatchedFor">>;
+    Partial<
+      Pick<
+        PlannerStore,
+        | "checkCapacity"
+        | "ruleValues"
+        | "unmatchedFor"
+        | "readFilterTypes"
+        | "askFilterFields"
+        | "addFilterField"
+        | "removeFilterField"
+      >
+    >;
   /** Writes `romeo-azdo.planner.capacity` for the current project (not an Azure DevOps write: no lock). */
   saveCapacity?: (value: ProjectCapacity) => PromiseLike<void> | void;
   /** The Release planner's button: opens the Capacity planner (035). */
@@ -702,6 +722,18 @@ export function plannerFeatureHandler(
         return;
       case "capacityNeeded":
         store.setCapacityNeeded(m.visible);
+        return;
+      case "filterTypesNeeded":
+        await store.readFilterTypes?.();
+        return;
+      case "filterFields":
+        await store.askFilterFields?.();
+        return;
+      case "addFilterField":
+        await store.addFilterField?.(m.ref);
+        return;
+      case "removeFilterField":
+        store.removeFilterField?.(m.ref);
         return;
       case "openCapacityPlanner":
         deps.openCapacityPlanner?.();

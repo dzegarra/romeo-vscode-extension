@@ -31,6 +31,31 @@ describe("toPlanSnapshot (032 T011)", () => {
     );
   });
 
+  it("carries the values the filters read (062)", () => {
+    const first = {
+      ...model.items[0]!,
+      tags: ["web"],
+      assignee: { key: "u1", name: "Ana", signIn: "ana@x.test" },
+    };
+    const out = toPlanSnapshot({
+      types: [{ name: first.type, states: [{ name: "One", color: "fff" }, { name: "Two" }] }],
+      typesWith: { effort: [first.type] },
+      levels: input.levels,
+      cadences,
+      model: { items: [first] },
+    });
+    expect(out.items[0]).toMatchObject({
+      state: first.state,
+      tags: ["web"],
+      assignee: first.assignee,
+    });
+    expect(out.types![0]!.states).toEqual([
+      { name: "One", color: "fff" },
+      { name: "Two", color: "" },
+    ]);
+    expect(out.typesWith).toEqual({ effort: [first.type] });
+  });
+
   it("levels, release and cadences are carried over", () => {
     expect(snap.release).toEqual(input.release);
     expect(snap.levels.requirement.types).toEqual(input.levels.requirement?.types);

@@ -36,6 +36,8 @@ export interface TaskRow {
   category: Classified;
   assignee?: Person;
   mine: boolean;
+  /** `System.Tags`, for the board filters (062/FR-003); absent: none. */
+  tags?: string[];
   /** 1 under the card, 2 under a task-level item of the card (004 Edge Cases). */
   depth: 1 | 2;
   /** The pull requests linked to this row itself (018 FR-003); absent: none. */

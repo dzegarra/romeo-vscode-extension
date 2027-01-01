@@ -41,6 +41,9 @@ export interface RowMode {
 
 export { hex };
 
+const valuesOf = (tags: readonly string[] | undefined): Pick<TimelineRow, "values"> =>
+  tags?.length ? { values: { tags: [...tags] } } : {};
+
 /** The hover's track, cut like the card's: the open PRs, 3 at most, and how many more (FR-004). */
 function cutTrack(t: ItemTrack): HoverTrack {
   const open = t.prs.filter((p) => p.status !== "completed");
@@ -187,6 +190,7 @@ export function childrenOf(
       kind: "pr" as const,
       expandable: false,
       ...(mode ? { readOnly: true } : {}),
+      ...valuesOf(task?.tags),
     };
     // Another person's PR that could not be read gives less, silently (constitution II).
     if (!answer && mode) continue;
@@ -318,6 +322,7 @@ export function childrenOf(
       id: `${mode?.prefix ?? ""}t${t.id}`,
       kind: "task",
       label: { ref: taskRef(t), title: t.title },
+      ...valuesOf(t.tags),
       spans: taskSpans({
         ...(createdAt !== undefined ? { createdAt } : {}),
         ...(activatedAt !== undefined ? { activatedAt } : {}),
@@ -521,6 +526,7 @@ export function rowEntries(
       id,
       kind: "item",
       label,
+      ...valuesOf(card.tags),
       spans: asleep ? markAsleep(states.spans, asleep.since, asleep.days) : states.spans,
       marks: states.marks,
       expandable: kids.rows.length > 0,
@@ -528,7 +534,13 @@ export function rowEntries(
       ...(expanded && kids.rows.length ? { children: kids.rows } : {}),
       // Closed: what the search looks into (042/FR-018). Already worked out, so it costs no request.
       ...(!expanded && kids.rows.length
-        ? { inside: kids.rows.map((r) => ({ id: r.id, label: r.label })) }
+        ? {
+            inside: kids.rows.map((r) => ({
+              id: r.id,
+              label: r.label,
+              ...(r.values ? { values: r.values } : {}),
+            })),
+          }
         : {}),
       ...(updates ? {} : input.pending?.has(card.id) ? { busy: true } : {}),
       ...(mode ? { readOnly: true } : {}),

@@ -2,7 +2,8 @@
 // and the Sprint timeline. `useFind` holds what is asked for; the page works out what matches from `state` and
 // gives the result to `useFindWalk`, which holds the current match.
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { NO_FIND, type FindBadge, type FindState } from "../../core/find/query.ts";
+import { changeFilter, type Filter, type PropertyId } from "../../core/find/filters.ts";
+import { NO_FIND, type FindState } from "../../core/find/query.ts";
 import { keepCurrent, stepMatch } from "../../core/find/walk.ts";
 
 /** After the last key, so the board is not worked out at every letter (ms). */
@@ -28,12 +29,17 @@ export interface Find {
   /** Given to the box's input: Ctrl/Cmd + F focuses it. Without an input on the page the key is left alone. */
   inputRef: RefObject<HTMLInputElement | null>;
   setText: (text: string) => void;
-  toggleBadge: (badge: FindBadge) => void;
+  /**
+   * Changes the filter of one property (062): `change` gets it, or an empty one, so that several changes in one
+   * event add up. A filter left with nothing ticked or set is dropped; a reversed range stays, to be corrected.
+   */
+  setFilter: (property: PropertyId, change: (old: Filter) => Filter) => void;
+  clearFilter: (property: PropertyId) => void;
   /** Starts a chain or asks for one item; undefined ends it. */
   setFocus: (focus: FindState["focus"]) => void;
-  /** The box's clear button: the text and the chain; the ticked badges stay. */
+  /** The bar's ×: the text, the filters and the chain together (062/FR-018). */
   clear: () => void;
-  /** Esc in the box: clears the text; with none, ends the chain. */
+  /** Esc in the bar, with its list closed: clears the text; with none, ends the chain. The filters stay. */
   escape: () => void;
 }
 
@@ -47,7 +53,7 @@ export function useFind({ saved, onSave, onEscape }: UseFindOptions): Find {
   const [initial] = useState<FindState>(() => ({ ...NO_FIND, ...saved }));
   const [typed, setTyped] = useState(initial.text);
   const [text, setSettled] = useState(initial.text);
-  const [badges, setBadges] = useState<FindBadge[]>(initial.badges);
+  const [filters, setFilters] = useState(initial.filters);
   const [focus, setFocus] = useState(initial.focus);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -62,11 +68,15 @@ export function useFind({ saved, onSave, onEscape }: UseFindOptions): Find {
     // Cleared at once: nothing to wait for.
     if (!next) setSettled("");
   }, []);
-  const toggleBadge = useCallback((badge: FindBadge): void => {
-    setBadges((old) => (old.includes(badge) ? old.filter((b) => b !== badge) : [...old, badge]));
+  const setFilter = useCallback<Find["setFilter"]>((property, change): void => {
+    setFilters((old) => changeFilter(old, property, change));
+  }, []);
+  const clearFilter = useCallback((property: PropertyId): void => {
+    setFilters((old) => old.filter((filter) => filter.property !== property));
   }, []);
   const clear = useCallback((): void => {
     setText("");
+    setFilters([]);
     setFocus(undefined);
   }, [setText]);
   const escape = useCallback((): void => {
@@ -81,8 +91,8 @@ export function useFind({ saved, onSave, onEscape }: UseFindOptions): Find {
     outside.current = onEscape;
   });
   useEffect(() => {
-    save.current({ text: typed, badges, ...(focus ? { focus } : {}) });
-  }, [typed, badges, focus]);
+    save.current({ text: typed, filters, ...(focus ? { focus } : {}) });
+  }, [typed, filters, focus]);
 
   // On the window, after the popovers' own listeners on the document: one that closes on Esc stops it there.
   useEffect(() => {
@@ -112,23 +122,33 @@ export function useFind({ saved, onSave, onEscape }: UseFindOptions): Find {
   }, []);
 
   const state = useMemo<FindState>(
-    () => ({ text, badges, ...(focus ? { focus } : {}) }),
-    [text, badges, focus],
+    () => ({ text, filters, ...(focus ? { focus } : {}) }),
+    [text, filters, focus],
   );
   return useMemo(
-    () => ({ typed, state, inputRef, setText, toggleBadge, setFocus, clear, escape }),
-    [typed, state, setText, toggleBadge, clear, escape],
+    () => ({
+      typed,
+      state,
+      inputRef,
+      setText,
+      setFilter,
+      clearFilter,
+      setFocus,
+      clear,
+      escape,
+    }),
+    [typed, state, setText, setFilter, clearFilter, clear, escape],
   );
 }
 
-export interface UseFindWalkOptions<T extends { token: string }> {
+export interface UseFindWalkOptions<T extends { token: string; hidden?: true }> {
   /** What matches, drawn or about to be: the current match is kept while it is one of them. */
   hits: ReadonlySet<string>;
   /** The matches the board draws, in walk order. */
   targets: readonly T[];
   /**
    * Scrolls to the match when it is not entirely in view, and flashes it. Called after the render that has the
-   * target, so after the layout that opened what hid it.
+   * target, so after the layout that opened what hid it; a `hidden` target waits until it is drawn.
    */
   reveal: (target: T) => void;
   /** The match a new chain or item starts on; `reveal`: it is brought into view too. */
@@ -143,7 +163,7 @@ export interface FindWalk<T> {
   previous: () => void;
 }
 
-export function useFindWalk<T extends { token: string }>({
+export function useFindWalk<T extends { token: string; hidden?: true }>({
   hits,
   targets,
   reveal,
@@ -171,7 +191,7 @@ export function useFindWalk<T extends { token: string }>({
   // Once per step, as soon as the target is drawn: a match that only moves later is left where it is.
   const revealed = useRef(0);
   useEffect(() => {
-    if (!current || revealed.current === walk.step) return;
+    if (!current || current.hidden || revealed.current === walk.step) return;
     revealed.current = walk.step;
     reveal(current);
   }, [walk.step, current, reveal]);

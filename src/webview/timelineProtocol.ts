@@ -32,6 +32,7 @@ import {
   type AvatarsWantedMessage,
 } from "./avatarMessages";
 import type { BranchLaneView } from "../core/branches/branchLane";
+import type { FilterFieldsMessage, FilterFieldsRequest } from "../core/find/filterFields";
 import type { MenuFlagsHostMessage } from "./menuFlagsMessage";
 import type { Scope } from "../core/team/scope";
 import { LABEL_WIDTH_LIMIT, MIN_LABEL_WIDTH } from "../core/timeline/labelWidth";
@@ -63,6 +64,8 @@ export type TimelineHostMessage =
   | { type: "branchLanes"; lanes: BranchLaneView[] }
   /** Open in Sprint timeline (017): scroll the item's row into view and flash it. */
   | { type: "reveal"; id: number }
+  /** What More filters… offers (062); the added fields travel with the model. */
+  | FilterFieldsMessage
   | MenuFlagsHostMessage
   | AvatarsHostMessage;
 
@@ -86,6 +89,8 @@ export type TimelineMessage =
   | { type: "createPr"; taskId: number }
   | { type: "checkout"; key: string }
   | AvatarsWantedMessage
+  /** More filters… (062): opened or Retry, and a field added or removed. */
+  | FilterFieldsRequest
   | { type: "refresh" }
   | { type: "setOption"; option: TimelineOption }
   | { type: "chooseIterations"; ids: string[] }
@@ -192,7 +197,11 @@ export function parseTimelineMessage(raw: unknown): TimelineMessage | undefined 
     case "clearPeople":
     case "openPeople":
     case "retryTeam":
+    case "filterFields":
       return { type: o["type"] };
+    case "addFilterField":
+    case "removeFilterField":
+      return isName(o["ref"]) ? { type: o["type"], ref: o["ref"] } : undefined;
     case "avatarsWanted":
       return parseAvatarsWanted(o);
     case "setScope":

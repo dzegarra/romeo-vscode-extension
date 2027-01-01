@@ -3,6 +3,8 @@
 // Positions (`from`, `to`, `at`) are in days of the axis: 1.5 is the middle of the second day.
 
 import type { WorkingHours } from "../board/timeScale";
+import type { AddedField } from "../find/filterFields";
+import type { FilterValues } from "../find/filters";
 import type { TeamPalette } from "../cards/teamColors";
 import type { PersonKey } from "../avatars/descriptor";
 import type { HoverChain } from "../cards/hoverCard";
@@ -182,7 +184,12 @@ export interface TimelineRow {
   expandable: boolean;
   children?: TimelineRow[];
   /** A closed row's children, as far as the search reads them (042/FR-018): they are not drawn. */
-  inside?: Pick<TimelineRow, "id" | "label">[];
+  inside?: Pick<TimelineRow, "id" | "label" | "values">[];
+  /**
+   * What the board filters look at besides the type in `label` (062/FR-003): on item and Task rows, and on a pull
+   * request row that names a Task, which has the Task's.
+   */
+  values?: FilterValues;
   /** The children are shown: the user's choice, else open when a child needs the user (FR-012). */
   expanded?: boolean;
   busy?: boolean;
@@ -365,6 +372,10 @@ export interface TimelineModel {
   /** Empty in Mine; in Whole team one per person, "You" first. */
   personSections: PersonSection[];
   daysOff: DaysOffModel;
+  /** The types of the team backlogs from the top level down: the order of the Type values (062/FR-005). */
+  typeOrder?: string[];
+  /** The fields added with More filters… (062/FR-019, FR-021); their values are on the rows. Absent: none. */
+  addedFields?: AddedField[];
   /** The scope toggle is disabled: not connected (015 US1). Absent: enabled. */
   scopeDisabled?: boolean;
 }

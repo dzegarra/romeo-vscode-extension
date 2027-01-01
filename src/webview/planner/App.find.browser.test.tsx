@@ -34,6 +34,9 @@ const plan = (changed: readonly PlanItem[] = items): PlannerHostMessage[] => [
   planModelMessage({ ...model, plan: { ...model.plan, items: [...changed] } } as PlannerModel),
 ];
 
+/** The same, with #104 the only late item. */
+const oneLate = plan(items.map((i) => (i.id === 104 ? i : { ...i, badges: [] })));
+
 const wait = (ms: number) => act(() => new Promise((done) => setTimeout(done, ms)));
 async function until(check: () => void): Promise<void> {
   for (let tries = 0; ; tries++) {
@@ -82,13 +85,40 @@ const type = async (text: string) => {
 const press = async (key: string) => act(async () => userEvent.type(box(), key));
 const lane = (team: string) => q(`[data-lane="${team}"]`)!;
 const laneToggle = (team: string) => lane(team).querySelector<HTMLElement>("button[aria-expanded]");
-const tick = async (name: string) => {
-  if (!document.querySelector('[role="dialog"] [role="checkbox"]'))
-    await click(q('button[aria-label^="Badges"]'));
-  const row = [...document.querySelectorAll('[role="dialog"] [role="checkbox"]')].find((el) =>
-    (el.closest("label") ?? el.parentElement)?.textContent?.includes(name),
+const filterButton = () => q('button[aria-label="Choose filters"]') as HTMLButtonElement;
+const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
+const row = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role="dialog"] [role="checkbox"]')].find((el) =>
+    (el.closest("label") ?? el.parentElement)?.textContent?.toLowerCase().includes(name),
   );
-  await click(row);
+/** Opens the values of a property, from wherever the panel is. */
+const openProperty = async (property: string) => {
+  if (!dialog()) await click(filterButton());
+  if (dialog()!.getAttribute("aria-label") === `Filter by ${property}`) return;
+  const back = dialog()!.querySelector('button[aria-label="All properties"]');
+  if (back) await click(back);
+  await click(
+    [...dialog()!.querySelectorAll("[data-property]")].find((el) =>
+      el.textContent?.startsWith(property),
+    ),
+  );
+};
+const tick = async (name: string, property = "Badges") => {
+  await openProperty(property);
+  await click(row(name.toLowerCase()));
+};
+const inList = (name: string) =>
+  [...(dialog()?.querySelectorAll("button") ?? [])].find(
+    (b) => (b.ariaLabel ?? b.textContent) === name,
+  );
+/** What the bar says is filtered; undefined with nothing. */
+const filterName = () =>
+  q('[role="search"] button[aria-label^="Filtered by"]')?.getAttribute("aria-label");
+/** The list of properties, from wherever the panel is. */
+const openList = async () => {
+  if (!dialog()) await click(filterButton());
+  const back = dialog()!.querySelector('button[aria-label="All properties"]');
+  if (back) await click(back);
 };
 
 describe("find on the Release planner (042 US1)", () => {
@@ -141,12 +171,15 @@ describe("find on the Release planner (042 US1)", () => {
     expect(status()).toBe("1 of 3");
   });
 
-  it("fades nothing when nothing matches", async () => {
-    const h = installHarness();
+  it.each([
+    ["text", { text: "qqqq", filters: [] }],
+    ["filters alone", { text: "", filters: [{ property: "tags", values: ["gone"] }] }],
+  ])("fades everything when nothing matches, by %s", async (_by, find) => {
+    const h = installHarness("dark", { step: 2, density: "compact", find });
     await mount(h);
-    await type("qqqq");
-    expect(status()).toBe("no match");
-    expect(host!.querySelector("[data-finding]")).toBeNull();
+    await until(() => expect(status()).toBe("no match"));
+    expect(host!.querySelector("[data-finding]")).not.toBeNull();
+    expect(lit()).toEqual([]);
   });
 
   it("folds again a lane it opened (scenario 2), which cannot be folded meanwhile", async () => {
@@ -175,19 +208,50 @@ describe("find on the Release planner (042 US1)", () => {
     const h = installHarness();
     await mount(h);
     await tick("No sprint");
-    await until(() => expect(q('.pl-scroll [data-id="203"]')?.hasAttribute("data-lit")).toBe(true));
     expect(status()).toBe("1 match");
+    await press("{Enter}");
+    await until(() => expect(q('.pl-scroll [data-id="203"]')?.hasAttribute("data-lit")).toBe(true));
+    expect(status()).toBe("1 of 1");
   });
 
-  it("closes nothing when a badge is unticked", async () => {
+  it("opens nothing with a filter alone until the walk goes to a match (062/FR-011)", async () => {
     const h = installHarness();
-    await mount(h);
+    await mount(h, 420, oneLate);
+    await click(laneToggle("Team A"));
+    area().scrollTop = 0;
+    await tick("late");
+    expect(status()).toBe("1 match");
+    expect(host!.querySelector("[data-finding]")).not.toBeNull();
+    expect(laneToggle("Team A")?.getAttribute("aria-expanded")).toBe("false");
+    expect(card(104)).toBeNull();
+
+    await press("{Enter}");
+    await until(() => expect(card(104)?.hasAttribute("data-flash")).toBe(true));
+    expect(status()).toBe("1 of 1");
+    expect(laneToggle("Team A")?.getAttribute("aria-expanded")).toBe("true");
+    expect(card(104)!.parentElement!.hasAttribute("data-current")).toBe(true);
+  });
+
+  it("closes what the walk opened only once no filter and no text is left (062/FR-012)", async () => {
+    const h = installHarness();
+    await mount(h, 700, oneLate);
     await click(laneToggle("Team A"));
     await tick("late");
+    await press("{Enter}");
     await until(() => expect(card(104)).not.toBeNull());
+
+    // Another filter, then the first one goes: nothing closes.
+    await tick("No sprint");
     await tick("late");
-    expect(host!.querySelector("[data-finding]")).toBeNull();
     expect(card(104)).not.toBeNull();
+
+    await tick("No sprint");
+    expect(host!.querySelector("[data-finding]")).toBeNull();
+    await until(() => expect(card(104)).toBeNull());
+    expect(laneToggle("Team A")?.getAttribute("aria-expanded")).toBe("false");
+    // The Epic and the Feature stay open (042/FR-007).
+    await click(laneToggle("Team A"));
+    await until(() => expect(card(104)).not.toBeNull());
   });
 
   it("never sends or saves the layer, and keeps the current match over a refresh and a reload", async () => {
@@ -222,5 +286,85 @@ describe("find on the Release planner (042 US1)", () => {
     await mount(h);
     await act(async () => userEvent.keyboard("{Control>}f{/Control}"));
     expect(document.activeElement).toBe(box());
+  });
+});
+
+describe("filters on the Release planner (062 US1)", () => {
+  const tagged = plan(
+    items.map((i) => ({ ...i, state: "Committed", ...(i.id === 104 ? { tags: ["api"] } : {}) })),
+  );
+  /** Where every box of the board is, and every text on it. */
+  const drawn = () => ({
+    boxes: [...host!.querySelectorAll<HTMLElement>(".pl-scroll [data-tip]")].map((el) => {
+      const at = el.getBoundingClientRect();
+      const view = area().getBoundingClientRect();
+      return [el.dataset["id"], at.x - view.x, at.y - view.y, at.width, at.height];
+    }),
+    text: area().textContent,
+  });
+
+  it("offers what the board has, and asks the host only for the types with Effort", async () => {
+    const h = installHarness();
+    await mount(h, 700, tagged);
+    const posted = h.posted.length;
+    await click(filterButton());
+    const names = [...dialog()!.querySelectorAll("[data-property]")].map((el) => el.textContent);
+    expect(names).toEqual(["Type", "State", "Tags", "Badges", "Assignee", "Effort"]);
+    await tick("api", "Tags");
+    expect(h.posted.slice(posted)).toEqual([]);
+    await openProperty("Effort");
+    await until(() => expect(h.posted.slice(posted)).toEqual([{ type: "filterTypesNeeded" }]));
+  });
+
+  it("asks for them at once for a saved Effort None", async () => {
+    const find = { text: "", filters: [{ property: "effort", values: [], none: true }] };
+    const h = installHarness("dark", { step: 2, density: "compact", find });
+    await mount(h);
+    expect(h.posted).toContainEqual({ type: "filterTypesNeeded" });
+  });
+
+  it("filters without moving or changing the board (SC-003, FR-016)", async () => {
+    const h = installHarness();
+    await mount(h, 420, tagged);
+    await click(q('[data-tip="epic"]'));
+    await wait(450);
+    area().scrollTop = 40;
+    const scroll = [area().scrollTop, area().scrollLeft];
+    const before = drawn();
+    const top = area().getBoundingClientRect().top;
+
+    await tick("api", "Tags");
+    await until(() => expect(filterName()).toBe("Filtered by Tags"));
+    expect(area().getBoundingClientRect().top).toBe(top);
+    expect([area().scrollTop, area().scrollLeft]).toEqual(scroll);
+    expect(drawn()).toEqual(before);
+
+    await click(q('button[aria-label="Clear the text, the filters and the chain"]'));
+    await until(() => expect(filterName()).toBeUndefined());
+    expect(area().getBoundingClientRect().top).toBe(top);
+  });
+
+  it("names the values in the list, opens them from the row, and × stops filtering", async () => {
+    const h = installHarness();
+    await mount(h, 700, tagged);
+    await tick("api", "Tags");
+    await openList();
+    const tags = () => dialog()!.querySelector<HTMLElement>('[data-property="tags"]')!;
+    expect(tags().textContent).toBe("Tagsapi");
+    expect(tags().title).toBe("Tags: api");
+    await click(tags());
+    await until(() => expect(dialog()?.getAttribute("aria-label")).toBe("Filter by Tags"));
+    await openList();
+    await click(inList("Stop filtering by Tags"));
+    expect(filterName()).toBeUndefined();
+    expect(tags().textContent).toBe("Tags");
+    expect(document.activeElement).toBe(tags());
+    expect(host!.querySelector("[data-finding]")).toBeNull();
+  });
+
+  it("is disabled with no work item on the board", async () => {
+    const h = installHarness();
+    await mount(h, 700, plan([]));
+    await until(() => expect(filterButton().disabled).toBe(true));
   });
 });

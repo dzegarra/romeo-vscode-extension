@@ -1,11 +1,12 @@
 import type { PullRequestAnswer, PullRequestIteration } from "../answers";
 import type { WorkItem, WorkItemCard, MyWorkList } from "../myWork/model";
-import type { ProcessModel } from "../process/model";
+import type { ProcessModel, TeamBacklogModel } from "../process/model";
 import type { PrStatus } from "../pullRequests/status";
 import type { BranchFacts, PullRequestFacts, ReviewFacts } from "../sidebar/inputs";
 import type { Team } from "../sprints/model";
 import type { DaysOff } from "../team/daysOff";
 import { offModel } from "./daysOffSpans";
+import { typesByLevel } from "./find";
 import { buildAxis, isCurrent, unionWorkingDays, type AxisIteration } from "./axis";
 import { buildSections } from "./sections";
 import type { CommitRef } from "./codingStart";
@@ -58,6 +59,8 @@ export interface ViewModelInput {
   /** Every item read for the list: the state change date (`STATE_CHANGE_DATE`) and `System.CreatedDate` come from here. */
   items: ReadonlyMap<number, WorkItem>;
   process: ProcessModel;
+  /** The followed teams' backlogs, as held: the order of the types by level (062/FR-005). */
+  backlogs?: ReadonlyMap<string, TeamBacklogModel | undefined>;
   /** `romeo-azdo.resolvedCountsAsDone`: Resolved counts as Completed. */
   resolvedCountsAsDone?: boolean;
   /** The followed teams with their sprints; undefined while loading. */
@@ -298,6 +301,7 @@ function buildModel(input: ViewModelInput): TimelineModel {
     footer,
     state: entries.length ? ("ready" as const) : ("empty" as const),
     view,
+    ...(input.backlogs?.size ? { typeOrder: typesByLevel(input.backlogs.values()) } : {}),
   };
   const axisDaysOff = [...(input.daysOff?.axisDaysOff ?? [])];
   // Mine, or no team input: the model is what 014 built, with the team fields at their defaults;

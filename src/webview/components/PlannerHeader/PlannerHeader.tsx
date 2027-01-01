@@ -48,7 +48,7 @@ export interface PlannerHeaderProps {
   /** The "N dates to sync" button (`SyncDates`), just before the lock. */
   dates?: ReactNode;
   /**
-   * The search (`FindBox` and `BadgeFilter`), between the planner tools and the dates (042). With it, Capacity
+   * The filter bar (`FilterBar`), between the planner tools and the dates (042, 062). With it, Capacity
    * planner and Changes are icon buttons in two rows, and one row starts at 1530 px of header.
    */
   search?: ReactNode;
@@ -74,7 +74,7 @@ export interface PlannerHeaderProps {
 
 /**
  * The head of the Release planner, in the DOM and on screen: the title and release menu; "Up to date" and the
- * view tools; Capacity planner, Changes and the search; the dates button and the lock. Two rows, or one in a panel wide
+ * view tools; Capacity planner, Changes and the filter bar; the dates button and the lock. Two rows, or one in a panel wide
  * enough for everything (059 FR-006).
  */
 export function PlannerHeader({

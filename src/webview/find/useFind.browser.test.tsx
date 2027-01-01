@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
+import { toggleValue } from "../../core/find/filters.ts";
 import type { FindState } from "../../core/find/query.ts";
 import { useFind, useFindWalk, type Find, type FindWalk } from "./useFind.ts";
 import { useVsCodeState } from "../vscode.ts";
@@ -102,18 +103,83 @@ describe("useFind (042/FR-003, FR-005)", () => {
     await render();
     await act(async () => {
       find.setText("login");
-      find.toggleBadge("late");
+      find.setFilter("badges", (old) => toggleValue(old, "late"));
       find.setFocus({ id: 7, chain: true });
     });
     await act(async () => saveZoom(5));
-    const saved = { text: "login", badges: ["late"], focus: { id: 7, chain: true } };
+    const saved = {
+      text: "login",
+      filters: [{ property: "badges", values: ["late"] }],
+      focus: { id: 7, chain: true },
+    };
     expect(stored).toEqual({ zoom: 5, find: saved });
     await unmount();
     await render();
     expect(find.typed).toBe("login");
     expect(find.state).toEqual(saved);
-    await act(async () => find.toggleBadge("late"));
-    expect(find.state.badges).toEqual([]);
+    await act(async () => find.setFilter("badges", (old) => toggleValue(old, "late")));
+    expect(find.state.filters).toEqual([]);
+  });
+
+  it("sets and clears one filter and all of them (062/FR-009, FR-018)", async () => {
+    await render();
+    await act(async () => {
+      find.setFilter("tags", (old) => toggleValue(old, "api"));
+      find.setFilter("effort", (old) => ({ ...old, from: 5 }));
+      find.setFilter("tags", (old) => toggleValue(old, "web"));
+    });
+    // A property keeps its place.
+    expect(find.state.filters).toEqual([
+      { property: "tags", values: ["api", "web"] },
+      { property: "effort", values: [], from: 5 },
+    ]);
+    await act(async () => find.clearFilter("tags"));
+    expect(find.state.filters.map((f) => f.property)).toEqual(["effort"]);
+    await act(async () =>
+      find.setFilter("effort", ({ property, values }) => ({ property, values })),
+    );
+    expect(find.state.filters).toEqual([]);
+    await act(async () => {
+      find.setFilter("tags", (old) => ({ ...old, none: true }));
+      find.setFilter("type", (old) => toggleValue(old, "Bug"));
+    });
+    await act(async () => {
+      find.clearFilter("tags");
+      find.clearFilter("type");
+    });
+    expect(find.state.filters).toEqual([]);
+  });
+
+  it("Esc leaves the filters, and so does a reload; the × ends them (062/FR-018, FR-023)", async () => {
+    await render();
+    await act(async () => {
+      find.setText("login");
+      find.setFocus({ id: 7, chain: true });
+      find.setFilter("tags", (old) => toggleValue(old, "api"));
+    });
+    const filters = [{ property: "tags", values: ["api"] }];
+    input().focus();
+    await press("{Escape}");
+    await press("{Escape}");
+    button("Elsewhere").focus();
+    await press("{Escape}");
+    expect([find.typed, find.state.focus, find.state.filters]).toEqual(["", undefined, filters]);
+    await unmount();
+    await render();
+    expect(find.state.filters).toEqual(filters);
+    await act(async () => {
+      find.setText("login");
+      find.setFocus({ id: 7, chain: true });
+    });
+    await act(async () => find.clear());
+    expect([find.typed, find.state.focus, find.state.filters]).toEqual(["", undefined, []]);
+  });
+
+  it("reads a state saved with badges as no filters", async () => {
+    stored = { zoom: 1, find: { text: "login", badges: ["late"] } };
+    await render();
+    expect(find.state).toEqual({ text: "login", filters: [] });
+    expect(stored).toEqual({ zoom: 1, find: { text: "login", filters: [] } });
   });
 
   it("Ctrl + F puts the cursor in the box; without a box the key is left alone", async () => {

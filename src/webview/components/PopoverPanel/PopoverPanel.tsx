@@ -8,6 +8,10 @@ export interface PopoverPanelProps {
   onOpenChange?: (open: boolean) => void;
   /** The trigger the panel hangs from. A press on it is not an "outside" press: it toggles itself. */
   anchor: RefObject<HTMLElement | null>;
+  /** What Escape gives the focus back to (default: `anchor`). */
+  returnFocus?: RefObject<HTMLElement | null>;
+  /** The gap under the anchor, in px (default 4). */
+  sideOffset?: number;
   /** Where the panel mounts (default: the page's body); give the trigger's own root to keep it under its header. */
   container?: RefObject<HTMLElement | null>;
   id?: string;
@@ -38,6 +42,8 @@ export function PopoverPanel({
   open,
   onOpenChange,
   anchor,
+  returnFocus,
+  sideOffset,
   container,
   id,
   label,
@@ -72,12 +78,13 @@ export function PopoverPanel({
         anchor={anchor}
         {...(container ? { container } : {})}
         align={align}
+        {...(sideOffset === undefined ? {} : { sideOffset })}
         className={[s.panel, size && s[size], className].filter(Boolean).join(" ")}
         aria-label={label}
         aria-busy={busy || undefined}
         // Escape gives the focus back to the trigger; a click elsewhere keeps it where it went.
         initialFocus={() => initialFocus?.(panelRef.current) ?? true}
-        finalFocus={(type) => (type === "keyboard" ? anchor.current : false)}
+        finalFocus={(type) => (type === "keyboard" ? (returnFocus ?? anchor).current : false)}
       >
         {header && <div className={s.header}>{header}</div>}
         <div className={s.body}>{children}</div>

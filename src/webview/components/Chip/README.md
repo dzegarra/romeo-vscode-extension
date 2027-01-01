@@ -4,7 +4,7 @@ A value you can toggle, open or remove: a legend filter, a chosen sprint or team
 
 ## Props
 
-`label`; `count?`; `color?` (the chip's colour: `#rrggbb` or a token); `dot?`; `lead?`; `off?` (a toggle that is off: dashed, struck label, hollow dot); `onClick?` (the whole chip is one button; `pressed?` for a toggle); `onRemove?` + `removeLabel?`; `disabled?`; `focused?`; `title?`; `aria-label?`.
+`label`; `count?`; `color?` (the chip's colour: `#rrggbb` or a token); `dot?`; `lead?`; `trail?` (after the label: the badges of a filter chip); `off?` (a toggle that is off: dashed, struck label, hollow dot); `onClick?` (the whole chip is one button; `pressed?` for a toggle); `onRemove?` + `removeLabel?`; `disabled?`; `focused?`; `title?` (the tooltip; the label by default); `aria-label?`.
 
 ## Rules
 

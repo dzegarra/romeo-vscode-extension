@@ -2,10 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import "./page.css";
 import { App } from "./App.tsx";
+import { T } from "../../../design/data.ts";
 import {
   AUTO_EXPANDED,
   EMPTY,
   EXPANDED,
+  FILTER_MINE,
+  FILTER_TEAM,
   FIND_TEAM,
   LOADING,
   MINE_DAYS_OFF,
@@ -26,6 +29,7 @@ import {
   WHOLE_TEAM_WORK_FAILED,
   WHOLE_TEAM_WORK_LOADING,
 } from "./fixtures.ts";
+import type { Filter } from "../../core/find/filters.ts";
 import { DEFAULT_VIEW } from "../../core/timeline/types.ts";
 import type { TimelineModel } from "../timelineProtocol.ts";
 
@@ -48,6 +52,8 @@ interface ScreenProps {
   /** The search as the page had saved it (042): its text, and the row that is the current match. */
   find?: string;
   findCurrent?: string;
+  /** The filters as the page had saved them (062). */
+  filters?: Filter[];
 }
 
 function installApi(state?: unknown): void {
@@ -73,9 +79,14 @@ function Screen({
   open,
   find,
   findCurrent,
+  filters,
 }: ScreenProps) {
   useState(() =>
-    installApi(find === undefined ? undefined : { find: { text: find, badges: [] }, findCurrent }),
+    installApi(
+      find === undefined && !filters
+        ? undefined
+        : { find: { text: find ?? "", filters: filters ?? [] }, findCurrent },
+    ),
   );
   useEffect(() => {
     window.dispatchEvent(new MessageEvent("message", { data: { type: "model", seq: 0, model } }));
@@ -311,7 +322,7 @@ export const FindChildRow: Story = {
 };
 export const FindChildRowLight: Story = { ...FindChildRow, ...light };
 export const FindMine: Story = { args: { model: READY, width: 700, find: "now line" } };
-/** No match: nothing fades. */
+/** No match: everything fades. */
 export const FindNoMatch: Story = { args: { model: FIND_TEAM, width: 700, find: "exprot" } };
 export const FindNoMatchLight: Story = { ...FindNoMatch, ...light };
 /** From about 870 px of header the pickers, the box and the tools are on one row. */
@@ -319,3 +330,37 @@ export const FindOneRow: Story = {
   args: { model: FIND_TEAM, width: 960, height: 760, find: "export" },
 };
 export const FindFirstLoad: Story = { args: { model: LOADING, width: 700 } };
+
+const byTag = (...values: string[]): Filter[] => [{ property: "tags", values }];
+
+/** Mine filtered by a tag (062): what is filtered in the bar, the pull request row lit with its item, the reviews faded. */
+export const FilteredMine: Story = {
+  args: { model: FILTER_MINE, width: 700, height: 640, filters: byTag("api") },
+};
+export const FilteredMineLight: Story = { ...FilteredMine, ...light };
+/** Whole team filtered by two properties; the current match is a Task row's item. */
+export const FilteredWholeTeam: Story = {
+  args: {
+    model: FILTER_TEAM,
+    width: 700,
+    height: 760,
+    filters: [{ property: "type", values: [T.UserStory.name] }, ...byTag("api")],
+    findCurrent: "i124",
+  },
+};
+export const FilteredWholeTeamLight: Story = { ...FilteredWholeTeam, ...light };
+/** Only a Task under a folded person has the tag: the header stays lit, nothing opens. */
+export const FilteredFoldedPerson: Story = {
+  args: { model: FILTER_TEAM, width: 700, height: 1300, filters: byTag("urgent") },
+};
+export const FilteredFoldedPersonLight: Story = { ...FilteredFoldedPerson, ...light };
+/** Filters and text add up: the pull request row is the one match. */
+export const FilteredWithText: Story = {
+  args: { model: FILTER_MINE, width: 700, height: 640, find: "csv rows", filters: byTag("api") },
+};
+export const FilteredWithTextLight: Story = { ...FilteredWithText, ...light };
+/** A ticked tag that nothing has: "no match", everything fades, the bar still saying what is filtered. */
+export const FilteredNoMatch: Story = {
+  args: { model: FILTER_MINE, width: 700, filters: byTag("gone") },
+};
+export const FilteredNoMatchLight: Story = { ...FilteredNoMatch, ...light };

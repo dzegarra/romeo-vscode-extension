@@ -140,11 +140,11 @@ describe("the chain on the Release planner (042 US2)", () => {
     expect(chip()).toBeUndefined();
   });
 
-  it("ends with the clear button, a click on the empty board and another release", async () => {
+  it("ends with the ×, a click on the empty board and another release", async () => {
     const h = installHarness("dark", SAVED);
     await mount(h);
     await chain();
-    await click(q('button[aria-label="Clear the search (Esc)"]'));
+    await click(q('button[aria-label="Clear the text, the filters and the chain"]'));
     expect(chip()).toBeUndefined();
 
     await chain();

@@ -47,7 +47,7 @@ Each work item type's block has a **Fields** table: label and reference name, in
 
 ### User Story 3 - Search across the glossary (Priority: P2)
 
-A search box at the top filters every section at once by any name in it (work item type, reference name, category, state, label, tag, team), case and accents ignored. Blocks with a match unfold and show their matching rows (053/US4).
+A search box at the top filters every section at once by any name in it (work item type, reference name, category, state, label, tag, team), case and accents ignored; every word typed must be there, in any order. Blocks with a match unfold and show their matching rows (053/US4).
 
 **Why this priority**: the owner usually knows one friendly word ("severity") and needs the setting name.
 

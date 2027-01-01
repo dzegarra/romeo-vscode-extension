@@ -297,6 +297,12 @@
        "tone": "notReached"
       }
      },
+     "values": {
+      "tags": [
+       "payments",
+       "ui"
+      ]
+     },
      "spans": [],
      "marks": [],
      "expandable": true,

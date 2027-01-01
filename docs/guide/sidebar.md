@@ -42,7 +42,7 @@ The number on a tab is shown only when Romeo knows it. A missing source shows a 
 
 A card shows the item, its tasks, its parent and its branch and pull request progress (Branch, PR, CI, Review, Merge, Done). A "waiting" chip means open predecessors block the item. Hover it to see them. A dot means the item changed since you last looked.
 
-To find an item, type in the search box: an id, a title or a branch. Press `Esc` to clear it. The **Filters** panel narrows the list by Type, State and Pull request. The "Compact cards" toggle makes cards smaller. Filters are kept per project.
+To find an item, type in the search box: an id, a title or a branch. A card stays when it has every word you type, in any order; capitals and accents do not matter. Press `Esc` to clear it. The **Filters** panel narrows the list by Type, State and Pull request. The "Compact cards" toggle makes cards smaller. Filters are kept per project.
 
 Right-click a card, a task, a branch or a pull request for the actions that apply. Entries that do not apply are left out. The same menu appears in the sprint timeline.
 

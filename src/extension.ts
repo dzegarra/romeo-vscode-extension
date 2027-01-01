@@ -121,6 +121,8 @@ import { setWorktreeOriginSink } from "./vscode/worktreeOrigins";
 import { WorktreeTracker } from "./vscode/worktreeTracker";
 import { WorktreeStatusBar } from "./vscode/worktreeStatusBar";
 import { TimelineStore } from "./store/timelineStore";
+import { FieldCatalogue } from "./store/fieldCatalogue";
+import { FilterFieldsStore } from "./store/filterFieldsStore";
 import { TimelineController } from "./store/timelineController";
 import { loadIterationItems } from "./store/timelineIterations";
 import { TimelinePanel } from "./views/timelinePanel";
@@ -1766,6 +1768,7 @@ export function activate(context: vscode.ExtensionContext): void {
     for (const l of loaded) timelineTeams.set(l.team.id, l);
     return loaded.map((l) => l.team);
   };
+  const filterFields = new FilterFieldsStore(context.globalState);
   const timelineStore = new TimelineStore({
     connection: () => connection.ready?.connection,
     iterations: async () =>
@@ -1957,6 +1960,11 @@ export function activate(context: vscode.ExtensionContext): void {
         .update(`timeline.${name}`, value, vscode.ConfigurationTarget.Global),
     storage: context.workspaceState,
     openItem: (id) => detailsPanels.open(id),
+    fields: {
+      store: filterFields,
+      catalogue: namedObject("sprintTimeline", new FieldCatalogue(gateway)),
+      post: (m) => timelinePanel.fields(m),
+    },
     answer: (key) => pullRequests.answerOf(key),
     openPr: (pr) => {
       const c = connection.ready?.connection;
@@ -2131,6 +2139,7 @@ export function activate(context: vscode.ExtensionContext): void {
   // feature messages are wired in T013 (plan on ready, release, options, colours, open) and chat C.
   const plannerStore = new PlannerStore({
     gateway,
+    filterFields,
     teams,
     process: processes,
     connection: () => connection.ready?.connection,
@@ -2368,6 +2377,7 @@ export function activate(context: vscode.ExtensionContext): void {
       options: () => plannerStore.options,
       unread: () => plannerStore.state.unread,
       capacity: () => plannerStore.capacity,
+      filterFields: () => plannerStore.filterFields,
       capacityLoading: () => plannerStore.capacityLoading,
       changes: () => plannerWriter.changes(),
       dateFields: () => {
@@ -2428,6 +2438,7 @@ export function activate(context: vscode.ExtensionContext): void {
         if (!panel.isOpen) continue;
         if (c.kind === "capacity") panel.sendCapacity();
         else if (c.kind === "capacityLoading") panel.sendCapacityLoading();
+        else if (c.kind === "filterFields") panel.sendFilterFields();
         else panel.update();
       }
     }),

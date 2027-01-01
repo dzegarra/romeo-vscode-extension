@@ -7,6 +7,8 @@ export interface FindMatches {
   lit: ReadonlySet<string>;
   /** Something matched that this board does not draw. */
   undrawn: boolean;
+  /** Nothing has the words typed: these have similar ones. */
+  similar: boolean;
 }
 
 /** A match drawn on the board: where to scroll to. */
@@ -16,6 +18,8 @@ export interface FindTarget {
   y: number;
   w: number;
   h: number;
+  /** Folded away: the box is the nearest drawn one around the match. It is not revealed until drawn. */
+  hidden?: true;
 }
 
 /**
@@ -51,9 +55,18 @@ export function stepMatch(
   return tokens[(index + by + tokens.length) % tokens.length];
 }
 
-/** What the box writes while searching; `position` counts from 1, 0 while no match is current. */
-export function countText(count: number, position: number, undrawn: boolean): string {
-  if (position > 0) return `${String(position)} of ${String(count)}`;
+/**
+ * What the box writes while searching; `position` counts from 1, 0 while no match is current. `similar`: the
+ * matches have similar words, not the ones typed.
+ */
+export function countText(
+  count: number,
+  position: number,
+  undrawn: boolean,
+  similar = false,
+): string {
+  if (position > 0) return `${String(position)} of ${String(count)}${similar ? " similar" : ""}`;
+  if (count > 0 && similar) return `${String(count)} similar`;
   if (count > 0) return `${String(count)} ${count === 1 ? "match" : "matches"}`;
   return undrawn ? "not shown on this board" : "no match";
 }

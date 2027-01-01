@@ -26,7 +26,7 @@ import {
   TimelineFooter,
   BranchLane,
   TimelineHeader,
-  FindBox,
+  FilterBar,
   PopoverPanel,
   TimelineRow,
   TimelineSection,
@@ -39,7 +39,15 @@ import {
   type GridDaysOff,
 } from "../components/index.ts";
 import type { FindState } from "../../core/find/query.ts";
-import { findRows, pathTo, sectionToken } from "../../core/timeline/find.ts";
+import {
+  findProperties,
+  findRows,
+  findTypes,
+  findValues,
+  pathTo,
+  sectionToken,
+} from "../../core/timeline/find.ts";
+import { useFilters } from "../find/useFilters.tsx";
 import { useFind, useFindWalk } from "../find/useFind.ts";
 import { nowPosition } from "../../core/board/timeScale.ts";
 import { dayOfDate } from "../../core/planner/dates.ts";
@@ -697,15 +705,15 @@ function AppBody({
     flashTimer.current = setTimeout(() => setFlashed(undefined), FLASH_MS);
   }, [jumpTo, model, scrollEl, revealTick, toggle]);
 
-  // The search (042/FR-018): typing opens nothing; only Up and Down open and scroll, through `jump`.
+  // The search and the filters (042/FR-018, 062/FR-011): typing and ticking open nothing; only Up and Down open and scroll, through `jump`.
   const [saved, setSaved] = useVsCodeState<FindSaved>({});
   const find = useFind({
     saved: saved.find,
     onSave: useCallback((next: FindState) => setSaved({ find: next }), [setSaved]),
   });
   const found = useMemo(
-    () => (model ? findRows(model, find.state.text) : undefined),
-    [model, find.state.text],
+    () => (model ? findRows(model, find.state) : undefined),
+    [model, find.state],
   );
   // The match saved before a reload of the page is current again, without scrolling.
   const [start, setStart] = useState(() =>
@@ -726,11 +734,21 @@ function AppBody({
   useEffect(() => {
     if (ready && !start) setSaved({ findCurrent: current });
   }, [ready, start, current, setSaved]);
-  // Nothing matched: nothing fades.
-  const lit = found && found.hits.size > 0 ? found.lit : undefined;
-
   const state = model?.state ?? "loading";
   const loading = state === "loading";
+  // Nothing matched: everything fades. The skeleton does not.
+  const lit = loading ? undefined : found?.lit;
+  const filterBoard = loading ? undefined : model;
+  const types = useMemo(() => (filterBoard ? findTypes(filterBoard) : undefined), [filterBoard]);
+  const filters = useFilters({
+    filters: find.state.filters,
+    board: filterBoard,
+    findProperties,
+    findValues,
+    types,
+    addedFields: model?.addedFields,
+    post: send,
+  });
   const iterations = model?.iterations ?? [];
   const axis = model?.axis;
   const days = axis?.days.length ?? 12;
@@ -1045,7 +1063,7 @@ function AppBody({
             scope={scopeToggle || undefined}
             people={people || undefined}
             search={
-              <FindBox
+              <FilterBar
                 value={find.typed}
                 onChange={find.setText}
                 onClear={find.clear}
@@ -1053,10 +1071,24 @@ function AppBody({
                 onNext={walk.next}
                 onPrevious={walk.previous}
                 inputRef={find.inputRef}
-                disabled={loading}
                 result={
-                  found && { count: found.hits.size, position: walk.position, undrawn: false }
+                  found && {
+                    count: found.hits.size,
+                    position: walk.position,
+                    undrawn: false,
+                    similarTo: found.similar ? find.state.text.trim() : undefined,
+                  }
                 }
+                disabled={loading || filters.properties.length === 0}
+                properties={filters.properties}
+                filters={find.state.filters}
+                values={filters.values}
+                onFilterChange={find.setFilter}
+                onFilterClear={find.clearFilter}
+                more={filters.more}
+                lead={filters.lead}
+                view={filters.view}
+                onViewChange={filters.setView}
               />
             }
             density={view.density}

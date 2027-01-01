@@ -1,0 +1,233 @@
+/* Unlayered, so it wins over the kit's utility classes. */
+.panel {
+  --panel-inset: var(--space-3);
+  --panel-pad-y: var(--space-3);
+  --panel-max: min(75vh, calc(100vh - 60px)); /* style-ok: popover height against the viewport */
+  width: min(var(--overlay), calc(100vw - 2 * var(--space-2)));
+  font: 400 var(--text-group-size) / var(--text-group-line) var(--font-sans);
+}
+.body,
+.list,
+.properties {
+  display: flex;
+  flex-direction: column;
+}
+.body {
+  gap: var(--space-2);
+}
+/* The body scrolls, so it cuts at its edges: room for the focus ring of its first and last field. */
+.values {
+  padding-block: var(--space-0\.5);
+}
+.properties button {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--row);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.properties button:hover {
+  background: var(--raised-hover);
+}
+.properties button:focus-visible {
+  /* One ring: the outline, without the kit's. */
+  box-shadow: none;
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: -1px; /* style-ok: the ring inside the row, as on the board */
+}
+.properties button span[data-on] {
+  justify-self: stretch;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+}
+.row {
+  position: relative;
+  flex: none;
+}
+/* Room for the × beside the values. */
+.row.used > button {
+  padding-right: calc(var(--row) + var(--space-0\.5));
+}
+.used .name {
+  flex: 0 1 auto;
+  max-width: 50%;
+}
+.remove {
+  position: absolute;
+  top: var(--space-0\.5);
+  right: 3px; /* style-ok: the × centred in the row's end, as on the board */
+  display: inline-flex;
+}
+/* Not a row of the list: its own 24 px square. */
+.row .remove button {
+  width: var(--space-6);
+  height: var(--space-6);
+  padding: 0;
+}
+.row .remove button span[data-on] {
+  justify-content: center;
+}
+.name,
+.title,
+.fieldName,
+.fieldType {
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.name,
+.title {
+  flex: 1;
+}
+.name,
+.fieldName {
+  font-weight: 500;
+}
+.title {
+  font-weight: 600;
+}
+.fieldName {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+.fieldType {
+  flex: 0 1 auto;
+  color: var(--fg-muted);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.summary {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--link);
+  font: 500 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  white-space: nowrap;
+}
+.summary i {
+  overflow: hidden;
+  font-style: normal;
+  text-overflow: ellipsis;
+}
+.summary u {
+  flex: none;
+  text-decoration: none;
+}
+.summary.reading {
+  color: var(--fg-muted);
+  font-weight: 400;
+}
+.summary.danger,
+.danger {
+  flex-shrink: 0;
+  color: var(--danger);
+}
+.summary.danger {
+  flex-shrink: 1;
+}
+.chevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--fg-muted);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--space-6);
+  /* With the body's own, the 8 px between the parts. */
+  margin-bottom: var(--space-1\.5);
+}
+.foot {
+  display: flex;
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--hairline);
+}
+.moreFoot {
+  padding-top: var(--space-1);
+}
+.moreFoot > span {
+  flex: 1;
+}
+.note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  color: var(--fg-muted);
+}
+.note > span:not([aria-hidden]) {
+  flex: 1;
+  min-width: 0;
+}
+/* The tooltip of what is filtered: names in one column, values in the other, long ones wrapping inside it. */
+.tip {
+  display: grid;
+  grid-template-columns: fit-content(calc(var(--space-6) * 5)) minmax(0, auto);
+  gap: var(--space-0\.5) var(--space-3);
+  margin: 0;
+  padding-block: var(--space-0\.5);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.tipLine {
+  display: contents;
+}
+.tip dt {
+  min-width: 0;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+.tip dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.search {
+  display: flex;
+  flex-direction: column;
+}
+.range {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  color: var(--fg-muted);
+  font-size: var(--text-meta-size);
+}
+.range.dates {
+  grid-template-columns: calc(var(--space-6) + var(--space-3)) minmax(0, 1fr);
+}
+.error {
+  margin: 0;
+  padding: 0 var(--space-2);
+  color: var(--danger);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.message {
+  margin: 0;
+  padding: var(--space-2);
+  color: var(--fg-muted);
+}
+.mark {
+  display: inline-flex;
+  width: calc(var(--space-6) * 2 + var(--space-1\.5));
+}
+.detail {
+  color: var(--fg-muted);
+  font-weight: 400;
+}

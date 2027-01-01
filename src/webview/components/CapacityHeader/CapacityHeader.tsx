@@ -23,7 +23,10 @@ export interface CapacityHeaderProps {
   /** Refresh is drawn when given. */
   onRefresh?: () => void;
   onGrouping?: (grouping: CapacityGrouping) => void;
-  /** The search (`FindBox`, 042/FR-017), right of the view switch; not drawn in Members capacity, which has no cards. */
+  /**
+   * The filter bar (`FilterBar`, 042/FR-017), right of the view switch; not drawn in Members capacity,
+   * which has no cards.
+   */
   search?: ReactNode;
   /** "Settings…", and the prompt shown while capacity is Off. */
   onSettings?: () => void;

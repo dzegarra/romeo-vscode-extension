@@ -6,10 +6,6 @@
   height: var(--space-6);
   border-radius: var(--radius-sm);
 }
-/* Something is searched and the cursor is elsewhere; the kit draws the focus. */
-.active:not(:has(input:focus)) {
-  box-shadow: 0 0 0 1px var(--accent-line);
-}
 .start,
 .end {
   gap: 0;
@@ -96,17 +92,6 @@
     opacity: 0;
   }
 }
-.chip {
-  flex: none;
-  gap: var(--space-1);
-  margin-right: var(--space-1\.5);
-  padding: 0 var(--space-1);
-  font: 500 var(--text-caption-size) / var(--space-4) var(--font-sans);
-  letter-spacing: normal;
-}
-.chipIcon {
-  color: var(--link);
-}
 .count {
   flex: none;
   min-width: 0;
@@ -117,6 +102,9 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.similar {
+  color: var(--fg);
 }
 .undrawn {
   flex: 0 1 auto;

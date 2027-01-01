@@ -36,9 +36,8 @@ import {
   ArrowLayer,
   BoardCorner,
   BoardZoom,
-  BadgeFilter,
   Button,
-  FindBox,
+  FilterBar,
   PopoverPanel,
   ChangeLogPanel,
   DragGhost,
@@ -86,6 +85,7 @@ import { hoverChain, plainLines } from "../../core/planner/chain.ts";
 import { cardToken, groupToken, itemToken } from "../../core/planner/find.ts";
 import { teamColour, teamInitials } from "../../core/cards/teamInitials.ts";
 import { useReleaseFind, useReleaseWalk, type FindSaved } from "./useReleaseFind.ts";
+import { useReleaseFilters } from "./useReleaseFilters.tsx";
 import { withOutsideMarks } from "./releaseOutside.ts";
 import { IS_MAC, ScrollStore, useRenderWindow, usePlannerScroll } from "./usePlannerScroll.ts";
 import { usePlannerAnchor } from "./usePlannerAnchor.ts";
@@ -436,6 +436,9 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   const finding = useReleaseFind({
     model,
     items: plan?.items,
+    types: plan?.types,
+    typesWith: plan?.typesWith,
+    addedFields: plan?.addedFields,
     releaseKey,
     saved,
     onSave: setSaved,
@@ -447,6 +450,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
     onEscape: clearPicks,
   });
   const folds = finding.folds;
+  const filters = useReleaseFilters(finding, plan);
   const board = useMemo(
     () =>
       model
@@ -760,14 +764,13 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   };
   const walk = useReleaseWalk(finding, board, reveal);
   // The item asked for, once the board holds it (the message can come before the render of its release). The typed
-  // text and the badges go first: they could narrow it away. After the walk's own effects, which drop a used start.
+  // text and the filters go first: they could narrow it away. After the walk's own effects, which drop a used start.
   useEffect(() => {
     if (!asked || !model?.byId.has(asked.id) || page.store.getState().model !== message) return;
     const { id, chain } = asked;
     setAsked(undefined);
     clearPicks();
     finding.find.clear();
-    for (const badge of finding.find.state.badges) finding.toggleBadge(badge);
     finding.startFocus({ id, chain });
     const isGroup = model.lanes.some((lane) =>
       lane.groups.some((group) => !group.placeholder && group.id === id),
@@ -975,30 +978,31 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             }}
             onCapacityPlanner={() => send({ type: "openCapacityPlanner" })}
             search={
-              <>
-                <FindBox
-                  value={finding.find.typed}
-                  onChange={finding.find.setText}
-                  onClear={finding.find.clear}
-                  onEscape={() => {
-                    // With no text left, Esc ends the chain: the picks go with it (042/FR-011).
-                    if (!finding.find.typed) clearPicks();
-                    finding.find.escape();
-                  }}
-                  onNext={walk.next}
-                  onPrevious={walk.previous}
-                  inputRef={finding.find.inputRef}
-                  result={walk.result}
-                  focus={finding.focus}
-                  disabled={!board}
-                />
-                <BadgeFilter
-                  rows={finding.badgeRows}
-                  ticked={finding.find.state.badges}
-                  onToggle={finding.toggleBadge}
-                  disabled={!board}
-                />
-              </>
+              <FilterBar
+                value={finding.find.typed}
+                onChange={finding.find.setText}
+                onClear={finding.find.clear}
+                onEscape={() => {
+                  // With no text left, Esc ends the chain: the picks go with it (042/FR-011).
+                  if (!finding.find.typed) clearPicks();
+                  finding.find.escape();
+                }}
+                onNext={walk.next}
+                onPrevious={walk.previous}
+                inputRef={finding.find.inputRef}
+                result={walk.result}
+                focus={finding.focus}
+                disabled={!board || filters.properties.length === 0}
+                properties={filters.properties}
+                filters={finding.find.state.filters}
+                values={filters.values}
+                onFilterChange={finding.find.setFilter}
+                onFilterClear={finding.find.clearFilter}
+                more={filters.more}
+                lead={filters.lead}
+                view={filters.view}
+                onViewChange={filters.setView}
+              />
             }
             density={density === "compact" ? "compact" : "normal"}
             onDensity={(value) => {
