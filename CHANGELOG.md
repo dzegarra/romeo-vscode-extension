@@ -6,9 +6,15 @@ All notable changes to Romeo are listed here. The format follows [Keep a Changel
 
 ### Added
 
-- Release planner, **find**: press Ctrl + F (Cmd + F on macOS) and type an id, a title or a person's name, or tick badges. The matches stay lit, the rest fades, and what hid a match opens. Enter and Shift + Enter walk the matches. The new setting `romeo-azdo.planner.filterArrows` sets how the arrows of the matches are drawn.
+- Release planner, Capacity planner and Sprint timeline, **find**: press Ctrl + F (Cmd + F on macOS) and type an id, a title or a person's name. The matches stay lit and the rest fades. Enter and Shift + Enter walk the matches and open what hides them.
+- Release planner, Capacity planner and Sprint timeline, **filters**: the funnel in the same bar lights the work items by type and tags, and on the two planners also by state, badges and effort. **More filters…** adds other fields of your process, such as dates, picklists and people.
+- Release planner: the new setting `romeo-azdo.planner.filterArrows` sets how the arrows of the matches are drawn while you search or filter.
 - Release planner, **chain**: click a PBI or Bug to see its direct predecessors and successors, with their arrows at full strength. Its hover card lists them in date order, and a line goes to that item.
 - Work item details, **Show in Release planner**: the button in Dependencies opens the planner on the item, in its release. A PBI or Bug shows its chain; a Feature or an Epic is lit on its own.
+
+### Changed
+
+- Search on the boards, in the sidebar and in the glossary finds the words you type in any order. On the boards, a typo finds similar words when nothing matches exactly.
 
 ## 0.13.0 (pre-release) - 2026-12-31
 
