@@ -99,10 +99,16 @@ export const barTitle = (span: Span): string =>
     ? `${span.label} · ${dayText(span.start)} → ${dayText(span.end)}`
     : span.label;
 
-export function Bar({ span }: { span: Span }) {
+export function Bar({ span, ringed }: { span: Span; ringed?: boolean | undefined }) {
   return (
     <span
-      className={cx(s.bar, spanClass(span), span.approximate && s.approx, span.asleep && s.asleep)}
+      className={cx(
+        s.bar,
+        spanClass(span),
+        span.approximate && s.approx,
+        span.asleep && s.asleep,
+        ringed && s.ringed,
+      )}
       style={{
         ...daySpan(span.from, span.to),
         ...(span.colour ? { ["--c" as string]: span.colour } : null),

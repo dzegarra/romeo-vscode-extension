@@ -63,6 +63,8 @@ import type { SprintOverlap } from "../../core/planner/cadences.ts";
 
 const NO_OVERLAPS: readonly SprintOverlap[] = [];
 import { usePlannerWrite } from "./usePlannerWrite.ts";
+import { FindBox } from "../components/FindBox/FindBox.tsx";
+import { useCapacityFind, type CapacityFindSaved } from "./useCapacityFind.ts";
 import { PlannerNotes, useLockedHint } from "./PlannerNotes.tsx";
 
 const send = (m: PlannerMessage): void => vsCodeApi().postMessage(m);
@@ -89,7 +91,7 @@ const MOVE_MS = 400;
 type PlanMessage = PlannerModel;
 type CapacityMessage = Extract<PlannerHostMessage, { type: "capacity" }>;
 
-interface Saved {
+interface Saved extends CapacityFindSaved {
   open?: string[];
   /** The Members capacity view (045) is the one shown. */
   members?: boolean;
@@ -431,22 +433,6 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     // Only the first show of a view places it; later changes of the plan keep the position.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scroller, view, viewReady]);
-  // One level per press (the corner of the board), from what is open and in view.
-  const foldGroups = useMemo<FoldGroup[]>(
-    () =>
-      (board?.groups ?? []).map((g) => ({
-        section: g.section,
-        fold: g.fold,
-        lanes: g.lanes.map((l) => ({
-          key: l.key,
-          hides: l.cells.some((c) => c.items.length > CLOSED_ITEMS),
-        })),
-      })),
-    [board?.groups],
-  );
-  const foldState = { folds, openRows };
-  const nextFold = foldStep(foldGroups, foldState);
-  const nextUnfold = unfoldStep(foldGroups, foldState);
   const applyStep = (step: FoldStep, direction: "fold" | "unfold"): void => {
     const ui = capacityUi.getState();
     const now = Object.keys(step.kind === "rows" ? ui.openRows : ui.folds);
@@ -616,6 +602,37 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
   );
   const toggleRow = useCallback((key: string): void => capacityUi.getState().toggleRow(key), []);
 
+  // The search (042/FR-017): Members capacity has no cards, so no box; the text is back with the other views.
+  const finding = useCapacityFind({
+    groups: members || (loading && !plan) || board?.note ? undefined : board?.groups,
+    items: plan?.items,
+    grouping,
+    saved,
+    onSave: setSaved,
+    folds,
+    openRows,
+    toggleFold,
+    toggleRow,
+    area,
+  });
+  // One level per press (the corner of the board), from what is open and in view.
+  const foldGroups = useMemo<FoldGroup[]>(
+    () =>
+      (board?.groups ?? []).map((g) => ({
+        section: g.section,
+        fold: g.fold,
+        lanes: g.lanes.map((l) => ({
+          key: l.key,
+          hides: l.cells.some((c) => c.items.length > CLOSED_ITEMS),
+        })),
+      })),
+    [board?.groups],
+  );
+  const foldState = { folds, openRows: finding.ownRows };
+  const levels = finding.foldable(foldGroups);
+  const nextFold = foldStep(levels, foldState);
+  const nextUnfold = unfoldStep(levels, foldState);
+
   // The footer (035/FR-017): progress at the left; warnings, quiet notes, errors and unsaved edits at the right.
   const off = !board?.modeLabel;
   const progress =
@@ -690,6 +707,19 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                 send({ type: "refresh" });
               }}
               onGrouping={setGrouping}
+              search={
+                <FindBox
+                  value={finding.find.typed}
+                  onChange={finding.find.setText}
+                  onClear={finding.find.clear}
+                  onEscape={finding.find.escape}
+                  onNext={finding.next}
+                  onPrevious={finding.previous}
+                  inputRef={finding.find.inputRef}
+                  result={finding.result}
+                  disabled={!board}
+                />
+              }
               density={density}
               onDensity={(next) => {
                 setDensity(next);
@@ -814,8 +844,10 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                 }
                 groups={board.groups}
                 teamColumn={board.teamColumn}
-                folds={folds}
-                onToggleFold={toggleFold}
+                folds={finding.folds}
+                onToggleFold={finding.toggleFold}
+                find={finding.board}
+                frameRef={finding.frame}
                 labelWidth={pinnedW}
                 onLabelWidth={(labelWidth) => setSaved({ labelWidth })}
                 labels={PEOPLE_LABELS}
@@ -823,8 +855,8 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                 {...(board.note ? { note: board.note } : {})}
                 loading={loading && !plan}
                 overText={overText}
-                openRows={openRows}
-                onToggleRow={toggleRow}
+                openRows={finding.openRows}
+                onToggleRow={finding.toggleRow}
                 onOpen={openItem}
                 {...(idle || dragLocked ? { onDragStart: drag.onDragStart } : {})}
                 dragLocked={dragLocked}

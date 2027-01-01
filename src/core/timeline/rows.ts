@@ -526,6 +526,10 @@ export function rowEntries(
       expandable: kids.rows.length > 0,
       ...(kids.rows.length ? { expanded } : {}),
       ...(expanded && kids.rows.length ? { children: kids.rows } : {}),
+      // Closed: what the search looks into (042/FR-018). Already worked out, so it costs no request.
+      ...(!expanded && kids.rows.length
+        ? { inside: kids.rows.map((r) => ({ id: r.id, label: r.label })) }
+        : {}),
       ...(updates ? {} : input.pending?.has(card.id) ? { busy: true } : {}),
       ...(mode ? { readOnly: true } : {}),
       ...(link ? { linkText: link, linkTone: linkTone(link) } : {}),

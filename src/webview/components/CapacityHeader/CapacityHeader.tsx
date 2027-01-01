@@ -23,6 +23,8 @@ export interface CapacityHeaderProps {
   /** Refresh is drawn when given. */
   onRefresh?: () => void;
   onGrouping?: (grouping: CapacityGrouping) => void;
+  /** The search (`FindBox`, 042/FR-017), right of the view switch; not drawn in Members capacity, which has no cards. */
+  search?: ReactNode;
   /** "Settings…", and the prompt shown while capacity is Off. */
   onSettings?: () => void;
   /** The Capacity settings popover is open: the button is pressed. */
@@ -68,6 +70,7 @@ export function CapacityHeader({
   loading = false,
   onRefresh,
   onGrouping,
+  search,
   onSettings,
   settingsOpen = false,
   onLegend,
@@ -94,6 +97,7 @@ export function CapacityHeader({
           options={SWITCH.map((o) => ({ value: o.value, label: o.text, icon: o.icon }))}
           onChange={(v) => onGrouping?.(v)}
         />
+        {search && grouping !== "members" && <div className={s.search}>{search}</div>}
         {/* One group: in a narrow panel it goes to a second line whole, at the right. */}
         <div className={s.tools}>
           {changes > 0 && (

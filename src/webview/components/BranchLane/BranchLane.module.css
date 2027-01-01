@@ -90,3 +90,8 @@
   font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
   white-space: nowrap;
 }
+/* While the page is finding (042/FR-004): a branch holds no match, so what it draws fades. */
+[data-finding] .row [data-row-label] > *,
+[data-finding] .row .lane > * {
+  opacity: 0.3;
+}

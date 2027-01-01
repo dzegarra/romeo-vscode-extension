@@ -22,6 +22,12 @@ Open **Legend** in the toolbar for the meaning of every mark.
 
 Use the iteration picker ("Choose the iterations to draw") to pick current, past and future iterations. The sprint chip, for example S12, names the sprint.
 
+## Find a work item
+
+Type an id, a title or a person's name in the box of the header, or press `Ctrl` + `F` (`Cmd` + `F` on macOS). The search starts at two characters and ignores capitals and accents. It finds work item, task and pull request rows, and in **Whole team** a person's name finds their work items.
+
+Matching rows stay lit and the rest fades. Typing opens nothing: a match in a folded person, section or item is counted, and what holds it stays lit. `Enter` or the down arrow goes to the next match, `Shift` + `Enter` or the up arrow to the previous one. Romeo opens what hides it, and it stays open. `Esc` clears the box.
+
 ## Zoom and adjust the view
 
 - Zoom out and in with the buttons or with `Ctrl` and the mouse wheel. Reset sets 100 %. Use `romeo-azdo.timeline.zoomModifier` to hold `Shift` instead.

@@ -761,3 +761,34 @@ export const WHOLE_TEAM_TODAY_OFF: TimelineModel = {
     axisDaysOff: [],
   },
 };
+
+// Find (042): a closed item carries what it holds (`inside`), as the host sends it.
+const hidden = (row: TimelineRow) => ({ id: row.id, label: row.label });
+const closedItem = (row: TimelineRow, children: TimelineRow[]): TimelineRow => ({
+  ...row,
+  expandable: true,
+  expanded: false,
+  inside: children.map(hidden),
+});
+
+/** The closed item of a folded person, with a Task the search finds under it. */
+export const TOM_TASK: TimelineRow = {
+  ...theirTask,
+  id: "tom/t172",
+  label: {
+    ref: { kind: "item", id: 172, type: T.Task, state: active },
+    title: "Export the holiday calendar",
+  },
+};
+export const TOM_CLOSED: TimelineRow = closedItem(
+  theirs("tom", item(171, "Import the holiday calendar")),
+  [TOM_TASK],
+);
+export const FIND_TEAM: TimelineModel = teamModel(
+  [
+    YOU_SECTION,
+    IRIS_PERSON,
+    { ...TOM_FOLDED, sections: [{ ...IRIS_SECTIONS[0]!, rows: [TOM_CLOSED] }] },
+  ],
+  { state: "ready", nobody: false },
+);

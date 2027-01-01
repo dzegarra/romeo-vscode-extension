@@ -4,11 +4,13 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react-sync";
 import {
   memo,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { rowsOfCadences, rowSprintsFor } from "../../../core/board/sprintRows.ts";
 import type { SprintCellSprint } from "../../../core/board/sprintRows.ts";
@@ -229,6 +231,17 @@ export interface PeopleDates {
   today?: Day;
 }
 
+/** A search with matches (042/FR-004): everything but them and what contains them fades. */
+export interface PeopleBoardFind {
+  /** The cards that match, by id. */
+  cards: ReadonlySet<number>;
+  /** The lanes and the groups (sections too), by key, that hold one. */
+  lanes: ReadonlySet<string>;
+  groups: ReadonlySet<string>;
+  /** The current match: a ring. */
+  current?: number | undefined;
+}
+
 /** What the board draws in place of its lanes. */
 export interface PeopleBoardNote {
   kind: "empty" | "noMode";
@@ -320,6 +333,10 @@ export interface PeopleBoardProps {
    * are mounted; their places come from the layout, so the boxes and the overlay do not depend on what is mounted.
    */
   scroller?: HTMLElement | null;
+  /** A search is on with matches; left out: nothing fades. */
+  find?: PeopleBoardFind | undefined;
+  /** Filled with where each card is, from the layout, mounted or not: the page scrolls to one and keeps the view. */
+  frameRef?: RefObject<PeopleFrame | null>;
 }
 
 /** The pixels of the board, for the layer drawn over it. */
@@ -328,6 +345,11 @@ export interface PeopleFrame {
   height: number;
   /** Boxes of the cards drawn, by work item id (a card in two cells: the last). */
   boxes: ReadonlyMap<number, { x: number; y: number; w: number; h: number }>;
+  /** Where the body starts under the axis: `y` of a box counts from there. */
+  axisH: number;
+  /** What stays over the board while it scrolls: the axis and the sticky header rows, and the pinned columns. */
+  headH: number;
+  pinned: number;
 }
 
 interface Band {
@@ -446,6 +468,32 @@ function layoutBands(
 const defaultOver = (meter: LoadMeterModel): string =>
   `${String(Math.round((meter.planned + (meter.done ?? 0) - meter.capacity) * 10) / 10)}d`;
 
+/** Where each card drawn is: from the layout, not from what is mounted. */
+function cardBoxes(
+  bands: readonly Band[],
+  { off, lw, colW, dims }: { off: number; lw: number; colW: number; dims: Dims },
+): PeopleFrame["boxes"] {
+  const boxes = new Map<number, { x: number; y: number; w: number; h: number }>();
+  for (const { placed } of bands) {
+    for (const { lane, y: top, shown } of placed) {
+      for (const cell of lane.cells) {
+        const x = lw + (cell.x ?? cell.col * colW);
+        const cardW = (cell.w ?? colW) - 2 * GAP;
+        const meterH = cell.meter ? METER_H + GAP : 0;
+        (shown.get(cell.col) ?? []).forEach((model, index) => {
+          boxes.set(model.id, {
+            x: off + x + GAP,
+            y: top + dims.pad + meterH + index * (dims.itemH + dims.itemGap),
+            w: cardW,
+            h: dims.itemH,
+          });
+        });
+      }
+    }
+  }
+  return boxes;
+}
+
 /** What every group, lane and card of the board shares: one object, rebuilt only when one of these changes. */
 interface BoardCtx {
   colW: number;
@@ -486,6 +534,43 @@ function draggingIn(groups: readonly PeopleGroupModel[], dragging: Dragging): Dr
     ),
   );
   return concerned ? dragging : undefined;
+}
+
+/** The current match, when it is a card of this lane. */
+function currentIn(lane: PeopleLaneModel, find: PeopleBoardFind | undefined): number | undefined {
+  const id = find?.current;
+  if (id === undefined || !find?.lanes.has(lane.key)) return undefined;
+  return lane.cells.some((cell) => cell.items.some((item) => item.id === id)) ? id : undefined;
+}
+
+/**
+ * The search as these groups see it: none when they hold no match, and the object of the last draw while what they
+ * show of it is the same, so a letter or a step of the walk draws only the parts it changes.
+ */
+const findSubsets = new WeakMap<PeopleGroupModel, { sig: string; find: PeopleBoardFind }>();
+function findIn(
+  groups: readonly PeopleGroupModel[],
+  find: PeopleBoardFind | undefined,
+): PeopleBoardFind | undefined {
+  const first = groups[0];
+  if (!first || !find || !groups.some((g) => find.groups.has(g.key))) return undefined;
+  const parts: (string | number)[] = [];
+  let current: number | undefined;
+  for (const g of groups) {
+    if (find.groups.has(g.key)) parts.push(g.key);
+    for (const lane of g.lanes) {
+      if (!find.lanes.has(lane.key)) continue;
+      parts.push(lane.key);
+      for (const cell of lane.cells)
+        for (const item of cell.items) if (find.cards.has(item.id)) parts.push(item.id);
+      current ??= currentIn(lane, find);
+    }
+  }
+  const sig = `${parts.join("\n")}\n@${String(current)}`;
+  const known = findSubsets.get(first);
+  if (known?.sig === sig) return known.find;
+  findSubsets.set(first, { sig, find });
+  return find;
 }
 
 /** Whether `inView` shows the same of these lanes in both draws (undefined: all). */
@@ -568,6 +653,8 @@ const CardSlot = memo(function CardSlot({
   width,
   dragging,
   pending,
+  lit,
+  current,
   ctx,
 }: {
   model: PlanItemModel;
@@ -576,13 +663,22 @@ const CardSlot = memo(function CardSlot({
   width: number;
   dragging: boolean;
   pending: boolean;
+  /** A match of the search; `current`: the one it is on. */
+  lit: boolean;
+  current: boolean;
   ctx: BoardCtx;
 }) {
   const { onOpen, onSelect, onDragStart, dragLocked, onEstimate, renderEstimate } = ctx;
   return (
     <RenderCount id="Cap.Card">
-      <div className={s.item} style={{ left, top, width }} data-flip={`item|${String(model.id)}`}>
+      <div
+        className={s.item}
+        style={{ left, top, width }}
+        data-flip={`item|${String(model.id)}`}
+        data-current={current || undefined}
+      >
         <PlanCardItem
+          lit={lit}
           model={{
             ...model,
             width,
@@ -627,6 +723,8 @@ const LaneView = memo(function LaneView({
   more,
   drop,
   dragId,
+  found,
+  current,
   ctx,
 }: {
   lane: PeopleLaneModel;
@@ -639,6 +737,10 @@ const LaneView = memo(function LaneView({
   drop: PeopleDrop | undefined;
   /** The card in the hand, when this lane holds it. */
   dragId: number | undefined;
+  /** The search's cards, when this lane holds one. */
+  found: ReadonlySet<number> | undefined;
+  /** The current match, when this lane holds it. */
+  current: number | undefined;
   ctx: BoardCtx;
 }) {
   return (
@@ -649,6 +751,7 @@ const LaneView = memo(function LaneView({
       transition={{ duration: ctx.reduceMotion ? 0.1 : 0.2, ease: EASE }}
       data-lane={lane.key}
       data-open={open || undefined}
+      data-lit={found ? true : undefined}
     >
       <LaneBody
         lane={lane}
@@ -658,6 +761,8 @@ const LaneView = memo(function LaneView({
         more={more}
         drop={drop}
         dragId={dragId}
+        found={found}
+        current={current}
         ctx={ctx}
       />
     </motion.div>
@@ -719,6 +824,8 @@ const LaneBody = memo(function LaneBody({
   more,
   drop,
   dragId,
+  found,
+  current,
   ctx,
 }: {
   lane: PeopleLaneModel;
@@ -729,6 +836,8 @@ const LaneBody = memo(function LaneBody({
   more: Map<number, number>;
   drop: PeopleDrop | undefined;
   dragId: number | undefined;
+  found: ReadonlySet<number> | undefined;
+  current: number | undefined;
   ctx: BoardCtx;
 }) {
   const { colW, labels, onToggleRow, overText, pending, scale, sprintsOf, dims } = ctx;
@@ -813,6 +922,8 @@ const LaneBody = memo(function LaneBody({
                       width={cardW}
                       dragging={dragId === model.id}
                       pending={pending?.has(model.id) ?? false}
+                      lit={found?.has(model.id) ?? false}
+                      current={current === model.id}
                       ctx={ctx}
                     />
                   ))}
@@ -850,11 +961,11 @@ const LaneBody = memo(function LaneBody({
 });
 
 /** What a header row shows over the days: the sprints of a team, the thick meters of a band. */
-function RailLane({ group, ctx }: { group: PeopleGroupModel; ctx: BoardCtx }) {
+function RailLane({ group, lit, ctx }: { group: PeopleGroupModel; lit: boolean; ctx: BoardCtx }) {
   const { daysW } = ctx;
   return (
     // The days start where the label cell ends: the same x as a lane's.
-    <div className={s.railLane} style={{ width: daysW }}>
+    <div className={s.railLane} style={{ width: daysW }} data-lit={lit || undefined}>
       {group.starts?.map((st) => (
         <span
           key={st.key}
@@ -947,12 +1058,14 @@ const GroupLanes = memo(
     open,
     dragging,
     inView,
+    find,
     ctx,
   }: {
     group: PeopleGroupModel;
     open: Folds;
     dragging: Dragging;
     inView: ReadonlySet<string> | undefined;
+    find: PeopleBoardFind | undefined;
     ctx: BoardCtx;
   }) {
     const { reduceMotion } = ctx;
@@ -1002,6 +1115,8 @@ const GroupLanes = memo(
                   more={more}
                   drop={here ? dragging?.drop : undefined}
                   dragId={holds ? dragging?.id : undefined}
+                  found={find?.lanes.has(lane.key) ? find.cards : undefined}
+                  current={currentIn(lane, find)}
                   ctx={ctx}
                 />
               );
@@ -1015,6 +1130,7 @@ const GroupLanes = memo(
     a.group === b.group &&
     a.open === b.open &&
     a.dragging === b.dragging &&
+    a.find === b.find &&
     a.ctx === b.ctx &&
     sameWindow(a.inView, b.inView, [a.group]),
 );
@@ -1028,6 +1144,7 @@ const GroupView = memo(
     open,
     dragging,
     inView,
+    find,
     ctx,
   }: {
     group: PeopleGroupModel;
@@ -1036,6 +1153,7 @@ const GroupView = memo(
     open: Folds;
     dragging: Dragging;
     inView: ReadonlySet<string> | undefined;
+    find: PeopleBoardFind | undefined;
     ctx: BoardCtx;
   }) {
     const fold = foldOf(group, folded, ctx);
@@ -1050,11 +1168,18 @@ const GroupView = memo(
             {...(group.rest ? { variant: "rest" as const } : {})}
             {...(group.info ? { info: <GroupInfo info={group.info} /> } : {})}
             actions={railAction(group)}
-            lane={<RailLane group={group} ctx={ctx} />}
+            lane={<RailLane group={group} lit={find?.groups.has(group.key) ?? false} ctx={ctx} />}
             style={{ top: stickyTop }}
           />
         </RenderCount>
-        <GroupLanes group={group} open={open} dragging={dragging} inView={inView} ctx={ctx} />
+        <GroupLanes
+          group={group}
+          open={open}
+          dragging={dragging}
+          inView={inView}
+          find={find}
+          ctx={ctx}
+        />
       </>
     );
   },
@@ -1064,6 +1189,7 @@ const GroupView = memo(
     a.stickyTop === b.stickyTop &&
     a.open === b.open &&
     a.dragging === b.dragging &&
+    a.find === b.find &&
     a.ctx === b.ctx &&
     sameWindow(a.inView, b.inView, [a.group]),
 );
@@ -1075,6 +1201,7 @@ function SectionView({
   open,
   dragging,
   inView,
+  find,
   ctx,
   children,
 }: {
@@ -1083,6 +1210,7 @@ function SectionView({
   open: Folds;
   dragging: Dragging;
   inView: ReadonlySet<string> | undefined;
+  find: PeopleBoardFind | undefined;
   ctx: BoardCtx;
   children: ReactNode;
 }) {
@@ -1117,7 +1245,7 @@ function SectionView({
         }
         lane={
           <RenderCount id="Cap.Person">
-            <RailLane group={group} ctx={ctx} />
+            <RailLane group={group} lit={find?.groups.has(group.key) ?? false} ctx={ctx} />
           </RenderCount>
         }
         // The heights are the layout's (SECTION_LANE_H, SECTION_MIN_H).
@@ -1129,7 +1257,14 @@ function SectionView({
           } as CSSProperties
         }
       >
-        <GroupLanes group={group} open={open} dragging={dragging} inView={inView} ctx={ctx} />
+        <GroupLanes
+          group={group}
+          open={open}
+          dragging={dragging}
+          inView={inView}
+          find={find}
+          ctx={ctx}
+        />
         {children}
       </SectionHeader>
     </RenderCount>
@@ -1148,6 +1283,7 @@ const TreeNode = memo(
     open,
     dragging,
     inView,
+    find,
     ctx,
   }: {
     group: PeopleGroupModel;
@@ -1155,6 +1291,7 @@ const TreeNode = memo(
     open: Folds;
     dragging: Dragging;
     inView: ReadonlySet<string> | undefined;
+    find: PeopleBoardFind | undefined;
     ctx: BoardCtx;
   }) {
     const { axisH } = ctx;
@@ -1172,7 +1309,12 @@ const TreeNode = memo(
     const kidTop = axisH + (group.section ? bandHOf(group) : 0);
     const groups = kids.map((child) =>
       bandMounted(child) ? (
-        <div key={child.key} className={s.band} style={labelTop(kidTop + GROUP_H)}>
+        <div
+          key={child.key}
+          className={s.band}
+          style={labelTop(kidTop + GROUP_H)}
+          data-lit={find?.groups.has(child.key) || undefined}
+        >
           <GroupView
             group={child}
             folded={foldedGroups.has(child)}
@@ -1180,6 +1322,7 @@ const TreeNode = memo(
             open={open}
             dragging={draggingIn([child], dragging)}
             inView={inView}
+            find={findIn([child], find)}
             ctx={ctx}
           />
         </div>
@@ -1194,12 +1337,17 @@ const TreeNode = memo(
         open={open}
         dragging={dragging}
         inView={inView}
+        find={find}
         ctx={ctx}
       >
         {groups}
       </SectionView>
     ) : (
-      <div className={s.band} style={labelTop(axisH + GROUP_H)}>
+      <div
+        className={s.band}
+        style={labelTop(axisH + GROUP_H)}
+        data-lit={find?.groups.has(group.key) || undefined}
+      >
         <RenderCount id="Cap.Group">
           <GroupView
             group={group}
@@ -1208,6 +1356,7 @@ const TreeNode = memo(
             open={open}
             dragging={dragging}
             inView={inView}
+            find={find}
             ctx={ctx}
           />
           {groups}
@@ -1221,6 +1370,7 @@ const TreeNode = memo(
     a.kids.every((k, i) => k === b.kids[i]) &&
     a.open === b.open &&
     a.dragging === b.dragging &&
+    a.find === b.find &&
     a.ctx === b.ctx &&
     sameWindow(a.inView, b.inView, [a.group, ...a.kids]),
 );
@@ -1262,6 +1412,8 @@ export function PeopleBoard({
   renderEstimate,
   overlay,
   scroller,
+  find,
+  frameRef,
 }: PeopleBoardProps) {
   const root = useRef<HTMLDivElement>(null);
   const resizable = onLabelWidth !== undefined;
@@ -1442,6 +1594,21 @@ export function PeopleBoard({
       pending,
     ],
   );
+  // Before the page's own layout effects, which read it.
+  useLayoutEffect(() => {
+    if (!frameRef) return;
+    frameRef.current =
+      loading || note
+        ? null
+        : {
+            width: width + off,
+            height,
+            boxes: cardBoxes(bands, { off, lw, colW, dims }),
+            axisH,
+            headH: axisH + SECTION_LANE_H + GROUP_H,
+            pinned: off + lw,
+          };
+  });
   if (loading) return <PlannerSkeleton label={labels.loading} />;
   if (note) {
     return (
@@ -1450,25 +1617,6 @@ export function PeopleBoard({
         {note.text && <span>{note.text}</span>}
       </div>
     );
-  }
-  const boxes = new Map<number, { x: number; y: number; w: number; h: number }>();
-  // From the layout, not from what is mounted: an arrow to a card that is not drawn still has its place.
-  for (const { placed } of overlay ? bands : []) {
-    for (const { lane, y: top, shown } of placed) {
-      for (const cell of lane.cells) {
-        const x = lw + (cell.x ?? cell.col * colW);
-        const cardW = (cell.w ?? colW) - 2 * GAP;
-        const meterH = cell.meter ? METER_H + GAP : 0;
-        (shown.get(cell.col) ?? []).forEach((model, index) => {
-          boxes.set(model.id, {
-            x: off + x + GAP,
-            y: top + dims.pad + meterH + index * (dims.itemH + dims.itemGap),
-            w: cardW,
-            h: dims.itemH,
-          });
-        });
-      }
-    }
   }
   const vars = {
     "--label-width": `${String(settledLw)}px`,
@@ -1484,7 +1632,14 @@ export function PeopleBoard({
     else tree.push({ group, kids: [] });
   }
   return (
-    <div ref={root} className={s.board} style={vars} {...liveBoard} data-density={density}>
+    <div
+      ref={root}
+      className={s.board}
+      style={vars}
+      {...liveBoard}
+      data-density={density}
+      data-finding={find ? true : undefined}
+    >
       {resizable && (
         // The column's edge, over the whole board's height and pinned at the left, as Members capacity's.
         <div className={s.edge}>
@@ -1534,6 +1689,7 @@ export function PeopleBoard({
             open={openIn([group, ...kids], open)}
             dragging={draggingIn([group, ...kids], dragging)}
             inView={inView}
+            find={findIn([group, ...kids], find)}
             ctx={ctx}
           />
         ))}
@@ -1544,7 +1700,16 @@ export function PeopleBoard({
           </div>
         )}
         {overlay && (
-          <div className={s.overlay}>{overlay({ width: width + off, height, boxes })}</div>
+          <div className={s.overlay}>
+            {overlay({
+              width: width + off,
+              height,
+              boxes: cardBoxes(bands, { off, lw, colW, dims }),
+              axisH,
+              headH: axisH + SECTION_LANE_H + GROUP_H,
+              pinned: off + lw,
+            })}
+          </div>
         )}
       </div>
     </div>

@@ -54,8 +54,8 @@
 
 **Goal**: the same box, without badges, on By team and By person. **Independent Test**: spec US4.
 
-- [ ] T014 [US4] New `src/core/planner/people/find.ts`: matches, groups and "+N more" rows to open (`folds`, `rows`), walk targets; a team that could not be read has none (FR-017). Tests. Depends on T002, T004.
-- [ ] T015 [US4] [UI:variant] Search slot in `components/CapacityHeader/` (no box in Members capacity), looks in `PeopleBoard/` and `TeamsBoard/`; wire `src/webview/planner/CapacityPlanner.tsx` with the unsaved fold layer and the walk; no chain, no badges: leave out the Badges button of the `find-capacity` board (FR-005, FR-017). Stories in `planner/Screens.stories.tsx`, browser test, `docs/guide/people-and-capacity.md`. Reference: T001's boards. Depends on T001, T007, T014. Self-check: ui-check
+- [x] T014 [US4] New `src/core/planner/people/find.ts`: matches, groups and "+N more" rows to open (`folds`, `rows`), walk targets; a team that could not be read has none (FR-017). Tests. Depends on T002, T004.
+- [x] T015 [US4] [UI:variant] Search slot in `components/CapacityHeader/` (no box in Members capacity), looks in `PeopleBoard/` and `TeamsBoard/`; wire `src/webview/planner/CapacityPlanner.tsx` with the unsaved fold layer and the walk; no chain, no badges: leave out the Badges button of the `find-capacity` board (FR-005, FR-017). Stories in `planner/Screens.stories.tsx`, browser test, `docs/guide/people-and-capacity.md`. Reference: T001's boards. Depends on T001, T007, T014. Self-check: ui-check
 
 **Checkpoint**: plan Check 5 passes.
 
@@ -63,14 +63,15 @@
 
 **Goal**: the same box, without badges, over the timeline's rows. **Independent Test**: spec US5.
 
-- [ ] T016 [US5] New `src/core/timeline/find.ts`: matching rows (work item, Task, pull request; in Whole team a person's name), lit headers, the path to open for one row (FR-001, FR-018, FR-019, Edge Cases). Tests. Depends on T002.
-- [ ] T017 [US5] [UI:variant] Search slot in `components/TimelineHeader/`, looks in `TimelineRow/`, `TimelineSection/` and `Board/` (bars and load meters fade, axis and days off do not); wire `src/webview/timeline/App.tsx`: typing opens nothing, the walk uses `jump`, which learns to open the item around a Task or pull request row (FR-004, FR-018, FR-019). Stories in `timeline/Screens.stories.tsx`, browser test, `docs/guide/sprint-timeline.md`. Reference: T001's boards. Depends on T001, T003, T005, T016. Self-check: ui-check
+- [x] T016 [US5] New `src/core/timeline/find.ts`: matching rows (work item, Task, pull request; in Whole team a person's name), lit headers, the path to open for one row (FR-001, FR-018, FR-019, Edge Cases). Tests. Depends on T002.
+- [x] T017 [US5] [UI:variant] Search slot in `components/TimelineHeader/`, looks in `TimelineRow/`, `TimelineSection/` and `Board/` (bars and load meters fade, axis and days off do not); wire `src/webview/timeline/App.tsx`: typing opens nothing, the walk uses `jump`, which learns to open the item around a Task or pull request row (FR-004, FR-018, FR-019). Stories in `timeline/Screens.stories.tsx`, browser test, `docs/guide/sprint-timeline.md`. Reference: T001's boards. Depends on T001, T003, T005, T016. Self-check: ui-check
 
 **Checkpoint**: plan Check 6 passes.
 
 ## Phase 8: Polish
 
-- [ ] T018 042's row in `specs/README.md`; check SC-004 in the request log and SC-005 with the no-process-names tests; run plan Checks.
+- [x] T018 042's row in `specs/README.md`; check SC-004 in the request log and SC-005 with the no-process-names tests; run plan Checks.
+  - Done: the README row; SC-005's tests; SC-004 in the code (the search sends nothing to the host). Left for the owner, in VS Code: the request log and the plan Checks.
 
 ## Dependencies & Execution Order
 

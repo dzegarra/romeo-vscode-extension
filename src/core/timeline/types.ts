@@ -181,6 +181,8 @@ export interface TimelineRow {
   action?: RowAction;
   expandable: boolean;
   children?: TimelineRow[];
+  /** A closed row's children, as far as the search reads them (042/FR-018): they are not drawn. */
+  inside?: Pick<TimelineRow, "id" | "label">[];
   /** The children are shown: the user's choice, else open when a child needs the user (FR-012). */
   expanded?: boolean;
   busy?: boolean;

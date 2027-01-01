@@ -2,6 +2,12 @@
 
 This guide covers the Capacity planner, which shows how much each person can do per activity against the work planned in each team's sprints.
 
+## Find work items
+
+In By team and By person, press Ctrl + F (Cmd + F on macOS) or click the search box, and type at least 2 characters of an id, a title or a person's name. Capitals and accents do not matter, and `#12` is the same as `12`. The PBIs and Bugs that match keep their look, and the other cards fade, with the meters and group names of the rows and groups that hold no match. Folded teams, activity groups and people, and the "+N more" rows, that hide a match open while you search and close after it. What you folded yourself stays saved as it was.
+
+Typing never scrolls the board. Press Enter or Down for the next match, and Shift + Enter or Up for the previous one: the board goes to it when it is not in view, and it flashes. The box shows how many match, or "not shown on this board" when the only matches are work items the board does not draw. Esc or the clear button empties the box. Members capacity has no cards, so it has no box; your text is back in the other two views.
+
 ## Shared people and days off
 
 Azure DevOps keeps capacity per team and sprint, so a person in several teams has one Capacity tab per team and sprint. **Members capacity**, the third value of the view switch (By team, By person, Members capacity), lets you set it for all of a person's teams in one place and writes the result to each team's sprints.

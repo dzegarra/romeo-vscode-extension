@@ -6,6 +6,7 @@ import {
   AUTO_EXPANDED,
   EMPTY,
   EXPANDED,
+  FIND_TEAM,
   LOADING,
   MINE_DAYS_OFF,
   MINE_TODAY_OFF,
@@ -44,23 +45,38 @@ interface ScreenProps {
   labelWidth?: number;
   /** Open this popover from the header, as a click on its button does. */
   open?: "legend" | "options" | "people";
+  /** The search as the page had saved it (042): its text, and the row that is the current match. */
+  find?: string;
+  findCurrent?: string;
 }
 
-function installApi(): void {
+function installApi(state?: unknown): void {
   const g = globalThis as {
     acquireVsCodeApi?: () => unknown;
     __vscodeApi?: unknown;
   };
   g.acquireVsCodeApi = () => ({
     postMessage: () => undefined,
-    getState: () => undefined,
+    getState: () => state,
     setState: <T,>(s: T): T => s,
   });
   delete g.__vscodeApi;
 }
 
-function Screen({ model, width, compact, scrollX, height = 560, labelWidth, open }: ScreenProps) {
-  useState(installApi);
+function Screen({
+  model,
+  width,
+  compact,
+  scrollX,
+  height = 560,
+  labelWidth,
+  open,
+  find,
+  findCurrent,
+}: ScreenProps) {
+  useState(() =>
+    installApi(find === undefined ? undefined : { find: { text: find, badges: [] }, findCurrent }),
+  );
   useEffect(() => {
     window.dispatchEvent(new MessageEvent("message", { data: { type: "model", seq: 0, model } }));
   }, [model]);
@@ -280,3 +296,26 @@ export const MineTodayOff: Story = { args: { model: MINE_TODAY_OFF, width: 1100 
 export const WholeTeamTodayOff: Story = {
   args: { model: WHOLE_TEAM_TODAY_OFF, width: 1100, height: 760 },
 };
+
+const light = { globals: { theme: "light" } };
+
+/** Searching in Whole team at 700 px (042): the tools on a second row; #124 is the current match, what holds no match
+ * fades, and Tom, folded, holds one too. */
+export const FindWholeTeam: Story = {
+  args: { model: FIND_TEAM, width: 700, height: 760, find: "export", findCurrent: "i124" },
+};
+export const FindWholeTeamLight: Story = { ...FindWholeTeam, ...light };
+/** The current match is a pull request under an open item. */
+export const FindChildRow: Story = {
+  args: { model: EXPANDED, width: 700, find: "csv", findCurrent: "p41c" },
+};
+export const FindChildRowLight: Story = { ...FindChildRow, ...light };
+export const FindMine: Story = { args: { model: READY, width: 700, find: "now line" } };
+/** No match: nothing fades. */
+export const FindNoMatch: Story = { args: { model: FIND_TEAM, width: 700, find: "exprot" } };
+export const FindNoMatchLight: Story = { ...FindNoMatch, ...light };
+/** From about 870 px of header the pickers, the box and the tools are on one row. */
+export const FindOneRow: Story = {
+  args: { model: FIND_TEAM, width: 960, height: 760, find: "export" },
+};
+export const FindFirstLoad: Story = { args: { model: LOADING, width: 700 } };

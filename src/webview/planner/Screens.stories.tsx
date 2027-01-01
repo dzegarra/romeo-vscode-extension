@@ -453,6 +453,21 @@ const RELEASE_DATES: PlannerHostMessage[] = [
 ];
 const light = { globals: { theme: "light" } };
 
+/** A search on the Capacity planner (042/FR-017): "export" matches two cards, the first one current; the rest
+ * fades, with the meters of the rows and groups that hold none. */
+const capacitySearch = {
+  ...CapacityByTeamTaskHours.args,
+  width: 700,
+  height: 906,
+  find: { text: "export", badges: [] },
+  findCurrent: "item:1211",
+};
+export const CapacityByTeamSearch: Story = { args: capacitySearch };
+export const CapacityByTeamSearchLight: Story = { args: capacitySearch, ...light };
+const personSearch = { ...capacitySearch, messages: CAPACITY_BY_PERSON };
+export const CapacityByPersonSearch: Story = { args: personSearch };
+export const CapacityByPersonSearchLight: Story = { args: personSearch, ...light };
+
 /** Locked: "Edit plan", the usual footer, no dates button. */
 export const ReleaseLocked: Story = { args: { messages: RELEASE_DATES, width: 700 } };
 export const ReleaseLockedLight: Story = { ...ReleaseLocked, ...light };

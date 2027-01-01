@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from "react";
 import { Button } from "../Button/Button.tsx";
+import { cx } from "../cx.ts";
 import { DensityToggle, type Density } from "../DensityToggle/DensityToggle.tsx";
 import { RefreshButton } from "../RefreshButton/RefreshButton.tsx";
 import s from "./TimelineHeader.module.css";
@@ -11,6 +12,11 @@ export interface TimelineHeaderProps {
   scope?: ReactNode;
   /** The People button and its picker (015), shown in Whole team only. */
   people?: ReactNode;
+  /**
+   * The search (`FindBox`, 042): at the right of the pickers. With it, a narrow header puts the tools on a second row;
+   * from about 870 px everything is on one.
+   */
+  search?: ReactNode;
   density: Density;
   onDensity?: (value: Density) => void;
   onRefresh?: () => void;
@@ -35,6 +41,7 @@ export function TimelineHeader({
   picker,
   scope,
   people,
+  search,
   density,
   onDensity,
   onRefresh,
@@ -50,9 +57,10 @@ export function TimelineHeader({
 }: TimelineHeaderProps) {
   return (
     <header className={s.root}>
-      <div className={s.left}>
+      <div className={cx(s.left, search ? s.searching : undefined)}>
         {picker}
         {people}
+        {search && <div className={s.search}>{search}</div>}
       </div>
       <div className={s.tools} role="toolbar" aria-label="Timeline tools" aria-busy={loading}>
         {scope}

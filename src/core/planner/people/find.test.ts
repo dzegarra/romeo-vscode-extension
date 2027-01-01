@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import { projectAnswer } from "../../../../test/fixtures";
+import { NO_FIND } from "../../find/query";
+import { findPeople, type PeopleFindBoard, type PeopleFindGroup } from "./find";
+
+const ANA = { name: "Ana Núñez" };
+const card = (id: number, title: string) => ({ id, title });
+
+/** A team with two activity groups, then a second team with none. */
+const groups: PeopleFindGroup[] = [
+  { key: "team|A", section: true, fold: "team|A", lanes: [] },
+  {
+    key: "A|Dev",
+    fold: "A|Dev",
+    lanes: [
+      {
+        key: "bo",
+        cells: [
+          { items: [card(1, "Export orders"), card(2, "Search"), card(3, "Export again")] },
+          { items: [card(4, "Login")] },
+        ],
+      },
+    ],
+  },
+  {
+    key: "A|Test",
+    fold: "A|Test",
+    lanes: [{ key: "cy", cells: [{ items: [card(5, "Offline")] }] }],
+  },
+  { key: "team|B", section: true, fold: "team|B", lanes: [] },
+];
+const items = [
+  card(1, "Export orders"),
+  card(2, "Search"),
+  { ...card(3, "Export again"), assignee: ANA },
+  card(4, "Login"),
+  card(5, "Offline"),
+  card(9, "Nowhere export"),
+];
+const board: PeopleFindBoard = { groups, items, closed: 2 };
+const find = (text: string, b: PeopleFindBoard = board) => findPeople(b, { ...NO_FIND, text });
+
+describe("findPeople (042/FR-017)", () => {
+  it("does not search under two characters", () => {
+    expect(find("e")).toBeUndefined();
+  });
+
+  it("lights the card, its row, its group and its team", () => {
+    const result = find("login")!;
+    expect([...result.cards]).toEqual([4]);
+    expect([...result.lanes]).toEqual(["bo"]);
+    expect([...result.groups]).toEqual(["A|Dev", "team|A"]);
+    expect([...result.folds]).toEqual(["A|Dev", "team|A"]);
+    expect([...result.rows]).toEqual([]);
+  });
+
+  it("walks a row from the left, then down, and opens the row for a match behind +N more", () => {
+    const result = find("export")!;
+    expect(result.targets.map((t) => t.id)).toEqual([1, 3]);
+    expect(result.targets.map((t) => t.row)).toEqual([undefined, "bo"]);
+    expect(result.targets[0]!.folds).toEqual(["team|A", "A|Dev"]);
+    expect([...result.rows]).toEqual(["bo"]);
+  });
+
+  it("matches by the assignee, ignoring accents, and by the id", () => {
+    expect([...find("nunez")!.cards]).toEqual([3]);
+    const ids: PeopleFindBoard = {
+      ...board,
+      groups: [{ key: "g", lanes: [{ key: "l", cells: [{ items: [card(1204, "x")] }] }] }],
+    };
+    expect([...find("#20", ids)!.cards]).toEqual([1204]);
+  });
+
+  it("does not count a match the board holds but does not draw", () => {
+    const result = find("nowhere")!;
+    expect(result.hits.size).toBe(0);
+    expect(result.undrawn).toBe(true);
+    expect(find("zzzz")!.undrawn).toBe(false);
+  });
+
+  it("finds nothing in a team that could not be read", () => {
+    const result = find("export", { ...board, groups: [groups[3]!], items: [] })!;
+    expect(result.hits.size).toBe(0);
+    expect(result.folds.size).toBe(0);
+  });
+
+  it.each(["basic", "agile", "scrum", "cmmi"] as const)(
+    "works on the titles of a %s project",
+    (process) => {
+      const read = projectAnswer<{ value: { id: number; fields: Record<string, unknown> }[] }>(
+        process,
+        "workitems.json",
+      ).value.map((w) => card(w.id, String(w.fields["System.Title"])));
+      const one = read[0]!;
+      const result = findPeople(
+        {
+          groups: [{ key: "g", lanes: [{ key: "l", cells: [{ items: read }] }] }],
+          items: read,
+          closed: 2,
+        },
+        { ...NO_FIND, text: one.title },
+      )!;
+      expect(result.cards.has(one.id)).toBe(true);
+    },
+  );
+});
