@@ -4,6 +4,8 @@ All notable changes to Romeo are listed here. The format follows [Keep a Changel
 
 ## Unreleased
 
+## 0.14.0 - 2027-01-01
+
 ### Added
 
 - Release planner, Capacity planner and Sprint timeline, **find**: press Ctrl + F (Cmd + F on macOS) and type an id, a title or a person's name. The matches stay lit and the rest fades. Enter and Shift + Enter walk the matches and open what hides them.
