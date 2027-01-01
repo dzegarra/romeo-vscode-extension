@@ -56,6 +56,29 @@ describe("FilterBar", () => {
     expect(token().textContent).toBe("Type:Bug");
   });
 
+  it("empty, types its own text and the examples in turn; filtered or with text, no examples", async () => {
+    const examples = ["#16"];
+    const shown = () => el!.querySelector('[class*="SearchField__example"]')?.textContent;
+    vi.useFakeTimers();
+    try {
+      el = document.createElement("div");
+      document.body.append(el);
+      root = createRoot(el);
+      await act(async () => root!.render(<Bar examples={examples} />));
+      const own = "Filter by id, title, person…";
+      expect(shown()).toBe(own);
+      await act(async () => vi.advanceTimersByTime(2000 + own.length * 32 + 400 + 3 * 32));
+      expect(shown()).toBe("#16");
+      await act(async () => root!.render(<Bar key="text" examples={examples} text="a" />));
+      expect(shown()).toBeUndefined();
+      await act(async () => root!.render(<Bar key="type" examples={examples} {...type} />));
+      await act(async () => vi.advanceTimersByTime(5000));
+      expect(shown()).toBe("Id, title…");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("walks from the text with Enter, Up and Down while the list is closed", async () => {
     const onAction = vi.fn();
     const input = await draw({ text: "saved", result: found, onAction });

@@ -4,14 +4,14 @@ The one field of a board's header that filters it (062/FR-001, FR-016 to FR-018,
 
 ## Props
 
-The search: `value`, `onChange(text)`, `onClear()` (×: `Find.clear`), `onEscape()` (`Find.escape`), `onNext()`, `onPrevious()`, `inputRef?`, `result?` (`SearchResult`; left out while nothing is searched or filtered), `focus?` (the chain chip), `disabled?` (no work item yet).
+The search: `value`, `onChange(text)`, `onClear()` (×: `Find.clear`), `onEscape()` (`Find.escape`), `onNext()`, `onPrevious()`, `inputRef?`, `result?` (`SearchResult`; left out while nothing is searched or filtered), `focus?` (the chain chip), `examples?` (what to type, from the board's own work items), `disabled?` (no work item yet).
 
 The filters: `properties`, `filters`, `values(property)`, `onFilterChange(property, change)` (`Find.setFilter`), `onFilterClear(property)` (`Find.clearFilter`), `more`, `lead?(property, key)`, `view?` + `onViewChange?` (`"list"`, `"more"`, a property, or null: closed), `tipOpen?` (stories).
 
 ## Rules
 
 - 24 px high, fills its place up to 480 px and never changes width. In order: funnel, chain chip, what is filtered, text, matches, ×.
-- Empty it reads "Filter by id, title, person…"; with a chain or a filter, "Id, title…".
+- Empty it reads "Filter by id, title, person…" and then `examples` in turn (`RotatingPlaceholder`, as in `SearchField`); with a chain or a filter, only "Id, title…".
 - What is filtered: one property "Type: Bug" (two values at most, then "+N"; badges as badges), two "Type, Tags"; three or more, or less than 80 px left for the text, a funnel and their number. A filter not applied is not in it.
 - The matches take 120 px: the count right-aligned and two arrows; 152 px for similar matches ("3 similar", "1 of 3 similar", with a tooltip that says nothing has the words typed); "no match" (red) and "not shown on this board" (muted) are centred, without arrows.
 - × shows while there is text, a filter or a chain, and ends them together.

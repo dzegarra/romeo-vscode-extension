@@ -35,6 +35,10 @@ const three: Filter[] = [...two, { property: "effort", values: ["3"] }];
 
 export const Empty: Story = {};
 export const EmptyLight: Story = { ...light };
+/** The bar's own text, then each example, typed and erased in turn. */
+export const Examples: Story = {
+  args: { examples: ["#1204", "Pay with a saved card", "Ana Núñez"] },
+};
 export const Text: Story = { args: { text: "saved", result: count(12) } };
 export const OneFilter: Story = { args: { filters: one, result: count(12) } };
 export const OneFilterValues: Story = {

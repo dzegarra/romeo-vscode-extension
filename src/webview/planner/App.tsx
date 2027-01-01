@@ -1000,6 +1000,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                 onFilterClear={finding.find.clearFilter}
                 more={filters.more}
                 lead={filters.lead}
+                examples={filters.examples}
                 view={filters.view}
                 onViewChange={filters.setView}
               />

@@ -1,5 +1,5 @@
 // The filters of the Release planner's header: `useFilters` over the board of `useReleaseFind`.
-import { findProperties, findValues } from "../../core/planner/find.ts";
+import { findExamples, findProperties, findValues } from "../../core/planner/find.ts";
 import { useFilters, type Filters } from "../find/useFilters.tsx";
 import type { PlanSnapshot, PlannerMessage } from "../plannerProtocol.ts";
 import { vsCodeApi } from "../vscode.ts";
@@ -14,6 +14,7 @@ export function useReleaseFilters(
     board,
     findProperties,
     findValues,
+    findExamples,
     types: plan?.types,
     items: plan?.items,
     addedFields: plan?.addedFields,

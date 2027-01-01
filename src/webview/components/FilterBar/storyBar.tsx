@@ -45,6 +45,7 @@ export interface BarProps {
   view?: FilterView;
   properties?: readonly FilterProperty[];
   disabled?: boolean;
+  examples?: readonly string[];
   /** No item has a value of any property. */
   empty?: boolean;
   /** What More filters… offers; undefined: still being read. */
@@ -64,6 +65,7 @@ export function Bar({
   view: initialView,
   properties = PROPERTIES,
   disabled,
+  examples,
   empty,
   fields,
   tipOpen,
@@ -108,6 +110,7 @@ export function Bar({
         view={view}
         onViewChange={setView}
         {...(tipOpen ? { tipOpen } : {})}
+        {...(examples ? { examples } : {})}
         {...(disabled ? { disabled } : {})}
       />
     </div>

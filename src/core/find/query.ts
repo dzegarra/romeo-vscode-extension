@@ -92,6 +92,19 @@ function hasSimilarWords(words: readonly string[], entry: Findable): boolean {
   });
 }
 
+/**
+ * Examples of what to type, from a board's own work items: an id, another one's title, a person. Nothing made up: a
+ * missing kind is left out, and so is one too short to search.
+ */
+export function searchExamples(
+  items: readonly { id: number; title: string; person?: string | undefined }[],
+): string[] {
+  const first = items[0];
+  if (!first) return [];
+  const person = items.find((item) => item.person)?.person;
+  return [`#${String(first.id)}`, (items[1] ?? first).title, person ?? ""].filter(isSearch);
+}
+
 /** Whether the text is long enough to search. */
 export const isSearch = (query: string): boolean => searchWords(query, MIN_QUERY).length > 0;
 

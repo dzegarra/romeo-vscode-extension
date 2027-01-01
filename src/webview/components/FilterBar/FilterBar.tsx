@@ -23,6 +23,7 @@ import { FilterTip, labelled } from "./FilterTip.tsx";
 import { Button } from "../Button/Button.tsx";
 import { Hint } from "../Hint/Hint.tsx";
 import { Glyph } from "../icons.tsx";
+import { RotatingPlaceholder } from "../SearchField/RotatingPlaceholder.tsx";
 import {
   SearchMatches,
   type SearchMatchesProps,
@@ -46,6 +47,8 @@ export interface FilterBarProps {
   result?: SearchResult | undefined;
   /** The chain shown, or (`chain: false`) the one item asked for: the chip. */
   focus?: FindState["focus"] | undefined;
+  /** Examples of what to type, from the board's own work items: shown in turn after the bar's own text, while it is empty. */
+  examples?: readonly string[];
   /** While no work item is on the board. */
   disabled?: boolean;
   /** What the board offers, in the order of the list. */
@@ -66,6 +69,10 @@ export interface FilterBarProps {
   /** Draws the tooltip open (stories): of what is filtered or, with no filter, of similar matches. */
   tipOpen?: boolean;
 }
+
+/** What the empty bar reads; the short one with a chain or a filter. */
+const OWN_TEXT = "Filter by id, title, person…";
+const SHORT_TEXT = ["Id, title…"];
 
 /** What is left for the text before what is filtered becomes a number (px). */
 const TEXT_ROOM = 80;
@@ -129,6 +136,7 @@ export function FilterBar({
   inputRef: inputRefProp,
   result,
   focus,
+  examples = [],
   disabled,
   properties,
   filters,
@@ -302,9 +310,6 @@ export function FilterBar({
                 spellCheck={false}
                 aria-label="Find a work item by id, title or person"
                 aria-keyshortcuts="Alt+ArrowDown"
-                placeholder={
-                  focus || applied.length ? "Id, title…" : "Filter by id, title, person…"
-                }
                 disabled={disabled}
                 value={value}
                 onChange={(event) => {
@@ -314,6 +319,11 @@ export function FilterBar({
                 }}
                 onKeyDown={onInputKey}
               />
+              {value === "" && (
+                <RotatingPlaceholder
+                  texts={focus || applied.length ? SHORT_TEXT : [OWN_TEXT, ...examples]}
+                />
+              )}
             </span>
             <InputGroupAddon align="inline-end" className={s.end}>
               <Matches

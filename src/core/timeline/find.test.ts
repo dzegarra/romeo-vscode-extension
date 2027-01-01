@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { processModelOf, teamBacklogOf } from "../../../test/support/processFixtures";
 import type { Filter } from "../find/filters";
 import {
+  findExamples,
   findProperties,
   findRows,
   findTypes,
@@ -102,6 +103,12 @@ describe.each(PROCESSES)("find on the timeline (%s)", (slug) => {
     expect(hits(model, "#124")).toEqual(["i124"]);
     expect(hits(model, "ana ru")).toEqual(["i124"]);
     expect(hits(model, "wire")).toEqual(["t125"]);
+  });
+
+  it("gives examples from the item rows that find one", () => {
+    expect(findExamples(model)).toEqual(["#124", "Export the report", "Ána Ruiz"]);
+    for (const shown of [model, team])
+      for (const text of findExamples(shown)) expect(hits(shown, text)).not.toEqual([]);
   });
 
   it("looks into closed items and folded people, and matches a pull request's Task", () => {

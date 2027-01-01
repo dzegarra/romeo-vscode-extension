@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSearch, MIN_QUERY, searchFor, type Findable } from "./query";
+import { isSearch, MIN_QUERY, searchExamples, searchFor, type Findable } from "./query";
 
 const entry: Findable = { ids: [1234], texts: ["[Web] Rôle éditor", "Ana Núñez"] };
 const finds = (query: string, one = entry): boolean =>
@@ -79,5 +79,21 @@ describe("similar words (042/FR-001)", () => {
     expect([both.similar, both.matches(store), both.matches(story)]).toEqual([false, true, false]);
     const alone = searchFor("store", [story])!;
     expect([alone.similar, alone.matches(story)]).toEqual([true, true]);
+  });
+});
+
+describe("searchExamples", () => {
+  it("has an id, another item's title and a person", () => {
+    const items = [
+      { id: 41, title: "Export orders" },
+      { id: 42, title: "Login", person: "Ana Núñez" },
+    ];
+    expect(searchExamples(items)).toEqual(["#41", "Login", "Ana Núñez"]);
+  });
+
+  it("leaves out what the board lacks and what is too short to search", () => {
+    expect(searchExamples([{ id: 41, title: "Login" }])).toEqual(["#41", "Login"]);
+    expect(searchExamples([{ id: 1, title: "Login" }])).toEqual(["Login"]);
+    expect(searchExamples([])).toEqual([]);
   });
 });

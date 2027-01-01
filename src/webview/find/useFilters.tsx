@@ -42,6 +42,8 @@ export interface Filters {
   /** Worked out when asked, and kept while the board is the same. */
   values: (property: PropertyId) => PropertyValues;
   lead: (property: PropertyId, key: string) => ReactNode;
+  /** What to type in the bar, from the board's own work items. */
+  examples: readonly string[];
   view: FilterView | null;
   setView: (view: FilterView | null) => void;
   more: FilterMore;
@@ -54,6 +56,7 @@ interface Options<B> {
   /** The board's find module: module functions, the same at every render. */
   findProperties: (board: B, filtered: readonly PropertyId[]) => readonly PropertyId[];
   findValues: (board: B, property: PropertyId, ticked: readonly string[]) => PropertyValues;
+  findExamples: (board: B) => readonly string[];
   /** For the type's tile, and the state's colour. */
   types:
     | readonly (TypeInfo & { states?: readonly { name: string; color?: string }[] })[]
@@ -84,6 +87,7 @@ export function useFilters<B>({
   board,
   findProperties,
   findValues,
+  findExamples,
   types,
   items,
   readTypes,
@@ -121,6 +125,7 @@ export function useFilters<B>({
         : [],
     [board, filters, findProperties, addedFields, drawnTypes],
   );
+  const examples = useMemo(() => (board ? findExamples(board) : []), [board, findExamples]);
   const cache = useMemo(() => ({ board, found: new Map<string, PropertyValues>() }), [board]);
   const values = useCallback(
     (property: PropertyId): PropertyValues => {
@@ -212,5 +217,5 @@ export function useFilters<B>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needsTypes]);
 
-  return { properties, values, lead, view, setView, more };
+  return { properties, values, lead, examples, view, setView, more };
 }

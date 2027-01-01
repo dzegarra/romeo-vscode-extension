@@ -81,7 +81,7 @@ The same bar lights the work item and Task rows, in Mine and in Whole team, by T
 
 ### Filter bar and properties (the three boards)
 
-- **FR-001**: **Bar**: one field in the header, in this order: the funnel, the chain chip (042/FR-010), what is filtered, the text, the count of matches with its arrows, and ×. Empty, it reads "Filter by id, title, person…". The funnel, and a click on what is filtered, open a list of properties under it; each opens its values, with a way back to the list. The list stays open while ticking; Esc, a press outside and typing in the bar close it, so it never covers the matches while typing.
+- **FR-001**: **Bar**: one field in the header, in this order: the funnel, the chain chip (042/FR-010), what is filtered, the text, the count of matches with its arrows, and ×. Empty, it reads "Filter by id, title, person…" and then examples from the board in turn: an id, a title, a person. The funnel, and a click on what is filtered, open a list of properties under it; each opens its values, with a way back to the list. The list stays open while ticking; Esc, a press outside and typing in the bar close it, so it never covers the matches while typing.
 - **FR-002**: **Properties per board**, in this order. One that no item on the board can have is not listed.
 
   | Property      | Release planner | Capacity planner    | Sprint timeline      |

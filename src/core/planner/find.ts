@@ -15,7 +15,14 @@ import {
   type TypesWith,
 } from "../find/filters";
 import { propertyValues, workflowOrder, type PropertyValues } from "../find/filterValues";
-import { isSearch, searchFor, type Findable, type FindBadge, type FindState } from "../find/query";
+import {
+  isSearch,
+  searchExamples,
+  searchFor,
+  type Findable,
+  type FindBadge,
+  type FindState,
+} from "../find/query";
 import type { FindMatches, FindTarget } from "../find/walk";
 import type { Day } from "./dates";
 import { DEFAULT_PX_PER_WEEK, NEST_INSET, spanBox, type CardLevel } from "./geometry";
@@ -309,6 +316,16 @@ export function findMatches(
     similar,
   };
 }
+
+/** Examples for the filter bar, from what the board draws. */
+export const findExamples = (board: FindBoard): string[] =>
+  searchExamples(
+    boardEntries(board).map(({ value: { id, title, assignee } }) => ({
+      id,
+      title,
+      person: assignee?.name,
+    })),
+  );
 
 /** The types of the entries by level from the top (groups, cards, then their items), by name within a level. */
 function typesByLevel(entries: readonly Entry[]): string[] {

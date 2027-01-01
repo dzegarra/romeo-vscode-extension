@@ -84,7 +84,7 @@
   flex: none;
   animation: caret 1s steps(1) infinite;
 }
-.field:has(input:focus) .caret {
+input:focus + .placeholder .caret {
   visibility: hidden;
 }
 @keyframes caret {

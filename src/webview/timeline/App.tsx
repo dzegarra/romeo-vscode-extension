@@ -40,6 +40,7 @@ import {
 } from "../components/index.ts";
 import type { FindState } from "../../core/find/query.ts";
 import {
+  findExamples,
   findProperties,
   findRows,
   findTypes,
@@ -745,6 +746,7 @@ function AppBody({
     board: filterBoard,
     findProperties,
     findValues,
+    findExamples,
     types,
     addedFields: model?.addedFields,
     post: send,
@@ -1087,6 +1089,7 @@ function AppBody({
                 onFilterClear={find.clearFilter}
                 more={filters.more}
                 lead={filters.lead}
+                examples={filters.examples}
                 view={filters.view}
                 onViewChange={filters.setView}
               />

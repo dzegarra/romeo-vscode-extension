@@ -13,7 +13,7 @@ import {
   type TypesWith,
 } from "../find/filters.ts";
 import { propertyValues, type PropertyValues } from "../find/filterValues.ts";
-import { searchFor, type Findable, type FindState } from "../find/query.ts";
+import { searchExamples, searchFor, type Findable, type FindState } from "../find/query.ts";
 import type { TeamBacklogModel } from "../process/model.ts";
 import type { PersonSection, Section, TimelineModel, TimelineRow } from "./types.ts";
 
@@ -158,6 +158,16 @@ function workItems(model: Model): (Filterable & { id: number })[] {
   }
   return [...items.values()];
 }
+
+/** Examples for the filter bar, from the page's own item rows. */
+export const findExamples = (model: Model): string[] =>
+  searchExamples(
+    [...walkRows(model)].flatMap(({ row: { label }, item, name }) =>
+      item && label.ref.kind === "item"
+        ? [{ id: label.ref.id, title: label.title, person: label.hover?.assignee?.name ?? name }]
+        : [],
+    ),
+  );
 
 /** The types of the page's work items, open or not, each once: for the tiles of the Type values. */
 export function findTypes(model: Model) {

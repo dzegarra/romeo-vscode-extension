@@ -136,6 +136,7 @@
   pointer-events: none;
 }
 .field {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   align-self: stretch;

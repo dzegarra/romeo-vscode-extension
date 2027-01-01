@@ -4,6 +4,7 @@ import type { FindBadge, FindState } from "../find/query";
 import { parseDay } from "./dates";
 import { DEFAULT_PX_PER_WEEK } from "./geometry";
 import {
+  findExamples,
   findProperties,
   findMatches,
   findTargets,
@@ -63,6 +64,12 @@ describe.each(PROCESSES)("findMatches on %s (042/FR-001, FR-007)", (slug) => {
     expect(hits(board, state("#120"))).toEqual(["feat:120"]);
     expect(hits(board, state("vouchers"))).toEqual(["feat:120"]);
     expect(hits(board, state("checkout"))).toEqual(grouped ? ["epic:100"] : []);
+  });
+
+  it("gives examples that find something drawn", () => {
+    const examples = findExamples(board);
+    expect(examples.length).toBeGreaterThan(1);
+    for (const text of examples) expect(hits(board, state(text))).not.toEqual([]);
   });
 
   it("takes similar words, of an Epic too, only when nothing has the ones typed", () => {

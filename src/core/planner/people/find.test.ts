@@ -3,6 +3,7 @@ import { projectAnswer } from "../../../../test/fixtures";
 import { NO_FIND } from "../../find/query";
 import {
   findPeople,
+  peopleExamples,
   peopleProperties,
   peopleValues,
   type PeopleFindBoard,
@@ -183,5 +184,13 @@ describe("filters on the Capacity planner (062/FR-002 to FR-013)", () => {
       ["web", 1],
     ]);
     expect(peopleValues(filtered, "badges").rows.map((r) => r.key)).toEqual(["late"]);
+  });
+});
+
+describe("peopleExamples", () => {
+  it("come from the cards drawn, and find them", () => {
+    const examples = peopleExamples(board);
+    expect(examples).toEqual(["Search", "Ana Núñez"]);
+    for (const text of examples) expect(find(text)!.cards.size).toBeGreaterThan(0);
   });
 });

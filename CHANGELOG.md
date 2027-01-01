@@ -4,6 +4,10 @@ All notable changes to Romeo are listed here. The format follows [Keep a Changel
 
 ## Unreleased
 
+### Changed
+
+- Release planner, Capacity planner and Sprint timeline: the empty filter bar shows examples of what to type, from the work items on the board.
+
 ## 0.14.0 - 2027-01-01
 
 ### Added

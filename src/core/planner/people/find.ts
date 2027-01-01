@@ -16,7 +16,7 @@ import {
   type TypesWith,
 } from "../../find/filters";
 import { propertyValues, workflowOrder, type PropertyValues } from "../../find/filterValues";
-import { searchFor, type Findable, type FindState } from "../../find/query";
+import { searchExamples, searchFor, type Findable, type FindState } from "../../find/query";
 import type { FindMatches } from "../../find/walk";
 import { BADGE_ORDER } from "../risks";
 
@@ -169,6 +169,12 @@ function boardCards({ groups, items }: PeopleFindBoard): PeopleFindItem[] {
   );
   return items.filter((item) => drawn.has(item.id));
 }
+
+/** Examples for the filter bar, from the cards the board draws. */
+export const peopleExamples = (board: PeopleFindBoard): string[] =>
+  searchExamples(
+    boardCards(board).map(({ id, title, assignee }) => ({ id, title, person: assignee?.name })),
+  );
 
 /**
  * The properties some card of the board can have, in the order of 062/FR-002: none without a card, and no Assignee.

@@ -64,7 +64,7 @@ import type { SprintOverlap } from "../../core/planner/cadences.ts";
 const NO_OVERLAPS: readonly SprintOverlap[] = [];
 import { usePlannerWrite } from "./usePlannerWrite.ts";
 import { FilterBar } from "../components/FilterBar/FilterBar.tsx";
-import { peopleProperties, peopleValues } from "../../core/planner/people/find.ts";
+import { peopleExamples, peopleProperties, peopleValues } from "../../core/planner/people/find.ts";
 import { useFilters } from "../find/useFilters.tsx";
 import { useCapacityFind, type CapacityFindSaved } from "./useCapacityFind.ts";
 import { PlannerNotes, useLockedHint } from "./PlannerNotes.tsx";
@@ -626,6 +626,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
     board: finding.filterBoard,
     findProperties: peopleProperties,
     findValues: peopleValues,
+    findExamples: peopleExamples,
     types: plan?.types,
     items: plan?.items,
     addedFields: plan?.addedFields,
@@ -743,6 +744,7 @@ export function CapacityPlanner({ today: fixedToday }: CapacityPlannerProps) {
                   onFilterClear={finding.find.clearFilter}
                   more={filters.more}
                   lead={filters.lead}
+                  examples={filters.examples}
                   view={filters.view}
                   onViewChange={filters.setView}
                 />
