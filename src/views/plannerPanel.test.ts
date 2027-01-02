@@ -535,6 +535,7 @@ describe("plan message extras", () => {
         filterArrows: "resting",
       }),
       epicColours: () => ({ "10": "#ff0000" }),
+      workEndsBy: () => 20_000,
       unread: () => [{ team: "C", reason: "Not a team of this project." }],
       error: () => undefined,
       lockAfterMinutes: () => 5,
@@ -547,6 +548,7 @@ describe("plan message extras", () => {
         releaseLabel: "Release 1",
         options: { colourByEpic: true, hideTitlePrefixes: false, refreshOnReturn: true },
         epicColours: { "10": "#ff0000" },
+        workEndsBy: 20_000,
         unread: [{ team: "C", reason: "Not a team of this project." }],
       },
     });
@@ -625,6 +627,7 @@ describe("plannerFeatureHandler", () => {
         plan: {
           release: { kind: "node", path: "a" },
           releases: [{ path: "a", name: "a", depth: 0 }],
+          model: { range: { start: 1, end: 9 } },
         },
       },
       chooseRelease: vi.fn(),
@@ -831,10 +834,11 @@ describe("plannerFeatureHandler", () => {
     const chosen = { kind: "range", start: 1, end: 9 };
     const h = handler(chosen);
     await h.run({ type: "chooseRelease" });
-    expect(h.pickRelease).toHaveBeenCalledWith(h.store.state.plan.releases, {
-      kind: "node",
-      path: "a",
-    });
+    expect(h.pickRelease).toHaveBeenCalledWith(
+      h.store.state.plan.releases,
+      { kind: "node", path: "a" },
+      { start: 1, end: 9 },
+    );
     expect(h.store.chooseRelease).toHaveBeenCalledWith(chosen);
     const c = handler(undefined);
     await c.run({ type: "chooseRelease" });

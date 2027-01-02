@@ -143,7 +143,9 @@ const loaded = {
   ],
 } as unknown as LoadedPlan;
 
-function setup(over: { family?: Partial<SuggestionFamily>; hooks?: SuggestionHooks } = {}) {
+function setup(
+  over: { family?: Partial<SuggestionFamily>; hooks?: SuggestionHooks; failId?: number } = {},
+) {
   const revs = new Map<number, number>();
   const patches: { id: number; ops: { op: string; path: string; value?: unknown }[] }[] = [];
   let requests = 0;
@@ -151,6 +153,7 @@ function setup(over: { family?: Partial<SuggestionFamily>; hooks?: SuggestionHoo
     requests++;
     if (init.method === "PATCH") {
       const id = Number(url.pathname.split("/").pop());
+      if (id === over.failId) return { status: 412, body: { message: "nope", typeKey: "X" } };
       patches.push({ id, ops: JSON.parse(init.body as string) as never });
       return { body: { id, rev: 100, fields: {}, url: "" } };
     }
@@ -196,6 +199,10 @@ function setup(over: { family?: Partial<SuggestionFamily>; hooks?: SuggestionHoo
     writer,
     preview,
     post: (m) => void posted.push(m),
+    storage: {
+      get: <T>(k: string) => store.get(k) as T | undefined,
+      update: (k, v) => void store.set(k, v),
+    },
     today: () => 0,
     now: () => 2_000,
     ...(over.hooks ? { hooks: over.hooks } : {}),
@@ -258,6 +265,16 @@ describe("Parent suggestions on the host (043)", () => {
       [41, AWAY],
       [12, AWAY],
     ]);
+  });
+
+  it("a group written in part is not counted as applied (043/FR-016)", async () => {
+    const t = setup({ failId: 12 });
+    const { key, option, answer } = await t.select("toParentIteration");
+    await t.suggestions.apply(key, option, answer.signature ?? "");
+    expect(t.patches.length).toBeGreaterThan(0);
+    expect(t.writer.groupById("g1")?.state).toBe("partly");
+    expect(t.suggestions.message()?.stats.applied).toBe(0);
+    expect(t.posted.some((m) => m.type === "suggestionApplied")).toBe(false);
   });
 
   it("reparent: each lane's items go under the part, in one group", async () => {

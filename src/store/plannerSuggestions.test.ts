@@ -86,6 +86,8 @@ function setup(
     plan?: LoadedPlan;
     capacity?: CapacityData;
     capacityFailed?: boolean;
+    /** What `globalState` holds already, as after a reload of the window. */
+    stored?: Map<string, unknown>;
   } = {},
 ) {
   const plan = over.plan ?? loaded;
@@ -119,7 +121,7 @@ function setup(
       },
     };
   });
-  const store = new Map<string, unknown>();
+  const store = over.stored ?? new Map<string, unknown>();
   const posted: PlannerHostMessage[] = [];
   const writer = new PlannerWriter({
     gateway,
@@ -144,6 +146,10 @@ function setup(
     writer,
     preview: previewOf,
     post: (m) => void posted.push(m),
+    storage: {
+      get: <T>(k: string) => store.get(k) as T | undefined,
+      update: (k, v) => void store.set(k, v),
+    },
     today: () => 0,
     now: () => 2_000,
     ...(over.hooks ? { hooks: over.hooks } : {}),
@@ -170,6 +176,8 @@ function setup(
     card,
     option,
     previewOf,
+    store,
+    stats: () => suggestions.message()?.stats,
     requests: () => requests,
   };
 }
@@ -198,15 +206,16 @@ describe("PlannerSuggestions (043)", () => {
   });
 
   it("apply: writes what was listed, as a Suggestion group, and counts it", async () => {
-    const applied = vi.fn();
-    const t = setup({ hooks: { applied } });
+    const t = setup();
     const key = t.card().key;
     await t.suggestions.select(key, t.option(), 1);
     await t.suggestions.apply(key, t.option(), t.plans()[0]?.signature ?? "");
     expect(t.patches).toEqual([1]);
     expect(t.writer.groupById("g1")?.title).toBe("Suggestion: moved #1 to Sprint 1");
     expect(t.posted).toContainEqual({ type: "suggestionApplied", key, group: "g1", at: 2_000 });
-    expect(applied).toHaveBeenCalledOnce();
+    expect(t.stats()?.applied).toBe(1);
+    // The list goes out again with the count.
+    expect(t.posted.at(-1)).toMatchObject({ type: "suggestions", stats: { applied: 1 } });
     expect(t.writer.busy).toBe(false);
   });
 
@@ -233,26 +242,50 @@ describe("PlannerSuggestions (043)", () => {
   });
 
   it("a refused write is not counted", async () => {
-    const applied = vi.fn();
-    const t = setup({ patchStatus: 412, hooks: { applied } });
+    const t = setup({ patchStatus: 412 });
     const key = t.card().key;
     await t.suggestions.select(key, t.option(), 1);
     await t.suggestions.apply(key, t.option(), t.plans()[0]?.signature ?? "");
-    expect(applied).not.toHaveBeenCalled();
+    expect(t.stats()?.applied).toBe(0);
     expect(t.plans().at(-1)?.refusal).toBe("Not everything was written: see Changes.");
   });
 
-  it("an unknown suggestion is refused; dismiss and secondary reach only their hooks", async () => {
-    const dismiss = vi.fn();
+  it("an unknown suggestion is refused; secondary reaches only its hook", async () => {
     const secondary = vi.fn();
-    const t = setup({ hooks: { dismiss, secondary } });
+    const t = setup({ hooks: { secondary } });
     await t.suggestions.select("dependency:9>9", 0, 1);
     expect(t.plans()[0]?.refusal).toBe("That suggestion is not in the list any more.");
-    t.suggestions.dismiss(t.card().key, "wrong");
+    await t.suggestions.dismiss("dependency:9>9", "wrong");
     t.suggestions.secondary(t.card().key);
-    expect(dismiss).toHaveBeenCalledWith(t.card(), "wrong");
     expect(secondary).not.toHaveBeenCalled();
+    expect(t.store.size).toBe(0);
     expect(t.requests()).toBe(0);
+  });
+
+  it("dismiss: the card leaves at once with no request, and stays away after a reload", async () => {
+    const t = setup();
+    await t.suggestions.dismiss(t.card().key, "wrong");
+    expect(t.posted.at(-1)).toMatchObject({
+      type: "suggestions",
+      items: [],
+      stats: { applied: 0, notNow: 0, wrong: 1 },
+    });
+    expect(t.requests()).toBe(0);
+    expect(setup({ stored: t.store }).suggestions.message()?.items).toEqual([]);
+  });
+
+  it("dismiss is kept per release, and malformed stored data hides nothing", async () => {
+    const t = setup();
+    await t.suggestions.dismiss(t.card().key, "notNow");
+    const other = {
+      ...loaded,
+      release: { kind: "node", path: "P\\Other" },
+    } as unknown as LoadedPlan;
+    expect(setup({ stored: t.store, plan: other }).suggestions.message()?.items).toHaveLength(1);
+    for (const raw of ["x", { "P\\R": { dismissed: 3, applied: "no" } }]) {
+      const stored = new Map<string, unknown>([["romeo-azdo.planner.suggestions", raw]]);
+      expect(setup({ stored }).suggestions.message()?.items).toHaveLength(1);
+    }
   });
 });
 

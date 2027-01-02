@@ -131,7 +131,8 @@ import { registerTimelineCommand } from "./commands/timeline";
 import { PlannerStore } from "./store/plannerStore";
 import { samePath } from "./core/sprints/paths";
 import { PlannerSuggestions } from "./store/plannerSuggestions";
-import { PlannerWriter } from "./store/plannerWriter";
+import { PlannerWriter, releaseKeyOf } from "./store/plannerWriter";
+import { workEndDay } from "./core/planner/workEndsBy";
 import { CapacityWriter } from "./store/capacityWriter";
 import { SharedCapacity } from "./store/sharedCapacity";
 import { SprintCreator } from "./store/sprintCreator";
@@ -317,6 +318,7 @@ import {
   plannerActivityCapacity,
   plannerSharedSettings,
   plannerSettings,
+  plannerWorkEndsBy,
   plannerLockMinutes,
   affectsAvatars,
   affectsTeamPeople,
@@ -2329,7 +2331,13 @@ export function activate(context: vscode.ExtensionContext): void {
     canUndo: () => plannerStore.state.plan !== undefined,
   });
   // The Suggestions (043), the Release planner's only: its answers go there.
+  /** The day work must end by in the release on screen (043/FR-010). */
+  const workEndsBy = () => {
+    const release = plannerStore.state.plan?.release;
+    return release ? workEndDay(plannerWorkEndsBy(), releaseKeyOf(release)) : undefined;
+  };
   const plannerSuggestions = new PlannerSuggestions({
+    workEndsBy,
     plan: () => plannerStore.state.plan,
     capacity: () => plannerStore.capacity,
     capacityLoading: () => plannerStore.capacityLoading,
@@ -2338,9 +2346,13 @@ export function activate(context: vscode.ExtensionContext): void {
     family: () => plannerStore.suggestionFamily,
     preview: (edits) => plannerStore.preview(edits),
     post: (m) => plannerPanel.send(m),
+    storage: context.globalState,
     hooks: {
-      secondary: ({ type, featureId, target }) =>
-        void releaseMover.open(featureId, type === "split" ? "split" : "move", target),
+      // As the card's own "Move to…" and "Split…" commands: only while editing, and a use of the lock.
+      secondary: ({ type, featureId, target }) => {
+        if (plannerPanel.use())
+          void releaseMover.open(featureId, type === "split" ? "split" : "move", target);
+      },
     },
   });
   const plannerFeatures = plannerFeatureHandler({
@@ -2390,7 +2402,7 @@ export function activate(context: vscode.ExtensionContext): void {
       createPanel,
       ...(from === "capacity"
         ? { calendar: plannerCalendar }
-        : { show: plannerStore, suggestions: () => plannerSuggestions.message() }),
+        : { show: plannerStore, suggestions: () => plannerSuggestions.message(), workEndsBy }),
       measures: viewMeasures,
       plan: () => plannerStore.state.plan?.snapshot,
       loading: () => plannerStore.state.loading,
@@ -2496,6 +2508,9 @@ export function activate(context: vscode.ExtensionContext): void {
       if (e.affectsConfiguration("romeo-azdo.planner.repeatModifier"))
         void sharedCapacity.settingsChanged();
       if (affectsWorkingHours(e)) for (const panel of [plannerPanel, capacityPanel]) panel.update();
+      // Only the Release planner marks it: the plan is not read again (043/FR-010).
+      const workEnds = e.affectsConfiguration("romeo-azdo.planner.workEndsBy");
+      if (workEnds) plannerPanel.update();
       if (affectsPlanner(e) && eitherVisible()) {
         if (e.affectsConfiguration("romeo-azdo.planner.dateFields")) plannerStore.rebuild();
         else if (
@@ -2503,7 +2518,7 @@ export function activate(context: vscode.ExtensionContext): void {
           e.affectsConfiguration("romeo-azdo.planner.activityCapacity")
         )
           plannerStore.rebuildCapacity(); // no request for a hand edit (035/FR-005)
-        else if (e.affectsConfiguration("romeo-azdo.planner.repeatModifier")) return; // sent to the screen above: the plan itself is not read again
+        else if (workEnds || e.affectsConfiguration("romeo-azdo.planner.repeatModifier")) return; // sent to the screen above: the plan itself is not read again
         else void plannerStore.refresh();
       }
     }),

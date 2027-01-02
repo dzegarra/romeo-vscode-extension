@@ -129,6 +129,26 @@ export const NoOption: Story = {
   },
 };
 export const SecondaryButton: Story = { args: { suggestion: split } };
+/** Release fit with nothing not started to split off: why, and only Dismiss. */
+export const NothingToSplit: Story = {
+  args: {
+    suggestion: {
+      key: "fit|10",
+      signature: "s1",
+      kind: "fit",
+      n: 4,
+      targetIds: [60200],
+      title: "#60200 Saved cards has work that ends after Jan 9",
+      why: "Finishing after Jan 9, the day work must end by: #60401 in Sprint 8. Nothing is left to split off: all of it is started or finished.",
+      options: [],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole("button", { name: /Split/ })).toBeNull();
+    await expect(canvas.getByRole("button", { name: /Dismiss/ })).toBeVisible();
+  },
+};
 export const SecondaryMove: Story = { args: { suggestion: release } };
 export const SecondaryLocked: Story = { args: { suggestion: split, locked: true } };
 export const Locked: Story = {

@@ -4,6 +4,14 @@
 
 import { dayOfDate, type Day } from "../core/planner/dates";
 import { findSuggestions } from "../core/planner/suggestions/find";
+import {
+  dismiss,
+  isDismissed,
+  pruneLog,
+  readLog,
+  recordApplied,
+  statsOf,
+} from "../core/planner/suggestions/log";
 import { LoadBook } from "../core/planner/suggestions/loadBook";
 import type {
   DismissVerdict,
@@ -11,9 +19,9 @@ import type {
   SuggestionEdit,
   SuggestionKind,
   SuggestionLoad,
+  SuggestionLog,
   SuggestionMeter,
   SuggestionSecondary,
-  SuggestionStats,
 } from "../core/planner/suggestions/types";
 import type { Meter } from "../core/planner/people/load";
 import { samePath } from "../core/sprints/paths";
@@ -21,29 +29,29 @@ import type { CapacityData, PlanSnapshot, PlannerHostMessage } from "../webview/
 import type { LoadedPlan, SuggestionFamily } from "./plannerStore";
 import {
   planSprints,
+  releaseKeyOf,
   writeSignature,
   type PlannedWrite,
   type PlannerWriter,
   type Refusal,
 } from "./plannerWriter";
+import type { Storage } from "./timelineStore";
+
+/** The dismissals and applied dates (FR-016), by release key, beside the change log. */
+export const SUGGESTIONS_KEY = "romeo-azdo.planner.suggestions";
 
 const GONE = "That suggestion is not in the list any more.";
 const NOT_ON_PLAN = "That sprint is not on the plan: refresh it.";
 const WAIT = "Wait for the current move to finish.";
 const FAILED = "Not everything was written: see Changes.";
 
-const NO_STATS: SuggestionStats = { applied: 0, notNow: 0, wrong: 0 };
-
 type SuggestionsMessage = Extract<PlannerHostMessage, { type: "suggestions" }>;
 type PlanMessage = Extract<PlannerHostMessage, { type: "suggestionPlan" }>;
 type Answer = Omit<PlanMessage, "type" | "key" | "option" | "seq">;
 
-/** What the dismissals and the 30 days (FR-016) and the split and move dialogs (FR-008, FR-009) hang on. */
+/** What the split and move dialogs of 041 (FR-008, FR-009) hang on. */
 export interface SuggestionHooks {
-  dismiss?: (suggestion: Suggestion, verdict: DismissVerdict) => void;
   secondary?: (secondary: SuggestionSecondary) => void;
-  /** A suggestion whose group was written whole. */
-  applied?: (suggestion: Suggestion, at: number) => void;
 }
 
 export interface PlannerSuggestionsDeps {
@@ -61,7 +69,11 @@ export interface PlannerSuggestionsDeps {
   >;
   /** The plan as it would be with the edits (`PlannerStore.preview`). */
   preview: (edits: readonly SuggestionEdit[]) => PlanSnapshot | undefined;
+  /** The day work must end by in the release on screen (043/FR-010). */
+  workEndsBy?: () => Day | undefined;
   post: (message: PlannerHostMessage) => void;
+  /** Where the change log is kept (`globalState`). */
+  storage: Storage;
   hooks?: SuggestionHooks;
   today?: () => Day;
   now?: () => number;
@@ -72,6 +84,9 @@ interface Held {
   capacity: CapacityData | undefined;
   today: Day;
   family: SuggestionFamily["input"];
+  workEndsBy: Day | undefined;
+  /** The stored log of the release, as it was read. */
+  log: unknown;
   items: Suggestion[];
 }
 
@@ -91,7 +106,7 @@ export class PlannerSuggestions {
     return {
       type: "suggestions",
       items,
-      stats: NO_STATS,
+      stats: statsOf(readLog(this.storedLog()), this.now()),
       reading: this.deps.capacityLoading() || this.deps.family?.().reading === true,
       unread: this.unread(),
     };
@@ -106,26 +121,58 @@ export class PlannerSuggestions {
     return unread;
   }
 
-  /** Worked out again only when the plan, the capacity, the children read or the day changed (FR-001). */
+  private now(): number {
+    return (this.deps.now ?? Date.now)();
+  }
+
+  private logs(): Record<string, unknown> {
+    const all = this.deps.storage.get<unknown>(SUGGESTIONS_KEY);
+    return typeof all === "object" && all !== null ? (all as Record<string, unknown>) : {};
+  }
+
+  /** What is stored for the release on screen, unread. */
+  private storedLog(): unknown {
+    const release = this.deps.plan()?.release;
+    return release ? this.logs()[releaseKeyOf(release)] : undefined;
+  }
+
+  private async saveLog(key: string, change: (log: SuggestionLog) => SuggestionLog): Promise<void> {
+    const all = this.logs();
+    const log = pruneLog(change(readLog(all[key])), this.now());
+    await this.deps.storage.update(SUGGESTIONS_KEY, { ...all, [key]: log });
+  }
+
+  private postList(): void {
+    const message = this.message();
+    if (message) this.deps.post(message);
+  }
+
+  /** Worked out again only when the plan, capacity, children read, end date, day or log changed (FR-001). */
   private list(): Suggestion[] | undefined {
     const plan = this.deps.plan();
     if (!plan) return undefined;
     const capacity = this.deps.capacity();
     const today = (this.deps.today ?? (() => dayOfDate(new Date())))();
     const family = this.deps.family?.().input;
+    const workEndsBy = this.deps.workEndsBy?.();
+    const stored = this.storedLog();
     const held = this.held;
     if (
       held &&
       held.plan === plan &&
       held.capacity === capacity &&
       held.today === today &&
-      held.family === family
+      held.family === family &&
+      held.workEndsBy === workEndsBy &&
+      held.log === stored
     )
       return held.items;
     const sprints = planSprints(plan);
     const load = LoadBook.of(capacity, sprints, today);
     const unit = capacity?.units?.estimate.short;
+    const log = readLog(stored);
     const items = findSuggestions({
+      hidden: (card) => isDismissed(log, card),
       items: plan.model.items,
       sprints,
       today,
@@ -134,13 +181,14 @@ export class PlannerSuggestions {
       ...(capacity?.people ? { people: capacity.people } : {}),
       ...(unit ? { unit } : {}),
       ...(family ? { family } : {}),
+      ...(workEndsBy === undefined ? {} : { workEndsBy }),
       dates: {
         setting: plan.dateFields,
         typeFields: plan.typeFieldTypes,
         range: plan.model.range,
       },
     });
-    this.held = { plan, capacity, today, family, items };
+    this.held = { plan, capacity, today, family, workEndsBy, log: stored, items };
     return items;
   }
 
@@ -265,6 +313,8 @@ export class PlannerSuggestions {
     if (writeSignature(planned.plan) !== signature) {
       return this.answer(key, option, seq, { ...this.answerOf(edit, planned), changed: true });
     }
+    // The release of the card: the plan on screen may be another one once the write is over.
+    const shown = this.deps.plan()?.release;
     const outcome = await this.deps.writer.writePlan(
       planned,
       signature,
@@ -272,9 +322,11 @@ export class PlannerSuggestions {
     );
     switch (outcome.status) {
       case "written": {
-        const at = (this.deps.now ?? Date.now)();
-        this.deps.hooks?.applied?.(suggestion, at);
-        return this.deps.post({ type: "suggestionApplied", key, group: outcome.group, at });
+        const at = this.now();
+        if (shown) await this.saveLog(releaseKeyOf(shown), (log) => recordApplied(log, at));
+        this.deps.post({ type: "suggestionApplied", key, group: outcome.group, at });
+        // The list of the reload went out before this one was counted.
+        return this.postList();
       }
       case "failed":
         return this.answer(key, option, seq, { lines: [], refusal: FAILED });
@@ -285,9 +337,15 @@ export class PlannerSuggestions {
     }
   }
 
-  dismiss(key: string, verdict: DismissVerdict): void {
+  /** "Not now" or "Wrong" (FR-016): the card leaves at once, with no request (FR-018). */
+  async dismiss(key: string, verdict: DismissVerdict): Promise<void> {
+    const release = this.deps.plan()?.release;
     const suggestion = this.find(key);
-    if (suggestion) this.deps.hooks?.dismiss?.(suggestion, verdict);
+    if (!release || !suggestion) return;
+    await this.saveLog(releaseKeyOf(release), (log) =>
+      dismiss(log, suggestion, verdict, this.now()),
+    );
+    this.postList();
   }
 
   secondary(key: string): void {

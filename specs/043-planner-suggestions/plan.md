@@ -10,7 +10,7 @@ The old finder, log, cards, pins and preview are ported. The finder becomes pure
 
 ## Technical Context
 
-**Storage**: dismissals and applied dates per release beside the change log (`romeo-azdo.planner.suggestions`, same storage, same 30-day pruning). The end date is a setting (FR-010).
+**Storage**: dismissals and applied dates per release beside the change log (`romeo-azdo.planner.suggestions`, same storage; applied dates are pruned after 30 days, a dismissal holds until its signature changes). The end date is a setting (FR-010).
 
 **Performance Goals**: the finder under 100 ms on `largeFixture.ts` and on a 1,000-item release (SC-006). Requests: FR-017, FR-018; none with the panel closed (SC-005).
 

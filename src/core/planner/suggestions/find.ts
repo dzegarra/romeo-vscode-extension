@@ -8,6 +8,7 @@ import type { PlannerItem } from "../items";
 import type { TeamSprint } from "../release";
 import { capacitySuggestions } from "./capacity";
 import { dependencySuggestions } from "./dependency";
+import { fitSuggestions } from "./fit";
 import type { LoadBook } from "./loadBook";
 import { parentSuggestions, type ParentInput } from "./parent";
 import { isLatePair, linkPairs, type Pair, type PlacesContext } from "./places";
@@ -25,6 +26,8 @@ export interface FindInput {
   itemActivities?: CapacityData["itemActivities"];
   /** The people of the capacity reads, for the names of those with no item in the plan. */
   people?: CapacityData["people"];
+  /** The day work must end by (FR-010), for Release fit (FR-009). */
+  workEndsBy?: Day;
   /** The estimate unit's short name. */
   unit?: string;
   /** What the derived dates are worked out with (033/FR-001); with no field named, cards say no dates. */
@@ -61,7 +64,12 @@ export interface Found extends Omit<Suggestion, "n" | "signature" | "options"> {
 
 export type Finder = (context: FinderContext) => Found[];
 
-const FINDERS: readonly Finder[] = [dependencySuggestions, capacitySuggestions, parentSuggestions];
+const FINDERS: readonly Finder[] = [
+  dependencySuggestions,
+  capacitySuggestions,
+  parentSuggestions,
+  fitSuggestions,
+];
 
 const IMPACT_LABEL: readonly (readonly [keyof Impact, string])[] = [
   ["late", "Late pairs"],

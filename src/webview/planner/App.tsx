@@ -1215,6 +1215,16 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                     createdUntil: createdUntil(plan?.cadences ?? []) as Day,
                     createdLabel: `sprints created until ${monthDay(createdUntil(plan?.cadences ?? []) as Day)}`,
                   })}
+              {...(message?.workEndsBy === undefined
+                ? {}
+                : {
+                    marks: [
+                      {
+                        day: message.workEndsBy,
+                        label: `work ends by ${monthDay(message.workEndsBy)}`,
+                      },
+                    ],
+                  })}
               onCenter={centreOn}
             />
           </div>

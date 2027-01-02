@@ -144,6 +144,8 @@ export interface PlannerPanelDeps {
   options?: () => PlanOptionValues | undefined;
   /** The teams that could not be read, sent with the plan (PLANNER-191). */
   unread?: () => { team: string; reason: string }[] | undefined;
+  /** The day work must end by in the release on screen (043/FR-010), sent with the plan. */
+  workEndsBy?: () => Day | undefined;
   /** The Epic colours the user chose, sent with the plan. */
   epicColours?: () => Record<string, string> | undefined;
   /** The one team palette, sent with the plan. */
@@ -291,6 +293,7 @@ export class PlannerPanel implements Disposable {
       const options = this.deps.options?.();
       const epicColours = this.deps.epicColours?.();
       const teamPalette = this.deps.teamPalette?.();
+      const workEndsBy = this.deps.workEndsBy?.();
       const unread = this.deps.unread?.();
       const dateFields = this.deps.dateFields?.() ?? false;
       const problems = this.deps.dateFieldProblems?.() ?? [];
@@ -303,6 +306,7 @@ export class PlannerPanel implements Disposable {
         ...(options ? { options } : {}),
         ...(epicColours ? { epicColours } : {}),
         ...(teamPalette ? { teamPalette } : {}),
+        ...(workEndsBy === undefined ? {} : { workEndsBy }),
         ...(unread && unread.length > 0 ? { unread } : {}),
         ...(dateFields ? { dateFields: true } : {}),
         ...(problems.length > 0 ? { dateFieldProblems: problems } : {}),
@@ -637,7 +641,7 @@ export interface ReleaseMoverLike {
 export interface SuggestionsLike {
   select(key: string, option: number, seq: number): Promise<void>;
   apply(key: string, option: number, signature: string): Promise<void>;
-  dismiss(key: string, verdict: DismissVerdict): void;
+  dismiss(key: string, verdict: DismissVerdict): void | Promise<void>;
   secondary(key: string): void;
 }
 
@@ -667,10 +671,14 @@ export interface PlannerFeatureDeps {
   openGuide?: (anchor: string) => void;
   /** Sends a message to the page (the link card, errors). Absent: nothing is sent. */
   post?: (message: PlannerHostMessage) => void;
-  /** The menu: the nodes plus "Date range\u2026"; undefined when the user cancels. */
+  /**
+   * The menu: the nodes plus "Date range\u2026" and, with the release's range, "Work must end by\u2026" (043);
+   * undefined when no release is picked.
+   */
   pickRelease: (
     releases: readonly ReleaseNode[],
     current?: Release,
+    range?: { start: Day; end: Day },
   ) => Promise<Release | undefined>;
   /** The writes of the page (drop, confirm, cancel, undo); absent: they are ignored. */
   writer?: PlannerWriterLike;
@@ -728,8 +736,12 @@ export function plannerFeatureHandler(
       case "suggestionSecondary":
         return deps.suggestions?.secondary(m.key);
       case "chooseRelease": {
-        const current = store.state.plan?.release;
-        const release = await deps.pickRelease(store.state.plan?.releases ?? [], current);
+        const plan = store.state.plan;
+        const release = await deps.pickRelease(
+          plan?.releases ?? [],
+          plan?.release,
+          plan?.model.range,
+        );
         if (release) await store.chooseRelease(release);
         return;
       }

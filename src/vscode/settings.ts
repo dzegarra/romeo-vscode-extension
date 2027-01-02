@@ -462,6 +462,9 @@ export function plannerSettings(): PlannerSettings {
   };
 }
 
+/** The raw `romeo-azdo.planner.workEndsBy` (043/FR-010); `core/planner/workEndsBy.ts` reads it. */
+export const plannerWorkEndsBy = (): unknown => config().get<unknown>("planner.workEndsBy");
+
 /** The raw `romeo-azdo.planner.capacity` (035/FR-005); the store cleans it. */
 export const plannerCapacitySetting = (): unknown => config().get<unknown>("planner.capacity");
 

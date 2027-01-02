@@ -4,6 +4,11 @@ All notable changes to Romeo are listed here. The format follows [Keep a Changel
 
 ## Unreleased
 
+### Added
+
+- Release planner, **Suggestions**: a sidebar lists the problems of the plan (late dependencies, people over capacity, items that do not match their parent, Features that end too late), with numbered pins on the board. Preview each fix, then apply it, or dismiss the card.
+- Release planner, **Work must end by…**: set the last day of work in the release menu. The release strip marks it, and it is kept in the new setting `romeo-azdo.planner.workEndsBy`.
+
 ### Changed
 
 - Release planner, Capacity planner and Sprint timeline: the empty filter bar shows examples of what to type, from the work items on the board.

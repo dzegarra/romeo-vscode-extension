@@ -388,6 +388,8 @@ export interface PlannerModel {
   footer?: string;
   /** The release in words, for the header: a node's name, or the dates of a range. */
   releaseLabel?: string;
+  /** The day work must end by in this release (043/FR-010); the release strip marks it. */
+  workEndsBy?: Day;
   options?: PlanOptionValues;
   /** The teams left out of the plan and why (PLANNER-191): drawn as lanes that were not read. */
   unread?: { team: string; reason: string }[];

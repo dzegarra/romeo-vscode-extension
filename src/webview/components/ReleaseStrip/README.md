@@ -10,4 +10,5 @@ The release on one line (032 T018), a port of the old `ReleaseStrip` on days: th
 
 - Flags: today first, then the marks in day order; a flag with no room is a short pole with a tooltip. "Sprints created until..." is written only when it does not touch the end labels.
 - A click on the strip centres the board on that day; dragging the window keeps the grabbed spot. The window is at least 0.6% wide.
+- The planner's only mark is "work ends by <day>", when the release has that date (043/FR-010).
 - Marks of the past are greyed. Today is amber like the axis's today. Tokens only: both themes.

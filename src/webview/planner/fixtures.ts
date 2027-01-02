@@ -619,6 +619,53 @@ export const parentAnswer = (
   };
 };
 
+const fitCard = (
+  n: number,
+  id: number,
+  title: string,
+  why: string,
+  more: Pick<Suggestion, "secondary"> = {},
+): Suggestion => ({
+  key: `fit:${String(id)}`,
+  signature: `fit:${String(id)}`,
+  kind: "fit",
+  n,
+  targetIds: [id],
+  title,
+  why,
+  options: [],
+  ...more,
+});
+
+/** Two Release fit cards of `LINKED` (043/FR-009): one with work to split off, one with none. */
+export const FIT_SUGGESTIONS: Extract<PlannerHostMessage, { type: "suggestions" }> = {
+  type: "suggestions",
+  items: [
+    fitCard(
+      1,
+      101,
+      "#101 Checkout revamp has work that ends after Jan 9",
+      'Finishing after Jan 9, the day work must end by: #104 in Sprint 3. "Open Split…" moves what you pick to another release.',
+      { secondary: { type: "split", featureId: 101 } },
+    ),
+    fitCard(
+      2,
+      201,
+      "#201 Payment methods has work that ends after Jan 9",
+      "Finishing after Jan 9, the day work must end by: #303 in Sprint 3. Nothing is left to split off: all of it is started or finished.",
+    ),
+  ],
+  stats: { applied: 2, notNow: 1, wrong: 1 },
+  reading: false,
+  unread: [],
+};
+
+/** `LINKED` with the day of those cards, which the release strip marks (043/FR-010). */
+export const FIT_PLAN: PlannerHostMessage[] = [
+  { type: "loading", loading: false },
+  planModelMessage({ ...planModelOf(LINKED), workEndsBy: d("2027-01-09") }),
+];
+
 const SIX_CADENCE: Cadence = { ...twoWeeks, teams: ["Team A"] };
 const sixItem = (id: number, title: string, sprint: number): PlanItem =>
   pbi(id, title, 401, "Team A", SIX_CADENCE, sprint, { category: "Proposed", tone: "new" });

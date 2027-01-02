@@ -11,7 +11,7 @@
 ## Phase 1: Design (blocks the variant view code)
 
 - [x] T001 [UI:variant] Design with `/ui-design` (`ui-designer`, Opus; dark, 700 px): `SuggestionsPanel` docked beside the board, 380 px (plan Decisions "Docked panel") and `PlannerHeader`'s second row with "Suggestions N", with every state of the plan's UI table (FR-011, FR-019). Owner approves; record the boards and canvas link here. Blocks T006.
-  - Approved 2027-01-02, on the [Sprint sidebar canvas](https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL), page Release planner: `planner-suggestions-docked`, `planner-suggestions-states`, `planner-header-suggestions`.
+  - Approved 2027-01-02, on the [Sprint sidebar canvas](https://claude.ai/artifact/3EjYopovZXg6qEwMP5KSzL), page Release planner: `planner-suggestions-docked`, `planner-suggestions-states`, `planner-header-suggestions` (deleted once built: the stories are the reference).
   - Decisions: (1) a 380 px sidebar beside the board, separated by one 1 px line; header, release strip, notes and footer keep the full width. (2) The team label column does not shrink at 700 px: the owner checks the width once built. (3) Opening and closing keep the day at the board's left edge. (4) With nothing found the button stays, without a count. (5) In words, one header row from about 1,650 px.
 
 ## Phase 2: Foundational
@@ -52,8 +52,8 @@
 
 **Goal**: the "Work must end by" date and the Release fit cards. **Independent Test**: spec US4.
 
-- [ ] T012 [US4] [UI:port] Date: setting `romeo-azdo.planner.workEndsBy` (release key to `YYYY-MM-DD`, bad values ignored) in `package.json`, `src/vscode/settings.ts`; "Work must end by…" in the release menu (`src/views/plannerPanelHost.ts`, as "Date range…"; empty clears; user or workspace settings as plan says); the date in `plan` and in `ReleaseStrip/`'s `marks` (FR-010). Tests, stories (no date, set, near today, past), `docs/guide/settings.md`. Depends on T005. Self-check: ui-check
-- [ ] T013 [US4] [UI:port] New `suggestions/fit.ts` (FR-009; none when past) and "Open Split…" through `suggestionSecondary` to 041's dialog, Dismiss only with nothing to split. Port from OLD `plannerSuggestionKinds.ts`. Tests, stories. Depends on T008, T012. Self-check: ui-check
+- [x] T012 [US4] [UI:port] Date: setting `romeo-azdo.planner.workEndsBy` (release key to `YYYY-MM-DD`, bad values ignored) in `package.json`, `src/vscode/settings.ts`; "Work must end by…" in the release menu (`src/views/plannerPanelHost.ts`, as "Date range…"; empty clears; user or workspace settings as plan says); the date in `plan` and in `ReleaseStrip/`'s `marks` (FR-010). Tests, stories (no date, set, near today, past), `docs/guide/settings.md`. Depends on T005. Self-check: ui-check
+- [x] T013 [US4] [UI:port] New `suggestions/fit.ts` (FR-009; none when past) and "Open Split…" through `suggestionSecondary` to 041's dialog, Dismiss only with nothing to split. Port from OLD `plannerSuggestionKinds.ts`. Tests, stories. Depends on T008, T012. Self-check: ui-check
 
 **Checkpoint**: plan Check 5 passes.
 
@@ -61,14 +61,14 @@
 
 **Goal**: "Not now" or "Wrong" holds until the problem changes. **Independent Test**: spec US5.
 
-- [ ] T014 [US5] [UI:port] New `suggestions/log.ts` (FR-016, plan Data `SuggestionLog`; applied counted only for a whole group) kept as `romeo-azdo.planner.suggestions` beside the change log; `dismissSuggestion`, the card's menu and the 30-day foot wired. Port from OLD `plannerSuggestionLog.ts`. Tests (signature changes bring a card back, a rename does not). Reference: OLD `SuggestionCard`, `SuggestionsPanel`. Depends on T008. Self-check: ui-check
+- [x] T014 [US5] [UI:port] New `suggestions/log.ts` (FR-016, plan Data `SuggestionLog`; applied counted only for a whole group) kept as `romeo-azdo.planner.suggestions` beside the change log; `dismissSuggestion`, the card's menu and the 30-day foot wired. Port from OLD `plannerSuggestionLog.ts`. Tests (signature changes bring a card back, a rename does not). Reference: OLD `SuggestionCard`, `SuggestionsPanel`. Depends on T008. Self-check: ui-check
 
 **Checkpoint**: plan Check 6 passes.
 
 ## Phase 8: Polish
 
-- [ ] T015 Docs: suggestions in `docs/guide/release-planner.md`; 043's row in `specs/README.md`; `specs/035-people-capacity/spec.md` FR-019 names 043, not 039; any other earlier requirement that no longer holds is edited in place.
-- [ ] T016 Check FR-019's story list, SC-005 (request log) and SC-007; run plan Checks; `npm run check`; delete T001's boards from the canvas once the stories pass ui-check.
+- [x] T015 Docs: suggestions in `docs/guide/release-planner.md`; 043's row in `specs/README.md`; `specs/035-people-capacity/spec.md` FR-019 names 043, not 039; any other earlier requirement that no longer holds is edited in place.
+- [x] T016 Check FR-019's story list, SC-005 (request log) and SC-007; run plan Checks; `npm run check`; delete T001's boards from the canvas once the stories pass ui-check.
 
 ## Dependencies & Execution Order
 

@@ -20,6 +20,8 @@ import {
   suggestionAnswer,
   assignAnswer,
   CAPACITY_SUGGESTIONS,
+  FIT_PLAN,
+  FIT_SUGGESTIONS,
   PARENT_SUGGESTIONS,
   parentAnswer,
   THREE_CADENCES,
@@ -1067,3 +1069,15 @@ export const SuggestionsParentUnread: Story = {
   play: openSuggestions,
 };
 export const SuggestionsParentUnreadLight: Story = { ...SuggestionsParentUnread, ...light };
+
+/** Features that end too late (043/FR-009): "Open Split…" on one card, only Dismiss on the other. */
+export const SuggestionFit: Story = {
+  args: { width: 700, messages: [...FIT_PLAN, FIT_SUGGESTIONS, UNLOCKED] },
+  play: async (context) => {
+    await openSuggestions(context);
+    const root = context.canvasElement;
+    (await find(root, 'article[aria-label="Suggestion 1"] button')).click();
+    await waitFor(() => expect(root.textContent).toContain("Open Split…"));
+  },
+};
+export const SuggestionFitLight: Story = { ...SuggestionFit, ...light };
