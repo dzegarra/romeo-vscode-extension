@@ -326,6 +326,7 @@ export {
 export {
   PlannerHeader,
   type HeaderLock,
+  type HeaderSuggestions,
   type PlannerHeaderProps,
   type ReleaseChoice,
 } from "./PlannerHeader/PlannerHeader.tsx";
@@ -414,3 +415,20 @@ export {
   CreateSprintButton,
   type CreateSprintButtonProps,
 } from "./CreateSprintButton/CreateSprintButton.tsx";
+export {
+  SuggestionCard,
+  type SuggestionCardProps,
+  type SuggestionLoad,
+} from "./SuggestionCard/SuggestionCard.tsx";
+export {
+  SuggestionPins,
+  type Pin,
+  type SuggestionPinsProps,
+} from "./SuggestionPins/SuggestionPins.tsx";
+export { PreviewLayer, moveRoute, type PreviewOverlay } from "./PreviewLayer/PreviewLayer.tsx";
+export {
+  SuggestionsPanel,
+  type AppliedSuggestion,
+  type SelectedSuggestion,
+  type SuggestionsPanelProps,
+} from "./SuggestionsPanel/SuggestionsPanel.tsx";

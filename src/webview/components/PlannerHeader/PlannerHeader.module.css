@@ -112,7 +112,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.searching button[data-tool="capacity"] {
+.searching button[data-tool="capacity"],
+.searching button[data-tool="suggestions-none"] {
   padding-inline: calc(var(--space-1) + 1px);
 }
 
@@ -135,7 +136,7 @@
   }
 }
 /* With the filter bar and the words of the tools, one row needs more. */
-@container (min-width: 1530px) {
+@container (min-width: 1650px) {
   .bar.searching {
     flex-direction: row;
     align-items: center;
@@ -148,14 +149,14 @@
     margin-left: 0;
   }
   /*
-   * The bar is up to 480 px, less near 1530 px so the release name keeps its 214 px: it takes what the rest
-   * (1140 px and its gap) leaves.
+   * The bar is up to 480 px, less near 1650 px so the release name keeps its 214 px: it takes what the rest
+   * (1260 px with Suggestions, and its gap) leaves.
    */
   .searching .search {
     flex: 0 0
       min(
         calc(var(--space-6) * 20),
-        calc(100cqw - 1140px - var(--space-2)) /* style-ok: the one-row width of the tools */
+        calc(100cqw - 1260px - var(--space-2)) /* style-ok: the one-row width of the tools */
       );
   }
   .searching .toolText {
@@ -168,7 +169,8 @@
   .searching .toolIcon {
     display: none;
   }
-  .searching button[data-tool="capacity"] {
+  .searching button[data-tool="capacity"],
+  .searching button[data-tool="suggestions-none"] {
     padding-inline: var(--space-2);
   }
 }

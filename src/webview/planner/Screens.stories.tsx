@@ -7,11 +7,14 @@ import {
   BASIC,
   ERROR,
   FIRST_LOAD,
+  LINKED,
   NOT_READ,
   ONE_CADENCE,
   planModelMessage,
   planModelOf,
   RELEASE_LONG,
+  SUGGESTIONS,
+  suggestionAnswer,
   THREE_CADENCES,
   TODAY,
   TWO_CADENCES,
@@ -901,3 +904,49 @@ export const FilterListOpen: Story = {
   },
 };
 export const FilterListOpenLight: Story = { ...FilterListOpen, ...light };
+
+// Suggestions (043), at the planner's 700 px: the sidebar beside the board.
+const suggestions = [...LINKED, SUGGESTIONS];
+const find = (root: HTMLElement, selector: string) =>
+  waitFor(async () => {
+    const found = root.querySelector<HTMLButtonElement>(selector);
+    await expect(found).toBeEnabled();
+    return found as HTMLButtonElement;
+  });
+const openSuggestions = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  (await find(canvasElement, 'button[data-tool="suggestions"]')).click();
+  await find(canvasElement, 'article[aria-label="Suggestion 1"] button');
+};
+const pickSuggestion = async (context: { canvasElement: HTMLElement }) => {
+  await openSuggestions(context);
+  (await find(context.canvasElement, 'article[aria-label="Suggestion 1"] button')).click();
+  await find(context.canvasElement, '[role="radio"]');
+  // The page's first pick.
+  window.dispatchEvent(new MessageEvent("message", { data: suggestionAnswer(1) }));
+  await waitFor(() => expect(context.canvasElement.querySelector("[data-preview]")).not.toBeNull());
+};
+
+/** The sidebar open: the cards, and the pins on the board, which narrows. */
+export const SuggestionsOpen: Story = {
+  args: { width: 700, messages: [...suggestions, UNLOCKED] },
+  play: async (context) => {
+    await openSuggestions(context);
+    // Where the light bulb of the two folded suggestions is.
+    context.canvasElement.querySelector(".pl-scroll")?.scrollTo({ left: 650 });
+  },
+};
+export const SuggestionsOpenLight: Story = { ...SuggestionsOpen, ...light };
+
+/** An option picked while editing: its writes on the card, the board as it would be and Apply. */
+export const SuggestionSelected: Story = {
+  args: { width: 700, messages: [...suggestions, UNLOCKED] },
+  play: pickSuggestion,
+};
+export const SuggestionSelectedLight: Story = { ...SuggestionSelected, ...light };
+
+/** The same while locked: the preview shows and Apply is off. */
+export const SuggestionLocked: Story = {
+  args: { width: 700, messages: suggestions },
+  play: pickSuggestion,
+};
+export const SuggestionLockedLight: Story = { ...SuggestionLocked, ...light };

@@ -5,7 +5,12 @@ import type { ProcessModel } from "../core/process/model";
 import type { ChangeGroup, PlannerHostMessage } from "../webview/plannerProtocol";
 import type { Connection } from "./connectionStore";
 import type { LoadedPlan } from "./plannerStore";
-import { CHANGES_KEY, PlannerWriter, type PlannerWriterDeps } from "./plannerWriter";
+import {
+  CHANGES_KEY,
+  PlannerWriter,
+  writeSignature,
+  type PlannerWriterDeps,
+} from "./plannerWriter";
 import type { MadeSprint, WaitingMove } from "./sprintCreator";
 
 // The data layers are shared by organization: each test starts with none.
@@ -1400,5 +1405,69 @@ describe("PlannerWriter drops into projected sprints (040/FR-015, FR-016)", () =
       "The move was not made: it now needs other sprints that are not created yet.",
     ]);
     expect(t.asked).toHaveLength(1);
+  });
+});
+
+describe("PlannerWriter plans and writePlan (043)", () => {
+  const planned = <T extends object>(p: T | { refusal: string }): T => {
+    if ("refusal" in p) throw new Error(p.refusal);
+    return p;
+  };
+
+  it("planDrop: plans with its lines and asks or writes nothing", async () => {
+    const t = setup();
+    const p = planned(await t.writer.planDrop(1, "A", 10));
+    expect(p.plan.steps.map((s) => s.request.id)).toEqual([1]);
+    expect(p.plan.dialog?.lines[0]).toMatchObject({ label: "#1" });
+    expect(t.patches).toEqual([]);
+    expect(t.posted).toEqual([]);
+    expect(t.writer.busy).toBe(false);
+    expect(await t.writer.planDrop(1, "B", 10)).toHaveProperty("refusal");
+  });
+
+  it("planAssignDrop and planOnFeature: a plan or a refusal, never a write", async () => {
+    const t = setup({ capacity: () => pbi });
+    const assign = planned(await t.writer.planAssignDrop([1], "ann@x"));
+    expect(assign.plan.steps.map((s) => s.request.id)).toEqual([1]);
+    expect(await t.writer.planAssignDrop([2], "ann@x")).toHaveProperty("refusal");
+    expect(await t.writer.planOnFeature([1], 99, "A")).toHaveProperty("refusal");
+    expect(t.patches).toEqual([]);
+    expect(t.posted).toEqual([]);
+  });
+
+  it("planOnFeature: plans the re-parent", async () => {
+    const t = setup({ plan: parentPlan, parent: 20, fields: feats });
+    const plan = await t.writer.planOnFeature([1], 30, "A");
+    expect(planned(plan).plan.steps.length).toBeGreaterThan(0);
+    expect(t.patches).toEqual([]);
+  });
+
+  it("writePlan: exactly the planned steps, under the title given", async () => {
+    const t = setup({ children: [2] });
+    const p = planned(await t.writer.planDrop(1, "A", 10));
+    const outcome = await t.writer.writePlan(p, writeSignature(p.plan), "Suggestion: moved #1");
+    expect(outcome).toEqual({ status: "written", group: "g1" });
+    expect(t.patches.map((x) => x.id)).toEqual(p.plan.steps.map((s) => s.request.id));
+    expect(t.writer.groupById("g1")?.title).toBe("Suggestion: moved #1");
+    expect(t.writer.busy).toBe(false);
+  });
+
+  it("writePlan: nothing written for another signature or while busy", async () => {
+    const t = setup();
+    const p = planned(await t.writer.planDrop(1, "A", 10));
+    expect(await t.writer.writePlan(p, "other")).toEqual({ status: "changed" });
+    const release = t.writer.hold();
+    expect(await t.writer.writePlan(p, writeSignature(p.plan))).toMatchObject({
+      status: "refused",
+    });
+    release?.();
+    expect(t.patches).toEqual([]);
+  });
+
+  it("writePlan: a refused step fails", async () => {
+    const t = setup({ patch: () => 412 });
+    const p = planned(await t.writer.planDrop(1, "A", 10));
+    expect(await t.writer.writePlan(p, writeSignature(p.plan))).toEqual({ status: "failed" });
+    expect(types(t.posted)).toContain("error");
   });
 });

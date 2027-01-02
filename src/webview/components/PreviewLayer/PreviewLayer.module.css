@@ -1,0 +1,54 @@
+/* The previewed option over the board, a port of the old PreviewLayer. */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6; /* over the cards, under the pinned labels (7) and the axis (12) */
+  pointer-events: none;
+}
+.frame {
+  position: absolute;
+  box-sizing: border-box;
+  border: var(--ring-width) dashed var(--link);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--link) 6%, transparent);
+}
+.label {
+  position: absolute;
+  color: var(--link);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.ghost {
+  position: absolute;
+}
+.extension {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed var(--link);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--link) 8%, transparent);
+}
+.svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.removed {
+  fill: none;
+  stroke: var(--danger);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  stroke-linejoin: round;
+  opacity: 0.5;
+}
+.move {
+  fill: none;
+  stroke: var(--link);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+.headRemoved {
+  fill: var(--danger);
+}
+.headMove {
+  fill: var(--link);
+}

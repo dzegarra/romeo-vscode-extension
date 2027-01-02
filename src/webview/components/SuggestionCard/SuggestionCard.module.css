@@ -1,0 +1,167 @@
+/* One suggestion, a port of the old SuggestionCard. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1\.5);
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--page);
+  color: var(--fg);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.selected {
+  border-color: var(--link);
+  background: var(--panel);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--link) 30%, transparent); /* style-ok: the soft ring of the selected card */
+}
+.applied {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.75;
+}
+.head > button {
+  display: block;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+}
+.headBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1\.5);
+  min-width: 0;
+}
+.headRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pin {
+  flex: none;
+  min-width: var(--space-4);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--fg) 16%, var(--page));
+  font: 600 var(--text-caption-size) / var(--space-4) var(--font-mono);
+  text-align: center;
+}
+.pinOn {
+  background: var(--link);
+  color: var(--page);
+}
+.kind {
+  color: var(--fg-muted);
+  font: 600 var(--text-caption-size) / var(--text-caption-line) var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.impact {
+  margin-left: auto;
+  color: var(--success);
+  font: 400 var(--text-id-size) / var(--text-id-line) var(--font-mono);
+  text-align: right;
+}
+.title {
+  font-weight: 600;
+}
+.why {
+  color: var(--fg-muted);
+}
+.options label {
+  padding: var(--space-1\.5) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+.options label:has([data-checked]) {
+  border-color: var(--hairline-strong);
+  background: var(--page);
+}
+.option {
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.line {
+  display: flex;
+  gap: var(--space-1\.5);
+  font: 400 var(--text-id-size) / var(--text-id-line) var(--font-mono);
+}
+.line > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lineId {
+  flex: none;
+  min-width: calc(var(--space-6) * 2);
+  color: var(--link);
+}
+.plain,
+.ok {
+  color: var(--fg);
+}
+.warn {
+  color: var(--warning-fg);
+}
+.error {
+  color: var(--danger);
+}
+.reading {
+  color: var(--fg-muted);
+  font: 400 var(--text-id-size) / var(--text-id-line) var(--font-mono);
+}
+.refusal,
+.changed {
+  color: var(--warning-fg);
+}
+.loads {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.load {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--space-6) * 4) auto calc(var(--space-6) * 4);
+  align-items: center;
+  gap: var(--space-2);
+}
+.person {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+}
+/* Dismiss as square as Apply beside it. */
+.foot > button {
+  border-radius: var(--radius-sm);
+}
+.right {
+  margin-left: auto;
+}
+/* Each verdict has a second line that says what it means. */
+.menu [data-slot="dropdown-menu-item"] {
+  flex-direction: column;
+  align-items: flex-start;
+  height: auto;
+  padding-block: var(--space-1);
+}
+.hint {
+  display: block;
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.verdict {
+  display: block;
+}
+.state {
+  color: var(--fg-muted);
+  font: 400 var(--text-id-size) / var(--text-id-line) var(--font-mono);
+}

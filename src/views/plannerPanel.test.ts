@@ -1033,6 +1033,51 @@ describe("write messages", () => {
   });
 });
 
+describe("suggestion messages (043)", () => {
+  const apply = { type: "applySuggestion", key: "dependency:1>4", option: 0, signature: "s" };
+
+  it("Apply is lock-gated; picking an option and opening the panel are not", () => {
+    const { panel, panels, onMessage } = setup({ plan: plan([1]) });
+    panel.open();
+    panels[0]?.post({ type: "ready" });
+    panels[0]?.post(apply);
+    expect(onMessage).not.toHaveBeenCalled();
+    panels[0]?.post({ type: "suggestionsOpen", visible: true });
+    panels[0]?.post({ type: "selectSuggestion", key: "k", option: 0, seq: 1 });
+    panels[0]?.post({ type: "selectSuggestion", key: "k", option: -1, seq: 1 });
+    panels[0]?.post({ type: "dismissSuggestion", key: "k", verdict: "never" });
+    expect(onMessage).toHaveBeenCalledTimes(2);
+    panels[0]?.post({ type: "unlock" });
+    panels[0]?.post(apply);
+    expect(onMessage).toHaveBeenLastCalledWith(apply);
+    panel.dispose();
+  });
+
+  it("go to the suggestions", async () => {
+    const suggestions = {
+      select: vi.fn(() => Promise.resolve()),
+      apply: vi.fn(() => Promise.resolve()),
+      dismiss: vi.fn(),
+      secondary: vi.fn(),
+    };
+    const handle = plannerFeatureHandler({
+      store: {} as never,
+      pickRelease: () => Promise.resolve(undefined),
+      setEpicColour: () => undefined,
+      openItem: () => undefined,
+      suggestions,
+    });
+    await handle({ type: "selectSuggestion", key: "k", option: 1, seq: 2 });
+    await handle({ type: "applySuggestion", key: "k", option: 1, signature: "s" });
+    await handle({ type: "dismissSuggestion", key: "k", verdict: "notNow" });
+    await handle({ type: "suggestionSecondary", key: "k" });
+    expect(suggestions.select).toHaveBeenCalledWith("k", 1, 2);
+    expect(suggestions.apply).toHaveBeenCalledWith("k", 1, "s");
+    expect(suggestions.dismiss).toHaveBeenCalledWith("k", "notNow");
+    expect(suggestions.secondary).toHaveBeenCalledWith("k");
+  });
+});
+
 describe("sprint messages (040)", () => {
   it("routes them to the sprint creator", async () => {
     const sprints = {

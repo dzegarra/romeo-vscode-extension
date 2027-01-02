@@ -378,3 +378,75 @@ export const RELEASE_LONG: PlannerHostMessage[] = withLinks(
     [105, 803],
   ],
 );
+
+/** `LINKED` with the item 303 in the three-week sprint `sprint` (0 is the first): what moving it would leave. */
+const movedSuccessor = (sprint: number): PlanSnapshot => {
+  const { plan: linked } = planModelOf(LINKED);
+  return {
+    ...linked,
+    items: linked.items.map((i) =>
+      i.id === 303
+        ? {
+            ...i,
+            iterationPath: `Project\\${threeWeeks.sprints[sprint]?.name ?? ""}`,
+            span: at(threeWeeks, sprint),
+          }
+        : i,
+    ),
+  };
+};
+
+const move = (id: number, cadence: Cadence, sprint: number) => ({
+  text: `Move #${String(id)} to ${cadence.sprints[sprint]?.name ?? ""}: estimate 3d`,
+  edit: { type: "move" as const, id, sprint: `Project\\${cadence.sprints[sprint]?.name ?? ""}` },
+  impact: ["Late pairs 2 → 1"],
+});
+
+/** The Suggestions of `LINKED`: two late pairs, each with two ways to fix it. */
+export const SUGGESTIONS: Extract<PlannerHostMessage, { type: "suggestions" }> = {
+  type: "suggestions",
+  items: [
+    {
+      key: "dependency:104>303",
+      signature: "a",
+      kind: "dependency",
+      n: 1,
+      targetIds: [303, 104],
+      title: "#303 waits for #104, planned later",
+      why: "#303 is planned before its predecessor #104 ends.",
+      options: [move(303, threeWeeks, 2), move(104, twoWeeks, 0)],
+    },
+    {
+      key: "dependency:106>306",
+      signature: "b",
+      kind: "dependency",
+      n: 2,
+      targetIds: [306, 106],
+      title: "#306 waits for #106, planned later",
+      why: "#306 is planned before its predecessor #106 ends.",
+      options: [move(306, threeWeeks, 2)],
+    },
+  ],
+  stats: { applied: 3, notNow: 1, wrong: 0 },
+  reading: false,
+  unread: [],
+};
+
+/** The host's answer for the first option of the first card, to the pick `seq`. */
+export const suggestionAnswer = (
+  seq: number,
+): Extract<PlannerHostMessage, { type: "suggestionPlan" }> => ({
+  type: "suggestionPlan",
+  key: "dependency:104>303",
+  option: 0,
+  seq,
+  lines: [
+    {
+      label: "#303",
+      text: `Iteration: ${threeWeeks.sprints[0]?.name ?? ""} → ${threeWeeks.sprints[2]?.name ?? ""}`,
+      tone: "plain",
+    },
+  ],
+  signature: "writes-303",
+  preview: movedSuccessor(2),
+});

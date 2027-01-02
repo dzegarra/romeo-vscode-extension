@@ -395,7 +395,7 @@
 .draggable {
   cursor: grab;
 }
-.dragSource {
+.item.dragSource {
   border-style: dashed;
   opacity: 0.35;
 }

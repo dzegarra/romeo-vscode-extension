@@ -23,6 +23,7 @@ import {
 import type { Release, ReleaseNode } from "../core/planner/release";
 import { boardLevelOf, notOnBoardText, showsChain, type ShowTarget } from "../core/planner/show";
 import type { ReleaseChoices } from "../core/planner/releaseMove";
+import type { DismissVerdict } from "../core/planner/suggestions/types";
 import type { PlannerOptions, PlannerState, PlannerStore } from "../store/plannerStore";
 import { PageChannel } from "./pageChannel";
 import { samePath } from "../core/sprints/paths";
@@ -93,7 +94,8 @@ export type PlannerWrite = Extract<
       | "writeShared"
       | "releaseTarget"
       | "confirmRelease"
-      | "retryRelease";
+      | "retryRelease"
+      | "applySuggestion";
   }
 >;
 /** What reaches the handlers: the page's own `ready`, `lock` and `unlock` stay in the panel. */
@@ -117,7 +119,8 @@ export const isWrite = (m: PlannerMessage): m is PlannerWrite =>
   m.type === "writeShared" ||
   m.type === "releaseTarget" ||
   m.type === "confirmRelease" ||
-  m.type === "retryRelease";
+  m.type === "retryRelease" ||
+  m.type === "applySuggestion";
 
 /** The user's calendar (061), for the Capacity planner's panel. */
 export interface PlannerCalendar {
@@ -157,6 +160,8 @@ export interface PlannerPanelDeps {
   dateFieldProblems?: () => string[] | undefined;
   /** What People and the drawer draw (035/FR-023); undefined until the page asked for it. */
   capacity?: () => CapacityData | undefined;
+  /** The Suggestions of the plan on screen (043); only the Release planner's. */
+  suggestions?: () => PlannerHostMessage | undefined;
   /** What More filters… offers (062); undefined until a page asked. */
   filterFields?: () => FilterFieldsMessage | undefined;
   /** The capacity read is running (the Capacity planner's footer is busy meanwhile). */
@@ -307,6 +312,7 @@ export class PlannerPanel implements Disposable {
     }
     if (this.deps.capacityLoading?.()) this.sendCapacityLoading();
     this.sendCapacity();
+    this.sendSuggestions();
     const changes = this.deps.changes?.();
     if (changes) this.post({ type: "changes", groups: changes });
     const error = this.deps.error();
@@ -318,6 +324,13 @@ export class PlannerPanel implements Disposable {
   sendCapacityLoading(): void {
     if (this.deps.capacityLoading)
       this.post({ type: "capacityLoading", loading: this.deps.capacityLoading() });
+  }
+
+  /** The Suggestions list (043): worked out only for a page that is there to take it. */
+  sendSuggestions(): void {
+    if (!this.ready || !this.visible) return;
+    const message = this.deps.suggestions?.();
+    if (message) this.post(message);
   }
 
   /** What More filters… offers, when a page asked (062). */
@@ -620,6 +633,14 @@ export interface ReleaseMoverLike {
   retry(): Promise<void>;
 }
 
+/** What the Suggestions messages need (`store/plannerSuggestions.ts`, 043); the answers are posted by it. */
+export interface SuggestionsLike {
+  select(key: string, option: number, seq: number): Promise<void>;
+  apply(key: string, option: number, signature: string): Promise<void>;
+  dismiss(key: string, verdict: DismissVerdict): void;
+  secondary(key: string): void;
+}
+
 /** What the feature messages need from the editor (supplied by `plannerPanelHost.ts`). */
 export interface PlannerFeatureDeps {
   store: Pick<
@@ -657,6 +678,8 @@ export interface PlannerFeatureDeps {
   sprints?: SprintCreatorLike;
   /** Moving to another release (041); absent: the messages are ignored. */
   releases?: ReleaseMoverLike;
+  /** The Suggestions (043); absent: the messages are ignored. */
+  suggestions?: SuggestionsLike;
   /** Shared capacity (045): the screen's data and Apply. Not the plan lock's: they are capacity writes. */
   shared?: SharedCapacityLike;
   setEpicColour: (id: number, colour: string) => PromiseLike<void> | void;
@@ -696,6 +719,14 @@ export function plannerFeatureHandler(
     switch (m.type) {
       case "refresh":
         return store.refresh();
+      case "selectSuggestion":
+        return deps.suggestions?.select(m.key, m.option, m.seq);
+      case "applySuggestion":
+        return deps.suggestions?.apply(m.key, m.option, m.signature);
+      case "dismissSuggestion":
+        return deps.suggestions?.dismiss(m.key, m.verdict);
+      case "suggestionSecondary":
+        return deps.suggestions?.secondary(m.key);
       case "chooseRelease": {
         const current = store.state.plan?.release;
         const release = await deps.pickRelease(store.state.plan?.releases ?? [], current);

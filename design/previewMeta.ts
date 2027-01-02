@@ -134,4 +134,8 @@ export const PREVIEW_META: Record<string, { group: string; height: number; width
   StructureMark: { group: "Primitives", height: 120 },
   StructureMatrix: { group: "Layout", height: 600, width: 640 },
   ViewState: { group: "Feedback", height: 340, width: 640 },
+  SuggestionCard: { group: "Cards", height: 420, width: 360 },
+  SuggestionPins: { group: "Markers", height: 120, width: 300 },
+  PreviewLayer: { group: "Layout", height: 220, width: 500 },
+  SuggestionsPanel: { group: "Layout", height: 480, width: 400 },
 };

@@ -7,6 +7,7 @@ import type { PartCandidate } from "../core/planner/releaseFamily";
 import type { PartChoice, ReleaseChoices, ReleaseFamily } from "../core/planner/releaseMove";
 import type { TargetRow } from "../core/planner/releaseTargets";
 import type { WorkingHours } from "../core/board/timeScale";
+import type { DismissVerdict, SuggestionList } from "../core/planner/suggestions/types";
 import type { SharedBase, WriteKey } from "../core/planner/people/sharedWrite";
 import type {
   JoinEdit,
@@ -477,6 +478,26 @@ export type PlannerHostMessage =
   | { type: "showChanges" }
   /** A card move written without the dialog (059/FR-013): `group` is what `undo` takes. */
   | { type: "moved"; group: string; id: number; sprint: string }
+  /** The Suggestions of the plan (043/FR-001), after each plan and capacity change. */
+  | ({ type: "suggestions" } & SuggestionList)
+  /**
+   * The answer to `selectSuggestion` and, when nothing was written, to `applySuggestion`; `seq` is the one of the
+   * selection, so a late answer is ignored. `signature` is what `applySuggestion` sends back; `changed`: these are
+   * not the writes the card listed.
+   */
+  | {
+      type: "suggestionPlan";
+      key: string;
+      option: number;
+      seq: number;
+      lines: MoveDialogData["lines"];
+      signature?: string;
+      refusal?: string;
+      changed?: true;
+      preview?: PlanSnapshot;
+    }
+  /** A suggestion written whole: `group` is what `undo` takes. */
+  | { type: "suggestionApplied"; key: string; group: string; at: number }
   | { type: "error"; message: string };
 
 /** Page → host. */
@@ -526,6 +547,15 @@ export type PlannerMessage =
   | { type: "undo"; group: string }
   | { type: "setEpicColour"; id: number; colour: string }
   | { type: "openItem"; id: number }
+  /** The Suggestions panel is open (or not): the capacity is read only while it is (043/FR-017). */
+  | { type: "suggestionsOpen"; visible: boolean }
+  /** An option picked (043): the host answers `suggestionPlan`. Not lock-gated. */
+  | { type: "selectSuggestion"; key: string; option: number; seq: number }
+  /** "Apply": lock-gated; written only when the writes are still those of `signature`. */
+  | { type: "applySuggestion"; key: string; option: number; signature: string }
+  | { type: "dismissSuggestion"; key: string; verdict: DismissVerdict }
+  /** The button of a card without Apply: "Open Split…" or "Move to another release…". */
+  | { type: "suggestionSecondary"; key: string }
   /** People or the capacity drawer is shown (or not): the host reads the capacity only while it is (035/FR-023). */
   | { type: "capacityNeeded"; visible: boolean }
   /** A filter needs to know which types have Effort (062/FR-026): the host reads it and sends `typesWith`. */
@@ -571,6 +601,12 @@ const isKey = (v: unknown): v is string => typeof v === "string" && v !== "" && 
 /** A list of at most 500 keys (051 fold storage). */
 const isKeyList = (v: unknown): v is string[] =>
   Array.isArray(v) && v.length <= 500 && v.every(isKey);
+/** A suggestion's key: its kind and the ids or names it is about. */
+const MAX_SUGGESTION_KEY = 512;
+const isSuggestionKey = (v: unknown): v is string =>
+  typeof v === "string" && v !== "" && v.length <= MAX_SUGGESTION_KEY;
+const isOptionIndex = (v: unknown): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0 && v < MAX_LIST;
 const isId = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v > 0;
 const isDay = (v: unknown): v is Day =>
   typeof v === "number" && Number.isInteger(v) && v >= -MAX_DAY && v <= MAX_DAY;
@@ -837,6 +873,31 @@ export function parsePlannerMessage(raw: unknown): PlannerMessage | undefined {
       const link = parseLink(o["link"]);
       return link ? { type: "linkWrite", link } : undefined;
     }
+    case "suggestionsOpen":
+      return typeof o["visible"] === "boolean"
+        ? { type: "suggestionsOpen", visible: o["visible"] }
+        : undefined;
+    case "selectSuggestion":
+      return isSuggestionKey(o["key"]) && isOptionIndex(o["option"]) && isSeq(o["seq"])
+        ? { type: "selectSuggestion", key: o["key"], option: o["option"], seq: o["seq"] }
+        : undefined;
+    case "applySuggestion": {
+      const signature = o["signature"];
+      return isSuggestionKey(o["key"]) &&
+        isOptionIndex(o["option"]) &&
+        typeof signature === "string" &&
+        signature.length <= MAX_SIGNATURE
+        ? { type: "applySuggestion", key: o["key"], option: o["option"], signature }
+        : undefined;
+    }
+    case "dismissSuggestion": {
+      const verdict = o["verdict"];
+      return isSuggestionKey(o["key"]) && (verdict === "notNow" || verdict === "wrong")
+        ? { type: "dismissSuggestion", key: o["key"], verdict }
+        : undefined;
+    }
+    case "suggestionSecondary":
+      return isSuggestionKey(o["key"]) ? { type: "suggestionSecondary", key: o["key"] } : undefined;
     case "capacityNeeded":
       return typeof o["visible"] === "boolean"
         ? { type: "capacityNeeded", visible: o["visible"] }

@@ -1,0 +1,39 @@
+/* The pins of the Suggestions, a port of the old SuggestionPins. */
+.pin {
+  position: absolute;
+  z-index: 6; /* over the cards, under the pinned labels (7) and the axis (12) */
+}
+.pin > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-0\.5);
+  box-sizing: border-box;
+  min-width: calc(var(--space-4) + var(--space-0\.5));
+  height: calc(var(--space-4) + var(--space-0\.5));
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--fg) 18%, var(--page));
+  box-shadow: 0 0 0 2px var(--page); /* style-ok: the ring that sets a pin apart from the card under it */
+  color: var(--fg);
+  font: 600 var(--text-caption-size) / calc(var(--space-4) + var(--space-0\.5)) var(--font-mono);
+}
+.pin > button:focus-visible {
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: 2px; /* style-ok: clears the pin's own ring */
+}
+.on > button {
+  background: var(--link);
+  color: var(--page);
+}
+.bulb > button {
+  padding: 0 var(--space-1\.5) 0 var(--space-1);
+}
+.bulb svg {
+  width: var(--space-3);
+  height: var(--space-3);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

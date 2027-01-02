@@ -97,6 +97,7 @@ import {
 } from "../core/planner/show";
 import { editEnds, relationsAfter, type LinkEdit } from "../core/planner/linkEdits";
 import { toPlanSnapshot } from "../core/planner/snapshot";
+import type { SuggestionEdit } from "../core/planner/suggestions/types";
 import type { PlanSnapshot } from "../webview/plannerProtocol";
 import type { Connection } from "./connectionStore";
 import { QueryCache } from "./data/queryCache";
@@ -840,6 +841,35 @@ export class PlannerStore {
     const plan = this.current.plan;
     if (!this.built || !plan) return;
     this.set({ ...this.current, plan: this.assemble(this.built, this.deps.settings()) });
+  }
+
+  /**
+   * The plan as the page would get it with these edits (043/FR-013): the model assembled again on copies of the
+   * items held. No request, nothing kept. Undefined: no plan, or an edit that cannot be previewed yet.
+   */
+  preview(edits: readonly SuggestionEdit[]): PlanSnapshot | undefined {
+    const b = this.built;
+    if (!b || !this.current.plan) return undefined;
+    const moved = new Map<number, string>();
+    for (const edit of edits) {
+      switch (edit.type) {
+        case "move":
+          moved.set(edit.id, edit.sprint);
+          break;
+        case "assign":
+        case "teamValue":
+        case "toParentIteration":
+        case "reparent":
+          return undefined;
+      }
+    }
+    const items = b.items.map((w) => {
+      const path = moved.get(w.id);
+      return path === undefined
+        ? w
+        : { ...w, fields: { ...w.fields, "System.IterationPath": path } };
+    });
+    return this.assemble({ ...b, items }, this.deps.settings()).snapshot;
   }
 
   /**

@@ -125,7 +125,7 @@ The lead dismisses a card as "Not now" or "Wrong". It stays away until what it i
 
 ### Panel, preview and apply
 
-- **FR-011**: **Button and panel** (PLANNER-131, 132): "Suggestions N" in the header's second row, before "Changes" (059/FR-006). N counts what was read so far (FR-017). The panel is docked over the right of the board and stays open while the lead works on the board; Changes stays a popover of its button, and opening one closes the other.
+- **FR-011**: **Button and panel** (PLANNER-131, 132): "Suggestions N" in the header's second row, before "Changes" (059/FR-006). N counts what was read so far (FR-017); with nothing found the button stays, without a count. The panel opens as a temporary sidebar, 380 px wide, at the right of the board: the board gets narrower and nothing of it is covered, so its last sprints stay reachable. Closing it gives the board its width back. It stays open while the lead works on the board; Changes stays a popover of its button, and opening one closes the other.
 - **FR-012**: **Pins, select and reveal** as PLANNER-133 and 134, on the Teams board. Selecting a suggestion clears a chain shown (042), and selecting a card ends the preview.
 - **FR-013**: **Preview** as PLANNER-135, without its People part: a change of person is shown on the card, with the load of both people before and after.
 - **FR-014**: **Writes and apply** as PLANNER-120, 129, 130, 136 and 137: the same plans as the equivalent drag, assign or drop on a Feature (032/FR-013, 033/FR-003, 033/FR-007, 035/FR-015), listed on the card, which replaces their dialog. Apply needs the unlocked plan, counts as a use of it (059/FR-009), and writes only what the card listed.

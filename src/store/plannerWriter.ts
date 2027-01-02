@@ -549,18 +549,22 @@ export class PlannerWriter {
           this.deps.dates && !needs
             ? await readMoveDates(this.deps.dates, c, loaded, process, current, id)
             : undefined;
-        const plan = planMove({
-          process,
-          item: fresh.item,
-          tasks: fresh.tasks,
-          target: {
-            path: sprint.path,
-            name: sprint.name,
-            days: placeOfSprint(sprint),
+        const plan = planMove(
+          {
+            process,
+            item: fresh.item,
+            tasks: fresh.tasks,
+            target: {
+              path: sprint.path,
+              name: sprint.name,
+              days: placeOfSprint(sprint),
+            },
+            ...(dates ? { dates } : {}),
+            ...(loaded.levels.task?.name ? { childName: loaded.levels.task.name } : {}),
+            // A plan with its lines even when `drop` needs no dialog: a caller of `planDrop` lists them.
           },
-          ...(dates ? { dates } : {}),
-          ...(loaded.levels.task?.name ? { childName: loaded.levels.task.name } : {}),
-        });
+          true,
+        );
         if (plan.refusal || plan.steps.length === 0)
           return { refusal: plan.refusal ?? "Nothing to write." };
         return { plan, key: releaseKeyOf(release), moves: movesOf(plan) };

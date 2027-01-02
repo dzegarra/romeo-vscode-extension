@@ -697,6 +697,26 @@ describe("planner store: date fields and children (033 FR-001, FR-012, FR-013)",
   });
 });
 
+describe("planner store: preview of a suggestion (043/FR-013)", () => {
+  it("draws the edit on a copy, with no request and nothing kept", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const before = t.calls.length;
+    const plan = t.store.state.plan;
+    const moved = plan?.snapshot.items.find((i) => i.id === 211);
+    const to = plan?.sprints.find((s) => s.path !== moved?.iterationPath)?.path ?? "";
+    let fired = 0;
+    t.store.onDidChange(() => fired++);
+    const preview = t.store.preview([{ type: "move", id: 211, sprint: to }]);
+    expect(preview?.items.find((i) => i.id === 211)?.iterationPath).toBe(to);
+    expect(t.store.state.plan).toBe(plan);
+    expect(t.store.preview([{ type: "assign", id: 211, person: "p" }])).toBeUndefined();
+    expect(t.calls.length).toBe(before);
+    expect(fired).toBe(0);
+  });
+});
+
 describe("planner store: link edits in place (034)", () => {
   it("patches both ends and signals a new state with no request; the reverse edit puts it back", async () => {
     const t = setup();

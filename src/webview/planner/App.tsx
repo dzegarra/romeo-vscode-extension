@@ -78,6 +78,9 @@ import { markLinkTargets, markPlannerCards, markReleaseCards } from "../contextM
 import { boardArrows } from "./arrowScene.ts";
 import { createSprintAction, creatingRanges } from "./sprintCells.tsx";
 import { SprintDialog } from "../components/SprintDialog/SprintDialog.tsx";
+import { SuggestionsPanel } from "../components/SuggestionsPanel/SuggestionsPanel.tsx";
+import { SuggestionPins } from "../components/SuggestionPins/SuggestionPins.tsx";
+import { PreviewLayer } from "../components/PreviewLayer/PreviewLayer.tsx";
 import { ReleaseMoveDialog } from "../components/ReleaseMoveDialog/ReleaseMoveDialog.tsx";
 import { SplitDialog } from "../components/SplitDialog/SplitDialog.tsx";
 import { buildBoardModel, layoutBoard, plannerItem, type Board } from "./board.ts";
@@ -94,6 +97,9 @@ import { usePlannerPicks } from "./usePlannerPicks.ts";
 import { DragStore, useDragValue, usePlannerDrag } from "./usePlannerDrag.ts";
 import { LinkStore, useLinkDragState, usePlannerLinkDrag } from "./usePlannerLinkDrag.ts";
 import { usePlannerWrite } from "./usePlannerWrite.ts";
+import { useSuggestions } from "./useSuggestions.ts";
+import { useSuggestionBoard } from "./useSuggestionBoard.ts";
+import type { SuggestionList } from "../../core/planner/suggestions/types.ts";
 import { PlannerNotes, useLockedHint } from "./PlannerNotes.tsx";
 import { AvatarProvider, useAvatarStore } from "../avatars.tsx";
 import { CapacityPlanner } from "./CapacityPlanner.tsx";
@@ -130,6 +136,8 @@ interface Saved extends FindSaved {
   groupsOpen?: number[];
   unfolded?: string[];
   foldedLanes?: string[];
+  /** The Suggestions sidebar is open. */
+  suggestions?: boolean;
   /** The scroll of the release it was taken in. */
   scroll?: { release: string; left: number; top: number };
 }
@@ -142,6 +150,14 @@ const MOVE_MS = 400;
 const SCROLL_SAVE_MS = 300;
 /** How long a fold keeps the boxes sliding and the arrows hidden (the slide of `useMoveMotion` and a little more). */
 const FOLD_MS = 350;
+
+/** Before the host's first list: nothing found yet, still reading. */
+const NO_LIST: SuggestionList = {
+  items: [],
+  stats: { applied: 0, notNow: 0, wrong: 0 },
+  reading: true,
+  unread: [],
+};
 
 const DEFAULT_OPTIONS: PlanOptionValues = {
   colourByEpic: true,
@@ -315,6 +331,15 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   // the same item asked again is shown again.
   const [asked, setAsked] = useState<{ id: number; chain: boolean }>();
 
+  // Suggestions (043): the sidebar beside the board, and what it shows on the board.
+  const sug = useSuggestions({
+    plan: message?.plan,
+    initialOpen: saved.suggestions === true,
+    onOpenChange: useCallback((isOpen: boolean) => setSaved({ suggestions: isOpen }), [setSaved]),
+    post: send,
+  });
+  const { onHost: onSuggestionMessage, setOpen: setSuggestionsOpen } = sug;
+
   useHostMessages(
     useCallback(
       (data: unknown) => {
@@ -352,12 +377,15 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
           if (cancelled.current) setStopped(lastProgress.current);
           lastProgress.current = undefined;
         }
+        if (m) onSuggestionMessage(m, lastProgress.current !== undefined);
         if (m && onWriteMessage(m)) return;
         switch (m?.type) {
           case "focus":
             setAsked({ id: m.id, chain: m.chain });
             break;
           case "showChanges":
+            // Changes and the Suggestions take turns (043/FR-011).
+            setSuggestionsOpen(false);
             setPanel("log");
             break;
           case "capacity":
@@ -398,7 +426,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             break;
         }
       },
-      [onWriteMessage, doneCreating, page],
+      [onWriteMessage, doneCreating, page, onSuggestionMessage, setSuggestionsOpen],
     ),
   );
   useEffect(() => {
@@ -406,21 +434,23 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   }, []);
 
   const options = message?.options ?? DEFAULT_OPTIONS;
-  const plan = message?.plan;
+  // A previewed suggestion draws the plan as it would be; the search and the filters keep reading the same items.
+  const realPlan = message?.plan;
+  const preview = sug.open ? sug.answer?.preview : undefined;
+  const plan = preview ?? realPlan;
   // The models stand apart from the places, so a fold or a search leaves the card objects as they were.
-  const model = useMemo(
-    () =>
-      plan
-        ? buildBoardModel({
-            plan,
-            options,
-            epicColours: message?.epicColours ?? {},
-            ...(message?.unread ? { unread: message.unread } : {}),
-            light,
-          })
-        : undefined,
-    [plan, options, message?.epicColours, message?.unread, light],
+  const modelOf = useCallback(
+    (of: NonNullable<PlanMessage["plan"]>) =>
+      buildBoardModel({
+        plan: of,
+        options,
+        epicColours: message?.epicColours ?? {},
+        ...(message?.unread ? { unread: message.unread } : {}),
+        light,
+      }),
+    [options, message?.epicColours, message?.unread, light],
   );
+  const model = useMemo(() => (plan ? modelOf(plan) : undefined), [plan, modelOf]);
   const releaseKey = plan
     ? plan.release?.kind === "node"
       ? plan.release.path
@@ -451,19 +481,20 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   });
   const folds = finding.folds;
   const filters = useReleaseFilters(finding, plan);
+  const boardView = useMemo(
+    () => ({
+      open: folds.open,
+      unfolded: folds.unfolded,
+      groupsOpen: folds.groupsOpen,
+      foldedLanes: folds.foldedLanes,
+      density,
+      pxPerWeek,
+    }),
+    [folds.open, folds.unfolded, folds.groupsOpen, folds.foldedLanes, density, pxPerWeek],
+  );
   const board = useMemo(
-    () =>
-      model
-        ? layoutBoard(model, {
-            open: folds.open,
-            unfolded: folds.unfolded,
-            groupsOpen: folds.groupsOpen,
-            foldedLanes: folds.foldedLanes,
-            density,
-            pxPerWeek,
-          })
-        : undefined,
-    [model, folds.open, folds.unfolded, folds.groupsOpen, folds.foldedLanes, density, pxPerWeek],
+    () => (model ? layoutBoard(model, boardView) : undefined),
+    [model, boardView],
   );
 
   // The Release page needs the capacity reads for the marks of work assigned outside (045/FR-019).
@@ -536,6 +567,11 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
     }),
   );
   const dragging = useDragValue(drag, (s) => s.id);
+  // A drag works on the plan as it is: it ends the preview.
+  const { endPreview } = sug;
+  useEffect(() => {
+    if (dragging !== undefined) endPreview();
+  }, [dragging, endPreview]);
   const linking = useSyncExternalStore(linkStore.subscribe, () => linkStore.state !== undefined);
   const linkEnabled = dragEnabled && !link && dragging === undefined;
   const startLink = usePlannerLinkDrag(linkStore, {
@@ -918,6 +954,59 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   };
 
   const axis = axisPx;
+  const suggestions = sug.list?.items ?? NO_LIST.items;
+  const picked = sug.selected;
+  const edit = suggestions.find((item) => item.key === picked?.key)?.options[picked?.option ?? 0]
+    ?.edit;
+  const suggestionBoard = useSuggestionBoard({
+    open: sug.open,
+    items: suggestions,
+    selected: picked,
+    edit,
+    answered: sug.answer !== undefined,
+    previewing: sug.open && sug.answer?.signature !== undefined,
+    board,
+    plan,
+    realPlan,
+    boardOf: useCallback(
+      (of: NonNullable<PlanMessage["plan"]>) => {
+        const built = modelOf(of);
+        return built && layoutBoard(built, boardView);
+      },
+      [modelOf, boardView],
+    ),
+    pxPerWeek,
+    area,
+    axis: axisPx,
+  });
+  // Picking a suggestion ends the chain and the picks (FR-012), opens what hides its card and scrolls to it.
+  const selectSuggestion = (key: string, option: number): void => {
+    const found = suggestions.find((item) => item.key === key);
+    if (!found || !sug.select(key, option)) return;
+    clearPicks();
+    finding.endFocus();
+    const write = found.options[option]?.edit;
+    const target = found.targetIds[0];
+    const ids = [
+      ...(write?.type === "move" || write?.type === "assign" ? [write.id] : []),
+      ...found.targetIds,
+    ];
+    for (const id of new Set([...(target === undefined ? [] : [target]), ...ids.slice(0, 1)]))
+      finding.openFor(id);
+    suggestionBoard.reveal(ids);
+  };
+  const selectPin = (key: string): void => {
+    // A card the chips leave out would be picked out of sight.
+    const found = suggestions.find((item) => item.key === key);
+    if (sug.only ? !sug.only.includes(key) : sug.kind && found?.kind !== sug.kind) sug.setKind();
+    selectSuggestion(key, picked?.key === key ? picked.option : 0);
+    if (found)
+      window.requestAnimationFrame(() =>
+        document
+          .querySelector(`article[aria-label="Suggestion ${String(found.n)}"]`)
+          ?.scrollIntoView({ block: "nearest" }),
+      );
+  };
   // The button on each projected sprint (040/FR-001): only while editing, and not while a card is
   // in the hand, when the cell is a drop target.
   const cellAction =
@@ -966,10 +1055,18 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                   ),
                 }
               : {})}
+            suggestions={{ count: suggestions.length, open: sug.open, disabled: !board }}
+            onSuggestions={() => {
+              if (!sug.open && panel === "log") setPanel(undefined);
+              sug.setOpen(!sug.open);
+            }}
             changes={write.groups.length}
             logOpen={panel === "log"}
             logRef={logRef}
-            onLog={() => setPanel(panel === "log" ? undefined : "log")}
+            onLog={() => {
+              if (panel !== "log") sug.setOpen(false);
+              setPanel(panel === "log" ? undefined : "log");
+            }}
             upToDate={message !== undefined && !loading}
             {...(error ? { error } : {})}
             onRefresh={() => {
@@ -1113,144 +1210,193 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
             />
           </div>
         )}
-        <div
-          className="pl-scroll"
-          ref={area}
-          tabIndex={0}
-          aria-label="Release planner board"
-          style={{ scrollPaddingTop: axis, scrollPaddingLeft: LABEL_W }}
-        >
-          {board ? (
-            board.teams.length === 0 ? (
-              <p className="pl-state">No team has work in this release.</p>
+        <div className="pl-main">
+          <div
+            className="pl-scroll"
+            ref={area}
+            tabIndex={0}
+            aria-label="Release planner board"
+            style={{ scrollPaddingTop: axis, scrollPaddingLeft: LABEL_W }}
+          >
+            {board ? (
+              board.teams.length === 0 ? (
+                <p className="pl-state">No team has work in this release.</p>
+              ) : (
+                <TeamsBoard
+                  cadences={
+                    plan?.cadences.map((c) => ({
+                      key: c.key,
+                      teams: c.teams,
+                      sprints: c.sprints.map((s) => ({
+                        start: s.start,
+                        end: s.end,
+                        label: s.name,
+                        members: [],
+                        ...(s.projected ? { projected: true as const } : {}),
+                      })),
+                    })) ?? []
+                  }
+                  releaseStart={board.start}
+                  releaseEnd={board.end}
+                  pxPerWeek={pxPerWeek}
+                  today={today}
+                  now={now}
+                  corner={
+                    <BoardCorner
+                      canFold={toFold !== undefined}
+                      canUnfold={toUnfold !== undefined}
+                      canToday={today >= board.start && today <= board.end}
+                      onFold={() => applyFold(toFold, false)}
+                      onUnfold={() => applyFold(toUnfold, true)}
+                      onToday={() => controls.toToday(true)}
+                    />
+                  }
+                  layout={board.layout}
+                  window={renderWin}
+                  lanes={board.laneModels}
+                  groups={board.groups}
+                  cards={board.cards}
+                  items={cardItems ?? board.items}
+                  density={density}
+                  labels={board.labels}
+                  onToggleLane={(team) => {
+                    animateFold();
+                    if (folds.foldedLanes.has(team)) setFoldedLanes((s) => toggle(s, team));
+                    else finding.foldLane(team);
+                  }}
+                  onToggleGroup={(id) => {
+                    hold(`group:${String(id)}`);
+                    animateFold();
+                    setGroupsOpen((s) => toggle(s, id));
+                  }}
+                  onToggleCard={(id) => {
+                    hold(`card:${String(id)}`);
+                    animateFold();
+                    setOpen((s) => toggle(s, id));
+                  }}
+                  onToggleDone={(key) => {
+                    animateFold();
+                    if (folds.unfolded.has(key)) finding.foldDone(key);
+                    else setUnfolded((s) => toggle(s, key));
+                  }}
+                  onOpen={(id) => send({ type: "openItem", id })}
+                  onSelect={(id, shift) => {
+                    sug.endPreview();
+                    const chained = finding.focus?.chain ? finding.focus.id : undefined;
+                    if (shift) return picks.toggle(id, chained);
+                    clearPicks();
+                    if (chained === id) return finding.endFocus();
+                    finding.startFocus({ id, chain: true });
+                    walk.startAt(itemToken(id));
+                  }}
+                  picked={picks.picked}
+                  pending={pending}
+                  find={walk.board}
+                  moved={moved > 0 || folding > 0}
+                  beforeMotion={anchor.keep}
+                  {...(cellAction ? { cellAction } : {})}
+                  {...(creating.length ? { axisRanges: creating } : {})}
+                  {...(dragEnabled || dragLocked
+                    ? {
+                        onDragStart: startDrag,
+                        onCardDragStart: (
+                          id: number,
+                          lane: string,
+                          event: PointerEvent<HTMLElement>,
+                        ) => {
+                          startDrag(id, event, lane);
+                        },
+                      }
+                    : {})}
+                  dragLocked={dragLocked}
+                  {...(linkEnabled ? { linkHandle: { onStart: (e, id) => startLink(id, e) } } : {})}
+                  {...(linking || dragging !== undefined ? { hideLinkHandle: true } : {})}
+                  {...(dragging === undefined ? {} : { draggingId: dragging })}
+                  {...(draggingGroup ? { draggingGroup } : {})}
+                  {...(drop ? { drop } : {})}
+                  {...(arrows
+                    ? {
+                        overlay: (
+                          <>
+                            <ArrowLayer
+                              arrows={arrows.arrows}
+                              related={arrows.related}
+                              width={boardX(board.end + 1, board.start, pxPerWeek)}
+                              height={board.layout.height}
+                              clip={arrowClip}
+                              onGoTo={goTo}
+                              inView={arrowInView}
+                              onUnfold={unfoldArrow}
+                              hidden={moved > 0 || folding > 0}
+                              editing={!write.locked}
+                              {...(finding.hits
+                                ? { lit: finding.hits, litStrength: options.filterArrows }
+                                : {})}
+                              {...(finding.focus?.chain
+                                ? { chain: `item:${String(finding.focus.id)}` }
+                                : {})}
+                            />
+                            {suggestionBoard.overlay && (
+                              <PreviewLayer overlay={suggestionBoard.overlay} />
+                            )}
+                            <SuggestionPins
+                              pins={suggestionBoard.pins}
+                              clip={arrowClip}
+                              onSelect={selectPin}
+                              onBulb={sug.setOnly}
+                            />
+                          </>
+                        ),
+                      }
+                    : {})}
+                />
+              )
+            ) : error ? (
+              <div className="pl-state">
+                <ViewState kind="error" title="The release could not be loaded" />
+              </div>
+            ) : plan ? (
+              <p className="pl-state">
+                No team has dated sprints in this release. Choose another release or a date range.
+              </p>
             ) : (
-              <TeamsBoard
-                cadences={
-                  plan?.cadences.map((c) => ({
-                    key: c.key,
-                    teams: c.teams,
-                    sprints: c.sprints.map((s) => ({
-                      start: s.start,
-                      end: s.end,
-                      label: s.name,
-                      members: [],
-                      ...(s.projected ? { projected: true as const } : {}),
-                    })),
-                  })) ?? []
-                }
-                releaseStart={board.start}
-                releaseEnd={board.end}
-                pxPerWeek={pxPerWeek}
-                today={today}
-                now={now}
-                corner={
-                  <BoardCorner
-                    canFold={toFold !== undefined}
-                    canUnfold={toUnfold !== undefined}
-                    canToday={today >= board.start && today <= board.end}
-                    onFold={() => applyFold(toFold, false)}
-                    onUnfold={() => applyFold(toUnfold, true)}
-                    onToday={() => controls.toToday(true)}
-                  />
-                }
-                layout={board.layout}
-                window={renderWin}
-                lanes={board.laneModels}
-                groups={board.groups}
-                cards={board.cards}
-                items={cardItems ?? board.items}
-                density={density}
-                labels={board.labels}
-                onToggleLane={(team) => {
-                  animateFold();
-                  if (folds.foldedLanes.has(team)) setFoldedLanes((s) => toggle(s, team));
-                  else finding.foldLane(team);
-                }}
-                onToggleGroup={(id) => {
-                  hold(`group:${String(id)}`);
-                  animateFold();
-                  setGroupsOpen((s) => toggle(s, id));
-                }}
-                onToggleCard={(id) => {
-                  hold(`card:${String(id)}`);
-                  animateFold();
-                  setOpen((s) => toggle(s, id));
-                }}
-                onToggleDone={(key) => {
-                  animateFold();
-                  if (folds.unfolded.has(key)) finding.foldDone(key);
-                  else setUnfolded((s) => toggle(s, key));
-                }}
-                onOpen={(id) => send({ type: "openItem", id })}
-                onSelect={(id, shift) => {
-                  const chained = finding.focus?.chain ? finding.focus.id : undefined;
-                  if (shift) return picks.toggle(id, chained);
-                  clearPicks();
-                  if (chained === id) return finding.endFocus();
-                  finding.startFocus({ id, chain: true });
-                  walk.startAt(itemToken(id));
-                }}
-                picked={picks.picked}
-                pending={pending}
-                find={walk.board}
-                moved={moved > 0 || folding > 0}
-                beforeMotion={anchor.keep}
-                {...(cellAction ? { cellAction } : {})}
-                {...(creating.length ? { axisRanges: creating } : {})}
-                {...(dragEnabled || dragLocked
-                  ? {
-                      onDragStart: startDrag,
-                      onCardDragStart: (
-                        id: number,
-                        lane: string,
-                        event: PointerEvent<HTMLElement>,
-                      ) => {
-                        startDrag(id, event, lane);
-                      },
-                    }
-                  : {})}
-                dragLocked={dragLocked}
-                {...(linkEnabled ? { linkHandle: { onStart: (e, id) => startLink(id, e) } } : {})}
-                {...(linking || dragging !== undefined ? { hideLinkHandle: true } : {})}
-                {...(dragging === undefined ? {} : { draggingId: dragging })}
-                {...(draggingGroup ? { draggingGroup } : {})}
-                {...(drop ? { drop } : {})}
-                {...(arrows
-                  ? {
-                      overlay: (
-                        <ArrowLayer
-                          arrows={arrows.arrows}
-                          related={arrows.related}
-                          width={boardX(board.end + 1, board.start, pxPerWeek)}
-                          height={board.layout.height}
-                          clip={arrowClip}
-                          onGoTo={goTo}
-                          inView={arrowInView}
-                          onUnfold={unfoldArrow}
-                          hidden={moved > 0 || folding > 0}
-                          editing={!write.locked}
-                          {...(finding.hits
-                            ? { lit: finding.hits, litStrength: options.filterArrows }
-                            : {})}
-                          {...(finding.focus?.chain
-                            ? { chain: `item:${String(finding.focus.id)}` }
-                            : {})}
-                        />
-                      ),
-                    }
-                  : {})}
-              />
-            )
-          ) : error ? (
-            <div className="pl-state">
-              <ViewState kind="error" title="The release could not be loaded" />
-            </div>
-          ) : plan ? (
-            <p className="pl-state">
-              No team has dated sprints in this release. Choose another release or a date range.
-            </p>
-          ) : (
-            <PlannerSkeleton />
+              <PlannerSkeleton />
+            )}
+          </div>
+          {sug.open && (
+            <SuggestionsPanel
+              list={sug.list ?? NO_LIST}
+              {...(sug.kind ? { kind: sug.kind } : {})}
+              {...(sug.only ? { only: sug.only } : {})}
+              {...(picked
+                ? {
+                    selected: {
+                      key: picked.key,
+                      option: picked.option,
+                      ...(sug.answer
+                        ? {
+                            lines: sug.answer.lines,
+                            ...(sug.answer.refusal === undefined
+                              ? {}
+                              : { refusal: sug.answer.refusal }),
+                            ...(sug.answer.changed ? { changed: true } : {}),
+                          }
+                        : {}),
+                      applying: sug.applying?.running === true && sug.applying.key === picked.key,
+                    },
+                  }
+                : {})}
+              applied={sug.applied}
+              locked={write.locked}
+              onKind={sug.setKind}
+              onShowAll={() => sug.setOnly()}
+              onSelect={selectSuggestion}
+              onApply={sug.apply}
+              onSecondary={(key) => send({ type: "suggestionSecondary", key })}
+              onDismiss={(key, verdict) => send({ type: "dismissSuggestion", key, verdict })}
+              onRetry={() => send({ type: "refresh" })}
+              onClose={() => sug.setOpen(false)}
+            />
           )}
         </div>
         <TimelineFooter

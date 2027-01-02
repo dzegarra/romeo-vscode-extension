@@ -15,6 +15,16 @@ export interface ReleaseChoice {
   name: string;
 }
 
+/** The Suggestions button (043 FR-011). */
+export interface HeaderSuggestions {
+  /** What was found so far; none written at 0. */
+  count: number;
+  /** The panel is open. */
+  open?: boolean;
+  /** There is no plan yet. */
+  disabled?: boolean;
+}
+
 /** The edit lock (plan "Lock"). */
 export interface HeaderLock {
   locked: boolean;
@@ -35,6 +45,8 @@ export interface PlannerHeaderProps {
   error?: string;
   /** Left out: no Edit plan button. */
   lock?: HeaderLock;
+  /** Left out: no Suggestions button. */
+  suggestions?: HeaderSuggestions;
   /** Groups in the change log: the Changes button shows once something was written. */
   changes?: number;
   logOpen?: boolean;
@@ -49,7 +61,7 @@ export interface PlannerHeaderProps {
   dates?: ReactNode;
   /**
    * The filter bar (`FilterBar`), between the planner tools and the dates (042, 062). With it, Capacity
-   * planner and Changes are icon buttons in two rows, and one row starts at 1530 px of header.
+   * planner, Suggestions and Changes are icon buttons in two rows, and one row starts at 1650 px of header.
    */
   search?: ReactNode;
   /** The legend's button and panel (a slot: `PlannerLegend`). */
@@ -70,11 +82,13 @@ export interface PlannerHeaderProps {
   onLog?: () => void;
   /** Opens the Capacity planner (035); the button shows when this is given. */
   onCapacityPlanner?: () => void;
+  /** Opens or closes the Suggestions panel. */
+  onSuggestions?: () => void;
 }
 
 /**
  * The head of the Release planner, in the DOM and on screen: the title and release menu; "Up to date" and the
- * view tools; Capacity planner, Changes and the filter bar; the dates button and the lock. Two rows, or one in a panel wide
+ * view tools; Capacity planner, Suggestions, Changes and the filter bar; the dates button and the lock. Two rows, or one in a panel wide
  * enough for everything (059 FR-006).
  */
 export function PlannerHeader({
@@ -85,6 +99,7 @@ export function PlannerHeader({
   upToDate,
   error,
   lock,
+  suggestions,
   changes = 0,
   logOpen,
   logRef,
@@ -102,6 +117,7 @@ export function PlannerHeader({
   onLock,
   onLog,
   onCapacityPlanner,
+  onSuggestions,
 }: PlannerHeaderProps) {
   // Shortened with an ellipsis when it does not fit: the tooltip has all of it.
   const name = (
@@ -184,6 +200,31 @@ export function PlannerHeader({
                   <span className={s.toolText}>Capacity planner</span>
                 ) : (
                   "Capacity planner"
+                )}
+              </Button>
+            )}
+            {suggestions && (
+              <Button
+                variant="secondary"
+                compact
+                expanded={suggestions.open === true}
+                disabled={suggestions.disabled === true}
+                title="Suggestions: fixes for what is late, over capacity or does not match"
+                data-tool={suggestions.count > 0 ? "suggestions" : "suggestions-none"}
+                onClick={onSuggestions}
+              >
+                {searching ? (
+                  <>
+                    <Glyph name="lightbulb" size={12} className={s.toolIcon} />
+                    <span className={s.toolText}>Suggestions</span>
+                  </>
+                ) : (
+                  "Suggestions"
+                )}
+                {suggestions.count > 0 && (
+                  <Badge tone="count" size="sm">
+                    {suggestions.count}
+                  </Badge>
                 )}
               </Button>
             )}
