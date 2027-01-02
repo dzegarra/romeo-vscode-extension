@@ -22,8 +22,8 @@ export type SuggestionEdit =
   | { type: "assign"; id: number; person: string }
   /** These items take the parent's team field value (FR-006). */
   | { type: "teamValue"; parentId: number; ids: number[] }
-  /** These items go to their parent's iteration (FR-007, option 1). */
-  | { type: "toParentIteration"; parentId: number; ids: number[] }
+  /** These items go to their parent's iteration (FR-007, option 1); the started ones stay and are only named. */
+  | { type: "toParentIteration"; parentId: number; ids: number[]; staying: number[] }
   /** These items go under the part of their Feature in the release shown (FR-007, option 2). */
   | { type: "reparent"; partId: number; ids: number[] };
 
@@ -40,6 +40,23 @@ export interface SuggestionSecondary {
   featureId: number;
   /** The iteration already picked in the move dialog. */
   target?: string;
+}
+
+/** A person's work against their capacity in one sprint, as a meter draws it. */
+export interface SuggestionMeter {
+  /** Open work: in progress and not started. */
+  planned: number;
+  done: number;
+  inProgress: number;
+  capacity: number;
+  unit?: string;
+}
+
+/** The load of one person before and after a change of person (FR-013). */
+export interface SuggestionLoad {
+  name: string;
+  before: SuggestionMeter;
+  after: SuggestionMeter;
 }
 
 export interface Suggestion {

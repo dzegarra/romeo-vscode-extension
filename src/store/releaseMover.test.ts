@@ -351,6 +351,17 @@ describe("opening (041 FR-002, FR-003)", () => {
     );
   });
 
+  it("picks the target it was given and reads its parts; one that cannot be picked is left (043/FR-008)", async () => {
+    const t = setup("scrum");
+    await t.mover.open(110, "move", TARGET_PATH);
+    expect(t.dialog().target).toBe(TARGET_PATH);
+    expect(t.of("releaseParts").at(-1)).toMatchObject({ target: TARGET_PATH });
+    const other = setup("scrum");
+    await other.mover.open(110, "move", RELEASE_PATH);
+    expect(other.dialog().target).toBeUndefined();
+    expect(other.of("releaseParts")).toEqual([]);
+  });
+
   it("gives the items that wait for one of the family", async () => {
     const t = setup("agile");
     t.loaded.model.items.push({

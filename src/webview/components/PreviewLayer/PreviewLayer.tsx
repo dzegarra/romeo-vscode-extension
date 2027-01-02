@@ -6,12 +6,12 @@ import type { PlanItemModel } from "../PlanCard/planCardTypes.ts";
 import s from "./PreviewLayer.module.css";
 
 export interface PreviewOverlay {
-  /** The places the option would write to: a dashed frame and "Preview". */
+  /** The places the option would write to: a glowing frame and "Preview". */
   frames: readonly Rect[];
-  /** The card at the place it leaves: a ghost. */
-  ghost?: { model: PlanItemModel; rect: Rect };
-  /** The dashed arrow from the old place to the new one. */
-  move?: { from: Rect; to: Rect };
+  /** The cards at the places they leave: faded. */
+  ghosts: readonly { model: PlanItemModel; rect: Rect }[];
+  /** A dashed arrow from each old place to the new one. */
+  moves: readonly { from: Rect; to: Rect }[];
   /** The arrows the option takes away. */
   removed: readonly DrawnArrow[];
   /** The part a Feature box grows by when its dates stretch. */
@@ -20,48 +20,79 @@ export interface PreviewOverlay {
   height: number;
 }
 
-/** Next to each other: straight across the gap. Otherwise through the row gap above the cards, never across their text. */
+/** The middle of the room between two sprint columns, out from a card's side (px) */
+const GUTTER = 10;
+
+/**
+ * Next to each other: straight across. In the same row: over it, by the row gap. To another row: out of the card's
+ * side, along the room between two columns, then into the new place from the row gap above it (from its side when both
+ * are in one column). So it never crosses the text of a card.
+ */
 export function moveRoute(from: Rect, to: Rect): string {
   const toRight = to.x > from.x;
   const edge = (rect: Rect, right: boolean): number => rect.x + (right ? rect.w : 0);
-  const gap = toRight ? to.x - edge(from, true) : from.x - edge(to, true);
-  if (from.y === to.y && gap <= 24) {
-    const y = from.y + from.h / 2;
-    const end = edge(to, !toRight) + (toRight ? -8 : 8);
-    return `M ${String(edge(from, toRight))} ${String(y)} L ${String(end)} ${String(y)}`;
+  const midY = (rect: Rect): number => rect.y + rect.h / 2;
+  const path = (...points: [number, number][]): string =>
+    points.map(([x, y], i) => `${i ? "L" : "M"} ${String(x)} ${String(y)}`).join(" ");
+  if (from.y === to.y) {
+    const gap = toRight ? to.x - edge(from, true) : from.x - edge(to, true);
+    if (gap <= 2 * GUTTER + 4) {
+      const end = edge(to, !toRight) + (toRight ? -8 : 8);
+      return path([edge(from, toRight), midY(from)], [end, midY(from)]);
+    }
+    const above = from.y - GUTTER;
+    const fromX = from.x + from.w / 2;
+    const toX = to.x + to.w / 2;
+    return path([fromX, from.y], [fromX, above], [toX, above], [toX, to.y - 6]);
   }
-  const fromX = from.x + from.w / 2;
+  if (from.x === to.x) {
+    const side = from.x - GUTTER;
+    return path([from.x, midY(from)], [side, midY(from)], [side, midY(to)], [to.x - 6, midY(to)]);
+  }
+  const side = edge(from, toRight) + (toRight ? GUTTER : -GUTTER);
+  const above = to.y - GUTTER;
   const toX = to.x + to.w / 2;
-  const above = Math.min(from.y, to.y) - 14;
-  return `M ${String(fromX)} ${String(from.y)} L ${String(fromX)} ${String(above)} L ${String(toX)} ${String(above)} L ${String(toX)} ${String(to.y - 8)}`;
+  return path(
+    [edge(from, toRight), midY(from)],
+    [side, midY(from)],
+    [side, above],
+    [toX, above],
+    [toX, to.y - 6],
+  );
 }
 
 const at = ({ x, y, w, h }: Rect) => ({ left: x, top: y, width: w, height: h });
 
 /**
- * What the previewed option adds to the board, which is drawn from the plan as it would be: the new place framed, a
- * ghost at the old one, an arrow between them, the stretch of a Feature and the arrows it removes. Takes no input.
+ * What the previewed option adds to the board, which is drawn from the plan as it would be: the new places framed with a glow, a
+ * faded card at each old one, whose place the board keeps, an arrow between the two, the stretch of a Feature and the arrows it removes. Takes no input.
  */
 export function PreviewLayer({ overlay }: { overlay: PreviewOverlay }) {
-  const { move, ghost, extension } = overlay;
+  const { moves, ghosts, extension } = overlay;
   const id = useId();
   const red = `${id}-removed`;
   const pale = `${id}-move`;
   return (
     <div className={s.layer} aria-hidden="true" inert data-preview="">
       {extension && <div className={s.extension} style={at(extension)} />}
-      {ghost && (
-        <div className={s.ghost} style={{ left: ghost.rect.x, top: ghost.rect.y }}>
-          <PlanCard model={{ ...ghost.model, width: ghost.rect.w, dragging: true }} />
+      {ghosts.map(({ model, rect }) => (
+        <div
+          key={model.id}
+          className={s.ghost}
+          // A chip of the "No sprint" line is lower than a card
+          style={{ left: rect.x, top: rect.y, height: rect.h }}
+          data-ghost={model.id}
+        >
+          <PlanCard model={{ ...model, width: rect.w, dragging: true, held: true }} />
         </div>
-      )}
+      ))}
       {overlay.frames.map((frame) => (
         <div key={`${String(frame.x)}|${String(frame.y)}`}>
           <div
             className={s.frame}
-            style={at({ x: frame.x - 2, y: frame.y - 2, w: frame.w + 4, h: frame.h + 4 })}
+            style={at({ x: frame.x - 4, y: frame.y - 4, w: frame.w + 8, h: frame.h + 8 })}
           />
-          <span className={s.label} style={{ left: frame.x, top: frame.y + frame.h + 4 }}>
+          <span className={s.label} style={{ left: frame.x, top: frame.y + frame.h + 5 }}>
             Preview
           </span>
         </div>
@@ -69,21 +100,25 @@ export function PreviewLayer({ overlay }: { overlay: PreviewOverlay }) {
       <svg className={s.svg} width={overlay.width} height={overlay.height}>
         <defs>
           {[
-            [red, s.headRemoved],
-            [pale, s.headMove],
-          ].map(([marker, className]) => (
+            { marker: red, className: s.headRemoved, size: 6, refX: 0 },
+            // Larger, for the thick line; its tip stops at the frame round the new place.
+            { marker: pale, className: s.headMove, size: 9, refX: 3 },
+          ].map(({ marker, className, size, refX }) => (
             <marker
               key={marker}
               id={marker}
               orient="auto"
               markerUnits="userSpaceOnUse"
-              markerWidth="6"
-              markerHeight="6"
-              refX="0"
-              refY="3"
+              markerWidth={size}
+              markerHeight={size}
+              refX={refX}
+              refY={size / 2}
               overflow="visible"
             >
-              <path d="M0 0 L6 3 L0 6 Z" className={className} />
+              <path
+                d={`M0 0 L${String(size)} ${String(size / 2)} L0 ${String(size)} Z`}
+                className={className}
+              />
             </marker>
           ))}
         </defs>
@@ -93,9 +128,14 @@ export function PreviewLayer({ overlay }: { overlay: PreviewOverlay }) {
             <path key={arrow.key} d={d} className={s.removed} markerEnd={`url(#${red})`} />
           ) : null;
         })}
-        {move && (
-          <path d={moveRoute(move.from, move.to)} className={s.move} markerEnd={`url(#${pale})`} />
-        )}
+        {moves.map(({ from, to }) => (
+          <path
+            key={`${String(from.x)}|${String(from.y)}`}
+            d={moveRoute(from, to)}
+            className={s.move}
+            markerEnd={`url(#${pale})`}
+          />
+        ))}
       </svg>
     </div>
   );

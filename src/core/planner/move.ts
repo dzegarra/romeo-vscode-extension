@@ -132,7 +132,7 @@ export const placeOfSprint = (s: TeamSprint): Place =>
   s.wholeRelease ? null : { from: s.start, to: s.end + 1 };
 
 /** The date lines and steps of the Features and Epics: old → new, unchanged, or left alone with the reason. */
-function dateParts(
+export function dateParts(
   dates: MoveDates | undefined,
   placed: ReadonlyMap<number, Place>,
   title: string,

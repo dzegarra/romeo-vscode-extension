@@ -5,25 +5,35 @@
   z-index: 6; /* over the cards, under the pinned labels (7) and the axis (12) */
   pointer-events: none;
 }
+/* The new place: a solid ring with a glow, apart from the card's own border, which is dashed when not started. */
 .frame {
   position: absolute;
   box-sizing: border-box;
-  border: var(--ring-width) dashed var(--link);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--link) 6%, transparent);
+  border: var(--space-0\.5) solid var(--link);
+  border-radius: calc(var(--radius-md) + var(--space-1));
+  background: color-mix(in srgb, var(--link) 16%, transparent);
+}
+.frame::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-0\.5));
+  border-radius: inherit;
+  box-shadow: 0 0 var(--space-3) var(--space-0\.5) color-mix(in srgb, var(--link) 60%, transparent);
 }
 .label {
   position: absolute;
   color: var(--link);
-  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+  /* One line high: it fits in the gap above the next row. */
+  font: 700 var(--text-caption-size) / 1 var(--font-sans);
 }
 .ghost {
   position: absolute;
+  overflow: hidden;
 }
 .extension {
   position: absolute;
   box-sizing: border-box;
-  border: 1px dashed var(--link);
+  border: 1px solid var(--link);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--link) 8%, transparent);
 }
@@ -43,8 +53,31 @@
 .move {
   fill: none;
   stroke: var(--link);
-  stroke-width: 1.5;
-  stroke-dasharray: 3 3;
+  stroke-width: 2.5;
+  stroke-dasharray: 10 5;
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .frame::after {
+    animation: glow 1.6s ease-in-out infinite;
+  }
+  .move {
+    animation: flow 0.8s linear infinite;
+  }
+}
+@keyframes glow {
+  50% {
+    opacity: 0.25;
+  }
+}
+/* One dash and its gap, towards the end of the path: the new place. */
+@keyframes flow {
+  from {
+    stroke-dashoffset: 15;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 .headRemoved {
   fill: var(--danger);

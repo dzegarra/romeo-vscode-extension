@@ -7,7 +7,11 @@ import type { PartCandidate } from "../core/planner/releaseFamily";
 import type { PartChoice, ReleaseChoices, ReleaseFamily } from "../core/planner/releaseMove";
 import type { TargetRow } from "../core/planner/releaseTargets";
 import type { WorkingHours } from "../core/board/timeScale";
-import type { DismissVerdict, SuggestionList } from "../core/planner/suggestions/types";
+import type {
+  DismissVerdict,
+  SuggestionList,
+  SuggestionLoad,
+} from "../core/planner/suggestions/types";
 import type { SharedBase, WriteKey } from "../core/planner/people/sharedWrite";
 import type {
   JoinEdit,
@@ -196,6 +200,8 @@ export type ReleaseDialogData = {
   family: ReleaseFamily;
   targets: TargetRow[];
   changed?: true;
+  /** Picked as the dialog opens (043/FR-008); its parts follow as `releaseParts`. */
+  target?: string;
 };
 
 /**
@@ -491,6 +497,8 @@ export type PlannerHostMessage =
       option: number;
       seq: number;
       lines: MoveDialogData["lines"];
+      /** A change of person: the load of both people, before and after. */
+      loads?: SuggestionLoad[];
       signature?: string;
       refusal?: string;
       changed?: true;

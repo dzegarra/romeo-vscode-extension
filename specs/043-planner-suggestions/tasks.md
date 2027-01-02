@@ -35,7 +35,7 @@
 
 **Goal**: move one item later or give it to someone with room. **Independent Test**: spec US2.
 
-- [ ] T009 [US2] [UI:port] New `suggestions/capacity.ts` (FR-005, PLANNER-119 by estimate; no option says why; unestimated and started never proposed) and the `assign` edit with its preview and both loads in `src/store/plannerSuggestions.ts` and `App.tsx`; no kind in Task hours or Off; one line when capacity could not be read. Port from OLD `plannerSuggestionKinds.ts`. Tests (SC-002), stories in `planner/Screens.stories.tsx`. Depends on T008. Self-check: ui-check
+- [x] T009 [US2] [UI:port] New `suggestions/capacity.ts` (FR-005, PLANNER-119 by estimate; no option says why; unestimated and started never proposed) and the `assign` edit with its preview and both loads in `src/store/plannerSuggestions.ts` and `App.tsx`; no kind in Task hours or Off; one line when capacity could not be read. Port from OLD `plannerSuggestionKinds.ts`. Tests (SC-002), stories in `planner/Screens.stories.tsx`. Depends on T008. Self-check: ui-check
 
 **Checkpoint**: plan Check 2 passes.
 
@@ -43,8 +43,8 @@
 
 **Goal**: repair area and release against the parent. **Independent Test**: spec US3.
 
-- [ ] T010 [US3] New `suggestions/parent.ts` and `src/core/planner/parentFix.ts` (FR-006 to FR-008; `suggestPart` for option 2; `setField`, `writeRequest`, `readMoveDates`). Port from OLD `plannerSuggestionParent.ts`, `plannerSuggestionParentWrites.ts`. Tests (SC-004). Depends on T004.
-- [ ] T011 [US3] [UI:port] Wire Parent: `readMissingChildren` with the teams' fields for the plan's Features and Epics while open (`plannerStore.ts`); `teamValue`, `toParentIteration` and `reparent` (`dropOnFeature`'s plan, lane by lane, one group) in `plannerSuggestions.ts` and the preview; `open()` of `src/store/releaseMover.ts` takes a target for "Move to another release…". Tests, stories. Reference: OLD `SuggestionCard` (amber names, secondary button). Depends on T008, T010. Self-check: ui-check
+- [x] T010 [US3] New `suggestions/parent.ts` and `src/core/planner/parentFix.ts` (FR-006 to FR-008; `suggestPart` for option 2; `setField`, `writeRequest`, `readMoveDates`). Port from OLD `plannerSuggestionParent.ts`, `plannerSuggestionParentWrites.ts`. Tests (SC-004). Depends on T004.
+- [x] T011 [US3] [UI:port] Wire Parent: `readMissingChildren` with the teams' fields for the plan's Features and Epics while open (`plannerStore.ts`); `teamValue`, `toParentIteration` and `reparent` (`dropOnFeature`'s plan, lane by lane, one group) in `plannerSuggestions.ts` and the preview; `open()` of `src/store/releaseMover.ts` takes a target for "Move to another release…". Tests, stories. Reference: OLD `SuggestionCard` (amber names, secondary button). Depends on T008, T010. Self-check: ui-check
 
 **Checkpoint**: plan Checks 3 and 4 pass.
 

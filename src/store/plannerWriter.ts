@@ -1,3 +1,4 @@
+import { parseRelations } from "../core/links/parseRelations";
 import { readWorkItems, type BatchItem, type BatchShape } from "../azdo/batch";
 import type { UpdateStateResult } from "../azdo/endpoints/wit";
 import { withFeature } from "../azdo/feature";
@@ -39,7 +40,11 @@ import {
   type MoveItem,
   type MoveTask,
 } from "../core/planner/move";
+import { planIterationFix, planTeamValueFix, type ParentFixItem } from "../core/planner/parentFix";
 import { advance, pendingIds, writingOf, type PendingMove } from "../core/planner/pending";
+import { inReleaseShown } from "../core/planner/releaseTargets";
+import type { SuggestionEdit } from "../core/planner/suggestions/types";
+import { includesName } from "../core/process/names";
 import type { Release, TeamSprint } from "../core/planner/release";
 import { planSync, sameList, type SyncItem } from "../core/planner/sync";
 import {
@@ -166,6 +171,8 @@ export interface PlannerWriterDeps {
     undo(groupId: string): Promise<void>;
   };
 }
+
+type ParentFixEdit = Extract<SuggestionEdit, { type: "teamValue" | "toParentIteration" }>;
 
 /** The Feature a drop lands on, as read just before. */
 interface ParentFeature {
@@ -676,11 +683,14 @@ export class PlannerWriter {
     await this.askPlanned(this.checkOnFeature(ids, featureId, lane));
   }
 
-  /** The re-parent of `dropOnFeature`, read fresh and planned: nothing asked or written. */
+  /**
+   * The re-parent of `dropOnFeature`, read fresh and planned: nothing asked or written. `lane`: one for all, or each
+   * item's own (043/FR-007), so that the dates of a Feature are written once.
+   */
   async planOnFeature(
     ids: readonly number[],
     featureId: number,
-    lane: string,
+    lane: string | ((id: number) => string | undefined),
   ): Promise<Refusal | PlannedWrite<ShiftPlan>> {
     return this.planned(this.checkOnFeature(ids, featureId, lane));
   }
@@ -688,7 +698,7 @@ export class PlannerWriter {
   private checkOnFeature(
     ids: readonly number[],
     featureId: number,
-    lane: string,
+    lane: string | ((id: number) => string | undefined),
   ): Refusal | (() => Promise<Refusal | PlannedWrite<ShiftPlan>>) {
     const c = this.deps.connection();
     const loaded = this.deps.plan();
@@ -699,8 +709,12 @@ export class PlannerWriter {
     if (!feature || ids.some((id) => !loaded.model.items.some((i) => i.id === id)))
       return { refusal: "That item is not on the board." };
     if (feature.level !== "card") return { refusal: "Only a card-level item can be a parent." };
-    const owner = loaded.owners.find((t) => t.name === lane);
-    if (!owner) return { refusal: `${lane} is not a planner team.` };
+    const laneOf = typeof lane === "string" ? () => lane : lane;
+    for (const id of ids) {
+      const name = laneOf(id);
+      if (!loaded.owners.some((t) => t.name === name))
+        return { refusal: `${name ?? `#${String(id)}`} is not a planner team.` };
+    }
     return async () => {
       const process = await this.deps.process();
       const sprints = planSprints(loaded);
@@ -710,6 +724,8 @@ export class PlannerWriter {
       for (const id of new Set(ids)) {
         const modelItem = loaded.model.items.find((i) => i.id === id);
         if (!modelItem) return { refusal: "That item is not on the board." };
+        const lane = laneOf(id) as string;
+        const owner = loaded.owners.find((t) => t.name === lane) as (typeof loaded.owners)[number];
         const fresh = await this.readParentDrop(c, loaded, id, featureId, owner.field, featureRead);
         if (typeof fresh === "string") return { refusal: fresh };
         featureRead = fresh.feature;
@@ -792,6 +808,85 @@ export class PlannerWriter {
           : planParentDropSeveral(entries, dates, staying);
       return asPlannedWrite(plan, releaseKeyOf(release));
     };
+  }
+
+  /**
+   * A Parent suggestion that no drag makes (043/FR-006; FR-007, option 1), read fresh and planned: nothing asked or
+   * written. The parent, its children and their Tasks are read in batches of 200.
+   */
+  async planParentFix(edit: ParentFixEdit): Promise<Refusal | PlannedWrite<ShiftPlan>> {
+    const c = this.deps.connection();
+    const loaded = this.deps.plan();
+    const release = loaded?.release;
+    if (!c || !loaded || !release) return { refusal: "That item is not on the board." };
+    try {
+      const process = await this.deps.process();
+      const field = loaded.owners[0]?.field ?? "System.AreaPath";
+      const text = (v: unknown): string => (typeof v === "string" ? v : "");
+      const asItem = (w: BatchItem, parentId?: number): ParentFixItem => {
+        const value = text(w.fields[field]);
+        return {
+          id: w.id,
+          rev: w.rev,
+          type: text(w.fields["System.WorkItemType"]),
+          state: text(w.fields["System.State"]),
+          iterationPath: text(w.fields[ITERATION_FIELD]),
+          ...(value ? { teamValue: value } : {}),
+          ...(parentId === undefined ? {} : { parentId }),
+        };
+      };
+      const wanted =
+        edit.type === "toParentIteration" ? [...edit.ids, ...edit.staying] : [...edit.ids];
+      const heads = await this.read(c.org, [edit.parentId, ...wanted], { expand: "relations" });
+      const byId = new Map(heads.map((w) => [w.id, w]));
+      const unread = [edit.parentId, ...wanted].find((id) => !byId.has(id));
+      if (unread !== undefined) return { refusal: `#${String(unread)} could not be read.` };
+      const head = byId.get(edit.parentId) as BatchItem;
+      const childOf = new Map<number, number>();
+      const children = wanted.map((id) => {
+        const w = byId.get(id) as BatchItem;
+        const links = parseRelations(w.relations);
+        for (const kid of links.children) childOf.set(kid, id);
+        const raw = w.fields["System.Parent"];
+        return asItem(w, typeof raw === "number" ? raw : links.parent);
+      });
+      const taskTypes = loaded.levels.task?.types ?? [];
+      const kids = await this.read(c.org, [...childOf.keys()], {
+        fields: [...CHILD_FIELDS, field],
+      });
+      const tasks = kids
+        .filter((w) => includesName(taskTypes, text(w.fields["System.WorkItemType"])))
+        .map((w) => asItem(w, childOf.get(w.id)));
+      const childName = loaded.levels.task?.name;
+      const read = {
+        process,
+        parent: { ...asItem(head), title: text(head.fields["System.Title"]) },
+        children,
+        tasks,
+        ...(childName ? { childName } : {}),
+      };
+      if (edit.type === "teamValue")
+        return asPlannedWrite(
+          planTeamValueFix({ ...read, teams: loaded.owners }),
+          releaseKeyOf(release),
+        );
+      const sprints = planSprints(loaded);
+      const onPlan = edit.ids.find((id) => loaded.model.items.some((i) => i.id === id));
+      const dates =
+        this.deps.dates && onPlan !== undefined
+          ? await readMoveDates(this.deps.dates, c, loaded, process, sprints, onPlan)
+          : undefined;
+      return asPlannedWrite(
+        planIterationFix({
+          ...read,
+          inRelease: inReleaseShown(release, sprints),
+          ...(dates ? { dates } : {}),
+        }),
+        releaseKeyOf(release),
+      );
+    } catch (e) {
+      return { refusal: messageOf(e) };
+    }
   }
 
   /**

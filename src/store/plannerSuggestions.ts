@@ -9,12 +9,16 @@ import type {
   DismissVerdict,
   Suggestion,
   SuggestionEdit,
+  SuggestionKind,
+  SuggestionLoad,
+  SuggestionMeter,
   SuggestionSecondary,
   SuggestionStats,
 } from "../core/planner/suggestions/types";
+import type { Meter } from "../core/planner/people/load";
 import { samePath } from "../core/sprints/paths";
 import type { CapacityData, PlanSnapshot, PlannerHostMessage } from "../webview/plannerProtocol";
-import type { LoadedPlan } from "./plannerStore";
+import type { LoadedPlan, SuggestionFamily } from "./plannerStore";
 import {
   planSprints,
   writeSignature,
@@ -25,7 +29,6 @@ import {
 
 const GONE = "That suggestion is not in the list any more.";
 const NOT_ON_PLAN = "That sprint is not on the plan: refresh it.";
-const NOT_AVAILABLE = "This change cannot be made from Suggestions yet.";
 const WAIT = "Wait for the current move to finish.";
 const FAILED = "Not everything was written: see Changes.";
 
@@ -48,7 +51,14 @@ export interface PlannerSuggestionsDeps {
   plan: () => LoadedPlan | undefined;
   capacity: () => CapacityData | undefined;
   capacityLoading: () => boolean;
-  writer: Pick<PlannerWriter, "planDrop" | "hold" | "writePlan">;
+  /** The last capacity read in estimate units failed (`PlannerStore.capacityFailed`). */
+  capacityFailed?: () => boolean;
+  /** What the Parent kind reads (`PlannerStore.suggestionFamily`). */
+  family?: () => SuggestionFamily;
+  writer: Pick<
+    PlannerWriter,
+    "planDrop" | "planAssignDrop" | "planOnFeature" | "planParentFix" | "hold" | "writePlan"
+  >;
   /** The plan as it would be with the edits (`PlannerStore.preview`). */
   preview: (edits: readonly SuggestionEdit[]) => PlanSnapshot | undefined;
   post: (message: PlannerHostMessage) => void;
@@ -61,6 +71,7 @@ interface Held {
   plan: LoadedPlan;
   capacity: CapacityData | undefined;
   today: Day;
+  family: SuggestionFamily["input"];
   items: Suggestion[];
 }
 
@@ -81,19 +92,35 @@ export class PlannerSuggestions {
       type: "suggestions",
       items,
       stats: NO_STATS,
-      reading: this.deps.capacityLoading(),
-      unread: [],
+      reading: this.deps.capacityLoading() || this.deps.family?.().reading === true,
+      unread: this.unread(),
     };
   }
 
-  /** Worked out again only when the plan, the capacity or the day changed (FR-001). */
+  /** The kinds whose reads failed; what an earlier read still gives is not one of them. */
+  private unread(): SuggestionKind[] {
+    const failed = !this.deps.capacityLoading() && this.deps.capacityFailed?.() === true;
+    const unread: SuggestionKind[] = [];
+    if (failed && this.deps.capacity()?.mode !== "pbiEstimates") unread.push("capacity");
+    if (this.deps.family?.().failed) unread.push("parent");
+    return unread;
+  }
+
+  /** Worked out again only when the plan, the capacity, the children read or the day changed (FR-001). */
   private list(): Suggestion[] | undefined {
     const plan = this.deps.plan();
     if (!plan) return undefined;
     const capacity = this.deps.capacity();
     const today = (this.deps.today ?? (() => dayOfDate(new Date())))();
+    const family = this.deps.family?.().input;
     const held = this.held;
-    if (held && held.plan === plan && held.capacity === capacity && held.today === today)
+    if (
+      held &&
+      held.plan === plan &&
+      held.capacity === capacity &&
+      held.today === today &&
+      held.family === family
+    )
       return held.items;
     const sprints = planSprints(plan);
     const load = LoadBook.of(capacity, sprints, today);
@@ -104,14 +131,16 @@ export class PlannerSuggestions {
       today,
       ...(load ? { load } : {}),
       ...(capacity?.itemActivities ? { itemActivities: capacity.itemActivities } : {}),
+      ...(capacity?.people ? { people: capacity.people } : {}),
       ...(unit ? { unit } : {}),
+      ...(family ? { family } : {}),
       dates: {
         setting: plan.dateFields,
         typeFields: plan.typeFieldTypes,
         range: plan.model.range,
       },
     });
-    this.held = { plan, capacity, today, items };
+    this.held = { plan, capacity, today, family, items };
     return items;
   }
 
@@ -134,10 +163,19 @@ export class PlannerSuggestions {
         return this.deps.writer.planDrop(edit.id, lane, sprint.start);
       }
       case "assign":
+        return this.deps.writer.planAssignDrop([edit.id], edit.person);
       case "teamValue":
       case "toParentIteration":
-      case "reparent":
-        return { refusal: NOT_AVAILABLE };
+        return this.deps.writer.planParentFix(edit);
+      case "reparent": {
+        // Each item in its own lane.
+        const items = this.deps.plan()?.model.items ?? [];
+        return this.deps.writer.planOnFeature(
+          edit.ids,
+          edit.partId,
+          (id) => items.find((i) => i.id === id)?.team,
+        );
+      }
     }
   }
 
@@ -146,11 +184,45 @@ export class PlannerSuggestions {
     if ("refusal" in planned) return { lines: [], refusal: planned.refusal };
     const dialog = (planned.plan as { dialog?: { lines: PlanMessage["lines"] } }).dialog;
     const preview = this.deps.preview([edit]);
+    const loads = edit.type === "assign" ? this.loadsOf(edit.id, edit.person) : [];
     return {
       lines: dialog?.lines ?? [],
+      ...(loads.length > 0 ? { loads } : {}),
       signature: writeSignature(planned.plan),
       ...(preview ? { preview } : {}),
     };
+  }
+
+  /** The meters of who has the item and of who would take it, in its sprint, before and after (FR-013). */
+  private loadsOf(id: number, person: string): SuggestionLoad[] {
+    const plan = this.deps.plan();
+    const capacity = this.deps.capacity();
+    const item = plan?.model.items.find((i) => i.id === id);
+    if (!plan || !item?.team) return [];
+    const today = (this.deps.today ?? (() => dayOfDate(new Date())))();
+    const book = LoadBook.of(capacity, planSprints(plan), today);
+    if (!book) return [];
+    const { team, iterationPath } = item;
+    const unit = capacity?.units?.estimate.short;
+    const meter = (m: Meter): SuggestionMeter => ({
+      planned: Math.round((m.inProgress + m.notStarted) * 10) / 10,
+      done: m.done,
+      inProgress: m.inProgress,
+      capacity: m.capacity ?? 0,
+      ...(unit ? { unit } : {}),
+    });
+    const nameOf = (key: string): string =>
+      capacity?.people?.find((p) => p.key === key)?.name ??
+      plan.model.items.find((i) => i.assignee?.key === key)?.assignee?.name ??
+      key;
+    return [item.assignee?.key, person].flatMap((key) => {
+      if (key === undefined) return [];
+      const before = book.meterAfter(key, team, iterationPath);
+      const after = book.meterAfter(key, team, iterationPath, [{ id, person }]);
+      return before && after
+        ? [{ name: nameOf(key), before: meter(before), after: meter(after) }]
+        : [];
+    });
   }
 
   private answer(key: string, option: number, seq: number, answer: Answer): void {

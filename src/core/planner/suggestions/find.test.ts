@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { largeCapacityFixture } from "../../../webview/planner/largeFixture";
 import type { PlannerItem } from "../items";
+import { plannerFixture } from "../plannerFixture";
 import type { TeamSprint } from "../release";
 import { findSuggestions, impactLines, signatureOf, type FindInput } from "./find";
 import { LoadBook } from "./loadBook";
@@ -81,6 +82,8 @@ describe("findSuggestions", () => {
   });
 });
 
+const family0 = plannerFixture("agile", { kind: "range", start: 0, end: 100_000 });
+
 describe("on a large release (SC-006)", () => {
   it("lists the suggestions in under 100 ms", () => {
     const { plan, capacity } = largeCapacityFixture();
@@ -123,12 +126,46 @@ describe("on a large release (SC-006)", () => {
         linked++;
       }
     }
+    // Work items for the Parent kind: one team owns everything but a few of the requirements' areas.
+    const requirement = family0.levels.requirement!.types[0]!;
+    const card = family0.levels.card!.types[0]!;
+    const proposed = (type: string): string =>
+      family0.process.types.find((t) => t.name === type)!.states[0]!.name;
+    const wi = (id: number, type: string, area: string, path: string, parent?: number) => ({
+      id,
+      fields: {
+        "System.WorkItemType": type,
+        "System.State": proposed(type),
+        "System.Title": `Item ${String(id)}`,
+        "System.AreaPath": area,
+        "System.IterationPath": path,
+        ...(parent === undefined ? {} : { "System.Parent": parent }),
+      },
+    });
+    const family = {
+      ...family0,
+      release: { kind: "range" as const, start: all[0]!.start, end: all.at(-1)!.end },
+      teams: [
+        {
+          name: "All",
+          field: "System.AreaPath",
+          areas: [{ value: "P\\A", includeChildren: true }],
+          sprints: all,
+        },
+      ],
+      items: large.map((i, n) =>
+        i.level === "requirement"
+          ? wi(i.id, requirement, n % 97 === 0 ? "P\\X" : "P\\A", i.iterationPath, i.parentId)
+          : wi(i.id, card, "P\\A", i.iterationPath),
+      ),
+    };
     const today = all[0]!.start;
     const started = performance.now();
     const load = LoadBook.of({ ...capacity, mode: "pbiEstimates" }, all, today);
-    const list = findSuggestions({ items: large, sprints: all, today, load });
+    const list = findSuggestions({ items: large, sprints: all, today, load, family });
     const took = performance.now() - started;
     expect(list.length).toBeGreaterThan(20);
+    expect(list.some((s) => s.kind === "parent")).toBe(true);
     expect(took).toBeLessThan(100);
   });
 });

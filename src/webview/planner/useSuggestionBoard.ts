@@ -11,15 +11,18 @@ import { boardWidth } from "../components/PlannerBoard/PlannerBoard.tsx";
 import type { PreviewOverlay } from "../components/PreviewLayer/PreviewLayer.tsx";
 import type { PlanSnapshot } from "../plannerProtocol.ts";
 import { arrowScene } from "./arrowScene.ts";
-import { plannerItem, type Board } from "./board.ts";
+import { layoutBoard, plannerItem, type Board, type BoardModel, type BoardView } from "./board.ts";
 import type { Picked } from "./useSuggestions.ts";
 
 const NO_PINS: Pin[] = [];
 /** The room left of a card scrolled to, and above it (px). */
 const LEAD_X = 16;
+/** The least room left of it: the frame of a preview and its glow (px). */
+const MIN_LEAD_X = 8;
 const LEAD_Y = 120;
 
-const editedIds = (edit: SuggestionEdit): number[] => ("ids" in edit ? edit.ids : [edit.id]);
+/** The items an option writes. */
+export const editedIds = (edit: SuggestionEdit): number[] => ("ids" in edit ? edit.ids : [edit.id]);
 
 /** Where an item is drawn, for its pin: its card, or what holds it while it is closed. */
 function spotsOf(board: Board, plan: PlanSnapshot, pxPerWeek: number) {
@@ -63,6 +66,13 @@ function extensionOf(before: TeamsLayout, after: TeamsLayout, id: number): Rect 
   return now.x < old.x ? { x: now.x, y, w: old.x - now.x, h } : undefined;
 }
 
+/** The smallest rectangle holding both. */
+function around(a: Rect, b: Rect): Rect {
+  const x = Math.min(a.x, b.x);
+  const y = Math.min(a.y, b.y);
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+}
+
 /** What the option adds over `after`, the board of the plan as it would be; `before` is the plan as it is. */
 export function previewOverlay(
   edit: SuggestionEdit,
@@ -73,36 +83,52 @@ export function previewOverlay(
   const { board } = after;
   const ids = editedIds(edit);
   const frames = ids.flatMap((id) => board.layout.itemRects.get(id) ?? []);
-  const moved = edit.type === "move" ? edit.id : undefined;
-  const from = moved === undefined ? undefined : before.board.layout.itemRects.get(moved);
-  const to = moved === undefined ? undefined : board.layout.itemRects.get(moved);
-  const model = moved === undefined ? undefined : before.board.items.get(moved);
-  const travels = !!from && !!to && (from.x !== to.x || from.y !== to.y);
+  // Who travels: every item whose place was kept for it, and that is drawn in the plan as it is.
+  const ghosts = ids.flatMap((id) => {
+    const rect = board.layout.held.get(id);
+    const model = before.board.items.get(id);
+    return rect && model ? [{ model, rect }] : [];
+  });
+  const moves = ids.flatMap((id) => {
+    const from = board.layout.held.get(id);
+    const to = board.layout.itemRects.get(id);
+    return from && to ? [{ from, to }] : [];
+  });
   let removed: PreviewOverlay["removed"] = [];
-  if (moved !== undefined) {
+  if (edit.type !== "assign") {
+    const edited = new Set(ids);
     const items = before.plan.items.map(plannerItem);
     const left = buildLinks(after.plan.items.map(plannerItem)).arrows;
     const gone = buildLinks(items).arrows.filter(
       (a) =>
-        (a.from === moved || a.to === moved) &&
+        (edited.has(a.from) || edited.has(a.to)) &&
         !left.some((b) => a.from === b.from && a.to === b.to && a.kind === b.kind),
     );
     if (gone.length) {
       const scene = arrowScene(board, after.plan, pxPerWeek);
       const old = arrowScene(before.board, before.plan, pxPerWeek);
+      // An end that moves is where its faded card is.
+      const card = (id: number) => {
+        if (!edited.has(id)) return scene.card(id);
+        const end = old.card(id);
+        const rect = board.layout.held.get(id);
+        return end && rect ? { ...end, rect, lane: rect.lane } : end;
+      };
       removed = buildArrows(
         { items, arrows: gone, featureArrows: [], related: [] },
-        { ...scene, card: (id) => (id === moved ? old.card(id) : scene.card(id)) },
+        { ...scene, card },
         { arrows: true, related: false, bugs: true },
       ).arrows;
     }
   }
+  // The box that grows is that of the first item moved.
+  const moved = edit.type === "assign" || edit.type === "teamValue" ? undefined : ids[0];
   const extension =
     moved === undefined ? undefined : extensionOf(before.board.layout, board.layout, moved);
   return {
     frames,
-    ...(travels && model ? { ghost: { model, rect: from } } : {}),
-    ...(travels ? { move: { from, to } } : {}),
+    ghosts,
+    moves,
     removed,
     ...(extension ? { extension } : {}),
     width: boardWidth(board.start, board.end, pxPerWeek),
@@ -120,7 +146,8 @@ export function useSuggestionBoard({
   board,
   plan,
   realPlan,
-  boardOf,
+  realModel,
+  view: boardView,
   pxPerWeek,
   area,
   axis,
@@ -137,8 +164,10 @@ export function useSuggestionBoard({
   board: Board | undefined;
   plan: PlanSnapshot | undefined;
   realPlan: PlanSnapshot | undefined;
-  /** The board of a plan, with the folds and the zoom on screen. */
-  boardOf: (plan: PlanSnapshot) => Board | undefined;
+  /** The model of the plan as it is, while there is a preview. */
+  realModel: BoardModel | undefined;
+  /** The folds and the zoom on screen. */
+  view: BoardView;
   pxPerWeek: number;
   area: RefObject<HTMLDivElement | null>;
   /** The height of the sticky axis. */
@@ -158,9 +187,10 @@ export function useSuggestionBoard({
   );
 
   const before = useMemo(() => {
-    const old = previewing && realPlan ? boardOf(realPlan) : undefined;
-    return old && realPlan ? { board: old, plan: realPlan } : undefined;
-  }, [previewing, realPlan, boardOf]);
+    return previewing && realPlan && realModel
+      ? { board: layoutBoard(realModel, boardView), plan: realPlan }
+      : undefined;
+  }, [previewing, realPlan, realModel, boardView]);
   const overlay = useMemo(
     () =>
       edit && before && board && plan
@@ -177,11 +207,18 @@ export function useSuggestionBoard({
     const ids = target.current;
     const element = area.current;
     if (!ids || !element || !board) return;
-    const rect = ids
-      .flatMap((id) => board.layout.itemRects.get(id) ?? board.layout.boxOfCard.get(id) ?? [])
+    const first = ids
+      .flatMap((id) => {
+        const { itemRects, held, boxOfCard } = board.layout;
+        const to = itemRects.get(id) ?? held.get(id) ?? boxOfCard.get(id);
+        return to ? [{ to, from: held.get(id) ?? to }] : [];
+      })
       .at(0);
     if (answered) target.current = undefined;
-    if (!rect) return;
+    if (!first) return;
+    // Both places of a card that moves are brought into view when the board is wide enough, else the new one.
+    const both = around(first.from, first.to);
+    const rect = both.w <= element.clientWidth - LABEL_W ? both : first.to;
     const view = {
       scrollLeft: element.scrollLeft,
       scrollTop: element.scrollTop,
@@ -190,10 +227,10 @@ export function useSuggestionBoard({
       axis,
     };
     if (boxInView(rect, view)) return;
-    // A narrow board keeps as much of the card as it can: the lead shrinks to what is spare.
+    // A narrow board keeps as much of the card as it can: the lead shrinks to what is spare, down to the frame's room.
     const spare = element.clientWidth - LABEL_W - rect.w;
     element.scrollTo({
-      left: Math.max(0, rect.x - LABEL_W - Math.max(0, Math.min(LEAD_X, spare / 2))),
+      left: Math.max(0, rect.x - LABEL_W - Math.max(MIN_LEAD_X, Math.min(LEAD_X, spare / 2))),
       top: Math.max(0, rect.y - LEAD_Y),
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "instant"

@@ -13,8 +13,15 @@ import {
   planModelMessage,
   planModelOf,
   RELEASE_LONG,
+  SIX_ITEMS,
+  SIX_SUGGESTIONS,
   SUGGESTIONS,
+  sixAnswer,
   suggestionAnswer,
+  assignAnswer,
+  CAPACITY_SUGGESTIONS,
+  PARENT_SUGGESTIONS,
+  parentAnswer,
   THREE_CADENCES,
   TODAY,
   TWO_CADENCES,
@@ -950,3 +957,113 @@ export const SuggestionLocked: Story = {
   play: pickSuggestion,
 };
 export const SuggestionLockedLight: Story = { ...SuggestionLocked, ...light };
+
+/** A card that moves is drawn twice: faded in its place, which the next one does not take, and at the new one. */
+export const SuggestionMovedCard: Story = {
+  args: {
+    width: 1100,
+    messages: [...SIX_ITEMS, SIX_SUGGESTIONS, UNLOCKED],
+    opened: [400, 401],
+  },
+  play: async (context) => {
+    await openSuggestions(context);
+    const root = context.canvasElement;
+    (await find(root, 'article[aria-label="Suggestion 1"] button')).click();
+    await find(root, '[role="radio"]');
+    window.dispatchEvent(new MessageEvent("message", { data: sixAnswer(1) }));
+    await waitFor(() => expect(root.querySelector('[data-ghost="404"]')).not.toBeNull());
+  },
+};
+export const SuggestionMovedCardLight: Story = { ...SuggestionMovedCard, ...light };
+
+const capacityCards = [...LINKED, CAPACITY_SUGGESTIONS, UNLOCKED];
+
+/** Giving an item to someone with room (043/FR-005, FR-013): both loads on the card, the board as it would be. */
+export const SuggestionAssign: Story = {
+  args: { width: 700, messages: capacityCards },
+  play: async (context) => {
+    await openSuggestions(context);
+    const root = context.canvasElement;
+    (await find(root, 'article[aria-label="Suggestion 1"] button')).click();
+    await waitFor(() => expect(root.querySelectorAll('[role="radio"]')).toHaveLength(2));
+    root.querySelectorAll<HTMLElement>('[role="radio"]')[1]?.click();
+    // The page's second pick.
+    window.dispatchEvent(new MessageEvent("message", { data: assignAnswer(2) }));
+    await waitFor(() => expect(root.querySelector("[data-preview]")).not.toBeNull());
+  },
+};
+export const SuggestionAssignLight: Story = { ...SuggestionAssign, ...light };
+
+/** A person over capacity with nothing that can move: why, and only Dismiss. */
+export const SuggestionNoOption: Story = {
+  args: { width: 700, messages: capacityCards },
+  play: async (context) => {
+    await openSuggestions(context);
+    (await find(context.canvasElement, 'article[aria-label="Suggestion 2"] button')).click();
+  },
+};
+export const SuggestionNoOptionLight: Story = { ...SuggestionNoOption, ...light };
+
+/** Capacity could not be read: the other kinds show, with one line. */
+export const SuggestionsCapacityUnread: Story = {
+  args: {
+    width: 700,
+    messages: [...LINKED, { ...SUGGESTIONS, unread: ["capacity"] }, UNLOCKED],
+  },
+  play: openSuggestions,
+};
+export const SuggestionsCapacityUnreadLight: Story = { ...SuggestionsCapacityUnread, ...light };
+
+const parentCards = [...LINKED, PARENT_SUGGESTIONS, UNLOCKED];
+
+/** Picks the Parent card `n` and answers its first option, when it has one. */
+const pickParent =
+  (n: 1 | 2 | 3) =>
+  async (context: { canvasElement: HTMLElement }): Promise<void> => {
+    await openSuggestions(context);
+    const root = context.canvasElement;
+    const card = `article[aria-label="Suggestion ${String(n)}"]`;
+    (await find(root, `${card} button`)).click();
+    if (n === 3) return;
+    await waitFor(() => expect(root.querySelector('[role="radio"]')).not.toBeNull());
+    // The page's first pick.
+    window.dispatchEvent(new MessageEvent("message", { data: parentAnswer(n === 1 ? 0 : 1, 1) }));
+    await waitFor(() => expect(root.querySelector("[data-preview]")).not.toBeNull());
+  };
+
+/** Children in an area no planner team owns (043/FR-006): one option, its writes on the card. */
+export const SuggestionParentArea: Story = {
+  args: { width: 700, messages: parentCards },
+  play: pickParent(1),
+};
+export const SuggestionParentAreaLight: Story = { ...SuggestionParentArea, ...light };
+
+/** A Feature in another release (043/FR-007): both options, the started child in amber. */
+export const SuggestionParentRelease: Story = {
+  args: { width: 700, messages: parentCards },
+  play: pickParent(2),
+};
+export const SuggestionParentReleaseLight: Story = { ...SuggestionParentRelease, ...light };
+
+/** A Feature whose Epic is in another release (043/FR-008): no Apply, the move dialog instead. */
+export const SuggestionParentFeature: Story = {
+  args: { width: 700, messages: parentCards },
+  play: async (context) => {
+    await pickParent(3)(context);
+    await find(context.canvasElement, 'article[aria-label="Suggestion 3"] button');
+    await waitFor(() =>
+      expect(context.canvasElement.textContent).toContain("Move to another release…"),
+    );
+  },
+};
+export const SuggestionParentFeatureLight: Story = { ...SuggestionParentFeature, ...light };
+
+/** The children could not be read: the other kinds show, with one line. */
+export const SuggestionsParentUnread: Story = {
+  args: {
+    width: 700,
+    messages: [...LINKED, { ...SUGGESTIONS, unread: ["parent"] }, UNLOCKED],
+  },
+  play: openSuggestions,
+};
+export const SuggestionsParentUnreadLight: Story = { ...SuggestionsParentUnread, ...light };

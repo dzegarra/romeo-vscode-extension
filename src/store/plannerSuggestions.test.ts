@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeGateway } from "../../test/support/fakeGateway";
 import type { ProcessModel } from "../core/process/model";
-import type { PlanSnapshot, PlannerHostMessage } from "../webview/plannerProtocol";
+import type { CapacityData, PlanSnapshot, PlannerHostMessage } from "../webview/plannerProtocol";
 import type { Connection } from "./connectionStore";
 import { resetRegistry } from "./data/dataLayer";
 import type { LoadedPlan } from "./plannerStore";
@@ -79,7 +79,16 @@ const loaded = {
 } as unknown as LoadedPlan;
 const preview = { items: [] } as unknown as PlanSnapshot;
 
-function setup(over: { patchStatus?: number; hooks?: SuggestionHooks } = {}) {
+function setup(
+  over: {
+    patchStatus?: number;
+    hooks?: SuggestionHooks;
+    plan?: LoadedPlan;
+    capacity?: CapacityData;
+    capacityFailed?: boolean;
+  } = {},
+) {
+  const plan = over.plan ?? loaded;
   const patches: number[] = [];
   const revs = new Map<number, number>();
   let requests = 0;
@@ -102,6 +111,7 @@ function setup(over: { patchStatus?: number; hooks?: SuggestionHooks } = {}) {
             "System.WorkItemType": "Req",
             "System.State": "New",
             "System.IterationPath": id === 1 ? TWO : ONE,
+            ...(over.capacity ? { "System.AssignedTo": { uniqueName: "a" } } : {}),
           },
           relations: [],
           url: "",
@@ -114,7 +124,7 @@ function setup(over: { patchStatus?: number; hooks?: SuggestionHooks } = {}) {
   const writer = new PlannerWriter({
     gateway,
     connection: () => connection,
-    plan: () => loaded,
+    plan: () => plan,
     process: () => Promise.resolve(process),
     storage: {
       get: <T>(k: string) => store.get(k) as T | undefined,
@@ -127,9 +137,10 @@ function setup(over: { patchStatus?: number; hooks?: SuggestionHooks } = {}) {
   });
   const previewOf = vi.fn(() => preview);
   const suggestions = new PlannerSuggestions({
-    plan: () => loaded,
-    capacity: () => undefined,
+    plan: () => plan,
+    capacity: () => over.capacity,
     capacityLoading: () => false,
+    capacityFailed: () => over.capacityFailed === true,
     writer,
     preview: previewOf,
     post: (m) => void posted.push(m),
@@ -242,5 +253,61 @@ describe("PlannerSuggestions (043)", () => {
     expect(dismiss).toHaveBeenCalledWith(t.card(), "wrong");
     expect(secondary).not.toHaveBeenCalled();
     expect(t.requests()).toBe(0);
+  });
+});
+
+// `a` has 10 of 8 in Sprint 1, `b` nothing.
+const mine = [5, 6].map((id) => ({
+  ...item(id, ONE, {}),
+  assignee: { key: "a", name: "Ann" },
+}));
+const assigned = {
+  ...loaded,
+  snapshot: { items: mine },
+  model: { items: mine, range: { start: 0, end: 19 } },
+} as unknown as LoadedPlan;
+const capacity: CapacityData = {
+  mode: "pbiEstimates",
+  conversion: { kind: "ratio", unitsPerDay: 1, focus: 1, hoursPerDay: 8 },
+  availability: ["a", "b"].map((person) => ({
+    person,
+    team: "A",
+    sprint: ONE,
+    hours: { X: 64 },
+    daysOff: [],
+  })),
+  loads: [5, 6].map((id) => ({
+    team: "A",
+    sprint: ONE,
+    item: { id, amount: 5, category: "Proposed", assignee: "a" },
+  })),
+  velocity: [],
+  activities: [],
+  people: [{ key: "b", name: "Bo", signIn: "b@x" }],
+};
+
+describe("capacity suggestions on the host (043/FR-005, FR-013)", () => {
+  it("gives an item away: writes, both loads before and after, and the apply", async () => {
+    const t = setup({ plan: assigned, capacity });
+    const card = t.card();
+    const option = card.options.findIndex((o) => o.edit.type === "assign");
+    await t.suggestions.select(card.key, option, 1);
+    const answer = t.plans()[0];
+    expect(answer?.loads?.map((l) => [l.name, l.before.planned, l.after.planned])).toEqual([
+      ["Ann", 10, 5],
+      ["Bo", 0, 5],
+    ]);
+    expect(answer?.signature).toBeTruthy();
+    await t.suggestions.apply(card.key, option, answer?.signature ?? "");
+    expect(t.patches).toHaveLength(1);
+    expect(t.writer.groupById("g1")?.title).toMatch(/^Suggestion: gave #/);
+  });
+
+  it("says that capacity could not be read, except over an earlier read", () => {
+    expect(setup({ capacityFailed: true }).suggestions.message()?.unread).toEqual(["capacity"]);
+    expect(
+      setup({ capacityFailed: true, plan: assigned, capacity }).suggestions.message()?.unread,
+    ).toEqual([]);
+    expect(setup().suggestions.message()?.unread).toEqual([]);
   });
 });

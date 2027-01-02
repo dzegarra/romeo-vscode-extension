@@ -1,6 +1,7 @@
 // Plans of the planner page for its stories and tests: placeholder data and a fixed "today".
-import { T } from "../../../design/data.ts";
+import { ACTIVE, T } from "../../../design/data.ts";
 import { parseDay, type Day } from "../../core/planner/dates.ts";
+import type { Suggestion } from "../../core/planner/suggestions/types.ts";
 import type {
   Cadence,
   Level,
@@ -450,3 +451,242 @@ export const suggestionAnswer = (
   signature: "writes-303",
   preview: movedSuccessor(2),
 });
+
+/** Two Capacity cards of `LINKED`: a person who can be relieved, and one whose work cannot move. */
+export const CAPACITY_SUGGESTIONS: Extract<PlannerHostMessage, { type: "suggestions" }> = {
+  type: "suggestions",
+  items: [
+    {
+      key: "capacity:person:ann",
+      signature: "c",
+      kind: "capacity",
+      n: 1,
+      targetIds: [303],
+      title: `Ann Lee is 2d over in ${threeWeeks.sprints[0]?.name ?? ""} (12d of 10d)`,
+      why: "#303 (estimate 3d) is the unstarted item that fixes the most with the least work.",
+      options: [
+        { ...move(303, threeWeeks, 2), impact: ["Over capacity 2 → 1"] },
+        {
+          text: `Give #303 to Bo Chen: 6d free in ${threeWeeks.sprints[0]?.name ?? ""}. The items under it keep their assignee`,
+          edit: { type: "assign", id: 303, person: "bo" },
+          impact: ["Over capacity 2 → 1"],
+        },
+      ],
+    },
+    {
+      key: "capacity:person:cy",
+      signature: "d",
+      kind: "capacity",
+      n: 2,
+      targetIds: [306],
+      title: `Cy Diaz is 4d over in ${threeWeeks.sprints[0]?.name ?? ""} (14d of 10d)`,
+      why: "Nothing here can move: started or finished work stays where it is, and an item with no estimate relieves nothing.",
+      options: [],
+    },
+  ],
+  stats: { applied: 0, notNow: 0, wrong: 0 },
+  reading: false,
+  unread: [],
+};
+
+/** The host's answer for "Give to" on the first Capacity card, to the pick `seq`. */
+export const assignAnswer = (
+  seq: number,
+): Extract<PlannerHostMessage, { type: "suggestionPlan" }> => {
+  const { plan: linked } = planModelOf(LINKED);
+  const meter = (planned: number) => ({
+    planned,
+    done: 0,
+    inProgress: 0,
+    capacity: 10,
+    unit: "d",
+  });
+  return {
+    type: "suggestionPlan",
+    key: "capacity:person:ann",
+    option: 1,
+    seq,
+    lines: [{ label: "#303", text: "Ann Lee → Bo Chen", tone: "plain" }],
+    loads: [
+      { name: "Ann Lee", before: meter(12), after: meter(9) },
+      { name: "Bo Chen", before: meter(4), after: meter(7) },
+    ],
+    signature: "writes-assign-303",
+    preview: {
+      ...linked,
+      items: linked.items.map((i) =>
+        i.id === 303 ? { ...i, assignee: { key: "bo", name: "Bo Chen" } } : i,
+      ),
+    },
+  };
+};
+
+const parentCard = (
+  n: number,
+  key: string,
+  targetIds: number[],
+  title: string,
+  why: string,
+  more: Pick<Suggestion, "options" | "secondary">,
+): Suggestion => ({ key, signature: key, kind: "parent", n, targetIds, title, why, ...more });
+
+const FEATURE = T.Feature.name;
+const EPIC = T.Epic.name;
+
+/** The three Parent cards of `LINKED`: an unowned area, a Feature of another release, an Epic of another release. */
+export const PARENT_SUGGESTIONS: Extract<PlannerHostMessage, { type: "suggestions" }> = {
+  type: "suggestions",
+  items: [
+    parentCard(
+      1,
+      "parent:area:101",
+      [303, 101],
+      `1 item is in another area than ${FEATURE} #101 Checkout revamp`,
+      `#303: Project\\Platform, which no planner team owns. The area of ${FEATURE} #101 is Project\\Team A.`,
+      {
+        options: [
+          {
+            text: "Set the area of #303 to Project\\Team A. Their open child items with the same area follow",
+            edit: { type: "teamValue", parentId: 101, ids: [303] },
+            impact: ["Parent mismatches 3 → 2"],
+          },
+        ],
+      },
+    ),
+    parentCard(
+      2,
+      "parent:release:101",
+      [104, 106, 101],
+      `2 items are in this release, ${FEATURE} #101 Checkout revamp in Release 4`,
+      `#104, #106: planned in this release. ${FEATURE} #101 is in Project\\Release 4. Started, so they stay: #106 (${ACTIVE.name}).`,
+      {
+        options: [
+          {
+            text: `Move #104 to Release 4, where ${FEATURE} #101 is: their unstarted child items follow`,
+            edit: { type: "toParentIteration", parentId: 101, ids: [104], staying: [106] },
+            impact: ["Parent mismatches 3 → 2"],
+          },
+          {
+            text: "Put #104, #106 under #201 Checkout revamp, the part of #101 in this release",
+            edit: { type: "reparent", partId: 201, ids: [104, 106] },
+            impact: ["Parent mismatches 3 → 1"],
+          },
+        ],
+      },
+    ),
+    parentCard(
+      3,
+      "parent:feature:201",
+      [201],
+      `#201 Payment methods is in this release, ${EPIC} #1 in Release 4`,
+      `#201 is in Project\\Release 3. ${EPIC} #1 is in Project\\Release 4. A ${FEATURE} changes release with its own dialog.`,
+      {
+        options: [],
+        secondary: { type: "moveRelease", featureId: 201, target: "Project\\Release 4" },
+      },
+    ),
+  ],
+  stats: { applied: 1, notNow: 0, wrong: 0 },
+  reading: false,
+  unread: [],
+};
+
+/** The host's answer for an option of a Parent card, to the pick `seq`. */
+export const parentAnswer = (
+  card: 0 | 1,
+  seq: number,
+): Extract<PlannerHostMessage, { type: "suggestionPlan" }> => {
+  const { plan: linked } = planModelOf(LINKED);
+  return {
+    type: "suggestionPlan",
+    key: PARENT_SUGGESTIONS.items[card]!.key,
+    option: 0,
+    seq,
+    lines:
+      card === 0
+        ? [{ label: "#303", text: "Project\\Platform → Project\\Team A", tone: "plain" }]
+        : [
+            {
+              label: "#106",
+              text: `It is ${ACTIVE.name}: work may be under way on it, so it stays in Sprint 2.`,
+              tone: "warn",
+            },
+            { label: "#104", text: "Sprint 1 → Release 4", tone: "plain" },
+          ],
+    signature: `writes-parent-${String(card)}`,
+    // #104 leaves the release, so the board no longer draws it.
+    preview: card === 0 ? linked : { ...linked, items: linked.items.filter((i) => i.id !== 104) },
+  };
+};
+
+const SIX_CADENCE: Cadence = { ...twoWeeks, teams: ["Team A"] };
+const sixItem = (id: number, title: string, sprint: number): PlanItem =>
+  pbi(id, title, 401, "Team A", SIX_CADENCE, sprint, { category: "Proposed", tone: "new" });
+
+/** One Feature with six items in three sprints; 406 (Sprint 3) comes before 404 (Sprint 2): `late`. */
+export const SIX_ITEMS: PlannerHostMessage[] = withLinks(
+  [
+    { type: "loading", loading: false },
+    planMessage(
+      plan(
+        [SIX_CADENCE],
+        [
+          item(400, "Checkout revamp", T.Epic, "group", { lane: "Team A" }),
+          item(401, "One-page checkout", T.Feature, "card", { lane: "Team A", parentId: 400 }),
+          sixItem(402, "Pay with a saved card", 0),
+          sixItem(403, "Remember the address", 0),
+          sixItem(404, "Validate the address", 1),
+          sixItem(405, "Show the order total", 1),
+          sixItem(406, "Tokenise the card", 2),
+          sixItem(407, "Email the receipt", 2),
+        ],
+      ),
+      "Release 3 · 8 items · Team A",
+    ),
+  ],
+  [[406, 404]],
+);
+
+export const SIX_SUGGESTIONS: Extract<PlannerHostMessage, { type: "suggestions" }> = {
+  type: "suggestions",
+  items: [
+    {
+      key: "dependency:406>404",
+      signature: "a",
+      kind: "dependency",
+      n: 1,
+      targetIds: [404, 406],
+      title: "#404 waits for #406, planned later",
+      why: "#404 is planned before its predecessor #406 ends.",
+      options: [move(404, SIX_CADENCE, 3)],
+    },
+  ],
+  stats: { applied: 0, notNow: 0, wrong: 0 },
+  reading: false,
+  unread: [],
+};
+
+/** The host's answer for the option of `SIX_SUGGESTIONS`: 404 goes to Sprint 4. */
+export const sixAnswer = (seq: number): Extract<PlannerHostMessage, { type: "suggestionPlan" }> => {
+  const { plan: six } = planModelOf(SIX_ITEMS);
+  return {
+    type: "suggestionPlan",
+    key: "dependency:406>404",
+    option: 0,
+    seq,
+    lines: [{ label: "#404", text: "Sprint 2 → Sprint 4", tone: "plain" }],
+    signature: "writes-404",
+    preview: {
+      ...six,
+      items: six.items.map((i) =>
+        i.id === 404
+          ? {
+              ...i,
+              iterationPath: `Project\\${SIX_CADENCE.sprints[3]?.name ?? ""}`,
+              span: at(SIX_CADENCE, 3),
+            }
+          : i,
+      ),
+    },
+  };
+};

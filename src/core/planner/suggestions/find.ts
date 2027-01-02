@@ -6,8 +6,10 @@ import type { Day } from "../dates";
 import type { DerivedContext } from "../derivedDates";
 import type { PlannerItem } from "../items";
 import type { TeamSprint } from "../release";
+import { capacitySuggestions } from "./capacity";
 import { dependencySuggestions } from "./dependency";
 import type { LoadBook } from "./loadBook";
+import { parentSuggestions, type ParentInput } from "./parent";
 import { isLatePair, linkPairs, type Pair, type PlacesContext } from "./places";
 import { KIND_ORDER, type Suggestion, type SuggestionOption } from "./types";
 
@@ -21,10 +23,14 @@ export interface FindInput {
   load?: LoadBook;
   /** `CapacityData.itemActivities`: the pool of an unassigned item. */
   itemActivities?: CapacityData["itemActivities"];
+  /** The people of the capacity reads, for the names of those with no item in the plan. */
+  people?: CapacityData["people"];
   /** The estimate unit's short name. */
   unit?: string;
   /** What the derived dates are worked out with (033/FR-001); with no field named, cards say no dates. */
   dates?: Pick<DerivedContext, "setting" | "typeFields" | "range">;
+  /** What the Parent kind reads (FR-006 to FR-008); without it there is no Parent card. */
+  family?: ParentInput;
   /** A dismissed suggestion (FR-016): it leaves before the numbering. */
   hidden?: (suggestion: Pick<Suggestion, "key" | "signature">) => boolean;
 }
@@ -55,7 +61,7 @@ export interface Found extends Omit<Suggestion, "n" | "signature" | "options"> {
 
 export type Finder = (context: FinderContext) => Found[];
 
-const FINDERS: readonly Finder[] = [dependencySuggestions];
+const FINDERS: readonly Finder[] = [dependencySuggestions, capacitySuggestions, parentSuggestions];
 
 const IMPACT_LABEL: readonly (readonly [keyof Impact, string])[] = [
   ["late", "Late pairs"],
@@ -86,7 +92,7 @@ export function signatureOf(facts: unknown): string {
 function contextOf(input: FindInput): FinderContext {
   const byId = new Map<number, PlannerItem>();
   const children = new Map<number, PlannerItem[]>();
-  const names = new Map<string, string>();
+  const names = new Map((input.people ?? []).map((p) => [p.key, p.name]));
   for (const item of input.items) {
     byId.set(item.id, item);
     if (item.assignee) names.set(item.assignee.key, item.assignee.name);

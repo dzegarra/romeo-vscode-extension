@@ -11,23 +11,23 @@ import { isLatePair, placesOf, whyNotMovable, type Pair } from "./places";
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 
-const amount = (value: number, context: FinderContext): string =>
+export const amount = (value: number, context: FinderContext): string =>
   context.unit ? `${String(round1(value))} ${context.unit}` : String(round1(value));
 
-const named = (item: PlannerItem): string => `#${String(item.id)} ${item.title}`;
+export const named = (item: PlannerItem): string => `#${String(item.id)} ${item.title}`;
 
-function sprintName(item: PlannerItem, context: FinderContext): string {
+export function sprintName(item: PlannerItem, context: FinderContext): string {
   const sprint = context.sprints.find(
     (s) => s.team === item.team && samePath(s.path, item.iterationPath),
   );
   return sprint?.name ?? item.iterationPath.split("\\").at(-1) ?? item.iterationPath;
 }
 
-const whoIs = (cell: LoadCell, context: FinderContext): string =>
+export const whoIs = (cell: LoadCell, context: FinderContext): string =>
   cell.kind === "pool" ? `the ${cell.who} pool` : (context.names.get(cell.who) ?? cell.who);
 
 /** The free room, in the sprint, of who the item counts against; empty when capacity is not known. */
-function freeText(item: PlannerItem, sprint: TeamSprint, context: FinderContext): string {
+export function freeText(item: PlannerItem, sprint: TeamSprint, context: FinderContext): string {
   const { load, itemActivities } = context;
   if (!load) return "";
   const activity = itemActivities?.[String(item.id)];
@@ -42,7 +42,7 @@ function freeText(item: PlannerItem, sprint: TeamSprint, context: FinderContext)
 }
 
 /** The new dates of the item's card-level parent, when the planner writes them (033/FR-002). */
-function datesText(item: PlannerItem, sprint: TeamSprint, context: FinderContext): string {
+export function datesText(item: PlannerItem, sprint: TeamSprint, context: FinderContext): string {
   const parent = item.parentId === undefined ? undefined : context.byId.get(item.parentId);
   if (!context.dates || parent?.level !== "card") return "";
   // The parent and its children only: the derivation looks through every item it is given.
@@ -67,6 +67,22 @@ function datesText(item: PlannerItem, sprint: TeamSprint, context: FinderContext
 }
 
 type Attempt = Found["options"][number] | { reason: string };
+
+/** The late pairs of the plan before and after the item goes to the sprint. */
+export function lateCounts(
+  item: PlannerItem,
+  sprint: TeamSprint,
+  context: FinderContext,
+): [before: number, after: number] {
+  const lateOf = (moved?: PlannerItem): number =>
+    (context.pairs.get(item.id) ?? []).filter(([p, s]) => {
+      const at = (n: number): PlannerItem | undefined =>
+        moved && n === item.id ? moved : context.byId.get(n);
+      return isLatePair(at(p), at(s));
+    }).length;
+  const total = context.latePairs.length;
+  return [total, total - lateOf() + lateOf({ ...item, from: sprint.start, to: sprint.end + 1 })];
+}
 
 /** The move of one end of the pair: the predecessor to its latest sprint, the successor to its earliest. */
 function tryEnd(pair: Pair, end: 0 | 1, context: FinderContext): Attempt {
@@ -93,21 +109,13 @@ function tryEnd(pair: Pair, end: 0 | 1, context: FinderContext): Attempt {
       reason ??= `${whoIs(load.worse, context)} would be over capacity in ${at?.name ?? load.worse.sprint}`;
       continue;
     }
-    const lateOf = (moved?: PlannerItem): number =>
-      (context.pairs.get(id) ?? []).filter(([p, s]) => {
-        const at = (n: number): PlannerItem | undefined =>
-          moved && n === id ? moved : context.byId.get(n);
-        return isLatePair(at(p), at(s));
-      }).length;
-    const total = context.latePairs.length;
-    const after = total - lateOf() + lateOf({ ...item, from: sprint.start, to: sprint.end + 1 });
     const estimate =
       item.effort === undefined ? "not estimated" : `estimate ${amount(item.effort, context)}`;
     return {
       text: `Move #${String(id)} to ${sprint.name}: ${estimate}${freeText(item, sprint, context)}${datesText(item, sprint, context)}`,
       edit: { type: "move", id, sprint: sprint.path },
       impact: {
-        late: [total, after],
+        late: lateCounts(item, sprint, context),
         ...(load ? { over: [load.overBefore, load.overAfter] as const } : {}),
       },
     };
@@ -116,7 +124,7 @@ function tryEnd(pair: Pair, end: 0 | 1, context: FinderContext): Attempt {
 }
 
 /** What of an item a dismissal depends on. */
-const factsOf = (item: PlannerItem): unknown[] => [
+export const factsOf = (item: PlannerItem): unknown[] => [
   item.id,
   item.iterationPath.toLowerCase(),
   item.assignee?.key ?? null,

@@ -3,7 +3,8 @@
 import type { CapacityData } from "../../../webview/plannerProtocol";
 import type { Day } from "../dates";
 import type { Availability } from "../people/availability";
-import { meterOf, type LoadItem } from "../people/load";
+import { activitiesOf, type CandidatePerson } from "../people/candidates";
+import { meterOf, type LoadItem, type Meter } from "../people/load";
 import { personMeter } from "../people/personMeter";
 import { poolFreeRoom } from "../people/pools";
 import type { TeamSprint } from "../release";
@@ -201,6 +202,53 @@ export class LoadBook {
     return [...this.cells.values()].flatMap((m) => [...m.values()].filter((c) => c.over));
   }
 
+  /** The work of a cell: a person's items, or the unassigned ones of a pool's activity. */
+  itemsOf(cell: Pick<LoadCell, "kind" | "who" | "team" | "sprint">): LoadItem[] {
+    const items = this.loads.get(keyOf(cell.team, cell.sprint)) ?? [];
+    return items.filter((i) =>
+      cell.kind === "person"
+        ? i.assignee === cell.who
+        : !i.assignee && this.data.itemActivities?.[String(i.id)] === cell.who,
+    );
+  }
+
+  /** The people with a known capacity in a team sprint, as the ranking of 035/FR-019 reads them. */
+  peopleOf(team: string, sprint: string): CandidatePerson[] {
+    const at = this.sprints.get(keyOf(team, sprint));
+    if (!at) return [];
+    return [...at.capacity].flatMap(([person, capacity]) => {
+      if (capacity === undefined) return [];
+      const availability = at.availability.find((a) => a.person === person);
+      return [
+        {
+          person,
+          team,
+          activities: availability ? activitiesOf(availability) : [],
+          capacity,
+          items: this.itemsOf({ kind: "person", who: person, team, sprint }),
+        },
+      ];
+    });
+  }
+
+  /** A person's meter in a team sprint once the changes are made; none: no known capacity there. */
+  meterAfter(
+    person: string,
+    team: string,
+    sprint: string,
+    changes: readonly LoadChange[] = [],
+  ): Meter | undefined {
+    const key = keyOf(team, sprint);
+    const capacity = this.sprints.get(key)?.capacity.get(person);
+    if (capacity === undefined) return undefined;
+    const items = this.changed(changes).get(key) ?? this.loads.get(key) ?? [];
+    return meterOf(
+      items.filter((i) => i.assignee === person),
+      capacity,
+      "",
+    );
+  }
+
   /** The item as capacity counts it (its estimate is `amount`). */
   itemOf(id: number): LoadItem | undefined {
     return this.itemAt.get(id)?.item;
@@ -211,6 +259,26 @@ export class LoadBook {
    * moving an item also changes the room of the pools of its people.
    */
   evaluate(changes: readonly LoadChange[]): LoadResult {
+    let overAfter = this.overTotal;
+    let worse: LoadCell | undefined;
+    for (const [key, items] of this.changed(changes)) {
+      const at = this.sprints.get(key);
+      if (!at) continue;
+      const before = this.cells.get(key);
+      for (const cell of before?.values() ?? []) if (cell.over) overAfter--;
+      for (const cell of this.cellsOf(at, items).values()) {
+        if (!cell.over) continue;
+        overAfter++;
+        const was = before?.get(cellKey(cell));
+        const had = was ? Math.min(0, was.capacity - was.load) : 0;
+        if (!worse && cell.capacity - cell.load < had - EPS) worse = cell;
+      }
+    }
+    return { overBefore: this.overTotal, overAfter, ...(worse ? { worse } : {}) };
+  }
+
+  /** The items of each team sprint the changes touch, as they would be. */
+  private changed(changes: readonly LoadChange[]): Map<string, LoadItem[]> {
     const touched = new Map<string, LoadItem[]>();
     const itemsAt = (key: string): LoadItem[] => {
       let list = touched.get(key);
@@ -227,21 +295,6 @@ export class LoadBook {
       const to = change.sprint === undefined ? at.key : keyOf(at.team, change.sprint);
       itemsAt(to).push(change.person === undefined ? item : { ...item, assignee: change.person });
     }
-    let overAfter = this.overTotal;
-    let worse: LoadCell | undefined;
-    for (const [key, items] of touched) {
-      const at = this.sprints.get(key);
-      if (!at) continue;
-      const before = this.cells.get(key);
-      for (const cell of before?.values() ?? []) if (cell.over) overAfter--;
-      for (const cell of this.cellsOf(at, items).values()) {
-        if (!cell.over) continue;
-        overAfter++;
-        const was = before?.get(cellKey(cell));
-        const had = was ? Math.min(0, was.capacity - was.load) : 0;
-        if (!worse && cell.capacity - cell.load < had - EPS) worse = cell;
-      }
-    }
-    return { overBefore: this.overTotal, overAfter, ...(worse ? { worse } : {}) };
+    return touched;
   }
 }

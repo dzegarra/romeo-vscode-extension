@@ -98,7 +98,7 @@ import { DragStore, useDragValue, usePlannerDrag } from "./usePlannerDrag.ts";
 import { LinkStore, useLinkDragState, usePlannerLinkDrag } from "./usePlannerLinkDrag.ts";
 import { usePlannerWrite } from "./usePlannerWrite.ts";
 import { useSuggestions } from "./useSuggestions.ts";
-import { useSuggestionBoard } from "./useSuggestionBoard.ts";
+import { editedIds, useSuggestionBoard } from "./useSuggestionBoard.ts";
 import type { SuggestionList } from "../../core/planner/suggestions/types.ts";
 import { PlannerNotes, useLockedHint } from "./PlannerNotes.tsx";
 import { AvatarProvider, useAvatarStore } from "../avatars.tsx";
@@ -492,9 +492,22 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
     }),
     [folds.open, folds.unfolded, folds.groupsOpen, folds.foldedLanes, density, pxPerWeek],
   );
+  // While previewing, the board keeps the places that the items moved have in the plan as it is (043/FR-013).
+  const suggestions = sug.list?.items ?? NO_LIST.items;
+  const picked = sug.selected;
+  const edit = suggestions.find((item) => item.key === picked?.key)?.options[picked?.option ?? 0]
+    ?.edit;
+  const realModel = useMemo(
+    () => (preview && realPlan ? modelOf(realPlan) : undefined),
+    [preview, realPlan, modelOf],
+  );
+  const heldPlaces = useMemo(
+    () => (realModel && edit ? { model: realModel, ids: editedIds(edit) } : undefined),
+    [realModel, edit],
+  );
   const board = useMemo(
-    () => (model ? layoutBoard(model, boardView) : undefined),
-    [model, boardView],
+    () => (model ? layoutBoard(model, boardView, heldPlaces) : undefined),
+    [model, boardView, heldPlaces],
   );
 
   // The Release page needs the capacity reads for the marks of work assigned outside (045/FR-019).
@@ -954,10 +967,6 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
   };
 
   const axis = axisPx;
-  const suggestions = sug.list?.items ?? NO_LIST.items;
-  const picked = sug.selected;
-  const edit = suggestions.find((item) => item.key === picked?.key)?.options[picked?.option ?? 0]
-    ?.edit;
   const suggestionBoard = useSuggestionBoard({
     open: sug.open,
     items: suggestions,
@@ -968,13 +977,8 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
     board,
     plan,
     realPlan,
-    boardOf: useCallback(
-      (of: NonNullable<PlanMessage["plan"]>) => {
-        const built = modelOf(of);
-        return built && layoutBoard(built, boardView);
-      },
-      [modelOf, boardView],
-    ),
+    realModel,
+    view: boardView,
     pxPerWeek,
     area,
     axis: axisPx,
@@ -993,6 +997,11 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
     ];
     for (const id of new Set([...(target === undefined ? [] : [target]), ...ids.slice(0, 1)]))
       finding.openFor(id);
+    // The part the items would go under is opened too, so their new places are seen.
+    if (write?.type === "reparent") {
+      finding.openFor(write.partId);
+      setOpen((s) => new Set([...s, write.partId]));
+    }
     suggestionBoard.reveal(ids);
   };
   const selectPin = (key: string): void => {
@@ -1380,6 +1389,7 @@ function ReleasePlanner({ today: fixedToday }: { today?: Day }) {
                               ? {}
                               : { refusal: sug.answer.refusal }),
                             ...(sug.answer.changed ? { changed: true } : {}),
+                            ...(sug.answer.loads ? { loads: sug.answer.loads } : {}),
                           }
                         : {}),
                       applying: sug.applying?.running === true && sug.applying.key === picked.key,

@@ -150,7 +150,7 @@ export function ReleaseDialog({
   defaultTicked,
 }: ShellProps) {
   const { family, targets } = data;
-  const [picked, setPicked] = useState(defaultTarget ?? "");
+  const [picked, setPicked] = useState(defaultTarget ?? data.target ?? "");
   const [choices, setChoices] = useState<Record<number, PartChoice>>({});
   const [ticked, setTicked] = useState<readonly number[]>(defaultTicked ?? []);
   const root = family.items.find((i) => i.id === family.rootId);

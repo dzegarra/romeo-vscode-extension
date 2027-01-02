@@ -21,6 +21,8 @@ const card: PlanItemModel = {
   who: "User 2",
 };
 
+const second: PlanItemModel = { ...card, id: 1043, title: "Show the order total" };
+
 const box = (x: number, y: number): Rect => ({ x, y, w: 140, h: 48 });
 const from = box(20, 40);
 const to = box(300, 40);
@@ -39,13 +41,18 @@ const removed: DrawnArrow = {
 };
 const size = { width: 480, height: 200 };
 
-/** The board under the layer: the card where the plan would have it. */
-const withCard = (place: Rect) => [
+/** The board under the layer: the cards where the plan would have them. */
+const withCard = (...places: Rect[]) => [
   (Story: () => React.ReactNode) => (
     <div style={{ position: "relative", ...size }}>
-      <div style={{ position: "absolute", left: place.x, top: place.y }}>
-        <PlanCard model={{ ...card, width: place.w }} />
-      </div>
+      {places.map((place, i) => (
+        <div
+          key={`${String(place.x)}|${String(place.y)}`}
+          style={{ position: "absolute", left: place.x, top: place.y }}
+        >
+          <PlanCard model={{ ...(i === 0 ? card : second), width: place.w }} />
+        </div>
+      ))}
       {Story()}
     </div>
   ),
@@ -58,8 +65,8 @@ const meta = {
     overlay: {
       ...size,
       frames: [to],
-      ghost: { model: card, rect: from },
-      move: { from, to },
+      ghosts: [{ model: card, rect: from }],
+      moves: [{ from, to }],
       removed: [],
     },
   },
@@ -78,8 +85,8 @@ export const MoveToAnotherFeature: Story = {
     overlay: {
       ...size,
       frames: [box(300, 130)],
-      ghost: { model: card, rect: from },
-      move: { from, to: box(300, 130) },
+      ghosts: [{ model: card, rect: from }],
+      moves: [{ from, to: box(300, 130) }],
       removed: [],
     },
   },
@@ -90,8 +97,8 @@ export const DatesStretched: Story = {
     overlay: {
       ...size,
       frames: [to],
-      ghost: { model: card, rect: from },
-      move: { from, to },
+      ghosts: [{ model: card, rect: from }],
+      moves: [{ from, to }],
       removed: [],
       extension: { x: 240, y: 24, w: 220, h: 88 },
     },
@@ -103,13 +110,66 @@ export const ArrowRemoved: Story = {
     overlay: {
       ...size,
       frames: [to],
-      ghost: { model: card, rect: from },
-      move: { from, to },
+      ghosts: [{ model: card, rect: from }],
+      moves: [{ from, to }],
       removed: [removed],
+    },
+  },
+};
+export const SeveralCards: Story = {
+  decorators: withCard(to, box(300, 130)),
+  args: {
+    overlay: {
+      ...size,
+      frames: [to, box(300, 130)],
+      ghosts: [
+        { model: card, rect: from },
+        { model: second, rect: box(20, 130) },
+      ],
+      moves: [
+        { from, to },
+        { from: box(20, 130), to: box(300, 130) },
+      ],
+      removed: [],
+    },
+  },
+};
+/** It goes to another release: only the faded card. */
+export const LeavingTheBoard: Story = {
+  decorators: withCard(),
+  args: {
+    overlay: { ...size, frames: [], ghosts: [{ model: card, rect: from }], moves: [], removed: [] },
+  },
+};
+/** Cards not started have a dashed border of their own: the new place still stands out. */
+export const BesideNotStartedCards: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ position: "relative", ...size, width: 500 }}>
+        {[box(180, 40), box(340, 40), box(180, 130), box(340, 130)].map((place, i) => (
+          <div
+            key={`${String(place.x)}|${String(place.y)}`}
+            style={{ position: "absolute", left: place.x, top: place.y }}
+          >
+            <PlanCard model={{ ...card, id: 1050 + i, tone: "new", width: place.w }} />
+          </div>
+        ))}
+        {Story()}
+      </div>
+    ),
+  ],
+  args: {
+    overlay: {
+      ...size,
+      width: 500,
+      frames: [box(340, 130)],
+      ghosts: [{ model: { ...card, tone: "new" }, rect: from }],
+      moves: [{ from, to: box(340, 130) }],
+      removed: [],
     },
   },
 };
 export const ChangeOfPerson: Story = {
   decorators: withCard(from),
-  args: { overlay: { ...size, frames: [from], removed: [] } },
+  args: { overlay: { ...size, frames: [from], ghosts: [], moves: [], removed: [] } },
 };

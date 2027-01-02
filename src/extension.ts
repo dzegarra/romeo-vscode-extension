@@ -2333,9 +2333,15 @@ export function activate(context: vscode.ExtensionContext): void {
     plan: () => plannerStore.state.plan,
     capacity: () => plannerStore.capacity,
     capacityLoading: () => plannerStore.capacityLoading,
+    capacityFailed: () => plannerStore.capacityFailed,
     writer: plannerWriter,
+    family: () => plannerStore.suggestionFamily,
     preview: (edits) => plannerStore.preview(edits),
     post: (m) => plannerPanel.send(m),
+    hooks: {
+      secondary: ({ type, featureId, target }) =>
+        void releaseMover.open(featureId, type === "split" ? "split" : "move", target),
+    },
   });
   const plannerFeatures = plannerFeatureHandler({
     store: plannerStore,
@@ -2433,6 +2439,7 @@ export function activate(context: vscode.ExtensionContext): void {
         if (m.type === "suggestionsOpen") {
           wantsCapacity.suggestions = m.visible;
           plannerStore.setCapacityNeeded(capacityNeeded());
+          plannerStore.setSuggestionsOpen(m.visible);
           return;
         }
         void plannerFeatures(m).catch(
@@ -2460,14 +2467,16 @@ export function activate(context: vscode.ExtensionContext): void {
         if (c.kind === "capacity") panel.sendCapacity();
         else if (c.kind === "capacityLoading") panel.sendCapacityLoading();
         else if (c.kind === "filterFields") panel.sendFilterFields();
-        else panel.update();
-        if (c.kind === "capacity" || c.kind === "capacityLoading") panel.sendSuggestions();
+        else if (c.kind !== "family") panel.update();
+        if (c.kind === "capacity" || c.kind === "capacityLoading" || c.kind === "family")
+          panel.sendSuggestions();
       }
     }),
     plannerPanel.onDidChangeVisible((v) => {
       if (!v) {
         wantsCapacity.release = false;
         wantsCapacity.suggestions = false;
+        plannerStore.setSuggestionsOpen(false);
       }
       plannerStore.setVisible(eitherVisible());
       if (!v && eitherVisible()) plannerStore.setCapacityNeeded(capacityNeeded());
