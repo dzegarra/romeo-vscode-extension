@@ -101,6 +101,25 @@ Open **Changes** and select **Undo** on the group. The items get back their iter
 
 Nothing is deleted. A copy that has no children and that nobody changed is set to its type's Removed state. Otherwise it stays, and **Changes** says why, with a link to open it: it has children, it was changed since, or its type has no Removed state (in the Basic and CMMI processes, for example). An existing item that was joined only loses the children it was given.
 
+## Suggestions
+
+**Suggestions** in the header lists the problems of the plan, and its number says how many were found. It opens a sidebar beside the board. Each card has a number, and the same number is pinned on the board where the problem is. There are four kinds:
+
+- **Dependency**: an item planned before something it waits for. Move one of the two.
+- **Capacity**: a person, or the unassigned work of an activity, over capacity in a sprint. Move an item later, or give it to someone with room. Only when capacity counts the estimates of PBIs.
+- **Parent**: child items in an area that no planner team owns, or in another release than their parent.
+- **Release fit**: a Feature with open work in a sprint that finishes after the day work must end by. **Open Split…** opens the [split dialog](#split-a-feature-into-another-release).
+
+Select a card to see why it is there and the ways to fix it. The one you choose lists exactly what it writes, and the board shows a preview: the card faded where it is now, and framed where it would go. You can look while the plan is locked; **Apply** needs **Edit plan**. It writes only what the card lists, as one group in **Changes** that you can undo. If something changed in Azure DevOps meanwhile, nothing is written and the card shows the new writes.
+
+Only PBIs and Bugs that are not started are moved or given away, and only to sprints that exist. A way to fix that would make another dependency late, or put someone over capacity, is not offered. A card with no way left says why.
+
+**Dismiss** hides a card as **Not now** or **Wrong** until what it is about changes, such as a sprint, an assignee or an estimate. The foot of the sidebar counts what you applied and dismissed in the last 30 days. Both are kept on your computer, per release.
+
+### Set the day work must end by
+
+Open the release menu in the header and choose **Work must end by…**. Type a day of the release, or leave it empty to clear it. The release strip marks the day. It needs no **Edit plan** and writes nothing to Azure DevOps: it is the setting [`romeo-azdo.planner.workEndsBy`](settings.md#release-planner), which a team can share in its workspace settings. With no day set, or once it is past, there are no **Release fit** suggestions.
+
 ## Keep Feature and Epic dates in step
 
 Give the reference names of the date fields (not their display names) in `romeo-azdo.planner.dateFields`, for example `{ "start": "Microsoft.VSTS.Scheduling.StartDate", "target": "Microsoft.VSTS.Scheduling.TargetDate" }`. Empty (the default), the planner never writes dates.

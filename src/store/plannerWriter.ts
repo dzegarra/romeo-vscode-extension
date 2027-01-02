@@ -1,3 +1,4 @@
+import { parseRelations } from "../core/links/parseRelations";
 import { readWorkItems, type BatchItem, type BatchShape } from "../azdo/batch";
 import type { UpdateStateResult } from "../azdo/endpoints/wit";
 import { withFeature } from "../azdo/feature";
@@ -39,7 +40,11 @@ import {
   type MoveItem,
   type MoveTask,
 } from "../core/planner/move";
+import { planIterationFix, planTeamValueFix, type ParentFixItem } from "../core/planner/parentFix";
 import { advance, pendingIds, writingOf, type PendingMove } from "../core/planner/pending";
+import { inReleaseShown } from "../core/planner/releaseTargets";
+import type { SuggestionEdit } from "../core/planner/suggestions/types";
+import { includesName } from "../core/process/names";
 import type { Release, TeamSprint } from "../core/planner/release";
 import { planSync, sameList, type SyncItem } from "../core/planner/sync";
 import {
@@ -167,6 +172,8 @@ export interface PlannerWriterDeps {
   };
 }
 
+type ParentFixEdit = Extract<SuggestionEdit, { type: "teamValue" | "toParentIteration" }>;
+
 /** The Feature a drop lands on, as read just before. */
 interface ParentFeature {
   type: string;
@@ -186,6 +193,48 @@ const idOf = (url: string): number | undefined => {
 const OTHER_PLAN = "The move was not made: another release or project is on screen.";
 const NOT_IN_PLAN = "The move was not made: the new sprints are not on the plan.";
 const NEEDS_MORE = "The move was not made: it now needs other sprints that are not created yet.";
+const WAIT = "Wait for the current move to finish.";
+
+/** Why nothing can be planned or written. */
+export interface Refusal {
+  refusal: string;
+}
+
+/** A write planned on a fresh read, not asked and not written yet. */
+export interface PlannedWrite<P extends WritePlan = WritePlan> {
+  plan: P;
+  /** The release in whose change log it goes. */
+  key: string;
+  moves: PendingMove[];
+}
+
+/** What `writePlan` did; "failed": a step was refused (already shown), what was written is in the log. */
+export type WriteOutcome =
+  | { status: "written"; group: string }
+  | { status: "failed" }
+  | { status: "changed" }
+  | { status: "refused"; refusal: string };
+
+/** What a person approved: the item, operations and expected revision (`test /rev`) of each step. */
+export const writeSignature = (plan: WritePlan): string =>
+  JSON.stringify(plan.steps.map((s) => [s.request.id, s.request.ops]));
+
+const movesOf = (plan: WritePlan): PendingMove[] =>
+  plan.steps
+    .filter((s) => s.line.field === ITERATION_FIELD)
+    .map((s) => ({ id: s.line.id, path: s.line.new }));
+
+/** A drop whose checks passed. */
+interface CheckedDrop {
+  connection: Connection;
+  release: Release;
+  /** The sprints the drop was checked on. */
+  sprints: readonly TeamSprint[];
+  sprintName: string;
+  needs: SprintNeeds | undefined;
+  /** Reads the item fresh and plans the move. */
+  read: () => Promise<Refusal | PlannedWrite<ReturnType<typeof planMove>>>;
+}
 
 /** A move planned again after its sprints were created (040/FR-016). */
 interface Replay {
@@ -236,6 +285,12 @@ export function planSprints(plan: LoadedPlan): TeamSprint[] {
         : s.members,
     ),
   );
+}
+
+/** A dialog plan as a planned write, or its refusal. */
+function asPlannedWrite(plan: ShiftPlan, key: string): Refusal | PlannedWrite<ShiftPlan> {
+  if (plan.refusal || !plan.dialog) return { refusal: plan.refusal ?? "Nothing to write." };
+  return { plan, key, moves: movesOf(plan) };
 }
 
 interface Awaiting {
@@ -403,67 +458,25 @@ export class PlannerWriter {
 
   /** A drop of the page: checked again here on the plan on screen, then written or put to the dialog. */
   async drop(id: number, lane: string, day: Day, replay?: Replay): Promise<void> {
-    if (this.busy) return this.refuse("Wait for the current move to finish.");
-    const c = this.deps.connection();
-    const loaded = this.deps.plan();
-    const release = loaded?.release;
-    const item = loaded?.snapshot.items.find((i) => i.id === id);
-    if (!c || !loaded || !release || !item) return this.refuse("That item is not on the board.");
-    if (item.level !== "requirement" && item.level !== "bug")
-      return this.refuse("Only requirements and bugs can be moved.");
-    const outside = loaded.model.items.find((i) => i.id === id)?.outside;
-    const current = planSprints(loaded);
-    const input = {
-      lane,
-      sprints: replay?.sprints ?? current,
-      day,
-      item,
-      ...(outside ? { outside } : {}),
-    };
-    let target = dropTarget(input);
-    if (target.sprint && !target.sprint.projected && this.deps.teamDays) {
-      const days = await this.deps.teamDays(lane, target.sprint.path).catch(() => undefined);
-      if (days) target = dropTarget({ ...input, ...days });
-    }
-    if (target.refused || !target.sprint) return this.refuse(target.refused ?? "Not a sprint.");
-    const { needs } = target;
-    if (needs && (replay || !this.deps.sprints))
-      return this.refuse(replay ? NEEDS_MORE : notCreated(target.sprint.name));
+    if (this.busy) return this.refuse(WAIT);
+    const canCreate = this.deps.sprints !== undefined;
+    const found = this.checkDrop(id, lane, day, canCreate, replay);
+    // Not awaited when there is nothing to wait for: the busy flag is taken at once.
+    const checked = found instanceof Promise ? await found : found;
+    if ("refusal" in checked) return this.refuse(checked.refusal);
+    const { connection, release, sprints, sprintName, needs } = checked;
     let toCreate: WaitingMove | undefined;
     let moved: { group: string; id: number; sprint: string } | undefined;
     this.running = true;
     try {
-      const process = await this.deps.process();
-      const fresh = await this.readMove(c, loaded, id);
-      if (!fresh) return this.refuse(`#${String(id)} could not be read.`);
-      const sprint = asPlanned(current, target.sprint);
-      const dates =
-        this.deps.dates && !needs
-          ? await readMoveDates(this.deps.dates, c, loaded, process, current, id)
-          : undefined;
-      const plan = planMove({
-        process,
-        item: fresh.item,
-        tasks: fresh.tasks,
-        target: {
-          path: sprint.path,
-          name: sprint.name,
-          days: placeOfSprint(sprint),
-        },
-        ...(dates ? { dates } : {}),
-        ...(loaded.levels.task?.name ? { childName: loaded.levels.task.name } : {}),
-      });
-      if (plan.refusal || plan.steps.length === 0)
-        return this.refuse(plan.refusal ?? "Nothing to write.");
+      const planned = await checked.read();
+      if ("refusal" in planned) return this.refuse(planned.refusal);
+      const { plan, key, moves } = planned;
       if (this.lockedOut(replay)) return;
-      const moves = plan.steps
-        .filter((s) => s.line.field === ITERATION_FIELD)
-        .map((s) => ({ id: s.line.id, path: s.line.new }));
-      const key = releaseKeyOf(release);
       if (needs) {
         if (this.cancelled) return;
         const slot = { team: lane, start: needs.starts[0] as Day };
-        const asked = { connection: c, release, sprints: input.sprints };
+        const asked = { connection, release, sprints };
         // The dialog opens below, once the busy flag is back.
         toCreate = this.waitFor(asked, needs, [slot], (next) => this.drop(id, lane, day, next));
       } else if (plan.needsDialog && plan.dialog) {
@@ -477,8 +490,8 @@ export class PlannerWriter {
         this.deps.post({ type: "moveDialog", dialog });
         return;
       } else {
-        const group = await this.execute({ plan, key, moves });
-        if (group !== undefined) moved = { group, id, sprint: sprint.name };
+        const group = await this.execute(planned);
+        if (group !== undefined) moved = { group, id, sprint: sprintName };
       }
     } catch (e) {
       this.refuse(messageOf(e));
@@ -488,6 +501,96 @@ export class PlannerWriter {
     // Only now: an Undo clicked before the reload ends would be refused as busy (059/FR-013).
     if (moved) this.deps.post({ type: "moved", ...moved });
     if (toCreate) await this.deps.sprints?.openForMove(toCreate);
+  }
+
+  /** The move of `drop`, read fresh and planned: nothing asked or written. A sprint still to create refuses. */
+  async planDrop(
+    id: number,
+    lane: string,
+    day: Day,
+  ): Promise<Refusal | PlannedWrite<ReturnType<typeof planMove>>> {
+    try {
+      const checked = await this.checkDrop(id, lane, day, false);
+      return "refusal" in checked ? checked : await checked.read();
+    } catch (e) {
+      return { refusal: messageOf(e) };
+    }
+  }
+
+  /** The checks of a drop on the plan on screen; a promise only when the team's days are to be read. */
+  private checkDrop(
+    id: number,
+    lane: string,
+    day: Day,
+    canCreate: boolean,
+    replay?: Replay,
+  ): Refusal | CheckedDrop | Promise<Refusal | CheckedDrop> {
+    const c = this.deps.connection();
+    const loaded = this.deps.plan();
+    const release = loaded?.release;
+    const item = loaded?.snapshot.items.find((i) => i.id === id);
+    if (!c || !loaded || !release || !item) return { refusal: "That item is not on the board." };
+    if (item.level !== "requirement" && item.level !== "bug")
+      return { refusal: "Only requirements and bugs can be moved." };
+    const outside = loaded.model.items.find((i) => i.id === id)?.outside;
+    const current = planSprints(loaded);
+    const input = {
+      lane,
+      sprints: replay?.sprints ?? current,
+      day,
+      item,
+      ...(outside ? { outside } : {}),
+    };
+    const onTarget = (target: ReturnType<typeof dropTarget>): Refusal | CheckedDrop => {
+      const found = target.sprint;
+      if (target.refused || !found) return { refusal: target.refused ?? "Not a sprint." };
+      const { needs } = target;
+      if (needs && (replay || !canCreate))
+        return { refusal: replay ? NEEDS_MORE : notCreated(found.name) };
+      const sprint = asPlanned(current, found);
+      const read = async (): Promise<Refusal | PlannedWrite<ReturnType<typeof planMove>>> => {
+        const process = await this.deps.process();
+        const fresh = await this.readMove(c, loaded, id);
+        if (!fresh) return { refusal: `#${String(id)} could not be read.` };
+        const dates =
+          this.deps.dates && !needs
+            ? await readMoveDates(this.deps.dates, c, loaded, process, current, id)
+            : undefined;
+        const plan = planMove(
+          {
+            process,
+            item: fresh.item,
+            tasks: fresh.tasks,
+            target: {
+              path: sprint.path,
+              name: sprint.name,
+              days: placeOfSprint(sprint),
+            },
+            ...(dates ? { dates } : {}),
+            ...(loaded.levels.task?.name ? { childName: loaded.levels.task.name } : {}),
+            // A plan with its lines even when `drop` needs no dialog: a caller of `planDrop` lists them.
+          },
+          true,
+        );
+        if (plan.refusal || plan.steps.length === 0)
+          return { refusal: plan.refusal ?? "Nothing to write." };
+        return { plan, key: releaseKeyOf(release), moves: movesOf(plan) };
+      };
+      return {
+        connection: c,
+        release,
+        sprints: input.sprints,
+        sprintName: sprint.name,
+        needs,
+        read,
+      };
+    };
+    const target = dropTarget(input);
+    const { teamDays } = this.deps;
+    if (!target.sprint || target.sprint.projected || !teamDays) return onTarget(target);
+    return teamDays(lane, target.sprint.path)
+      .catch(() => undefined)
+      .then((days) => onTarget(days ? dropTarget({ ...input, ...days }) : target));
   }
 
   /**
@@ -501,7 +604,7 @@ export class PlannerWriter {
     day: Day,
     replay?: Replay,
   ): Promise<void> {
-    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    if (this.busy) return this.refuse(WAIT);
     const c = this.deps.connection();
     const loaded = this.deps.plan();
     const release = loaded?.release;
@@ -576,20 +679,43 @@ export class PlannerWriter {
    * then the dialog asks, with the lines grouped per item. The date parents are read once for all.
    */
   async dropOnFeature(ids: readonly number[], featureId: number, lane: string): Promise<void> {
-    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    if (this.busy) return this.refuse(WAIT);
+    await this.askPlanned(this.checkOnFeature(ids, featureId, lane));
+  }
+
+  /**
+   * The re-parent of `dropOnFeature`, read fresh and planned: nothing asked or written. `lane`: one for all, or each
+   * item's own (043/FR-007), so that the dates of a Feature are written once.
+   */
+  async planOnFeature(
+    ids: readonly number[],
+    featureId: number,
+    lane: string | ((id: number) => string | undefined),
+  ): Promise<Refusal | PlannedWrite<ShiftPlan>> {
+    return this.planned(this.checkOnFeature(ids, featureId, lane));
+  }
+
+  private checkOnFeature(
+    ids: readonly number[],
+    featureId: number,
+    lane: string | ((id: number) => string | undefined),
+  ): Refusal | (() => Promise<Refusal | PlannedWrite<ShiftPlan>>) {
     const c = this.deps.connection();
     const loaded = this.deps.plan();
     const release = loaded?.release;
     if (!c || !loaded || !release || ids.length === 0)
-      return this.refuse("That item is not on the board.");
+      return { refusal: "That item is not on the board." };
     const feature = loaded.model.items.find((i) => i.id === featureId);
     if (!feature || ids.some((id) => !loaded.model.items.some((i) => i.id === id)))
-      return this.refuse("That item is not on the board.");
-    if (feature.level !== "card") return this.refuse("Only a card-level item can be a parent.");
-    const owner = loaded.owners.find((t) => t.name === lane);
-    if (!owner) return this.refuse(`${lane} is not a planner team.`);
-    this.running = true;
-    try {
+      return { refusal: "That item is not on the board." };
+    if (feature.level !== "card") return { refusal: "Only a card-level item can be a parent." };
+    const laneOf = typeof lane === "string" ? () => lane : lane;
+    for (const id of ids) {
+      const name = laneOf(id);
+      if (!loaded.owners.some((t) => t.name === name))
+        return { refusal: `${name ?? `#${String(id)}`} is not a planner team.` };
+    }
+    return async () => {
       const process = await this.deps.process();
       const sprints = planSprints(loaded);
       const entries: { drop: ParentDrop; read: ParentDropRead }[] = [];
@@ -597,9 +723,11 @@ export class PlannerWriter {
       let featureRead: ParentFeature | undefined;
       for (const id of new Set(ids)) {
         const modelItem = loaded.model.items.find((i) => i.id === id);
-        if (!modelItem) return this.refuse("That item is not on the board.");
+        if (!modelItem) return { refusal: "That item is not on the board." };
+        const lane = laneOf(id) as string;
+        const owner = loaded.owners.find((t) => t.name === lane) as (typeof loaded.owners)[number];
         const fresh = await this.readParentDrop(c, loaded, id, featureId, owner.field, featureRead);
-        if (typeof fresh === "string") return this.refuse(fresh);
+        if (typeof fresh === "string") return { refusal: fresh };
         featureRead = fresh.feature;
         if (ids.length > 1 && fresh.parentId === featureId && modelItem.team === lane) {
           staying.push({ id, why: `already under #${String(featureId)}` });
@@ -634,11 +762,12 @@ export class PlannerWriter {
           tasks: fresh.tasks,
         });
         if (drop.refused)
-          return this.refuse(
-            ids.length > 1 && !drop.refused.startsWith("#")
-              ? `#${String(id)}: ${drop.refused}`
-              : drop.refused,
-          );
+          return {
+            refusal:
+              ids.length > 1 && !drop.refused.startsWith("#")
+                ? `#${String(id)}: ${drop.refused}`
+                : drop.refused,
+          };
         const oldTitle =
           drop.oldParent === undefined
             ? undefined
@@ -658,7 +787,7 @@ export class PlannerWriter {
         });
       }
       if (entries.length === 0)
-        return this.refuse(`They are all under #${String(featureId)} already.`);
+        return { refusal: `They are all under #${String(featureId)} already.` };
       const moving = entries.filter((e) => e.drop.reparent);
       const dates =
         this.deps.dates && moving.length > 0
@@ -677,11 +806,86 @@ export class PlannerWriter {
         entries.length === 1 && staying.length === 0 && only
           ? planParentDrop(only.drop, { ...only.read, ...(dates ? { dates } : {}) })
           : planParentDropSeveral(entries, dates, staying);
-      await this.ask(plan, releaseKeyOf(release));
+      return asPlannedWrite(plan, releaseKeyOf(release));
+    };
+  }
+
+  /**
+   * A Parent suggestion that no drag makes (043/FR-006; FR-007, option 1), read fresh and planned: nothing asked or
+   * written. The parent, its children and their Tasks are read in batches of 200.
+   */
+  async planParentFix(edit: ParentFixEdit): Promise<Refusal | PlannedWrite<ShiftPlan>> {
+    const c = this.deps.connection();
+    const loaded = this.deps.plan();
+    const release = loaded?.release;
+    if (!c || !loaded || !release) return { refusal: "That item is not on the board." };
+    try {
+      const process = await this.deps.process();
+      const field = loaded.owners[0]?.field ?? "System.AreaPath";
+      const text = (v: unknown): string => (typeof v === "string" ? v : "");
+      const asItem = (w: BatchItem, parentId?: number): ParentFixItem => {
+        const value = text(w.fields[field]);
+        return {
+          id: w.id,
+          rev: w.rev,
+          type: text(w.fields["System.WorkItemType"]),
+          state: text(w.fields["System.State"]),
+          iterationPath: text(w.fields[ITERATION_FIELD]),
+          ...(value ? { teamValue: value } : {}),
+          ...(parentId === undefined ? {} : { parentId }),
+        };
+      };
+      const wanted =
+        edit.type === "toParentIteration" ? [...edit.ids, ...edit.staying] : [...edit.ids];
+      const heads = await this.read(c.org, [edit.parentId, ...wanted], { expand: "relations" });
+      const byId = new Map(heads.map((w) => [w.id, w]));
+      const unread = [edit.parentId, ...wanted].find((id) => !byId.has(id));
+      if (unread !== undefined) return { refusal: `#${String(unread)} could not be read.` };
+      const head = byId.get(edit.parentId) as BatchItem;
+      const childOf = new Map<number, number>();
+      const children = wanted.map((id) => {
+        const w = byId.get(id) as BatchItem;
+        const links = parseRelations(w.relations);
+        for (const kid of links.children) childOf.set(kid, id);
+        const raw = w.fields["System.Parent"];
+        return asItem(w, typeof raw === "number" ? raw : links.parent);
+      });
+      const taskTypes = loaded.levels.task?.types ?? [];
+      const kids = await this.read(c.org, [...childOf.keys()], {
+        fields: [...CHILD_FIELDS, field],
+      });
+      const tasks = kids
+        .filter((w) => includesName(taskTypes, text(w.fields["System.WorkItemType"])))
+        .map((w) => asItem(w, childOf.get(w.id)));
+      const childName = loaded.levels.task?.name;
+      const read = {
+        process,
+        parent: { ...asItem(head), title: text(head.fields["System.Title"]) },
+        children,
+        tasks,
+        ...(childName ? { childName } : {}),
+      };
+      if (edit.type === "teamValue")
+        return asPlannedWrite(
+          planTeamValueFix({ ...read, teams: loaded.owners }),
+          releaseKeyOf(release),
+        );
+      const sprints = planSprints(loaded);
+      const onPlan = edit.ids.find((id) => loaded.model.items.some((i) => i.id === id));
+      const dates =
+        this.deps.dates && onPlan !== undefined
+          ? await readMoveDates(this.deps.dates, c, loaded, process, sprints, onPlan)
+          : undefined;
+      return asPlannedWrite(
+        planIterationFix({
+          ...read,
+          inRelease: inReleaseShown(release, sprints),
+          ...(dates ? { dates } : {}),
+        }),
+        releaseKeyOf(release),
+      );
     } catch (e) {
-      this.refuse(messageOf(e));
-    } finally {
-      this.running = false;
+      return { refusal: messageOf(e) };
     }
   }
 
@@ -691,24 +895,41 @@ export class PlannerWriter {
    * then the dialog asks; `confirm` writes. Tasks are not touched.
    */
   async assignDrop(ids: readonly number[], person?: string, sprint?: string): Promise<void> {
-    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    if (this.busy) return this.refuse(WAIT);
+    await this.askPlanned(this.checkAssign(ids, person, sprint));
+  }
+
+  /** The assignment of `assignDrop`, read fresh and planned: nothing asked or written. */
+  async planAssignDrop(
+    ids: readonly number[],
+    person?: string,
+    sprint?: string,
+  ): Promise<Refusal | PlannedWrite<ShiftPlan>> {
+    return this.planned(this.checkAssign(ids, person, sprint));
+  }
+
+  private checkAssign(
+    ids: readonly number[],
+    person?: string,
+    sprint?: string,
+  ): Refusal | (() => Promise<Refusal | PlannedWrite<ShiftPlan>>) {
     const c = this.deps.connection();
     const loaded = this.deps.plan();
     const release = loaded?.release;
     if (!c || !loaded || !release || ids.length === 0)
-      return this.refuse("That item is not on the board.");
-    if (!person && !sprint) return this.refuse("Nothing to assign.");
+      return { refusal: "That item is not on the board." };
+    if (!person && !sprint) return { refusal: "Nothing to assign." };
     if (this.deps.capacity && this.deps.capacity()?.mode !== "pbiEstimates")
-      return this.refuse("Assigning needs the PBI estimates mode.");
+      return { refusal: "Assigning needs the PBI estimates mode." };
     const sprints = planSprints(loaded);
     let target: TeamSprint | undefined;
     for (const id of ids) {
       const item = loaded.snapshot.items.find((i) => i.id === id);
       const model = loaded.model.items.find((i) => i.id === id);
       if (!item || !model || model.outside)
-        return this.refuse(`#${String(id)}: It is not on the plan: refresh it.`);
+        return { refusal: `#${String(id)}: It is not on the plan: refresh it.` };
       if (item.level !== "requirement" && item.level !== "bug")
-        return this.refuse(`#${String(id)}: Only requirements and bugs can be assigned.`);
+        return { refusal: `#${String(id)}: Only requirements and bugs can be assigned.` };
       if (sprint) {
         const found = sprints.find(
           (sp) =>
@@ -717,12 +938,11 @@ export class PlannerWriter {
             (item.lane === undefined || sp.team === item.lane),
         );
         if (!found || found.projected)
-          return this.refuse(`#${String(id)}: That is not a sprint of its team.`);
+          return { refusal: `#${String(id)}: That is not a sprint of its team.` };
         target = found;
       }
     }
-    this.running = true;
-    try {
+    return async () => {
       const process = await this.deps.process();
       const read = await this.read(c.org, ids, {
         fields: [ASSIGNEE_FIELD, ITERATION_FIELD, "System.WorkItemType", "System.State"],
@@ -732,7 +952,7 @@ export class PlannerWriter {
       const names = new Map<string, string>();
       for (const id of ids) {
         const w = byId.get(id);
-        if (!w) return this.refuse(`#${String(id)} could not be read.`);
+        if (!w) return { refusal: `#${String(id)} could not be read.` };
         const assignee = identityOf(w.fields[ASSIGNEE_FIELD]);
         const name = displayOf(w.fields[ASSIGNEE_FIELD]);
         if (assignee && name) names.set(assignee, name);
@@ -783,10 +1003,54 @@ export class PlannerWriter {
         nameOf: (signIn) => names.get(signIn) ?? signIn,
         ...(target ? { sprint: { path: target.path, name: target.name } } : {}),
       });
-      if (plan.refusal) return this.refuse(plan.refusal);
-      await this.ask(plan, releaseKeyOf(release));
+      return asPlannedWrite(plan, releaseKeyOf(release));
+    };
+  }
+
+  /** The dialog of a checked drop: the busy flag is held while it reads. */
+  private async askPlanned(
+    checked: Refusal | (() => Promise<Refusal | PlannedWrite<ShiftPlan>>),
+  ): Promise<void> {
+    if (typeof checked !== "function") return this.refuse(checked.refusal);
+    this.running = true;
+    try {
+      const planned = await checked();
+      if ("refusal" in planned) return this.refuse(planned.refusal);
+      await this.ask(planned.plan, planned.key);
     } catch (e) {
       this.refuse(messageOf(e));
+    } finally {
+      this.running = false;
+    }
+  }
+
+  /** A checked drop's plan for a caller that asks and writes itself. */
+  private async planned(
+    checked: Refusal | (() => Promise<Refusal | PlannedWrite<ShiftPlan>>),
+  ): Promise<Refusal | PlannedWrite<ShiftPlan>> {
+    if (typeof checked !== "function") return checked;
+    try {
+      return await checked();
+    } catch (e) {
+      return { refusal: messageOf(e) };
+    }
+  }
+
+  /**
+   * Writes a plan made by a `plan…` method, if it is still the one of `signature` (`writeSignature`); no dialog.
+   * `title`: the title of the change group, else the plan's.
+   */
+  async writePlan(planned: PlannedWrite, signature: string, title?: string): Promise<WriteOutcome> {
+    if (this.busy) return { status: "refused", refusal: WAIT };
+    if (writeSignature(planned.plan) !== signature) return { status: "changed" };
+    this.running = true;
+    try {
+      const plan = title === undefined ? planned.plan : { ...planned.plan, title };
+      const group = await this.execute({ ...planned, plan });
+      return group === undefined ? { status: "failed" } : { status: "written", group };
+    } catch (e) {
+      this.refuse(messageOf(e));
+      return { status: "failed" };
     } finally {
       this.running = false;
     }
@@ -797,7 +1061,7 @@ export class PlannerWriter {
    * setting's (else the Effort role's); the item is read fresh and `test /rev` guards the write. No dialog.
    */
   async writeEstimate(id: number, value: number | null): Promise<void> {
-    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    if (this.busy) return this.refuse(WAIT);
     const c = this.deps.connection();
     const loaded = this.deps.plan();
     const release = loaded?.release;
@@ -833,9 +1097,7 @@ export class PlannerWriter {
   /** Puts a planned group to the dialog (always asked); a refusal or an empty plan is shown instead. */
   private async ask(plan: ShiftPlan, key: string): Promise<void> {
     if (plan.refusal || !plan.dialog) return this.refuse(plan.refusal ?? "Nothing to write.");
-    const moves = plan.steps
-      .filter((st) => st.line.field === ITERATION_FIELD)
-      .map((st) => ({ id: st.line.id, path: st.line.new }));
+    const moves = movesOf(plan);
     if (this.cancelled) return;
     this.awaiting = { plan, key, moves };
     this.deps.post({
@@ -854,7 +1116,7 @@ export class PlannerWriter {
    * a fresh read of the items and their Tasks (two batched reads), one refusal refuses all, then the dialog asks.
    */
   async dropSeveral(ids: readonly number[], day: Day, replay?: Replay): Promise<void> {
-    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    if (this.busy) return this.refuse(WAIT);
     const c = this.deps.connection();
     const loaded = this.deps.plan();
     const release = loaded?.release;
@@ -1195,7 +1457,7 @@ export class PlannerWriter {
 
   /** "Sync dates" / "Show them": the list of the loaded plan again (no read). */
   async syncDates(): Promise<void> {
-    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    if (this.busy) return this.refuse(WAIT);
     try {
       const m = await this.mismatches();
       if (m) this.deps.post(m);
@@ -1206,7 +1468,7 @@ export class PlannerWriter {
 
   /** The confirmed sync: a fresh read and plan; a list that differs is sent back and nothing is written. */
   async confirmSync(): Promise<void> {
-    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    if (this.busy) return this.refuse(WAIT);
     const c = this.deps.connection();
     const loaded = this.deps.plan();
     if (!c || !loaded?.release || !this.deps.dates) return this.refuse("Not connected.");
@@ -1332,7 +1594,7 @@ export class PlannerWriter {
    * A link that is gone, or any refusal, writes nothing and is shown as an error. The model is patched in place.
    */
   async writeLink(edit: LinkEdit): Promise<void> {
-    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    if (this.busy) return this.refuse(WAIT);
     const c = this.deps.connection();
     const loaded = this.deps.plan();
     const release = loaded?.release;
@@ -1418,7 +1680,7 @@ export class PlannerWriter {
    */
   async undo(groupId: string): Promise<void> {
     if (this.deps.sprints?.owns(groupId)) return this.deps.sprints.undo(groupId);
-    if (this.busy) return this.refuse("Wait for the current move to finish.");
+    if (this.busy) return this.refuse(WAIT);
     const c = this.deps.connection();
     const release = this.deps.plan()?.release;
     if (!c || !release) return this.refuse("Not connected.");

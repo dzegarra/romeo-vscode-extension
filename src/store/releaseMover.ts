@@ -241,8 +241,11 @@ export class ReleaseMover {
     else this.close();
   }
 
-  /** The dialog for the Feature or Epic `itemId`: the iteration tree and the family, read fresh. */
-  async open(itemId: number, mode: ReleaseMode): Promise<void> {
+  /**
+   * The dialog for the Feature or Epic `itemId`: the iteration tree and the family, read fresh. `target`: an
+   * iteration picked at once (043/FR-008), when it can be picked.
+   */
+  async open(itemId: number, mode: ReleaseMode, target?: string): Promise<void> {
     if (this.deps.writer.busy) return this.refuse(WAIT);
     const c = this.deps.connection();
     const loaded = this.deps.plan();
@@ -262,13 +265,18 @@ export class ReleaseMover {
         targets: read.targets,
         partTypes: partTypesOf(read.family),
       };
-      this.postDialog(read);
+      const picked =
+        target === undefined
+          ? undefined
+          : read.targets.find((t) => t.pickable && samePath(t.path, target))?.path;
+      this.postDialog(read, false, picked);
+      if (picked !== undefined) await this.target(picked);
     } catch (e) {
       if (generation === this.generation) this.refuse(messageOf(e));
     }
   }
 
-  private postDialog(read: Read, changed = false): void {
+  private postDialog(read: Read, changed = false, target?: string): void {
     const session = this.session as Session;
     this.deps.post({
       type: "releaseDialog",
@@ -277,6 +285,7 @@ export class ReleaseMover {
         family: read.family,
         targets: read.targets,
         ...(changed ? { changed: true as const } : {}),
+        ...(target === undefined ? {} : { target }),
       },
     });
   }

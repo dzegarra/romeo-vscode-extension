@@ -56,6 +56,8 @@ const UI_COPY = new Set([
   // 008's notification button (FR-005): the action, not a state.
   '"Open run in browser"',
   '"Open settings"',
+  // 043's Release fit card: the name of its button, not a state.
+  `'Finishing after Jan 9, the day work must end by: #104 in Sprint 3. "Open Split…" moves what you pick to another release.'`,
   // 024's finish notification (US2): a record of the coverage, not a work item state.
   '"New personal best!"',
   // 024's break modal button: the action on a run, not a state.
@@ -140,6 +142,8 @@ const UI_COPY = new Set([
   '`New replies in ${plural(e.count, "of your comment", "of your comments")}`',
   '"New commits"',
   '"Review requested"',
+  // 043: the button of a suggestion that opens the split dialog: the action, not a state name.
+  '"Open Split…"',
   // 062: the tooltip of a filter whose values were not read: the verb, not a state name.
   "`Open ${name} to retry`",
 ]);

@@ -130,7 +130,9 @@ import { createTimelinePanel } from "./views/timelinePanelHost";
 import { registerTimelineCommand } from "./commands/timeline";
 import { PlannerStore } from "./store/plannerStore";
 import { samePath } from "./core/sprints/paths";
-import { PlannerWriter } from "./store/plannerWriter";
+import { PlannerSuggestions } from "./store/plannerSuggestions";
+import { PlannerWriter, releaseKeyOf } from "./store/plannerWriter";
+import { workEndDay } from "./core/planner/workEndsBy";
 import { CapacityWriter } from "./store/capacityWriter";
 import { SharedCapacity } from "./store/sharedCapacity";
 import { SprintCreator } from "./store/sprintCreator";
@@ -316,6 +318,7 @@ import {
   plannerActivityCapacity,
   plannerSharedSettings,
   plannerSettings,
+  plannerWorkEndsBy,
   plannerLockMinutes,
   affectsAvatars,
   affectsTeamPeople,
@@ -2327,12 +2330,38 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     canUndo: () => plannerStore.state.plan !== undefined,
   });
+  // The Suggestions (043), the Release planner's only: its answers go there.
+  /** The day work must end by in the release on screen (043/FR-010). */
+  const workEndsBy = () => {
+    const release = plannerStore.state.plan?.release;
+    return release ? workEndDay(plannerWorkEndsBy(), releaseKeyOf(release)) : undefined;
+  };
+  const plannerSuggestions = new PlannerSuggestions({
+    workEndsBy,
+    plan: () => plannerStore.state.plan,
+    capacity: () => plannerStore.capacity,
+    capacityLoading: () => plannerStore.capacityLoading,
+    capacityFailed: () => plannerStore.capacityFailed,
+    writer: plannerWriter,
+    family: () => plannerStore.suggestionFamily,
+    preview: (edits) => plannerStore.preview(edits),
+    post: (m) => plannerPanel.send(m),
+    storage: context.globalState,
+    hooks: {
+      // As the card's own "Move to…" and "Split…" commands: only while editing, and a use of the lock.
+      secondary: ({ type, featureId, target }) => {
+        if (plannerPanel.use())
+          void releaseMover.open(featureId, type === "split" ? "split" : "move", target);
+      },
+    },
+  });
   const plannerFeatures = plannerFeatureHandler({
     store: plannerStore,
     writer: plannerWriter,
     shared: sharedCapacity,
     sprints: sprintCreator,
     releases: releaseMover,
+    suggestions: plannerSuggestions,
     post: (m) => {
       plannerPanel.send(m);
       capacityPanel.send(m);
@@ -2355,7 +2384,10 @@ export function activate(context: vscode.ExtensionContext): void {
   });
   // The Release planner and the Capacity planner (035) are two panels of one store and one writer, each with its own
   // lock. Which of them asked for the capacity reads is kept apart: the store reads while either does.
-  const wantsCapacity = { release: false, capacity: false };
+  // The open Suggestions panel of the Release planner is a third reason (043/FR-017).
+  const wantsCapacity = { release: false, capacity: false, suggestions: false };
+  const capacityNeeded = (): boolean =>
+    wantsCapacity.release || wantsCapacity.capacity || wantsCapacity.suggestions;
   // The user's days off from their calendar (061): the Capacity planner's only.
   const plannerCalendar: PlannerCalendar = {
     store: calendarStore,
@@ -2368,7 +2400,9 @@ export function activate(context: vscode.ExtensionContext): void {
   const newPlannerPanel = (createPanel: () => PlannerPanelLike, from: "release" | "capacity") =>
     new PlannerPanel({
       createPanel,
-      ...(from === "capacity" ? { calendar: plannerCalendar } : { show: plannerStore }),
+      ...(from === "capacity"
+        ? { calendar: plannerCalendar }
+        : { show: plannerStore, suggestions: () => plannerSuggestions.message(), workEndsBy }),
       measures: viewMeasures,
       plan: () => plannerStore.state.plan?.snapshot,
       loading: () => plannerStore.state.loading,
@@ -2411,7 +2445,13 @@ export function activate(context: vscode.ExtensionContext): void {
         if (isWrite(m)) dialogs.asked(from);
         if (m.type === "capacityNeeded") {
           wantsCapacity[from] = m.visible;
-          plannerStore.setCapacityNeeded(wantsCapacity.release || wantsCapacity.capacity);
+          plannerStore.setCapacityNeeded(capacityNeeded());
+          return;
+        }
+        if (m.type === "suggestionsOpen") {
+          wantsCapacity.suggestions = m.visible;
+          plannerStore.setCapacityNeeded(capacityNeeded());
+          plannerStore.setSuggestionsOpen(m.visible);
           return;
         }
         void plannerFeatures(m).catch(
@@ -2439,21 +2479,25 @@ export function activate(context: vscode.ExtensionContext): void {
         if (c.kind === "capacity") panel.sendCapacity();
         else if (c.kind === "capacityLoading") panel.sendCapacityLoading();
         else if (c.kind === "filterFields") panel.sendFilterFields();
-        else panel.update();
+        else if (c.kind !== "family") panel.update();
+        if (c.kind === "capacity" || c.kind === "capacityLoading" || c.kind === "family")
+          panel.sendSuggestions();
       }
     }),
     plannerPanel.onDidChangeVisible((v) => {
-      if (!v) wantsCapacity.release = false;
+      if (!v) {
+        wantsCapacity.release = false;
+        wantsCapacity.suggestions = false;
+        plannerStore.setSuggestionsOpen(false);
+      }
       plannerStore.setVisible(eitherVisible());
-      if (!v && eitherVisible())
-        plannerStore.setCapacityNeeded(wantsCapacity.release || wantsCapacity.capacity);
+      if (!v && eitherVisible()) plannerStore.setCapacityNeeded(capacityNeeded());
       if (v) void plannerStore.returned(); // a tab brought back reads what changed (PLANNER-187)
     }),
     capacityPanel.onDidChangeVisible((v) => {
       if (!v) wantsCapacity.capacity = false;
       plannerStore.setVisible(eitherVisible());
-      if (!v && eitherVisible())
-        plannerStore.setCapacityNeeded(wantsCapacity.release || wantsCapacity.capacity);
+      if (!v && eitherVisible()) plannerStore.setCapacityNeeded(capacityNeeded());
       if (v) void plannerStore.returned();
     }),
     vscode.window.onDidChangeWindowState((s) => {
@@ -2464,6 +2508,9 @@ export function activate(context: vscode.ExtensionContext): void {
       if (e.affectsConfiguration("romeo-azdo.planner.repeatModifier"))
         void sharedCapacity.settingsChanged();
       if (affectsWorkingHours(e)) for (const panel of [plannerPanel, capacityPanel]) panel.update();
+      // Only the Release planner marks it: the plan is not read again (043/FR-010).
+      const workEnds = e.affectsConfiguration("romeo-azdo.planner.workEndsBy");
+      if (workEnds) plannerPanel.update();
       if (affectsPlanner(e) && eitherVisible()) {
         if (e.affectsConfiguration("romeo-azdo.planner.dateFields")) plannerStore.rebuild();
         else if (
@@ -2471,7 +2518,7 @@ export function activate(context: vscode.ExtensionContext): void {
           e.affectsConfiguration("romeo-azdo.planner.activityCapacity")
         )
           plannerStore.rebuildCapacity(); // no request for a hand edit (035/FR-005)
-        else if (e.affectsConfiguration("romeo-azdo.planner.repeatModifier")) return; // sent to the screen above: the plan itself is not read again
+        else if (workEnds || e.affectsConfiguration("romeo-azdo.planner.repeatModifier")) return; // sent to the screen above: the plan itself is not read again
         else void plannerStore.refresh();
       }
     }),

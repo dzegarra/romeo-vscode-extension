@@ -61,6 +61,8 @@ export interface LayoutItem {
   /** Not done */
   open: boolean;
   bug?: boolean;
+  /** Only keeps the place an item would leave: it takes its row, but is not drawn, clicked or counted */
+  held?: boolean;
 }
 
 /** A Feature (the group level of the board's cards): its own days are its items' range, none when not planned */
@@ -197,6 +199,8 @@ export interface TeamsLayout {
   height: number;
   cardRects: ReadonlyMap<string, Rect>;
   itemRects: ReadonlyMap<number, ItemRect>;
+  /** The places kept for the items that would move (043/FR-013); not in `items` nor `itemRects` */
+  held: ReadonlyMap<number, ItemRect>;
   /** The first box of each card (a roll-up arrow ends there) */
   boxOfCard: ReadonlyMap<number, CardBox>;
   /** The group card above each card */
@@ -227,6 +231,104 @@ interface Placed {
   hidden: number;
   rows: number;
   grid?: ReturnType<typeof noSprintGrid>;
+}
+
+/** Puts `entry` after the nearest of those before it in `order` that is in `list`, else first */
+function insertAsIn<T extends { id: number }>(list: T[], order: readonly T[], entry: T): void {
+  const before = order.slice(
+    0,
+    order.findIndex((other) => other.id === entry.id),
+  );
+  let at = -1;
+  for (let i = before.length - 1; i >= 0 && at < 0; i -= 1) {
+    at = list.findIndex((other) => other.id === before[i]?.id);
+  }
+  list.splice(at + 1, 0, entry);
+}
+
+/** Where each item of the lanes is: its lane, card and days */
+function placesOf(lanes: readonly LayoutLane[]): Map<number, string> {
+  const places = new Map<number, string>();
+  for (const lane of lanes) {
+    for (const card of lane.groups.flatMap((group) => group.cards)) {
+      for (const item of card.items) {
+        places.set(
+          item.id,
+          `${lane.team}|${String(card.id)}|${String(item.from)}|${String(item.to)}`,
+        );
+      }
+    }
+  }
+  return places;
+}
+
+/**
+ * The lanes of a plan as it would be (`after`), keeping the place each of the `ids` that would move has in the plan as
+ * it is (`before`): a held item in the same card and lane, with the same days and order, and the moved item last in its
+ * new card, so the other items of both keep their rows. A card or group that `after` no longer draws comes back to hold it
+ * (043/FR-013)
+ */
+export function holdPlaces(
+  after: readonly LayoutLane[],
+  before: readonly LayoutLane[],
+  ids: readonly number[],
+): LayoutLane[] {
+  const was = placesOf(before);
+  const will = placesOf(after);
+  const moved = new Set(ids.filter((id) => was.has(id) && was.get(id) !== will.get(id)));
+  return after.map((lane) => {
+    const groups = lane.groups.map((group) => ({
+      ...group,
+      cards: group.cards.map((card) => ({
+        ...card,
+        items: [
+          ...card.items.filter((item) => !moved.has(item.id)),
+          ...card.items.filter((item) => moved.has(item.id)),
+        ],
+      })),
+    }));
+    const old = before.find((other) => other.team === lane.team)?.groups ?? [];
+    for (const oldGroup of old) {
+      for (const oldCard of oldGroup.cards) {
+        const leaving = oldCard.items.filter((item) => moved.has(item.id));
+        if (!leaving.length) {
+          continue;
+        }
+        let group = groups.find((other) => other.id === oldGroup.id);
+        if (!group) {
+          group = { ...oldGroup, cards: [] };
+          insertAsIn(groups, old, group);
+        }
+        group.from ??= oldGroup.from;
+        group.to ??= oldGroup.to;
+        const index = group.cards.findIndex((other) => other.id === oldCard.id);
+        const current = group.cards[index];
+        // It was not done while it held them, so it is not put away with the done cards
+        const card = {
+          ...(current ?? oldCard),
+          done: oldCard.done && (current?.done ?? true),
+          items: current ? [...current.items] : [],
+        };
+        const stayed = card.items.filter((item) => !moved.has(item.id));
+        for (const item of leaving) {
+          insertAsIn(stayed, oldCard.items, { ...item, held: true });
+        }
+        card.items = [...stayed, ...card.items.filter((item) => moved.has(item.id))];
+        if (current && isPlanned(current)) {
+          group.cards[index] = card;
+        } else {
+          // Without its days it would go with the cards not planned, away from where it is now
+          if (current) {
+            group.cards.splice(index, 1);
+          }
+          card.from = oldCard.from;
+          card.to = oldCard.to;
+          insertAsIn(group.cards, oldGroup.cards, card);
+        }
+      }
+    }
+    return { ...lane, groups };
+  });
 }
 
 /**
@@ -265,11 +367,13 @@ export function layoutTeams(input: TeamsLayoutInput): TeamsLayout {
     height: 0,
     cardRects: new Map(),
     itemRects: new Map(),
+    held: new Map(),
     boxOfCard: new Map(),
     groupOfCard: new Map(),
   };
   const cardRects = layout.cardRects as Map<string, Rect>;
   const itemRects = layout.itemRects as Map<number, ItemRect>;
+  const held = layout.held as Map<number, ItemRect>;
   const boxOfCard = layout.boxOfCard as Map<number, CardBox>;
   const groupOfCard = layout.groupOfCard as Map<number, GroupBox>;
   let y = 0;
@@ -386,7 +490,9 @@ export function layoutTeams(input: TeamsLayoutInput): TeamsLayout {
       from: placed.from,
       to: placed.to,
       hidden: placed.hidden,
-      shown: placed.planned.length + placed.unplanned.length,
+      shown:
+        placed.planned.filter((entry) => !entry.item.held).length +
+        placed.unplanned.filter((item) => !item.held).length,
     });
     const rowTop = top + barH + SIZES.pad;
     for (const entry of placed.planned) {
@@ -402,6 +508,10 @@ export function layoutTeams(input: TeamsLayoutInput): TeamsLayout {
         y: rowTop + entry.row * (SIZES.item + SIZES.rowGap),
         h: SIZES.item,
       };
+      if (entry.item.held) {
+        held.set(entry.item.id, { ...itemRect, lane, cardId: card.id });
+        continue;
+      }
       layout.items.push({ ...itemRect, item: entry.item, cardKey: key, lane });
       itemRects.set(entry.item.id, { ...itemRect, lane, cardId: card.id });
     }
@@ -409,24 +519,28 @@ export function layoutTeams(input: TeamsLayoutInput): TeamsLayout {
       const lineY = rowTop + (placed.rows ? placed.rows * (SIZES.item + SIZES.rowGap) : 0);
       const grid = placed.grid ?? noSprintGrid(0, 0);
       const line = { x: box.x + NEST_INSET, y: lineY, w: box.w - 2 * NEST_INSET, h: grid.h };
-      layout.noSprint.push({
-        ...line,
-        cardKey: key,
-        lane,
-        items: placed.unplanned,
-        cells: grid.cells,
-        labelRow: grid.labelRow,
-        hidden: placed.hidden,
-        from: placed.from,
-        to: placed.to,
-      });
+      const kept = placed.unplanned.filter((item) => !item.held);
+      // A line that only keeps places draws nothing: the faded cards go there
+      if (kept.length || !placed.unplanned.length) {
+        layout.noSprint.push({
+          ...line,
+          cardKey: key,
+          lane,
+          items: kept,
+          cells: grid.cells.filter((_, index) => !placed.unplanned[index]?.held),
+          labelRow: grid.labelRow,
+          hidden: placed.hidden,
+          from: placed.from,
+          to: placed.to,
+        });
+      }
       placed.unplanned.forEach((item, index) => {
         // The arrows and the search point at the item's own chip, not at the whole line
         const cell = grid.cells.at(index);
         const own = cell
           ? { x: line.x + cell.x, y: line.y + cell.y, w: cell.w, h: SIZES.noSprint }
           : line;
-        itemRects.set(item.id, { ...own, lane, cardId: card.id });
+        (item.held ? held : itemRects).set(item.id, { ...own, lane, cardId: card.id });
       });
     }
   };

@@ -39,6 +39,15 @@ body {
   flex: none;
   padding: 0 var(--gutter) var(--space-1);
 }
+/* The board and, beside it while open, the Suggestions sidebar: only the board narrows. */
+.pl-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.pl-main > .pl-scroll {
+  min-width: 0;
+}
 /* The board scrolls both ways; the lane labels and the axis stick to it. */
 .pl-scroll {
   flex: 1;

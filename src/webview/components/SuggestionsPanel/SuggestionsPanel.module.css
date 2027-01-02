@@ -1,0 +1,95 @@
+/* The sidebar beside the board: as high as its slot, one line against the board, only the list scrolls. */
+.panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 380px; /* style-ok: the width of the docked Suggestions panel */
+  height: 100%;
+  min-height: 0;
+  border-left: 1px solid var(--hairline-strong);
+  background: var(--panel);
+  color: var(--fg);
+  font: 400 var(--text-meta-size) / var(--text-meta-line) var(--font-sans);
+}
+.head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--hairline);
+}
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.title {
+  margin: 0;
+  font: 600 var(--text-heading-size) / var(--text-heading-line) var(--font-display);
+}
+.total {
+  color: var(--fg-muted);
+  font: 400 var(--text-id-size) / var(--text-id-line) var(--font-mono);
+}
+.close {
+  margin-left: auto;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.note {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--hairline);
+  color: var(--fg-muted);
+}
+.note > span:not([aria-hidden]) {
+  flex: 1;
+  min-width: 0;
+}
+.failed {
+  background: var(--warning-soft);
+  color: var(--fg);
+}
+.failed > svg {
+  flex: none;
+  color: var(--warning-fg);
+}
+.list {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow-y: auto;
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  color: var(--fg-muted);
+}
+.empty b {
+  color: var(--fg);
+  font-weight: 600;
+}
+.foot {
+  flex: none;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--hairline);
+  color: var(--fg-muted);
+  font: 400 var(--text-caption-size) / var(--text-caption-line) var(--font-sans);
+}
+.foot b {
+  color: var(--fg);
+  font-weight: 600;
+}

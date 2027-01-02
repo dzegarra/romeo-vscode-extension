@@ -49,6 +49,20 @@ export const WithMarks: Story = {
   },
 };
 
+const endDate = (iso: string, label: string) => ({
+  ...base,
+  marks: [{ day: d(iso), label: `work ends by ${label}` }],
+});
+
+/** "Work must end by" is set (043/FR-010); `Default` is the release with none. */
+export const EndDate: Story = { args: endDate("2027-01-22", "Jan 22") };
+
+/** Too near today's flag: a short pole, with the date in its tooltip. */
+export const EndDateNearToday: Story = { args: endDate("2026-12-12", "Dec 12") };
+
+/** The date is past: greyed. */
+export const EndDatePast: Story = { args: endDate("2026-11-27", "Nov 27") };
+
 /** Every sprint exists: no projected part, no "created until". */
 export const AllCreated: Story = {
   args: { ...base, createdUntil: undefined, createdLabel: undefined },

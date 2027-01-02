@@ -1,7 +1,9 @@
 import * as vscode from "vscode";
-import { dayOfDate, dayToIso, parseDay } from "../core/planner/dates";
+import { dayOfDate, dayToIso, parseDay, type Day } from "../core/planner/dates";
 import type { ProjectCapacity } from "../core/planner/people/settings";
 import type { Release, ReleaseNode } from "../core/planner/release";
+import { withWorkEndDay, workEndDay, workEndProblem } from "../core/planner/workEndsBy";
+import { releaseKeyOf } from "../store/plannerWriter";
 import { OPEN_DETAILS } from "../commands/details";
 import { config } from "../vscode/settings";
 import type { PlannerFeatureDeps, PlannerPanelLike } from "./plannerPanel";
@@ -99,11 +101,49 @@ export const createCapacityPlannerPanel = (
   );
 
 const DATE_RANGE = "Date range…";
+const WORK_ENDS = "Work must end by…";
+const WORK_ENDS_SETTING = "planner.workEndsBy";
 
-/** The release menu: the nodes holding planner sprints, then "Date range…" (two dates asked). */
+/**
+ * Asks the day work must end by for the release (043/FR-010) and saves it: empty clears it. In the workspace
+ * settings when they already hold the setting, else in the user's. Writes nothing to Azure DevOps.
+ */
+async function askWorkEndsBy(release: Release, range: { start: Day; end: Day }): Promise<void> {
+  const key = releaseKeyOf(release);
+  const day = workEndDay(config().get<unknown>(WORK_ENDS_SETTING), key);
+  const text = await vscode.window.showInputBox({
+    prompt: "Work must end by (YYYY-MM-DD, empty to clear)",
+    value: day === undefined ? "" : dayToIso(day),
+    validateInput: (v) => workEndProblem(v, range),
+  });
+  if (text === undefined) return;
+  const next = text.trim() === "" ? undefined : parseDay(text.trim());
+  // Each scope keeps its own entries: the value read merges them.
+  const held = config().inspect<unknown>(WORK_ENDS_SETTING);
+  const inWorkspace = held?.workspaceValue !== undefined;
+  if (inWorkspace)
+    await config().update(
+      WORK_ENDS_SETTING,
+      withWorkEndDay(held.workspaceValue, key, next),
+      vscode.ConfigurationTarget.Workspace,
+    );
+  // A cleared day leaves the user settings too, or it would show again.
+  if (!inWorkspace || (next === undefined && workEndDay(held.globalValue, key) !== undefined))
+    await config().update(
+      WORK_ENDS_SETTING,
+      withWorkEndDay(held?.globalValue, key, next),
+      vscode.ConfigurationTarget.Global,
+    );
+}
+
+/**
+ * The release menu: the nodes holding planner sprints, "Date range…" (two dates asked), and with a release on
+ * screen "Work must end by…", which picks no release.
+ */
 export async function pickPlannerRelease(
   releases: readonly ReleaseNode[],
   current?: Release,
+  range?: { start: Day; end: Day },
 ): Promise<Release | undefined> {
   type Item = vscode.QuickPickItem & { node?: ReleaseNode };
   const items: Item[] = releases.map((node) => ({
@@ -112,9 +152,20 @@ export async function pickPlannerRelease(
     ...(current?.kind === "node" && current.path === node.path ? { description: "current" } : {}),
   }));
   items.push({ label: DATE_RANGE });
+  if (current && range) {
+    const day = workEndDay(config().get<unknown>(WORK_ENDS_SETTING), releaseKeyOf(current));
+    items.push({
+      label: WORK_ENDS,
+      ...(day === undefined ? {} : { description: dayToIso(day) }),
+    });
+  }
   const picked = await vscode.window.showQuickPick(items, { placeHolder: "Release" });
   if (!picked) return undefined;
   if (picked.node) return { kind: "node", path: picked.node.path };
+  if (picked.label === WORK_ENDS) {
+    if (current && range) await askWorkEndsBy(current, range);
+    return undefined;
+  }
   const today = dayOfDate(new Date());
   const ask = async (prompt: string, value: string): Promise<number | undefined> => {
     const text = await vscode.window.showInputBox({

@@ -150,6 +150,7 @@ export function PlanCardItem({
         model.pending === "link" && s.pendingLink,
         onDragStart && !dragLocked && !model.pending && s.draggable,
         model.dragging && s.dragSource,
+        model.dragging && model.held && s.held,
       )}
       aria-busy={model.pending ? true : undefined}
       style={{ "--hue": model.hue, width: model.width } as CSSProperties}

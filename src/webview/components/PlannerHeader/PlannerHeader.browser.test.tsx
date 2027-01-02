@@ -65,7 +65,7 @@ const boxes = () =>
         const r = b.getBoundingClientRect();
         return [name?.replace("Refreshing…", "Refresh"), [r.x, r.y, r.width, r.height]] as const;
       })
-      .filter(([name]) => !/Changes|to sync/.test(name ?? "")),
+      .filter(([name]) => !/Changes|Suggestions|to sync/.test(name ?? "")),
   );
 const height = () => el!.getBoundingClientRect().height;
 /** How many rows the header's controls are on. */
@@ -145,7 +145,13 @@ describe("PlannerHeader with the filter bar (042, 062)", () => {
       more={{ fields: undefined, onAdd: nothing, onRemove: nothing, onRetry: nothing }}
     />
   );
-  const all = planner({ search, changes: 120, dates, lock: { locked: false } });
+  const all = planner({
+    search,
+    suggestions: { count: 120 },
+    changes: 120,
+    dates,
+    lock: { locked: false },
+  });
   const box = () => el!.querySelector<HTMLElement>('[role="search"]')!;
   const fits = () =>
     expect(el!.querySelector("header")!.scrollWidth).toBeLessThanOrEqual(el!.clientWidth);
@@ -158,25 +164,28 @@ describe("PlannerHeader with the filter bar (042, 062)", () => {
     await draw(700, all);
     expect(rows()).toBe(2);
     expect(box().clientWidth).toBeGreaterThanOrEqual(150);
-    for (const name of ["Capacity planner", "Changes"])
+    for (const name of ["Capacity planner", "Suggestions", "Changes"])
       expect(words(name).getBoundingClientRect().width).toBe(1);
     fits();
     // With the usual two changes and no dates to sync, the bar has 250 px or more.
-    await draw(700, planner({ search, changes: 2, lock: { locked: false } }));
+    await draw(
+      700,
+      planner({ search, suggestions: { count: 5 }, changes: 2, lock: { locked: false } }),
+    );
     expect(box().clientWidth).toBeGreaterThanOrEqual(250);
     fits();
   });
 
-  it("is one row from 1530 px of header, with the words", async () => {
-    await draw(1569, all);
+  it("is one row from 1650 px of header, with the words", async () => {
+    await draw(1689, all);
     expect(rows()).toBe(2);
-    await draw(1570, all);
+    await draw(1690, all);
     expect(rows()).toBe(1);
     expect(words("Changes").getBoundingClientRect().width).toBeGreaterThan(1);
     expect(box().clientWidth).toBeGreaterThanOrEqual(250);
     expect(el!.querySelector("span[title]")!.clientWidth).toBeGreaterThanOrEqual(200);
     fits();
-    await draw(1680, all);
+    await draw(1800, all);
     expect(box().clientWidth).toBe(480);
     fits();
   });

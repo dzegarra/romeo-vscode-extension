@@ -3,6 +3,7 @@ import { LABEL_W } from "./geometry";
 import {
   countCards,
   hasWork,
+  holdPlaces,
   layoutTeams,
   SIZES,
   UNPLANNED_DAYS,
@@ -157,5 +158,77 @@ describe("layoutTeams by days", () => {
     const at160 = layoutTeams(input([l], { foldedLanes: new Set(["A"]), pxPerWeek: 160 }));
     expect(at80.lanes[0]).toMatchObject({ folded: true, h: SIZES.laneFolded });
     expect(at160.pills[0]?.w).toBe(2 * (at80.pills[0]?.w ?? 0) + 20);
+  });
+});
+
+describe("holdPlaces: the places the items moved keep", () => {
+  const ids = (list: readonly { item: { id: number } }[]) => list.map((box) => box.item.id);
+  const openAll = { groupsOpen: new Set([1, 2]), open: new Set([10, 11]) };
+  const six = [item(100, 0), item(101, 0), item(102, 1), item(103, 1), item(104, 2), item(105, 2)];
+  const before = [lane([group(1, [card(10, six, [0, 2])], [0, 2])])];
+  const draw = (lanes: LayoutLane[]) => layoutTeams(input(lanes, openAll));
+  const real = draw(before);
+  const moved = (to: Record<number, number>) =>
+    six.map((entry) => (entry.id in to ? item(entry.id, to[entry.id]) : entry));
+
+  it("keeps the place free: no other item takes it, and the neighbours keep their rows", () => {
+    const after = [lane([group(1, [card(10, moved({ 102: 3 }), [0, 3])], [0, 3])])];
+    const layout = draw(holdPlaces(after, before, [102]));
+    expect(layout.held.get(102)).toEqual(real.itemRects.get(102));
+    for (const id of [100, 101, 103, 104, 105]) {
+      expect(layout.itemRects.get(id)).toEqual(real.itemRects.get(id));
+    }
+    expect(layout.itemRects.get(102)?.x).toBeGreaterThan(real.itemRects.get(105)?.x ?? 0);
+    expect(ids(layout.items)).toEqual([100, 101, 103, 104, 105, 102]);
+    expect(layout.regions[0]?.shown).toBe(6);
+  });
+
+  it("keeps several places, and puts the moved items last in their new card", () => {
+    const after = [lane([group(1, [card(10, moved({ 100: 2, 102: 2 }), [0, 2])], [0, 2])])];
+    const layout = draw(holdPlaces(after, before, [100, 102]));
+    expect([...layout.held.keys()]).toEqual([100, 102]);
+    expect(layout.held.get(100)).toEqual(real.itemRects.get(100));
+    expect(layout.held.get(102)).toEqual(real.itemRects.get(102));
+    expect(layout.itemRects.get(104)).toEqual(real.itemRects.get(104));
+    expect(layout.itemRects.get(100)?.y).toBeGreaterThan(real.itemRects.get(105)?.y ?? 0);
+  });
+
+  it("an item that leaves the board only keeps its place", () => {
+    const after = [lane([group(1, [card(10, six.slice(1), [0, 2])], [0, 2])])];
+    const layout = draw(holdPlaces(after, before, [100]));
+    expect(layout.held.get(100)).toEqual(real.itemRects.get(100));
+    expect(layout.itemRects.has(100)).toBe(false);
+    expect(ids(layout.items)).not.toContain(100);
+    expect(layout.itemRects.get(101)).toEqual(real.itemRects.get(101));
+  });
+
+  it("brings back the card and the group that held it when nothing else is left in them", () => {
+    const other = group(2, [card(11, [item(200, 0)], [0, 0])], [0, 0]);
+    const two = [lane([group(1, [card(10, [item(100, 0)], [0, 0])], [0, 0]), other])];
+    const old = draw(two);
+    // Without the card and its group, and with the card left empty and with no days
+    const gone = [lane([other])];
+    const empty = [lane([group(1, [card(10, [])]), other])];
+    for (const after of [gone, empty]) {
+      const layout = draw(holdPlaces(after, two, [100]));
+      expect(layout.held.get(100)).toEqual(old.itemRects.get(100));
+      expect(layout.cards.map((box) => box.card.id)).toEqual([10, 11]);
+      expect(layout.itemRects.get(200)).toEqual(old.itemRects.get(200));
+      expect(ids(layout.items)).toEqual([200]);
+    }
+  });
+
+  it("keeps the chip of an item with no sprint out of the line", () => {
+    const planned = [lane([group(1, [card(10, [item(100, 0), item(101)], [0, 0])], [0, 0])])];
+    const after = [lane([group(1, [card(10, [item(100, 0)], [0, 0])], [0, 0])])];
+    const layout = draw(holdPlaces(after, planned, [101]));
+    expect(layout.held.get(101)).toEqual(draw(planned).itemRects.get(101));
+    expect(layout.itemRects.has(101)).toBe(false);
+    expect(layout.noSprint).toEqual([]);
+  });
+
+  it("holds nothing for an item whose place does not change", () => {
+    expect(holdPlaces(before, before, [100])).toEqual(before);
+    expect(draw(holdPlaces(before, before, [100])).held.size).toBe(0);
   });
 });

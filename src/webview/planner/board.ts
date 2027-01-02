@@ -7,7 +7,7 @@ import type { Day } from "../../core/planner/dates.ts";
 import type { BadgeKind, PlannerItem } from "../../core/planner/items.ts";
 import { buildLane, ancestorsOf, type Lane } from "../../core/planner/lanes.ts";
 import { toLayoutLanes } from "../../core/planner/model.ts";
-import { layoutTeams, type TeamsLayout } from "../../core/planner/layout.ts";
+import { holdPlaces, layoutTeams, type TeamsLayout } from "../../core/planner/layout.ts";
 import type { PlannerLevel, PlannerLevels } from "../../core/planner/levels.ts";
 import { percentDone } from "../../core/planner/progress.ts";
 import type { TeamSprint } from "../../core/planner/release.ts";
@@ -382,10 +382,19 @@ export function buildBoardModel(input: BoardModelInput): BoardModel | undefined 
   };
 }
 
-/** Places the model's boxes, with what the reader folded and the zoom. */
-export function layoutBoard(model: BoardModel, view: BoardView): Board {
+/**
+ * Places the model's boxes, with what the reader folded and the zoom. `held`: the model is of the plan as it would be,
+ * and these items keep the places they have in `held.model`, the plan as it is (043/FR-013).
+ */
+export function layoutBoard(
+  model: BoardModel,
+  view: BoardView,
+  held?: { model: BoardModel; ids: readonly number[] },
+): Board {
+  const own = toLayoutLanes({ lanes: model.lanes });
+  const lanes = held ? holdPlaces(own, toLayoutLanes({ lanes: held.model.lanes }), held.ids) : own;
   const layout = layoutTeams({
-    lanes: toLayoutLanes({ lanes: model.lanes }).map((lane) => {
+    lanes: lanes.map((lane) => {
       const label = model.laneModels[lane.team];
       return label ? { ...lane, minH: laneLabelHeight(label) } : lane;
     }),
@@ -399,7 +408,14 @@ export function layoutBoard(model: BoardModel, view: BoardView): Board {
     density: view.density,
     show: { done: true, doneFeatures: false, emptyFeatures: false, bugs: true },
   });
-  return { ...model, layout };
+  if (!held) return { ...model, layout };
+  // A card or group brought back to hold a place is drawn as the plan as it is has it.
+  return {
+    ...model,
+    groups: new Map([...held.model.groups, ...model.groups]),
+    cards: new Map([...held.model.cards, ...model.cards]),
+    layout,
+  };
 }
 
 /** The palette index of a team by its place in the plan: the lane's own hue (its folded pills). */

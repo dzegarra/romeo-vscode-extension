@@ -38,7 +38,7 @@ import {
   type ActivityRuleSource,
 } from "../core/planner/people/settings";
 import { classify } from "../core/process/stateCategory";
-import { filterValueOf, isOpenCategory } from "../core/planner/items";
+import { assigneeOf, filterValueOf, isOpenCategory } from "../core/planner/items";
 import type { Sprint } from "../core/sprints/model";
 import type { CapacityData, CapacityLoad } from "../webview/plannerProtocol";
 import { CapacityStore, type CapacityRequest } from "./capacityStore";
@@ -97,6 +97,8 @@ import {
 } from "../core/planner/show";
 import { editEnds, relationsAfter, type LinkEdit } from "../core/planner/linkEdits";
 import { toPlanSnapshot } from "../core/planner/snapshot";
+import type { ParentInput } from "../core/planner/suggestions/parent";
+import type { SuggestionEdit } from "../core/planner/suggestions/types";
 import type { PlanSnapshot } from "../webview/plannerProtocol";
 import type { Connection } from "./connectionStore";
 import { QueryCache } from "./data/queryCache";
@@ -140,6 +142,14 @@ const ITEM_FIELDS = [
   "System.AssignedTo",
   "System.Tags",
 ];
+
+/** What the Parent suggestions read beyond the plan (043/FR-017). */
+export interface SuggestionFamily {
+  /** Undefined: no plan, or the children could not be read. */
+  input?: ParentInput;
+  reading: boolean;
+  failed: boolean;
+}
 
 /** The `romeo-azdo.planner.*` settings the store reads, on every load. */
 export interface PlannerSettings {
@@ -293,6 +303,8 @@ export type PlannerChange =
   | { kind: "state" }
   | { kind: "options" }
   | { kind: "capacity" }
+  /** The children the Suggestions read (`suggestionFamily`) started or ended (043). */
+  | { kind: "family" }
   /** `filterFields` changed: what More filters… offers (062). */
   | { kind: "filterFields" }
   /** The capacity read started or ended (`capacityLoading`). */
@@ -425,6 +437,12 @@ export class PlannerStore {
   private held = new Set<number>();
   /** Children read for the moves, beyond the plan's own items. */
   private readonly extra = new Map<number, WorkItem>();
+  /** The Suggestions panel is open (043/FR-017): the children of the Features and Epics are read only while it is. */
+  private familyWanted = false;
+  private familyState: "idle" | "reading" | "failed" = "idle";
+  private familyGeneration = 0;
+  private familyVersion = 0;
+  private familyHeld: { of: Built; version: number; input: ParentInput } | undefined;
   /** Capacity reads (035): used only while People or the drawer is shown and a mode is set. */
   private readonly people: CapacityStore;
   private capacityShown = false;
@@ -438,6 +456,7 @@ export class PlannerStore {
   /** Shared people whose Team Sprint capacities differ from the split (045/FR-014); 0 while capacity is Off. */
   /** A capacity read is running (035): the Capacity planner's footer is busy meanwhile. */
   private capacityBusy = false;
+  private capacityReadFailed = false;
 
   constructor(private readonly deps: PlannerDeps) {
     const now = deps.now ?? Date.now;
@@ -637,6 +656,11 @@ export class PlannerStore {
     return { addedFields, fieldValues };
   }
 
+  /** The last capacity read in estimate units failed: nothing newer than what was held (043). */
+  get capacityFailed(): boolean {
+    return this.capacityReadFailed;
+  }
+
   /** The capacity read is running. */
   get capacityLoading(): boolean {
     return this.capacityBusy;
@@ -804,6 +828,7 @@ export class PlannerStore {
   setVisible(visible: boolean): void {
     this.visible = visible;
     if (!visible) this.capacityShown = false; // a hidden page is destroyed: it asks again when shown
+    if (!visible) this.setSuggestionsOpen(false);
     if (visible && this.stale) void this.load();
     else if (visible) void this.readAddedFields(); // one added on another board while hidden
   }
@@ -840,6 +865,139 @@ export class PlannerStore {
     const plan = this.current.plan;
     if (!this.built || !plan) return;
     this.set({ ...this.current, plan: this.assemble(this.built, this.deps.settings()) });
+  }
+
+  /** The Suggestions panel opened or closed (043/FR-017). */
+  setSuggestionsOpen(open: boolean): void {
+    if (this.familyWanted === open) return;
+    this.familyWanted = open;
+    if (open) {
+      void this.readSuggestionFamily();
+      return;
+    }
+    this.familyGeneration++;
+    this.familyState = "idle";
+  }
+
+  /** The items the Parent suggestions look at: those of the plan and the children read for it. No request. */
+  get suggestionFamily(): SuggestionFamily {
+    const b = this.built;
+    const reading = this.familyState === "reading";
+    const failed = this.familyState === "failed";
+    if (!b || failed) return { reading, failed };
+    let held = this.familyHeld;
+    if (!held || held.of !== b || held.version !== this.familyVersion) {
+      const { process, levels, teams, release, tree } = b;
+      const items = [...b.items, ...this.extra.values()];
+      held = this.familyHeld = {
+        of: b,
+        version: this.familyVersion,
+        input: { process, levels, teams, release, tree, items },
+      };
+    }
+    return { input: held.input, reading, failed };
+  }
+
+  /** The children of the plan's Features and Epics that the load left out (043/FR-006, FR-017). */
+  private async readSuggestionFamily(): Promise<void> {
+    const plan = this.current.plan;
+    if (!this.familyWanted || !this.built || !plan) return;
+    const generation = ++this.familyGeneration;
+    const ids = plan.model.items.flatMap((i) =>
+      i.level === "card" || i.level === "group" ? [i.id] : [],
+    );
+    if (ids.every((id) => this.childrenRead(id))) {
+      this.familyState = "idle";
+      return;
+    }
+    this.familyState = "reading";
+    this.changed.fire({ kind: "family" });
+    let state: "idle" | "failed" = "idle";
+    try {
+      await withFeature(FEATURE, () => this.readMissingChildren(ids, { byRevision: true }));
+    } catch {
+      state = "failed"; // no Parent card rather than one from half the children (II)
+    }
+    if (generation !== this.familyGeneration) return;
+    this.familyState = state;
+    this.familyVersion++;
+    this.changed.fire({ kind: "family" });
+  }
+
+  /**
+   * The plan as the page would get it with these edits (043/FR-013): the model assembled again on copies of the
+   * items held. No request, nothing kept. Undefined: no plan, or an edit that cannot be previewed yet.
+   */
+  preview(edits: readonly SuggestionEdit[]): PlanSnapshot | undefined {
+    const b = this.built;
+    if (!b || !this.current.plan) return undefined;
+    const changed = new Map<number, Record<string, unknown>>();
+    const change = (id: number, field: string, value: unknown): void => {
+      changed.set(id, { ...changed.get(id), [field]: value });
+    };
+    const held = new Map([...this.extra.values(), ...b.items].map((w) => [w.id, w]));
+    /** The ids that join the plan's scope, and those that leave it. */
+    const joins = new Set<number>();
+    const leaves = new Set<number>();
+    for (const edit of edits) {
+      switch (edit.type) {
+        case "move":
+          change(edit.id, "System.IterationPath", edit.sprint);
+          break;
+        case "assign":
+          change(edit.id, "System.AssignedTo", this.identityFor(b.items, edit.person));
+          break;
+        case "teamValue": {
+          const field = b.teams[0]?.field ?? "System.AreaPath";
+          const value = held.get(edit.parentId)?.fields[field];
+          if (value === undefined) return undefined;
+          for (const id of edit.ids) {
+            change(id, field, value);
+            joins.add(id);
+          }
+          break;
+        }
+        case "toParentIteration": {
+          const path = held.get(edit.parentId)?.fields["System.IterationPath"];
+          if (path === undefined) return undefined;
+          for (const id of edit.ids) {
+            change(id, "System.IterationPath", path);
+            leaves.add(id);
+          }
+          break;
+        }
+        case "reparent":
+          for (const id of edit.ids) {
+            change(id, "System.Parent", edit.partId);
+            joins.add(id);
+          }
+          break;
+      }
+    }
+    // A child read only for the card is drawn too.
+    const read = [...joins].flatMap((id) => {
+      const w = this.extra.get(id);
+      return w && !b.items.some((i) => i.id === id) ? [w] : [];
+    });
+    const items = [...b.items, ...read].map((w) => {
+      const fields = changed.get(w.id);
+      return fields ? { ...w, fields: { ...w.fields, ...fields } } : w;
+    });
+    const scope = [...new Set([...b.scope, ...joins])].filter((id) => !leaves.has(id));
+    return this.assemble({ ...b, items, scope }, this.deps.settings()).snapshot;
+  }
+
+  /** `System.AssignedTo` of a person by key: as an item read already holds it (photo included), else made. */
+  private identityFor(items: readonly WorkItem[], key: string): unknown {
+    const held = items.find((w) => assigneeOf(w.fields["System.AssignedTo"])?.key === key);
+    if (held) return held.fields["System.AssignedTo"];
+    const who = this.personOf(key);
+    const signIn = who?.signIn;
+    return {
+      ...(signIn?.toLowerCase() === key ? {} : { id: key }),
+      ...(signIn ? { uniqueName: signIn } : {}),
+      displayName: who?.name ?? key,
+    };
   }
 
   /**
@@ -945,10 +1103,16 @@ export class PlannerStore {
    * batches of 200, then the children the plan does not hold in batches of 200 (033/FR-013). Returns
    * each one's children (the plan's and the read ones).
    */
-  async readMissingChildren(ids: readonly number[]): Promise<Map<number, WorkItem[]>> {
+  async readMissingChildren(
+    ids: readonly number[],
+    opts: { byRevision?: boolean } = {},
+  ): Promise<Map<number, WorkItem[]>> {
     const c = this.deps.connection();
     const out = new Map<number, WorkItem[]>();
-    if (!c || !this.built) return out;
+    const b = this.built;
+    if (!c || !b) return out;
+    /** Replaced by a load, which reads the items again: an older answer is then dropped. */
+    const loadOf = this.readChildren;
     const missing = [...new Set(ids)].filter((id) => !this.childrenRead(id));
     if (missing.length > 0) {
       // Relations only for what the load did not read them for.
@@ -959,11 +1123,25 @@ export class PlannerStore {
       const need = [...new Set(missing.flatMap((id) => this.relationKids.get(id) ?? []))].filter(
         (id) => !known.has(id),
       );
-      const fields = [...ITEM_FIELDS, ...dateFieldNames(this.deps.settings().dateFields)];
-      for (const w of await this.rows(c.org, need, { fields })) this.extra.set(w.id, w);
+      // The teams' fields are not always the area (043/FR-006).
+      const fields = [
+        ...new Set([
+          ...ITEM_FIELDS,
+          ...b.teams.map((t) => t.field),
+          ...dateFieldNames(this.deps.settings().dateFields),
+        ]),
+      ];
+      // By revision: what the disk keeps at this one is not read again (043/FR-017).
+      const children = opts.byRevision
+        ? await this.readRevisions(c, need, fields, b.levels)
+        : await this.rows(c.org, need, { fields });
+      if (loadOf !== this.readChildren) return out;
+      for (const w of children) this.extra.set(w.id, w);
       for (const id of missing) this.readChildren.set(id, this.relationKids.get(id) ?? []);
     }
-    const byId = new Map([...this.built.items, ...this.extra.values()].map((w) => [w.id, w]));
+    const byId = new Map(
+      [...(this.built ?? b).items, ...this.extra.values()].map((w) => [w.id, w]),
+    );
     for (const id of ids) {
       const kids = this.readChildren.get(id) ?? this.relationKids.get(id);
       if (kids)
@@ -1075,6 +1253,7 @@ export class PlannerStore {
       this.watch = watch;
       this.set({ loading: false, ...(plan ? { plan } : {}), unread });
       if (plan && this.capacityShown) void this.loadCapacity();
+      if (plan) void this.readSuggestionFamily();
       if (plan) void this.readAddedFields(); // one added meanwhile, or one the batch could not carry
     } catch (e) {
       if (generation !== this.generation) return;
@@ -1462,6 +1641,7 @@ export class PlannerStore {
 
   private setCapacity(data: CapacityData): void {
     this.capacityData = data;
+    this.capacityReadFailed = false;
     this.changed.fire({ kind: "capacity" });
   }
 
@@ -1488,6 +1668,8 @@ export class PlannerStore {
       if (generation === this.capacityGeneration) this.setCapacity(data);
     } catch {
       // A failed read keeps what is drawn: load only, never a false warning (II).
+      if (generation === this.capacityGeneration)
+        this.capacityReadFailed = cfg.mode === "pbiEstimates";
     } finally {
       if (generation === this.capacityGeneration) this.setCapacityBusy(false);
     }

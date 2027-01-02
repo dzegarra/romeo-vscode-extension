@@ -2300,6 +2300,16 @@
             "order": 4,
             "markdownDescription": "The colour of an Epic in the planner, by Epic id: `{ \"51234\": \"#5AA2FF\" }`. Written by the colour picker of the Epic label."
           },
+          "romeo-azdo.planner.workEndsBy": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "scope": "window",
+            "order": 13,
+            "markdownDescription": "The day work must end by, per release, as `YYYY-MM-DD`: `{ \"MyProject\\\\Release 7\": \"2027-03-12\" }`. The key is the release's iteration path, or `range:<first day>..<last day>` for a date range. Set and cleared by **Work must end by…** in the planner's release menu; the release strip marks it."
+          },
           "romeo-azdo.planner.hideTitlePrefixes": {
             "type": "boolean",
             "default": true,

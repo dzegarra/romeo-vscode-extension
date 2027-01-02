@@ -5,14 +5,13 @@ import { createElement } from "react";
 import type { Cadence } from "../../core/planner/cadences.ts";
 import { BOARD_ZOOM } from "../../core/board/timeScale.ts";
 import { workingDaysBetween, type Day } from "../../core/planner/dates.ts";
-import { unitsOfHours } from "../../core/planner/people/conversion.ts";
+import { poolFreeRoom, unitsInSprint } from "../../core/planner/people/pools.ts";
 import { unitsOf, type CapacityUnits } from "../../core/planner/people/units.ts";
 import { capacitySummary } from "../../core/planner/people/summary.ts";
 import { capacityTone } from "../../core/planner/people/capacityTone.ts";
 import { personMeter as personMeterOf } from "../../core/planner/people/personMeter.ts";
 import {
   daysOffIn,
-  teamHours,
   workingDaysOf,
   type Availability,
 } from "../../core/planner/people/availability.ts";
@@ -542,17 +541,10 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
 
   const activityOf = (id: number): string | undefined => capacity?.itemActivities?.[String(id)];
   /** PBI estimates: hours of an activity converted to estimate units in a sprint of a team; none: no conversion. */
-  const unitsIn = (team: string, sprint: CadenceSprint, hours: number): number | undefined => {
-    if (!conversion) return undefined;
-    const same = availability.filter(
-      (x) => x.team === team && nameKey(x.sprint) === nameKey(sprint.name),
-    );
-    const units = unitsOfHours(conversion, hours, {
-      hours: teamHours(same),
-      ...(velocityOfTeam(team) === undefined ? {} : { velocity: velocityOfTeam(team) as number }),
-    });
-    return units === undefined ? undefined : round1(units);
-  };
+  const unitsIn = (team: string, sprint: CadenceSprint, hours: number): number | undefined =>
+    unitsInSprint(conversion, hours, availabilityIn(team, sprint), velocityOfTeam(team));
+  const availabilityIn = (team: string, sprint: CadenceSprint): Availability[] =>
+    availability.filter((x) => x.team === team && nameKey(x.sprint) === nameKey(sprint.name));
   const activityHours = (team: string, sprint: CadenceSprint, activity: string): number =>
     availability
       .filter((a) => a.team === team && nameKey(a.sprint) === nameKey(sprint.name))
@@ -629,32 +621,18 @@ export function buildCapacityBoard(input: CapacityBoardInput): CapacityBoardMode
         ),
       };
     });
-  /** The free room of an activity in a sprint: each person with the activity once, their capacity there less their total load, done included (FR-010). */
+  /** The free room of an activity's pool in a sprint (FR-010). */
   const freeRoom = (team: string, sprint: CadenceSprint, activity: string): number => {
-    const seen = new Set<string>();
-    let room = 0;
-    for (const a of availability) {
-      if (a.team !== team || nameKey(a.sprint) !== nameKey(sprint.name)) continue;
-      if ((a.hours[activity] ?? 0) <= 0 || seen.has(a.person)) continue;
-      seen.add(a.person);
-      if (!perActivity) {
-        // `total`: their whole capacity there less all their total load, in any activity (FR-022).
-        const { meter } = sprintReads(a.person, team, sprint);
-        room += Math.max(
-          0,
-          (meter.capacity ?? 0) - meter.done - meter.inProgress - meter.notStarted,
-        );
-        continue;
-      }
-      const cap = unitsIn(team, sprint, a.hours[activity] ?? 0) ?? 0;
-      const mine = meterOf(
-        activityItems(team, sprint, activity).filter((i) => i.assignee === a.person),
-        undefined,
-        unit,
-      );
-      room += Math.max(0, cap - mine.done - mine.inProgress - mine.notStarted);
-    }
-    return round1(room);
+    const velocity = velocityOfTeam(team);
+    return poolFreeRoom({
+      availability: availabilityIn(team, sprint),
+      activity,
+      perActivity,
+      ...(conversion ? { conversion } : {}),
+      ...(velocity === undefined ? {} : { velocity }),
+      meterOfPerson: (person) => sprintReads(person, team, sprint).meter,
+      items: () => activityItems(team, sprint, activity),
+    });
   };
 
   const participation = (team: string, sprint: string) =>

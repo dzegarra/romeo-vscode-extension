@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn, userEvent, within } from "storybook/test";
 import readme from "./README.md?raw";
 import { componentDocs } from "../storyFrames.tsx";
 import { BoardZoom } from "../BoardZoom/BoardZoom.tsx";
@@ -154,10 +155,51 @@ export const SearchOneRow: Story = {
   parameters: { wide: true },
   decorators: [
     (Story) => (
-      <div style={{ width: 1600 }}>
+      <div style={{ width: 1700 }}>
         <Story />
       </div>
     ),
   ],
 };
 export const SearchOneRowLight: Story = { ...SearchOneRow, ...light };
+
+const suggesting = {
+  ...editing,
+  search: search(),
+  suggestions: { count: 5 },
+  onSuggestions: fn(),
+};
+export const Suggestions: Story = {
+  args: suggesting,
+  play: async ({ canvasElement, args }) => {
+    const button = within(canvasElement).getByRole("button", { name: /^Suggestions/ });
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(button);
+    await expect(args.onSuggestions).toHaveBeenCalled();
+  },
+};
+export const SuggestionsLight: Story = { args: suggesting, ...light };
+export const SuggestionsOpen: Story = {
+  args: { ...suggesting, suggestions: { count: 5, open: true } },
+};
+export const SuggestionsOpenLight: Story = { args: SuggestionsOpen.args!, ...light };
+export const SuggestionsNone: Story = { args: { ...suggesting, suggestions: { count: 0 } } };
+export const SuggestionsNoneLight: Story = { args: SuggestionsNone.args!, ...light };
+export const SuggestionsFirstLoad: Story = {
+  args: {
+    ...Loading.args,
+    search: search({ disabled: true }),
+    suggestions: { count: 0, disabled: true },
+  },
+};
+export const SuggestionsFirstLoadLight: Story = { args: SuggestionsFirstLoad.args!, ...light };
+/** The tightest case: every button and the dates to sync. */
+export const SuggestionsFiltered: Story = {
+  args: { ...SearchingFiltered.args!, suggestions: { count: 12 } },
+};
+export const SuggestionsFilteredLight: Story = { args: SuggestionsFiltered.args!, ...light };
+export const SuggestionsOneRow: Story = {
+  ...SearchOneRow,
+  args: { ...SearchOneRow.args!, suggestions: { count: 5 } },
+};
+export const SuggestionsOneRowLight: Story = { ...SuggestionsOneRow, ...light };

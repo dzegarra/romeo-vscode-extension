@@ -87,6 +87,8 @@ export interface PlanItemModel extends PlanCardBase {
   spinner?: boolean;
   /** It is in the hand of a drag: its place stays, dashed and faded. */
   dragging?: boolean;
+  /** With `dragging`: it marks the place a previewed suggestion would take it from, so it is less faded. */
+  held?: boolean;
 }
 
 export type PlanCardModel = PlanParentModel | PlanItemModel;

@@ -12,8 +12,11 @@ import { App } from "./App.tsx";
 import {
   ERROR,
   FIRST_LOAD,
+  FIT_SUGGESTIONS,
   LINKED,
   NOT_READ,
+  suggestionAnswer,
+  SUGGESTIONS,
   planModelMessage,
   planModelOf,
   ONE_CADENCE,
@@ -67,6 +70,15 @@ describe("planner page (032 T020)", () => {
     expect(host?.querySelector('[data-lane="Team B"]')).not.toBeNull();
     expect(text()).toContain("Checkout revamp");
     expect(text()).toContain("Release 3 · 12 items");
+  });
+
+  it("marks the day work must end by on the release strip (043/FR-010)", async () => {
+    const h = installHarness();
+    const model = planModelOf(ONE_CADENCE);
+    await mount(h, [planModelMessage({ ...model, workEndsBy: TODAY + 30 })]);
+    expect(text()).toContain("work ends by Jan 9");
+    await act(async () => h.send(planModelMessage(model)));
+    expect(text()).not.toContain("work ends by");
   });
 
   it("draws a team that was not read as a lane that says why", async () => {
@@ -886,5 +898,50 @@ describe("planner arrows (032 T030)", () => {
     expect(roll).not.toBeNull();
     expect(roll!.dataset.vscodeContext).toBeUndefined();
     expect(roll!.dataset.linkLine).toBeUndefined();
+  });
+
+  describe("Suggestions: dismiss and split (043/FR-009, FR-016)", () => {
+    const card = (n: number) =>
+      host!.querySelector<HTMLElement>(`article[aria-label="Suggestion ${String(n)}"]`);
+    const named = (root: ParentNode, selector: string, name: string) =>
+      [...root.querySelectorAll<HTMLElement>(selector)].find((el) =>
+        el.textContent?.startsWith(name),
+      );
+    async function openCard(h: Harness, list: PlannerHostMessage) {
+      await mount(h, [...LINKED, list]);
+      await click(host!.querySelector('button[data-tool="suggestions"]'));
+      await click(card(1)?.querySelector("button"));
+    }
+
+    it("the card's menu dismisses the previewed card, and the foot counts it", async () => {
+      const h = installHarness();
+      await openCard(h, SUGGESTIONS);
+      const pick = h.posted.find((m) => (m as { type: string }).type === "selectSuggestion");
+      await act(async () => h.send(suggestionAnswer((pick as { seq: number }).seq)));
+      expect(host!.querySelector("[data-preview]")).not.toBeNull();
+      await act(async () => userEvent.click(named(card(1)!, "button", "Dismiss")!));
+      await act(async () => userEvent.click(named(document.body, '[role="menuitem"]', "Not now")!));
+      expect(h.posted).toContainEqual({
+        type: "dismissSuggestion",
+        key: "dependency:104>303",
+        verdict: "notNow",
+      });
+      const left = SUGGESTIONS.items.slice(1).map((s) => ({ ...s, n: 1 }));
+      await act(async () =>
+        h.send({ ...SUGGESTIONS, items: left, stats: { applied: 3, notNow: 2, wrong: 0 } }),
+      );
+      expect(host!.querySelector("[data-preview]")).toBeNull();
+      expect(card(2)).toBeNull();
+      expect(text()).toContain('you applied 3 of 5 · dismissed 2 as "not now"');
+    });
+
+    it("Open Split… asks the host, once the plan is unlocked", async () => {
+      const h = installHarness();
+      await openCard(h, FIT_SUGGESTIONS);
+      expect(named(card(1)!, "button", "Edit plan to split")).toHaveProperty("disabled", true);
+      await act(async () => h.send({ type: "lockState", locked: false, remainingMinutes: 10 }));
+      await click(named(card(1)!, "button", "Open Split…"));
+      expect(h.posted).toContainEqual({ type: "suggestionSecondary", key: "fit:101" });
+    });
   });
 });

@@ -697,6 +697,94 @@ describe("planner store: date fields and children (033 FR-001, FR-012, FR-013)",
   });
 });
 
+describe("planner store: preview of a suggestion (043/FR-013)", () => {
+  it("draws the edit on a copy, with no request and nothing kept", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    const before = t.calls.length;
+    const plan = t.store.state.plan;
+    const moved = plan?.snapshot.items.find((i) => i.id === 211);
+    const to = plan?.sprints.find((s) => s.path !== moved?.iterationPath)?.path ?? "";
+    let fired = 0;
+    t.store.onDidChange(() => fired++);
+    const preview = t.store.preview([{ type: "move", id: 211, sprint: to }]);
+    expect(preview?.items.find((i) => i.id === 211)?.iterationPath).toBe(to);
+    expect(t.store.state.plan).toBe(plan);
+    const given = t.store.preview([{ type: "assign", id: 211, person: "p" }]);
+    expect(given?.items.find((i) => i.id === 211)?.assignee?.key).toBe("p");
+    expect(t.calls.length).toBe(before);
+    expect(fired).toBe(0);
+  });
+
+  it("draws the Parent edits, a child read only for the card included", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    t.store.setSuggestionsOpen(true);
+    await vi.waitFor(() => expect(t.store.childrenRead(271)).toBe(true));
+    const before = t.calls.length;
+    const of = (edit: Parameters<typeof t.store.preview>[0][number], id: number) =>
+      t.store.preview([edit])?.items.find((i) => i.id === id);
+    // #28 is a child of #271 that the load left out.
+    expect(t.store.state.plan?.snapshot.items.some((i) => i.id === 28)).toBe(false);
+    expect(of({ type: "reparent", partId: 271, ids: [28] }, 28)?.parentId).toBe(271);
+    expect(of({ type: "teamValue", parentId: 271, ids: [28] }, 28)).toBeDefined();
+    const parent = t.store.state.plan?.snapshot.items.find((i) => i.id === 271);
+    const moved = of({ type: "toParentIteration", parentId: 271, ids: [211], staying: [215] }, 211);
+    expect(moved?.iterationPath ?? parent?.iterationPath).toBe(parent?.iterationPath);
+    expect(
+      of({ type: "toParentIteration", parentId: 271, ids: [211], staying: [215] }, 215),
+    ).toEqual(t.store.state.plan?.snapshot.items.find((i) => i.id === 215));
+    expect(t.calls.length).toBe(before);
+  });
+});
+
+describe("planner store: the children the Suggestions read (043/FR-017)", () => {
+  const families = (t: ReturnType<typeof setup>) => {
+    let fired = 0;
+    t.store.onDidChange((c) => {
+      if (c.kind === "family") fired++;
+    });
+    return () => fired;
+  };
+
+  it("a load reads nothing more; opening the panel reads them once, until it closes", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    expect(t.store.childrenRead(271)).toBe(false);
+    const ids = () => t.store.suggestionFamily.input?.items.map((w) => w.id) ?? [];
+    expect(ids()).not.toContain(28);
+    const fired = families(t);
+    t.batches.length = 0;
+    t.store.setSuggestionsOpen(true);
+    expect(t.store.suggestionFamily.reading).toBe(true);
+    await vi.waitFor(() => expect(fired()).toBe(2));
+    expect(t.store.suggestionFamily).toMatchObject({ reading: false, failed: false });
+    expect(ids()).toContain(28);
+    expect(t.batches.some((b) => b.ids.includes(28) && full(b))).toBe(true);
+    const calls = t.calls.length;
+    t.store.setSuggestionsOpen(false);
+    t.store.setSuggestionsOpen(true);
+    await Promise.resolve();
+    expect(t.calls.length).toBe(calls);
+  });
+
+  it("a load with the panel open reads them again; closed, it does not", async () => {
+    const t = setup();
+    t.store.setVisible(true);
+    await t.store.load();
+    t.store.setSuggestionsOpen(true);
+    await vi.waitFor(() => expect(t.store.childrenRead(271)).toBe(true));
+    await t.store.load();
+    await vi.waitFor(() => expect(t.store.childrenRead(271)).toBe(true));
+    t.store.setSuggestionsOpen(false);
+    await t.store.load();
+    expect(t.store.childrenRead(271)).toBe(false);
+  });
+});
+
 describe("planner store: link edits in place (034)", () => {
   it("patches both ends and signals a new state with no request; the reverse edit puts it back", async () => {
     const t = setup();
